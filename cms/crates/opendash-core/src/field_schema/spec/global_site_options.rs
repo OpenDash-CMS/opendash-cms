@@ -4,7 +4,7 @@ use super::*;
 /// live flat at the root (`social_facebook`, `site_logo`, `brand_primary_color`, etc.).
 pub fn global_site_option_fields() -> Vec<FieldSpec> {
     let acc_social = {
-        let mut s = FieldSpec::new(FieldType::Accordion, "acc_social_links", "Mạng xã hội");
+        let mut s = FieldSpec::new(FieldType::Accordion, "acc_social_links", "Social links");
         s.open_by_default = true;
         s.multi_expand = true;
         s
@@ -13,7 +13,7 @@ pub fn global_site_option_fields() -> Vec<FieldSpec> {
         let mut s = FieldSpec::new(
             FieldType::Accordion,
             "acc_brand_contact",
-            "Thương hiệu & Liên hệ chung",
+            "Contact & footer",
         );
         s.open_by_default = true;
         s.multi_expand = true;
@@ -26,24 +26,28 @@ pub fn global_site_option_fields() -> Vec<FieldSpec> {
         s
     };
 
-    let mut logo = FieldSpec::new(FieldType::Media, "site_logo", "Logo website");
+    let mut logo = FieldSpec::new(FieldType::Media, "site_logo", "Site logo");
     logo.public = true;
     logo.media_kind = Some(MediaFieldKind::Image);
 
-    let mut brand_color = FieldSpec::new(FieldType::Color, "brand_primary_color", "Màu chủ đạo");
+    let mut brand_color = FieldSpec::new(
+        FieldType::Color,
+        "brand_primary_color",
+        "Primary brand color",
+    );
     brand_color.public = true;
     brand_color.default = Some(Value::String("#2563eb".to_owned()));
 
-    let mut phone = FieldSpec::new(FieldType::Text, "contact_phone", "Số điện thoại");
+    let mut phone = FieldSpec::new(FieldType::Text, "contact_phone", "Phone number");
     phone.public = true;
     phone.max_chars = Some(40);
     phone.placeholder = Some("0901 234 567".to_owned());
 
-    let mut addr = FieldSpec::new(FieldType::Textarea, "contact_address", "Địa chỉ");
+    let mut addr = FieldSpec::new(FieldType::Textarea, "contact_address", "Address");
     addr.public = true;
     addr.max_chars = Some(300);
 
-    let mut footer = FieldSpec::new(FieldType::Text, "footer_note", "Ghi chú chân trang");
+    let mut footer = FieldSpec::new(FieldType::Text, "footer_note", "Footer note");
     footer.public = true;
     footer.max_chars = Some(240);
     footer.placeholder = Some("© 2026 OpenDash".to_owned());
@@ -72,7 +76,7 @@ pub fn global_site_option_fields() -> Vec<FieldSpec> {
             "LinkedIn",
             "https://linkedin.com/in/yourprofile",
         ),
-        url_spec("social_email", "Email liên hệ", "mailto:hello@example.com"),
+        url_spec("social_email", "Contact email", "mailto:hello@example.com"),
         acc_brand,
         logo,
         brand_color,

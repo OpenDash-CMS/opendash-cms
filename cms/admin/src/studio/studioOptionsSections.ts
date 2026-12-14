@@ -1,6 +1,34 @@
 import { isUiOnlyFieldType } from '../fields/helpers.ts';
 import type { FieldSpec } from '../fields/types.ts';
-import type { StudioOptionsScope, StudioPanelId } from '../shell/studioRouter.ts';
+import type { StudioOptionsScope, StudioPanelId, StudioSubRoute } from '../shell/studioRouter.ts';
+
+export const STARTER_REDUNDANT_COLOR_KEYS = new Set([
+  'color_primary',
+  'color_accent',
+  'color_background',
+  'color_surface',
+  'color_text',
+  'color_ink',
+  'color_muted',
+]);
+
+export function filterThemeOptionFieldsForTokens(
+  fields: FieldSpec[],
+  hasDesignTokenColors: boolean,
+): FieldSpec[] {
+  if (!hasDesignTokenColors) return fields;
+  const filtered = fields.filter(spec => !STARTER_REDUNDANT_COLOR_KEYS.has(spec.key));
+  const out: FieldSpec[] = [];
+  for (let i = 0; i < filtered.length; i++) {
+    const spec = filtered[i];
+    if (spec.type === 'accordion' || spec.type === 'tab') {
+      const next = filtered[i + 1];
+      if (!next || next.type === 'accordion' || next.type === 'tab') continue;
+    }
+    out.push(spec);
+  }
+  return out;
+}
 
 export interface StudioOptionSection {
   key: string;
@@ -10,7 +38,7 @@ export interface StudioOptionSection {
 }
 
 export interface StudioBackTarget {
-  kind: 'root' | 'options' | 'theme' | 'custom_page' | 'templates';
+  kind: 'root' | 'options' | 'theme' | 'custom_page' | 'templates' | 'styles' | 'contact-social' | 'commerce';
   hash: string;
 }
 
@@ -121,11 +149,28 @@ export function buildStudioHash(
   panel: StudioPanelId,
   optionsRoute?: StudioOptionsScope,
   templateKey?: string | null,
+  sub?: StudioSubRoute,
 ): string {
   if (panel === 'root') return '#/studio';
   if (panel === 'identity') return '#/studio/identity';
+  if (panel === 'contact-social') {
+    return sub?.contactSection
+      ? `#/studio/contact-social/${encodeURIComponent(sub.contactSection)}`
+      : '#/studio/contact-social';
+  }
+  if (panel === 'styles') {
+    return sub?.stylesSection ? `#/studio/styles/${sub.stylesSection}` : '#/studio/styles';
+  }
   if (panel === 'menus') return '#/studio/menus';
   if (panel === 'reading') return '#/studio/reading';
+  if (panel === 'templates-group') {
+    return sub?.templateGroupKey
+      ? `#/studio/templates-group/${encodeURIComponent(sub.templateGroupKey)}`
+      : '#/studio';
+  }
+  if (panel === 'commerce') {
+    return `#/studio/commerce/${sub?.commerceSection ?? 'styles'}`;
+  }
   if (panel === 'templates') {
     return templateKey
       ? `#/studio/templates/${encodeURIComponent(templateKey)}`
@@ -153,10 +198,21 @@ export function resolveStudioBackTarget(
     themeSectionCount: 1,
     customGroupCount: 1,
   },
+  sub?: StudioSubRoute,
 ): StudioBackTarget | null {
   if (panel === 'root') return null;
-  if (panel === 'identity' || panel === 'menus' || panel === 'reading') {
+  if (panel === 'identity' || panel === 'menus' || panel === 'reading' || panel === 'templates-group' || panel === 'commerce') {
     return { kind: 'root', hash: '#/studio' };
+  }
+  if (panel === 'contact-social') {
+    return sub?.contactSection
+      ? { kind: 'contact-social', hash: '#/studio/contact-social' }
+      : { kind: 'root', hash: '#/studio' };
+  }
+  if (panel === 'styles') {
+    return sub?.stylesSection
+      ? { kind: 'styles', hash: '#/studio/styles' }
+      : { kind: 'root', hash: '#/studio' };
   }
   if (panel === 'templates') {
     return templateKey
@@ -173,7 +229,7 @@ export function resolveStudioBackTarget(
     if (optionsRoute.section && counts.themeSectionCount > 1) {
       return { kind: 'theme', hash: '#/studio/options/theme' };
     }
-    return { kind: 'options', hash: '#/studio/options' };
+    return { kind: 'root', hash: '#/studio' };
   }
   if (optionsRoute.groupId && counts.customGroupCount > 1) {
     return {
@@ -181,5 +237,5 @@ export function resolveStudioBackTarget(
       hash: `#/studio/options/custom/${encodeURIComponent(optionsRoute.pageKey)}`,
     };
   }
-  return { kind: 'options', hash: '#/studio/options' };
+  return { kind: 'root', hash: '#/studio' };
 }

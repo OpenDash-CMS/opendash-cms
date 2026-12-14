@@ -19,14 +19,18 @@ import {
 } from '../builder/document.ts';
 import { __, _x } from '../i18n/index.tsx';
 import type { OptionsPageMenuItem } from '../shell/AdminShellMenu.tsx';
-import type { StudioOptionsScope, StudioPanelId } from '../shell/studioRouter.ts';
+import type { OwnedContentTypeWithSettings } from '../api/content.ts';
+import type { StudioOptionsScope, StudioPanelId, StudioSubRoute } from '../shell/studioRouter.ts';
 import type { AuthUser } from '../types.ts';
+import { localizeGlobalOptionFields } from './studioGlobalOptionLabels.ts';
 import {
   buildStudioHash,
+  filterThemeOptionFieldsForTokens,
   partitionFieldSections,
   resolveStudioBackTarget,
 } from './studioOptionsSections.ts';
 import { templateEntryContentValid } from './studioTemplateDraft.ts';
+import type { useStudioDesignTokens } from './useStudioDesignTokens.ts';
 import type { StudioOptionsState } from './useStudioOptionsState.ts';
 
 function buildSlotAssignmentsMap(snapshot: MenuSlotsSnapshot): Record<string, number | null> {
@@ -51,11 +55,15 @@ export interface StudioMode1ControllerParams {
   onNavigateHash: (hash: string) => void;
   onSavedSettingsOrTheme?: () => void;
   panel: StudioPanelId;
+  subRoute?: StudioSubRoute;
+  cptTypes?: readonly OwnedContentTypeWithSettings[];
   optionsRoute: StudioOptionsScope;
   selectedTarget: StudioTargetItem | null;
+  lastTemplateBrowseHash?: string;
   activeThemeId: string | null;
   activeThemeName: string | null;
   appearanceOptionsPages: OptionsPageMenuItem[];
+  designTokens?: ReturnType<typeof useStudioDesignTokens>;
   mode1Dirty: boolean;
   menuDirty: boolean;
   saveMenu: () => Promise<boolean>;
@@ -97,14 +105,21 @@ export interface StudioMode1ControllerParams {
 }
 
 export function useStudioMode1Controller(p: StudioMode1ControllerParams) {
-  const { optionsState, panel, optionsRoute, selectedTarget } = p;
+  const { optionsState, panel, subRoute, optionsRoute, selectedTarget, designTokens } = p;
 
-  const globalSections = p.globalOptionsSaved
-    ? partitionFieldSections(p.globalOptionsSaved.fields, __("Global site options"))
+  const visibleGlobalFields = p.globalOptionsSaved
+    ? localizeGlobalOptionFields(p.globalOptionsSaved.fields).filter(
+        f => f.key !== 'site_logo' && f.key !== 'brand_primary_color',
+      )
     : [];
-  const themeSections = optionsState.themeSnapshot
-    ? partitionFieldSections(optionsState.themeSnapshot.fields, __("Theme options"))
+  const globalSections = partitionFieldSections(visibleGlobalFields, __("Contact & social"));
+  const hasDesignTokenColors =
+    Object.keys(designTokens?.saved?.base_tokens.colors ?? {}).length > 0
+    || Object.keys(designTokens?.overrideDraft.colors ?? {}).length > 0;
+  const filteredThemeFields = optionsState.themeSnapshot
+    ? filterThemeOptionFieldsForTokens(optionsState.themeSnapshot.fields, hasDesignTokenColors)
     : [];
+  const themeSections = partitionFieldSections(filteredThemeFields, __("Theme options"));
   const themeExtraGroups = p.activeThemeId
     ? (optionsState.snapshotsByRef[`theme:${p.activeThemeId}`]?.groups ?? [])
     : [];
@@ -126,29 +141,77 @@ export function useStudioMode1Controller(p: StudioMode1ControllerParams) {
     p.onNavigateHash(buildStudioHash('options', nextRoute));
   };
 
-  const backTarget = p.isMode2
+  const rawBackTarget = p.isMode2
     ? null
-    : resolveStudioBackTarget(panel, optionsRoute, selectedTarget?.canonical_target_key, {
-        themeSectionCount,
-        customGroupCount,
-      });
+    : resolveStudioBackTarget(
+        panel,
+        optionsRoute,
+        selectedTarget?.canonical_target_key,
+        { themeSectionCount, customGroupCount },
+        subRoute,
+      );
+  const backTarget = rawBackTarget && panel === 'templates' && selectedTarget && p.lastTemplateBrowseHash
+    ? { ...rawBackTarget, hash: p.lastTemplateBrowseHash }
+    : rawBackTarget;
 
   const contextBack = !backTarget
     ? undefined
     : backTarget.kind === 'root'
       ? __("Customize")
-      : backTarget.kind === 'options'
-        ? __("Options")
-        : backTarget.kind === 'theme'
-          ? __("Theme options")
-          : backTarget.kind === 'custom_page'
-            ? (customSnap?.page?.title ?? (optionsRoute.kind === 'custom' ? optionsRoute.pageKey : __("Options")))
-            : __("Template list");
+      : backTarget.kind === 'styles'
+        ? __("Colors & styles")
+        : backTarget.kind === 'contact-social'
+          ? __("Contact & social")
+          : backTarget.kind === 'options'
+            ? __("Options")
+            : backTarget.kind === 'theme'
+              ? __("Theme options")
+              : backTarget.kind === 'custom_page'
+                ? (customSnap?.page?.title ?? (optionsRoute.kind === 'custom' ? optionsRoute.pageKey : __("Options")))
+                : __("Templates");
 
   const handleContextBack = () => {
     if (!backTarget) return;
     p.onNavigateHash(backTarget.hash);
   };
+
+  let contactTitle = __("Contact & social");
+  if (panel === 'contact-social' && subRoute?.contactSection) {
+    if (subRoute.contactSection.startsWith('group:')) {
+      const gid = subRoute.contactSection.slice('group:'.length);
+      const grp = optionsState.snapshotsByRef['site_global']?.groups.find(g => g.group_id === gid);
+      contactTitle = grp?.title ?? contactTitle;
+    } else {
+      contactTitle = globalSections.find(s => s.key === subRoute.contactSection)?.label ?? contactTitle;
+    }
+  }
+
+  let stylesTitle = __("Colors & styles");
+  if (panel === 'styles') {
+    if (subRoute?.stylesSection === 'colors') stylesTitle = __("Colors");
+    else if (subRoute?.stylesSection === 'typography') stylesTitle = __("Typography");
+    else if (subRoute?.stylesSection === 'layout') stylesTitle = __("Corners & layout");
+  }
+
+  let templatesGroupTitle = __("Templates");
+  if (panel === 'templates-group' && subRoute?.templateGroupKey) {
+    const gk = subRoute.templateGroupKey;
+    if (gk === 'header-footer') templatesGroupTitle = __("Header & footer");
+    else if (gk === 'pages') templatesGroupTitle = __("Pages");
+    else if (gk === 'blog') templatesGroupTitle = __("Blog");
+    else if (gk === 'core') templatesGroupTitle = __("Core templates");
+    else if (gk === 'cpts') templatesGroupTitle = __("Custom post types");
+    else if (gk.startsWith('cpt:')) {
+      const typeKey = gk.slice(4);
+      templatesGroupTitle = p.cptTypes?.find(c => c.descriptor.key === typeKey)?.descriptor.label ?? typeKey;
+    }
+  }
+
+  let commerceTitle = __("Store styles");
+  if (panel === 'commerce') {
+    if (subRoute?.commerceSection === 'templates') commerceTitle = __("Product & catalog");
+    else if (subRoute?.commerceSection === 'transactions') commerceTitle = __("Cart, Checkout & Account");
+  }
 
   let optionsTitle = __("Options");
   if (panel === 'options') {
@@ -188,13 +251,21 @@ export function useStudioMode1Controller(p: StudioMode1ControllerParams) {
       ? selectedTarget.label
       : panel === 'options'
         ? optionsTitle
-        : ({
-            root: p.activeThemeName ?? p.activeThemeId ?? __("Default theme"),
-            identity: __("Site identity"),
-            menus: __("Menus and locations"),
-            reading: __("Homepage and reading"),
-            templates: __("Build templates"),
-          } as Record<string, string>)[panel] ?? __("Customize Studio");
+        : panel === 'contact-social'
+          ? contactTitle
+          : panel === 'styles'
+            ? stylesTitle
+            : panel === 'templates-group'
+              ? templatesGroupTitle
+              : panel === 'commerce'
+                ? commerceTitle
+                : ({
+                    root: p.activeThemeName ?? p.activeThemeId ?? __("Default theme"),
+                    identity: __("Site identity"),
+                    menus: __("Menus"),
+                    reading: __("Homepage & reading"),
+                    templates: __("All templates & parts"),
+                  } as Record<string, string>)[panel] ?? __("Customize Studio");
 
   const contextBadge = p.isMode2
     ? (p.entryTypeKey === 'page'
@@ -279,11 +350,21 @@ export function useStudioMode1Controller(p: StudioMode1ControllerParams) {
         p.setMenuSlotsDraft(buildSlotAssignmentsMap(res));
         savedNames.push(__("Menu locations"));
       }
+      let latestGlobalVersion: number | undefined = p.globalOptionsSaved?.version;
       if (p.globalOptionsDirty && p.globalOptionsSaved && p.globalOptionsDraft) {
         const res = await saveGlobalSiteOptions(p.globalOptionsDraft, p.globalOptionsSaved.version, p.csrfToken);
+        latestGlobalVersion = res.version;
         p.setGlobalOptionsSaved(res);
         p.setGlobalOptionsDraft(res.values);
-        savedNames.push(__("Global site options"));
+        designTokens?.syncVersion(res.version);
+        savedNames.push(__("Contact & site options"));
+      }
+      if (designTokens?.dirty) {
+        const dtSnap = await designTokens.saveIfDirty(latestGlobalVersion);
+        if (dtSnap && p.globalOptionsSaved) {
+          p.setGlobalOptionsSaved({ ...p.globalOptionsSaved, version: dtSnap.version });
+        }
+        savedNames.push(__("Colors & styles"));
       }
       if (await optionsState.saveThemeOptionsIfDirty(p.csrfToken, p.effectivePreviewLocale || undefined)) {
         savedNames.push(__("Theme options"));

@@ -1,6 +1,7 @@
 import { metadataLabel } from '../i18n/metadata.ts';
 import { __, useI18n } from '../i18n/index.tsx';
-import React from 'react';
+import React, { useMemo } from 'react';
+import type { OwnedContentTypeWithSettings } from '../api/content.ts';
 import type { AdminLocaleState } from '../api/locales.ts';
 import type { MenuRecord, MenuSlotsSnapshot } from '../api/menus.ts';
 import type { StudioTargetItem, StudioTemplateDocument } from '../api/studio.ts';
@@ -15,14 +16,24 @@ import { BuilderEditorCore, type StudioBuilderView } from '../builder/BuilderEdi
 import type { StudioMenuRequest } from './StudioBlockTree.tsx';
 import type { BuilderContextTarget, BuilderDocument, BuilderViewport, StudioBuilderClipboard } from '../builder/document.ts';
 import { AdminAlert, AdminButton } from '../components/AdminPrimitives.tsx';
+import { isUiOnlyFieldType } from '../fields/helpers.ts';
 import type { OptionsPageMenuItem } from '../shell/AdminShellMenu.tsx';
-import type { StudioOptionsScope, StudioPanelId } from '../shell/router.ts';
+import type { StudioOptionsScope, StudioPanelId, StudioSubRoute } from '../shell/router.ts';
+import { StudioDesignTokensPanel } from './StudioDesignTokensPanel.tsx';
+import { StudioContactSocialPanel, StudioIdentityPanel } from './StudioIdentityAndContactPanel.tsx';
 import { StudioMenuManager } from './StudioMenuManager.tsx';
-import { StudioOptionsPanel } from './StudioOptionsPanel.tsx';
+import { localizeGlobalOptionFields, StudioOptionsPanel } from './StudioOptionsPanel.tsx';
+import { StudioRootMenu } from './StudioRootMenu.tsx';
+import { StudioTemplateGroupList } from './StudioTemplateGroupList.tsx';
+import { filterThemeOptionFieldsForTokens } from './studioOptionsSections.ts';
+import { classifyStudioTargets } from './studioTemplateGroups.ts';
+import type { useCommerceLayout } from './useCommerceLayout.ts';
+import type { useStudioDesignTokens } from './useStudioDesignTokens.ts';
 import type { StudioOptionsState } from './useStudioOptionsState.ts';
 import { StudioTargetList } from './StudioTargetList.tsx';
 interface Props {
   panel: StudioPanelId;
+  subRoute?: StudioSubRoute;
   onPanelChange: (panel: StudioPanelId) => void;
   optionsRoute: StudioOptionsScope;
   onOptionsRouteChange: (next: StudioOptionsScope) => void;
@@ -30,10 +41,15 @@ interface Props {
   localeState?: AdminLocaleState;
   previewLocale?: string;
   activeThemeId: string | null;
+  commerceEnabled?: boolean;
+  cptTypes?: readonly OwnedContentTypeWithSettings[];
+  cptTaxonomies?: Readonly<Record<string, ReadonlyArray<{ key: string; label: string }>>>;
+  designTokensState: ReturnType<typeof useStudioDesignTokens>;
+  commerceLayouts?: ReturnType<typeof useCommerceLayout> | null;
   onOpenCommerce?: () => void;
   generalDraft: GeneralSettingsDraft | null;
   generalDirty: boolean;
-  timezones: string[];
+  timezones?: string[];
   onGeneralChange: (draft: GeneralSettingsDraft) => void;
   csrfToken: string | null;
   globalOptionsSnapshot: GlobalSiteOptionsSnapshot | null;
@@ -115,16 +131,21 @@ function pageChoiceValue(id: string): number | null {
 
 export const StudioCustomizerNav: React.FC<Props> = ({
   panel,
-  onPanelChange,
+  subRoute,
   optionsRoute,
   onOptionsRouteChange,
   onNavigateHash,
   localeState,
   previewLocale,
-  activeThemeId, onOpenCommerce,
+  activeThemeId,
+  commerceEnabled = false,
+  cptTypes = [],
+  cptTaxonomies = {},
+  designTokensState,
+  commerceLayouts = null,
+  onOpenCommerce,
   generalDraft,
   generalDirty,
-  timezones,
   onGeneralChange,
   csrfToken,
   globalOptionsSnapshot,
@@ -182,134 +203,195 @@ export const StudioCustomizerNav: React.FC<Props> = ({
     ? targets.find(item => item.canonical_target_key === selectedTargetKey) ?? null
     : null;
 
+  const templateBuckets = useMemo(
+    () => classifyStudioTargets(targets, cptTypes, commerceEnabled, cptTaxonomies),
+    [targets, cptTypes, commerceEnabled, cptTaxonomies],
+  );
+  const localizedGlobalFields = useMemo(
+    () => (globalOptionsSnapshot ? localizeGlobalOptionFields(globalOptionsSnapshot.fields) : []),
+    [globalOptionsSnapshot],
+  );
+  const siteLogoFields = useMemo(
+    () => localizedGlobalFields.filter(spec => spec.key === 'site_logo'),
+    [localizedGlobalFields],
+  );
+  const contactSocialFields = useMemo(
+    () => localizedGlobalFields.filter(spec => spec.key !== 'site_logo' && spec.key !== 'brand_primary_color'),
+    [localizedGlobalFields],
+  );
+  const hasDesignTokenColors = useMemo(
+    () =>
+      Object.keys(designTokensState.saved?.base_tokens.colors ?? {}).length > 0
+      || Object.keys(designTokensState.overrideDraft.colors ?? {}).length > 0,
+    [designTokensState.overrideDraft.colors, designTokensState.saved?.base_tokens.colors],
+  );
+  const hasThemeOptions = useMemo(() => {
+    if (!activeThemeId || optionsState.themeLoading) return false;
+    const filtered = filterThemeOptionFieldsForTokens(
+      optionsState.themeSnapshot?.fields ?? [],
+      hasDesignTokenColors,
+    );
+    const hasFields = filtered.some(spec => !isUiOnlyFieldType(spec.type));
+    const extraGroups = optionsState.snapshotsByRef[`theme:${activeThemeId}`]?.groups ?? [];
+    return hasFields || extraGroups.length > 0;
+  }, [activeThemeId, hasDesignTokenColors, optionsState.snapshotsByRef, optionsState.themeLoading, optionsState.themeSnapshot]);
+
+  const effectiveColors = designTokensState.effectiveDraft.colors ?? {};
+  const hexColorRe = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+  const pickSwatches = (keys: readonly string[]) =>
+    keys
+      .map(key => effectiveColors[key]?.trim())
+      .filter((val): val is string => Boolean(val && hexColorRe.test(val)))
+      .filter((val, idx, arr) => arr.indexOf(val) === idx)
+      .slice(0, 4);
+  const styleSwatches = pickSwatches(['primary', 'accent', 'surface', 'text', 'ink']);
+  const commerceSwatches = pickSwatches(['primary', 'primary-text', 'surface', 'text']);
+
   if (panel === 'root') {
-    const customizerItems: Array<{ id: StudioPanelId; label: string; desc: string; dirty: boolean }> = [
-      { id: 'identity', label: __("Site identity"), desc: __("Website title, tagline and timezone"), dirty: generalDirty },
-      {
-        id: 'options',
-        label: __("Options"),
-        desc: __("Global site options, theme options and custom options pages"),
-        dirty: globalOptionsDirty || optionsState.themeDirty || optionsState.anyOptionsPagesDirty,
-      },
-      { id: 'menus', label: __("Menus and locations"), desc: __("Create and edit menus and assign display locations"), dirty: menuSlotsDirty },
-      { id: 'reading', label: __("Homepage and reading"), desc: __("Choose a static homepage and posts page"), dirty: readingDirty },
-    ];
-
+    const customPageKeys = new Set<string>();
+    for (const page of appearanceOptionsPages) {
+      const ref = `custom:${page.page_key}`;
+      if (optionsState.isOptionsPageDirty(ref)) customPageKeys.add(page.page_key);
+    }
+    const contactDirty = globalOptionsDirty && globalOptionsSnapshot
+      ? contactSocialFields.some(
+          f => !isUiOnlyFieldType(f.type) && JSON.stringify(globalOptionsDraft?.[f.key]) !== JSON.stringify(globalOptionsSnapshot.values[f.key]),
+        )
+      : Boolean(optionsState.isOptionsPageDirty('site_global'));
+    const identityLogoDirty = Boolean(
+      globalOptionsSnapshot
+      && globalOptionsDraft
+      && JSON.stringify(globalOptionsDraft['site_logo']) !== JSON.stringify(globalOptionsSnapshot.values['site_logo']),
+    );
     return (
-      <nav className="flex flex-col" aria-label={__("Appearance customization navigation")} data-testid="studio-nav-root">
-        <div className="space-y-5 p-3">
-          <div>
-            <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-              {__("Customize website")}
-            </p>
-            <ul className="m-0 list-none space-y-1 p-0">
-              {customizerItems.map(item => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    data-testid={`studio-nav-${item.id}`}
-                    onClick={() => onPanelChange(item.id)}
-                    className="flex w-full items-center justify-between gap-2 rounded-lg border border-transparent px-3 py-2.5 text-left transition-colors hover:border-zinc-200 hover:bg-zinc-50"
-                  >
-                    <span className="min-w-0">
-                      <span className="flex items-center gap-2 text-sm font-medium text-zinc-900">
-                        <span>{metadataLabel(item, 'label', item.label)}</span>
-                        {item.dirty && <span className="h-2 w-2 rounded-full bg-amber-500" title={__("Unsaved changes")} />}
-                      </span>
-                      <span className="mt-0.5 block text-xs leading-snug text-zinc-500">{item.desc}</span>
-                    </span>
-                    <span className="text-zinc-400" aria-hidden="true">›</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-              {__("Build templates")}
-            </p>
-            <button
-              type="button"
-              data-testid="studio-nav-templates"
-              onClick={() => onPanelChange('templates')}
-              className="flex w-full items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-left shadow-2xs transition-colors hover:border-zinc-300 hover:bg-zinc-50"
-            >
-              <span className="min-w-0">
-                <span className="flex items-center gap-2 text-sm font-medium text-zinc-900">
-                  <span>{__("Templates and page builder")}</span>
-                  {templateDirty && <span className="h-2 w-2 rounded-full bg-amber-500" title={__("Template has unsaved changes")} />}
-                </span>
-                <span className="mt-0.5 block text-xs leading-snug text-zinc-500">
-                  {__("Header, Footer, Page Layout, Single & Archive")}
-                </span>
-              </span>
-              <span className="text-zinc-400" aria-hidden="true">›</span>
-            </button>
-          </div>
-        </div>
+      <nav className="flex h-full flex-col overflow-y-auto bg-zinc-50" aria-label={__("Appearance customization navigation")} data-testid="studio-nav-root">
+        <StudioRootMenu
+          commerceEnabled={commerceEnabled}
+          dirtyFlags={{
+            identity: generalDirty || identityLogoDirty,
+            contactSocial: contactDirty,
+            styles: designTokensState.dirty,
+            themeOptions: optionsState.themeDirty || Boolean(activeThemeId && optionsState.isOptionsPageDirty(`theme:${activeThemeId}`)),
+            menus: menuSlotsDirty,
+            reading: readingDirty,
+            templates: templateDirty,
+            commerceStyles: designTokensState.dirty,
+            customPageKeys,
+          }}
+          styleSwatches={styleSwatches}
+          commerceSwatches={commerceSwatches}
+          hasThemeOptions={hasThemeOptions}
+          customAppearancePages={appearanceOptionsPages}
+          templateBuckets={templateBuckets}
+          onNavigateHash={onNavigateHash}
+        />
       </nav>
     );
   }
 
   if (panel === 'identity') {
-    const legacyTz = Boolean(generalDraft && timezones.length > 0 && !timezones.includes(generalDraft.timezone));
     return (
-      <div className="flex flex-col" data-testid="studio-panel-identity">
-        <div className="space-y-4 p-4">
-          {!generalDraft ? (
-            <p className="text-xs text-zinc-500">{__("Loading website settings…")}</p>
-          ) : (
-            <>
-              <label className="block space-y-1 text-xs font-medium text-zinc-700" htmlFor="studio-site-title">
-                <span>{__("Website title (site_title)")}</span>
-                <input
-                  id="studio-site-title"
-                  type="text"
-                  maxLength={120}
-                  disabled={disabled}
-                  className={INPUT_CLASS}
-                  value={generalDraft.site_title}
-                  onChange={e => onGeneralChange({ ...generalDraft, site_title: e.target.value })}
-                />
-              </label>
+      <StudioIdentityPanel
+        generalDraft={generalDraft}
+        siteLogoFields={siteLogoFields}
+        globalOptionsSnapshot={globalOptionsSnapshot}
+        globalOptionsDraft={globalOptionsDraft}
+        viewport={viewport}
+        csrfToken={csrfToken}
+        disabled={disabled}
+        onGeneralChange={onGeneralChange}
+        onGlobalOptionsChange={onGlobalOptionsChange}
+        onApiError={onApiError}
+      />
+    );
+  }
 
-              <label className="block space-y-1 text-xs font-medium text-zinc-700" htmlFor="studio-site-tagline">
-                <span>{__("Tagline (short description)")}</span>
-                <textarea
-                  id="studio-site-tagline"
-                  rows={3}
-                  maxLength={300}
-                  disabled={disabled}
-                  className="w-full rounded-md border border-zinc-300 bg-white px-2.5 py-2 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
-                  value={generalDraft.tagline}
-                  onChange={e => onGeneralChange({ ...generalDraft, tagline: e.target.value })}
-                />
-              </label>
+  if (panel === 'contact-social') {
+    return (
+      <StudioContactSocialPanel
+        contactSection={subRoute?.contactSection}
+        contactSocialFields={contactSocialFields}
+        globalOptionsSnapshot={globalOptionsSnapshot}
+        globalOptionsDraft={globalOptionsDraft}
+        optionsState={optionsState}
+        onOptionsRouteChange={onOptionsRouteChange}
+        onNavigateHash={onNavigateHash}
+        localeState={localeState}
+        previewLocale={previewLocale}
+        activeThemeId={activeThemeId}
+        siteTimezone={generalDraft?.timezone}
+        csrfToken={csrfToken}
+        viewport={viewport}
+        disabled={disabled}
+        appearanceOptionsPages={appearanceOptionsPages}
+        hasDesignTokenColors={hasDesignTokenColors}
+        onGlobalOptionsChange={onGlobalOptionsChange}
+        onApiError={onApiError}
+      />
+    );
+  }
 
-              <label className="block space-y-1 text-xs font-medium text-zinc-700" htmlFor="studio-site-timezone">
-                <span>{__("Display timezone")}</span>
-                <select
-                  id="studio-site-timezone"
-                  disabled={disabled}
-                  className={INPUT_CLASS}
-                  value={generalDraft.timezone}
-                  onChange={e => onGeneralChange({ ...generalDraft, timezone: e.target.value })}
-                >
-                  {legacyTz && (
-                    <option value={generalDraft.timezone}>{__("{{timezone}} (current)", { timezone: generalDraft.timezone })}</option>
-                  )}
-                  {(timezones.length > 0 ? timezones : [generalDraft.timezone]).map(tz => (
-                    <option key={tz} value={tz}>{tz}</option>
-                  ))}
-                </select>
-              </label>
-              <p className="text-xs text-zinc-500">
-                {__("Changes appear in the live preview on the right and are saved only when you select Save changes.")}
-              </p>
-            </>
-          )}
+  if (panel === 'styles') {
+    return (
+      <div className="flex h-full flex-col overflow-y-auto bg-zinc-50">
+        <StudioDesignTokensPanel
+          mode="global"
+          section={subRoute?.stylesSection}
+          saved={designTokensState.saved}
+          overrideDraft={designTokensState.overrideDraft}
+          effectiveDraft={designTokensState.effectiveDraft}
+          loading={designTokensState.loading}
+          error={designTokensState.error}
+          onSetToken={designTokensState.setToken}
+          onPatchTokens={designTokensState.patchTokens}
+          onNavigateHash={onNavigateHash}
+        />
+      </div>
+    );
+  }
+
+  if (panel === 'templates-group') {
+    return (
+      <div className="flex h-full flex-col overflow-y-auto bg-zinc-50">
+        <StudioTemplateGroupList
+          groupKey={subRoute?.templateGroupKey ?? 'pages'}
+          buckets={templateBuckets}
+          previewLocale={previewLocale ?? localeState?.defaultLocale?.code ?? 'en'}
+          commerceLayouts={commerceLayouts}
+          onSelectTarget={key => onSelectTarget(key)}
+        />
+      </div>
+    );
+  }
+
+  if (panel === 'commerce') {
+    const commerceSection = subRoute?.commerceSection ?? 'styles';
+    if (commerceSection === 'styles') {
+      return (
+        <div className="flex h-full flex-col overflow-y-auto bg-white">
+          <StudioDesignTokensPanel
+            mode="commerce"
+            saved={designTokensState.saved}
+            overrideDraft={designTokensState.overrideDraft}
+            effectiveDraft={designTokensState.effectiveDraft}
+            loading={designTokensState.loading}
+            error={designTokensState.error}
+            onSetToken={designTokensState.setToken}
+            onPatchTokens={designTokensState.patchTokens}
+            onNavigateHash={onNavigateHash}
+          />
         </div>
+      );
+    }
+    return (
+      <div className="flex h-full flex-col overflow-y-auto bg-zinc-50">
+        <StudioTemplateGroupList
+          groupKey={commerceSection === 'transactions' ? 'commerce-transactions' : 'commerce-templates'}
+          buckets={templateBuckets}
+          previewLocale={previewLocale ?? localeState?.defaultLocale?.code ?? 'en'}
+          commerceLayouts={commerceLayouts}
+          onSelectTarget={key => onSelectTarget(key)}
+        />
       </div>
     );
   }
@@ -332,6 +414,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
         onGlobalOptionsChange={onGlobalOptionsChange}
         optionsState={optionsState}
         appearanceOptionsPages={appearanceOptionsPages}
+        hasDesignTokenColors={hasDesignTokenColors}
         onApiError={onApiError}
       />
     );

@@ -778,30 +778,6 @@
       "source": "placeholder=\"primary\""
     },
     {
-      "id": "9b3760e2116bb0b9517e08e8",
-      "disposition": "technical",
-      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
-      "consumer": "cms/admin/src/studio/StudioOptionsPanel.tsx:154",
-      "kind": "jsx-text",
-      "source": "v"
-    },
-    {
-      "id": "cc7d4de8588f97c820fe073f",
-      "disposition": "technical",
-      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
-      "consumer": "cms/admin/src/studio/StudioOptionsPanel.tsx:205",
-      "kind": "jsx-text",
-      "source": "v"
-    },
-    {
-      "id": "38ecbf435f3658c60dcd53c9",
-      "disposition": "technical",
-      "reason": "custom: is the literal options-page identity namespace shown alongside page_key in code/monospace.",
-      "consumer": "cms/admin/src/studio/StudioOptionsPanel.tsx:257",
-      "kind": "jsx-text",
-      "source": "custom:"
-    },
-    {
       "id": "d95e834cde8c62c071205df7",
       "file": "cms/crates/opendash-engine/src/media/replace.rs",
       "kind": "rust-error",

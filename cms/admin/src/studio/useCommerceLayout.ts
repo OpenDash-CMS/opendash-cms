@@ -165,6 +165,71 @@ export function useCommerceLayout(scope: Scope) {
     });
   }
 
+  function ensureLoaded() {
+    if (!theme || !available || source || busy) return;
+    void run(async valid => {
+      const current = await inspect(theme);
+      if (valid()) setSource(current);
+    });
+  }
+
+  function startCreate(current: Source, route: Route, local: boolean) {
+    if (!theme || !owner || !current.list.commerce_create) return;
+    const path = target(current, route, local);
+    if (!path) return;
+    const { snapshot } = current.list.commerce_create;
+    const html = current.list.files.some(f => f.path === 'commerce/' + route + '.html' || f.path === 'templates/commerce/' + route + '.html');
+    const key = 'create:' + path;
+    const recovery = store.restoreCommerce(owner, theme, locale, key, store.getSessionEpoch());
+    const doc = recovery ? parseLayout(route, recovery.draft) : coreLayout(route);
+    const original = JSON.stringify(coreLayout(route));
+    const stale = !!recovery && recovery.etag !== snapshot;
+    const etag = recovery?.etag ?? snapshot;
+    setBlocked(stale);
+    setError(stale ? __('This file changed elsewhere. Copy your draft before reloading.') : '');
+    setNotice(recovery ? __('Recovered your unsaved layout.') : '');
+    setFile({ route, path, creating: { local, snapshot: etag, html }, original, etag, baseline: '', writable: true,
+      step: { doc, selected: first(doc) }, past: [], future: [] });
+    store.retainCommerce({ owner, theme, locale, path: key, original, etag, draft: JSON.stringify(doc) }, store.getSessionEpoch());
+  }
+
+  async function loadExisting(current: Source, route: Route, path: string, valid: () => boolean, epoch: number) {
+    if (!theme || !owner) return;
+    const entry = current.list.files.find(f => f.path === path);
+    if (!entry || entry.binary) throw new Error(__('This file cannot be opened.'));
+    const read = await readThemeFile(theme, path);
+    if (!valid()) return;
+    if (read.path !== path || !read.etag) throw new Error(__('Source changed. Reload the layout list.'));
+    const original = parseLayout(route, read.content);
+    const recovery = store.restoreCommerce(owner, theme, locale, path, epoch);
+    const stale = !!recovery && recovery.etag !== read.etag;
+    const doc = recovery ? parseLayout(route, recovery.draft) : original;
+    const baseline = recovery ? parseLayout(route, recovery.original) : original;
+    setFile({ route, path, original: recovery?.original ?? read.content, baseline: JSON.stringify(baseline),
+      etag: recovery?.etag ?? read.etag, writable: read.editable, step: { doc, selected: first(doc) }, past: [], future: [] });
+    setBlocked(stale);
+    if (stale) setError(__('This file changed elsewhere. Copy your draft before reloading.'));
+    else if (recovery) setNotice(__('Recovered your unsaved layout.'));
+  }
+
+  function openRoute(route: Route) {
+    if (!theme || !available || !owner) return;
+    setOpen(true);
+    void run(async (valid, epoch) => {
+      const current = await inspect(theme);
+      if (!valid()) return;
+      setSource(current);
+      const { effective } = layoutPaths(route, locale, current.list.files);
+      if (effective) {
+        await loadExisting(current, route, effective, valid, epoch);
+        return;
+      }
+      if (target(current, route, false)) {
+        startCreate(current, route, false);
+      }
+    });
+  }
+
   async function leave(close: boolean) {
     const serial = seq.current;
     if (pending.current || (dirty && !await confirm(styles.file ? __('Discard unsaved store styles?') : __('Discard changes to this store layout?'))) || serial !== seq.current) return;
@@ -178,44 +243,13 @@ export function useCommerceLayout(scope: Scope) {
     else show();
   }
 
-  function create(route:Route, local:boolean) {
-    if(!theme || !source || !owner || pending.current || !source.list.commerce_create)return;
-    const path=target(source,route,local);
-    if(!path)return;
-    const {snapshot}=source.list.commerce_create;
-    const html=source.list.files.some(f=>f.path==='commerce/'+route+'.html'||f.path==='templates/commerce/'+route+'.html');
-    const key='create:'+path;
-    const recovery=store.restoreCommerce(owner,theme,locale,key,store.getSessionEpoch());
-    const doc=recovery?parseLayout(route,recovery.draft):coreLayout(route);
-    const original=JSON.stringify(coreLayout(route));
-    const stale=!!recovery && recovery.etag!==snapshot;
-    const etag=recovery?.etag??snapshot;
-    setBlocked(stale);
-    setError(stale?__('This file changed elsewhere. Copy your draft before reloading.'):'');
-    setNotice(recovery?__('Recovered your unsaved layout.'):'');
-    setFile({route,path,creating:{local,snapshot:etag,html},original,etag,baseline:'',writable:true,
-      step:{doc,selected:first(doc)},past:[],future:[]});
-    store.retainCommerce({owner,theme,locale,path:key,original,etag,draft:JSON.stringify(doc)},store.getSessionEpoch());
+  function create(route: Route, local: boolean) {
+    if (!source || pending.current) return;
+    startCreate(source, route, local);
   }
   function select(route: Route, path: string) {
     if (!theme || !owner || !source || layoutPaths(route, locale, source.list.files).effective !== path) return;
-    void run(async (valid, epoch) => {
-      const entry = source.list.files.find(f => f.path === path);
-      if (!entry || entry.binary) throw new Error(__('This file cannot be opened.'));
-      const read = await readThemeFile(theme, path);
-      if (!valid()) return;
-      if (read.path !== path || !read.etag) throw new Error(__('Source changed. Reload the layout list.'));
-      const original = parseLayout(route, read.content);
-      const recovery = store.restoreCommerce(owner, theme, locale, path, epoch);
-      const stale = !!recovery && recovery.etag !== read.etag;
-      const doc = recovery ? parseLayout(route, recovery.draft) : original;
-      const baseline = recovery ? parseLayout(route, recovery.original) : original;
-      setFile({ route, path, original: recovery?.original ?? read.content, baseline: JSON.stringify(baseline),
-        etag: recovery?.etag ?? read.etag, writable: read.editable, step: { doc, selected: first(doc) }, past: [], future: [] });
-      setBlocked(stale);
-      if (stale) setError(__('This file changed elsewhere. Copy your draft before reloading.'));
-      else if (recovery) setNotice(__('Recovered your unsaved layout.'));
-    });
+    void run((valid, epoch) => loadExisting(source, route, path, valid, epoch));
   }
 
   function update(next: FileState) {
@@ -285,7 +319,7 @@ export function useCommerceLayout(scope: Scope) {
     });
   }
 
-  return { styles, available, open, show, create, target, source, file, busy, error, notice, dirty, canSave, select, edit, history, leave, save,
+  return { styles, available, open, show, ensureLoaded, openRoute, create, target, source, file, busy, error, notice, dirty, canSave, select, edit, history, leave, save,
     readOnly: !!(blocked || !file?.writable || !source || !writable(source, file)),
     pick: (id: string) => { if (file && !busy) setFile({ ...file, step: { ...file.step, selected: id } }); } };
 }

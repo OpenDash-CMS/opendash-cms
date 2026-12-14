@@ -13,6 +13,7 @@ pub mod contact_sheets;
 pub mod content;
 pub mod customer_auth;
 pub mod dashboard;
+pub mod design_tokens_admin;
 pub mod entries;
 pub mod extensions;
 pub mod fields;

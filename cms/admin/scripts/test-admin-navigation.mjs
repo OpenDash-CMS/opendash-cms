@@ -262,6 +262,47 @@ test('Studio path sub-routes and legacy single-pass redirects parse cleanly', ()
     studioTemplateKey: 'part:header',
     rawHash: '#/studio/templates/part%3Aheader',
   });
+  assert.deepEqual(parseAdminRoute('#/studio/styles'), {
+    view: 'studio',
+    sub: 'styles',
+    studioPanel: 'styles',
+    rawHash: '#/studio/styles',
+  });
+  assert.deepEqual(parseAdminRoute('#/studio/styles/colors'), {
+    view: 'studio',
+    sub: 'styles',
+    studioPanel: 'styles',
+    studioSub: { stylesSection: 'colors' },
+    rawHash: '#/studio/styles/colors',
+  });
+  assert.deepEqual(parseAdminRoute('#/studio/contact-social/acc_social_links'), {
+    view: 'studio',
+    sub: 'contact-social',
+    studioPanel: 'contact-social',
+    studioSub: { contactSection: 'acc_social_links' },
+    rawHash: '#/studio/contact-social/acc_social_links',
+  });
+  assert.deepEqual(parseAdminRoute('#/studio/templates-group/blog'), {
+    view: 'studio',
+    sub: 'templates-group',
+    studioPanel: 'templates-group',
+    studioSub: { templateGroupKey: 'blog' },
+    rawHash: '#/studio/templates-group/blog',
+  });
+  assert.deepEqual(parseAdminRoute('#/studio/commerce/styles'), {
+    view: 'studio',
+    sub: 'commerce',
+    studioPanel: 'commerce',
+    studioSub: { commerceSection: 'styles' },
+    rawHash: '#/studio/commerce/styles',
+  });
+  assert.deepEqual(parseAdminRoute('#/studio/commerce/transactions'), {
+    view: 'studio',
+    sub: 'commerce',
+    studioPanel: 'commerce',
+    studioSub: { commerceSection: 'transactions' },
+    rawHash: '#/studio/commerce/transactions',
+  });
   // Legacy query & builder single-pass redirects
   assert.equal(parseAdminRoute('#/studio?panel=theme-options').redirectHash, '#/studio/options');
   assert.equal(parseAdminRoute('#/studio?panel=menus').redirectHash, '#/studio/menus');
@@ -447,15 +488,8 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
     { label: 'Theme code editor', hash: '#/appearance/themes/editor' },
   ]);
   assert.equal(appearance[1].label, 'Customize Studio');
-  assert.deepEqual(appearance[1].children, [
-    { label: 'Site identity', hash: '#/studio/identity' },
-    { label: 'Options', hash: '#/studio/options' },
-    { label: 'Menus', hash: '#/studio/menus' },
-    { label: 'Homepage & reading', hash: '#/studio/reading' },
-    { label: 'OPTheme options', hash: '#/studio/options/custom/optheme_options' },
-    { label: 'Editor Banner', hash: '#/studio/options/custom/editor_banner' },
-    { label: 'Templates', hash: '#/studio/templates' },
-  ]);
+  assert.equal(appearance[1].hash, '#/studio');
+  assert.equal(appearance[1].children, undefined);
   assert.equal(appearance[2].icon, 'patterns');
   assert.deepEqual(appearance[2].children, [
     { label: 'All patterns', hash: '#/patterns' },
@@ -960,6 +994,6 @@ test('Settings IA and compact Site Tools routes (#/seo, #/redirects, #/settings/
       isAdmin: true,
       activeOptionsPageMeta: null,
     }),
-    '#/studio/reading',
+    '#/studio',
   );
 });

@@ -42359,3 +42359,343 @@ msgstr ""
 #: admin:theme.readiness
 msgid "File written. Check the current layout before editing."
 msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Could not load design tokens."
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Could not save design tokens."
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Colors, typography, contact info, and visual theme options are managed in Customize Studio with live preview."
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Open Customize Studio"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Loading theme styles..."
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Changes preview live in your store and save for the active theme. Theme file remains untouched unless you apply overrides via the menu."
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Contrast between button/text and background is below 4.5:1. Consider choosing higher-contrast colors."
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Corners & layout"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Quick color palettes"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Contrast between foreground and background colors is below 4.5:1."
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Corner radius presets"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Corner radii"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Container & spacing"
+msgstr ""
+
+#: admin:studio.ia
+msgid "Contact & social"
+msgstr ""
+
+#: admin:studio.ia
+msgid "Social links"
+msgstr ""
+
+#: admin:studio.ia
+msgid "Contact & footer"
+msgstr ""
+
+#: admin:studio.ia
+msgid "Site logo"
+msgstr ""
+
+#: admin:studio.ia
+msgid "Primary brand color"
+msgstr ""
+
+#: admin:studio.ia
+msgid "Phone number"
+msgstr ""
+
+#: admin:studio.ia
+msgid "Footer note"
+msgstr ""
+
+#: admin:studio.ia
+msgid "Contact email"
+msgstr ""
+
+#: admin:studio.preview
+msgid "Sample Page"
+msgstr ""
+
+#: admin:studio.preview
+msgid "Blog archive"
+msgstr ""
+
+#: admin:studio.preview
+msgid "Blog post"
+msgstr ""
+
+#: admin:studio.preview
+msgid "Shop"
+msgstr ""
+
+#: admin:studio.preview
+msgid "Product page"
+msgstr ""
+
+#: admin:studio.preview
+msgid "404 page"
+msgstr ""
+
+#: admin:studio.preview
+msgid "Previewing"
+msgstr ""
+
+#: admin:studio.preview
+msgid "Previewing page"
+msgstr ""
+
+#: admin:studio.preview
+msgid "Open live page"
+msgstr ""
+
+#: admin:studio.ia
+msgid "GENERAL"
+msgstr ""
+
+#: admin:studio.ia
+msgid "DESIGN & NAVIGATION"
+msgstr ""
+
+#: admin:studio.ia
+msgid "Colors & styles"
+msgstr ""
+
+#: admin:studio.ia
+msgid "LAYOUT & TEMPLATES"
+msgstr ""
+
+#: admin:studio.ia
+msgid "Header & footer"
+msgstr ""
+
+#: admin:studio.ia
+msgid "Blog"
+msgstr ""
+
+#: admin:studio.ia
+msgid "All templates & parts"
+msgstr ""
+
+#: admin:studio.ia
+msgid "ECOMMERCE"
+msgstr ""
+
+#: admin:studio.ia
+msgid "Product & catalog"
+msgstr ""
+
+#: admin:studio.ia
+msgid "Cart, Checkout & Account"
+msgstr ""
+
+#: admin:studio.templates
+msgid "Filters"
+msgstr ""
+
+#: admin:studio.commerce
+msgid "Order history"
+msgstr ""
+
+#: admin:studio.commerce
+msgid "Order lookup"
+msgstr ""
+
+#: admin:studio.commerce
+msgid "Digital download claim"
+msgstr ""
+
+#: admin:studio.commerce
+msgid "Customize storefront cart, checkout, and customer account page component structure."
+msgstr ""
+
+#: admin:studio.templates
+msgid "No templates in this section."
+msgstr ""
+
+#: admin:studio.templates
+msgid "No custom post type templates."
+msgstr ""
+
+#: admin:studio.templates
+msgid "+ New page layout"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Modern Slate"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Editorial Warm"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Forest Craft"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Nordic Minimal"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Sharp"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Rounded"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Primary color"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Accent color"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Surface / background"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Secondary surface"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Page background"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Body text"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Muted text"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Alert / sale color"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Body font"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Display font"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Heading font"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Monospace font"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Small radius"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Medium radius"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Large radius"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Container max width"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Horizontal gutter"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Section vertical spacing"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Product grid gap"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Custom font stack"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Copy tokens JSON"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Copied design tokens JSON."
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Apply to theme.json"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Write current Customize Studio design tokens to theme.json on disk and clear separate overrides?"
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Applied design tokens to active theme.json."
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Could not apply design tokens to theme.json."
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Active theme files are read-only on disk."
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Merged design tokens exceed the maximum limit of 1000 entries."
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Could not parse active theme.json."
+msgstr ""
+
+#: admin:studio.design_tokens
+msgid "Invalid theme.json structure."
+msgstr ""
+
+#: admin:studio.ia
+msgid "Contact & site options"
+msgstr ""

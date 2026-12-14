@@ -19,16 +19,15 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as api from '../api/index.ts';
 import type { TemplateDiagnostic } from '../api/client.ts';
 import * as builderApi from '../api/builder.ts';
-import { getContentEntry, queryContentEntryTable } from '../api/content.ts';
-import { getMenuSlots, listMenus, type MenuRecord, type MenuSlotsSnapshot } from '../api/menus.ts';
+import { getContentEntry, type OwnedContentTypeWithSettings } from '../api/content.ts';
+import { listMenus, type MenuRecord, type MenuSlotsSnapshot } from '../api/menus.ts';
 import { EMPTY_ADMIN_LOCALE_STATE, type AdminLocaleState } from '../api/locales.ts';
 import { listPatterns, type PatternRecord } from '../api/patterns.ts';
-import {
-  getGeneralSettings, getGlobalSiteOptions, getReadingSettings, getTimezoneCatalog,
-  type GeneralSettings, type GeneralSettingsDraft, type GlobalSiteOptionsSnapshot,
-  type ReadingSettings, type ReadingSettingsDraft,
+import type {
+  GeneralSettings, GeneralSettingsDraft, GlobalSiteOptionsSnapshot,
+  ReadingSettings, ReadingSettingsDraft,
 } from '../api/settings.ts';
-import { getStudioTargets, postStudioPreview, type StudioTargetItem, type TransientStudioOverrides } from '../api/studio.ts';
+import { type StudioTargetItem } from '../api/studio.ts';
 import { BuilderEditorCore, type StudioBuilderView } from '../builder/BuilderEditorCore.tsx';
 import { DiagnosticsBanner } from '../builder/DiagnosticsBanner.tsx';
 import {
@@ -45,13 +44,17 @@ import { StudioMobileViewTabs, StudioPreviewPane } from './StudioPreviewPane.tsx
 import { StudioSidebarHeader } from './StudioSidebarHeader.tsx';
 import { StudioSidebarFooter } from './StudioSidebarFooter.tsx';
 import type { StudioMenuRequest } from './StudioBlockTree.tsx';
+import { buildStudioHeaderExtraMenuItems, resetStudioTemplateOverrideAction, saveStudioEditingPolicyAction } from './studioHeaderActions.ts';
 import { buildStudioHash } from './studioOptionsSections.ts';
+import { buildPreviewSwitcherOptions, resolveAutoPreviewTargetKey } from './studioTemplateGroups.ts';
 import { StudioTemplateReconcile } from './StudioTemplateReconcile.tsx';
 import { useStudioTemplateStatus } from './useStudioTemplateStatus.ts';
 import { validateStudioTemplate } from './studioTemplatePolicy.ts';
 import { useStudioTemplateScope } from './useStudioTemplateScope.tsx';
 import { useStudioTemplateDocument } from './useStudioTemplateDocument.ts';
+import { useStudioDesignTokens } from './useStudioDesignTokens.ts';
 import { useStudioMode1Controller } from './useStudioMode1Controller.ts';
+import { executeStudioMode1Preview, loadStudioMode1Data } from './useStudioMode1DataLoader.ts';
 import { useStudioOptionsState } from './useStudioOptionsState.ts';
 interface Props {
   route: ParsedRoute;
@@ -64,6 +67,9 @@ interface Props {
   themeRevision: number;
   localeState?: AdminLocaleState;
   optionsPages?: OptionsPageMenuItem[];
+  cptTypes?: readonly OwnedContentTypeWithSettings[];
+  cptTaxonomies?: Readonly<Record<string, ReadonlyArray<{ key: string; label: string }>>>;
+  commerceEnabled?: boolean;
   onNavigateHash: (hash: string) => void;
   onNavigateTemplateScope?: (hash: string) => void;
   onDirtyChange: (dirty: boolean) => void;
@@ -92,6 +98,9 @@ export const StudioWorkspace: React.FC<Props> = ({
   themeRevision,
   localeState = EMPTY_ADMIN_LOCALE_STATE,
   optionsPages = [],
+  cptTypes = [],
+  cptTaxonomies = {},
+  commerceEnabled = false,
   onNavigateHash,
   onNavigateTemplateScope,
   onDirtyChange,
@@ -148,6 +157,8 @@ export const StudioWorkspace: React.FC<Props> = ({
   const [activeThemeName, setActiveThemeName] = useState<string | null>(null);
   const [targets, setTargets] = useState<StudioTargetItem[]>([]);
   const [selectedTargetKey, setSelectedTargetKey] = useState<string | null>(route.studioTemplateKey ?? null);
+  const [manualPreviewTargetKey, setManualPreviewTargetKey] = useState<string | null>(null);
+  const [lastTemplateBrowseHash, setLastTemplateBrowseHash] = useState<string>('#/studio/templates');
   useEffect(() => { setBuilderView('tree'); setNotice(''); setError(false); }, [selectedTargetKey, panel]);
   useEffect(() => { setPublicSource(null); setPublicSampleUrl(null); }, [activeThemeId, selectedTargetKey, effectivePreviewLocale]);
   const [previewEntry, setPreviewEntry] = useState<builderApi.TemplatePreviewEntry | null>(null);
@@ -155,7 +166,6 @@ export const StudioWorkspace: React.FC<Props> = ({
 
   const [generalSaved, setGeneralSaved] = useState<GeneralSettings | null>(null);
   const [generalDraft, setGeneralDraft] = useState<GeneralSettingsDraft | null>(null);
-  const [timezones, setTimezones] = useState<string[]>([]);
 
   const [readingSaved, setReadingSaved] = useState<ReadingSettings | null>(null);
   const [readingDraft, setReadingDraft] = useState<ReadingSettingsDraft | null>(null);
@@ -277,6 +287,7 @@ export const StudioWorkspace: React.FC<Props> = ({
     setMenuSlotsDraft(null);
     setGlobalOptionsSaved(null);
     setGlobalOptionsDraft(null);
+    designTokens.discard();
     optionsState.resetAll();
     templateDocument.clear();
     setPreviewEntry(null);
@@ -342,18 +353,28 @@ export const StudioWorkspace: React.FC<Props> = ({
     snapshot: templateDocument.snapshot,
     canSave: canSaveTemplate,
     save: () => csrfToken ? saveCurrentTemplate(csrfToken) : Promise.reject(new Error(__("Wait for this layout to pass preview validation before saving."))),
-    navigate: (target, preserveSample) => { if (!preserveSample) { setPreviewEntry(null); setPreviewTerm(null); } (onNavigateTemplateScope ?? onNavigateHash)(buildStudioHash('templates', undefined, target)); }, onError: onApiError,
+    navigate: (target, preserveSample) => {
+      if (!preserveSample) { setPreviewEntry(null); setPreviewTerm(null); }
+      const nextHash = target ? buildStudioHash('templates', undefined, target) : lastTemplateBrowseHash;
+      (onNavigateTemplateScope ?? onNavigateHash)(nextHash);
+    }, onError: onApiError,
   });
   const globalOptionsDirty = Boolean(
     globalOptionsSaved && globalOptionsDraft &&
     !sameJson(globalOptionsSaved.values, globalOptionsDraft),
   );
+  const designTokens = useStudioDesignTokens({
+    csrfToken,
+    themeRevision,
+    onApiError,
+    onSavedThemeFile: onSavedSettingsOrTheme,
+  });
   const sidebar = useStudioSidebarWidth();
   const menuSave = useStudioMenuSave();
   const [menuDirty, setMenuDirty] = useState(false);
   const mode1Dirty =
     generalDirty || readingDirty || menuSlotsDirty || menuDirty || globalOptionsDirty
-    || optionsState.themeDirty || optionsState.anyOptionsPagesDirty || templateDirty;
+    || designTokens.dirty || optionsState.themeDirty || optionsState.anyOptionsPagesDirty || templateDirty;
   const entryDirty = Boolean(entryVersion !== null && !sameJson(entryDoc, entrySavedDoc));
   const commerce = useCommerceLayout({ siteInstanceId, user, csrfToken, authGeneration, resetToken, theme: activeThemeId, locale: effectivePreviewLocale, active: active && !isMode2, onApiError, onSavedSettingsOrTheme });
   const totalDirty = isMode2 ? entryDirty : mode1Dirty || commerce.dirty;
@@ -390,8 +411,17 @@ export const StudioWorkspace: React.FC<Props> = ({
   // Keep route-driven Mode 1 panel, options sub-route, and template target synchronized cleanly (including Back/Forward).
   useEffect(() => {
     if (!isMode2 && active) {
-      setPanel(route.studioPanel ?? 'root');
+      const nextPanel = route.studioPanel ?? 'root';
+      setPanel(nextPanel);
       setOptionsRoute(route.studioOptionsRoute ?? { kind: 'index' });
+      setManualPreviewTargetKey(null);
+      if (nextPanel === 'templates' && !route.studioTemplateKey) {
+        setLastTemplateBrowseHash('#/studio/templates');
+      } else if (nextPanel === 'templates-group' && route.studioSub?.templateGroupKey) {
+        setLastTemplateBrowseHash(`#/studio/templates-group/${encodeURIComponent(route.studioSub.templateGroupKey)}`);
+      } else if (nextPanel === 'commerce' && route.studioSub?.commerceSection === 'templates') {
+        setLastTemplateBrowseHash('#/studio/commerce/templates');
+      }
       const nextTarget = route.studioTemplateKey ?? null;
       if (nextTarget !== selectedTargetKey) {
         previewSeqRef.current += 1;
@@ -403,7 +433,7 @@ export const StudioWorkspace: React.FC<Props> = ({
         setTemplateDiagnostics([]);
       }
     }
-  }, [isMode2, active, route.studioPanel, route.studioOptionsRoute, route.studioTemplateKey]);
+  }, [isMode2, active, route.studioPanel, route.studioOptionsRoute, route.studioTemplateKey, route.studioSub?.templateGroupKey, route.studioSub?.commerceSection]);
 
   useEffect(() => { mode1LoadedRef.current = false; }, [themeRevision]);
 
@@ -439,96 +469,14 @@ export const StudioWorkspace: React.FC<Props> = ({
         return;
       }
       let alive = true;
-      setLoading(true);
-      setStatus(__("Loading appearance customization..."));
-      Promise.all([
-        getStudioTargets(),
-        getGeneralSettings(undefined, effectivePreviewLocale || undefined),
-        getTimezoneCatalog(),
-        getReadingSettings(undefined, effectivePreviewLocale || undefined),
-        queryContentEntryTable('page', {
-          status: 'published',
-          sort: 'title',
-          order: 'asc',
-          limit: 100,
-          offset: 0,
-          locale: effectivePreviewLocale || undefined,
-        }),
-        listMenus(100, 0),
-        listPatterns().catch(() => ({ items: [] as PatternRecord[], total: 0, limit: 50, offset: 0 })),
-        getGlobalSiteOptions(),
-      ])
-        .then(async ([
-          targetsRes,
-          generalRes,
-          tzRes,
-          readingRes,
-          pagesRes,
-          menusRes,
-          patRes,
-          globalOptsRes,
-        ]) => {
-          if (!alive || seq !== loadSeqRef.current || authorityRef.current !== reqAuthority) return;
-          if ((generalRes.locale && generalRes.locale !== effectivePreviewLocale)
-              || (readingRes.locale && readingRes.locale !== effectivePreviewLocale)) {
-            throw new Error(__("Reload the preview language successfully before saving. Your draft is retained until then."));
-          }
-          let slotsRes: MenuSlotsSnapshot | null = null;
-          if (targetsRes.active_theme_id) {
-            slotsRes = await getMenuSlots(targetsRes.active_theme_id, undefined, effectivePreviewLocale || undefined).catch(() => null);
-            if (!alive || seq !== loadSeqRef.current || authorityRef.current !== reqAuthority) return;
-          }
-          const forceReload = mode1ForceReloadRef.current;
-          mode1ForceReloadRef.current = false;
-
-          setActiveThemeId(targetsRes.active_theme_id);
-          setActiveThemeName(targetsRes.active_theme_name);
-          setTargets(targetsRes.items);
-
-          setGeneralSaved(generalRes);
-          setGeneralDraft(prev => (!forceReload && generalDirty && prev ? prev : {
-            site_title: generalRes.site_title,
-            tagline: generalRes.tagline,
-            timezone: generalRes.timezone,
-          }));
-          setTimezones(tzRes.items);
-
-          setReadingSaved(readingRes);
-          setReadingDraft(prev => (!forceReload && readingDirty && prev ? prev : {
-            homepage_page_id: readingRes.homepage_page_id,
-            posts_page_id: readingRes.posts_page_id,
-          }));
-          setPublishedPages(pagesRes.items.map(({ id, title }) => ({ id, title })));
-
-          setMenusList(menusRes.items);
-          setMenuSlotsSaved(slotsRes);
-          setMenuSlotsDraft(prev => (!forceReload && menuSlotsDirty && prev ? prev : (slotsRes ? buildSlotAssignmentsMap(slotsRes) : null)));
-
-          setGlobalOptionsSaved(globalOptsRes);
-          setGlobalOptionsDraft(prev => (!forceReload && globalOptionsDirty && prev ? prev : globalOptsRes.values));
-
-          if (forceReload) {
-            optionsState.resetAll();
-          }
-
-          setPatterns(patRes.items);
-          setPatternsLoaded(true);
-
-          mode1LoadedRef.current = true;
-          setHydratedPreviewLocale(effectivePreviewLocale);
-          setLocaleReloadPending(false);
-          setConflict(false);
-          setStatus('');
-        })
-        .catch(cause => {
-          if (alive && seq === loadSeqRef.current && authorityRef.current === reqAuthority) {
-            setStatus(__("Cannot load appearance customization data."), true);
-            onApiError(cause, __("Cannot open appearance customization."));
-          }
-        })
-        .finally(() => {
-          if (alive && seq === loadSeqRef.current) setLoading(false);
-        });
+      loadStudioMode1Data({
+        seq, reqAuthority, effectivePreviewLocale, generalDirty, readingDirty, menuSlotsDirty, globalOptionsDirty,
+        isAlive: () => alive, loadSeqRef, authorityRef, mode1ForceReloadRef, mode1LoadedRef, buildSlotAssignmentsMap,
+        setLoading, setStatus, setActiveThemeId, setActiveThemeName, setTargets, setGeneralSaved, setGeneralDraft,
+        setReadingSaved, setReadingDraft, setPublishedPages, setMenusList, setMenuSlotsSaved, setMenuSlotsDraft,
+        setGlobalOptionsSaved, setGlobalOptionsDraft, resetOptionsState: () => optionsState.resetAll(),
+        setPatterns, setPatternsLoaded, setHydratedPreviewLocale, setLocaleReloadPending, setConflict, onApiError,
+      });
       return () => { alive = false; };
     }
 
@@ -629,31 +577,12 @@ export const StudioWorkspace: React.FC<Props> = ({
 
   const onSavePolicy = user?.role === 'admin' && csrfToken && !totalDirty && !saving && !loading && !conflict
     && (isMode2 ? entryHadExistingDoc && !entryHadRecovery : canSaveTemplate && templateEditingEnabled)
-    ? async (next: BuilderDocument) => {
-      if (savingRef.current) return;
-      const seq = loadSeqRef.current;
-      savingRef.current = true;
-      setSaving(true);
-      try {
-        if (isMode2) {
-          if (!entryTypeKey || !entryId || entryVersion === null) return;
-          const saved = await builderApi.saveEntryBuilder(entryTypeKey, entryId, next, entryVersion, csrfToken, true);
-          if (seq !== loadSeqRef.current) return;
-          setEntryVersion(saved.version);
-          setEntryDoc(saved.document ?? next);
-          setEntrySavedDoc(saved.document ?? next);
-          setEntryLink(saved, seq);
-        } else await templateDocument.save(csrfToken, templateStatus.candidateToken, next);
-        if (seq === loadSeqRef.current) { resetHistory(); setStatus(__("Editing policy saved.")); }
-      } catch (error) {
-        if (seq !== loadSeqRef.current) return;
-        if (error instanceof api.ApiClientError && error.status === 412) setConflict(true);
-        setStatus(__("Could not save the editing policy. Check the current version and permissions."), true);
-      } finally {
-        savingRef.current = false;
-        setSaving(false);
-      }
-    } : undefined;
+    ? (next: BuilderDocument) => saveStudioEditingPolicyAction({
+      next, isMode2, entryTypeKey, entryId, entryVersion, csrfToken,
+      templateCandidateToken: templateStatus.candidateToken, savingRef, loadSeqRef, setSaving,
+      setEntryVersion, setEntryDoc, setEntrySavedDoc, setEntryLink,
+      saveTemplatePolicy: templateDocument.save, resetHistory, setStatus, setConflict,
+    }) : undefined;
   const handleBuilderChange = (
     nextDoc: BuilderDocument,
     nextSelected?: string | null,
@@ -692,9 +621,27 @@ export const StudioWorkspace: React.FC<Props> = ({
   useBuilderShortcuts(active && canShowUndo, handleUndo, handleRedo);
 
   // Debounced 250ms Live Preview (read-only)
+  const previewSwitcherOptions = useMemo(
+    () => buildPreviewSwitcherOptions(targets, commerceEnabled, __),
+    [targets, commerceEnabled, __],
+  );
+  const autoPreviewHint: 'commerce' | 'blog' | null = panel === 'commerce'
+    ? 'commerce'
+    : (panel === 'templates-group' && route.studioSub?.templateGroupKey === 'blog')
+      ? 'blog'
+      : null;
+  const activePreviewTargetKey = selectedTarget?.canonical_target_key
+    ?? manualPreviewTargetKey
+    ?? resolveAutoPreviewTargetKey(targets, autoPreviewHint)
+    ?? previewSwitcherOptions[0]?.key
+    ?? null;
   const previewTargetCandidate = isMode2
     ? null
-    : (selectedTarget?.target ?? targets.find(t => t.canonical_target_key === 'index')?.target ?? targets[0]?.target ?? null);
+    : (selectedTarget?.target
+      ?? (activePreviewTargetKey ? targets.find(t => t.canonical_target_key === activePreviewTargetKey)?.target : null)
+      ?? targets.find(t => t.canonical_target_key === 'index')?.target
+      ?? targets[0]?.target
+      ?? null);
 
   useEffect(() => {
     if (!active || !user || !csrfToken) return;
@@ -737,55 +684,18 @@ export const StudioWorkspace: React.FC<Props> = ({
         setPreviewLoading(false);
         return;
       }
-      const transient: TransientStudioOverrides = {};
-      if (!localeDraftConflict && generalDirty && generalDraft) transient.general = generalDraft;
-      if (!localeDraftConflict && globalOptionsDirty && globalOptionsDraft) transient.global_options = globalOptionsDraft;
-      if (!localeDraftConflict && optionsState.themeDirty && optionsState.themeDraft) transient.theme_options = optionsState.themeDraft;
-      if (!localeDraftConflict && menuSlotsDirty && menuSlotsDraft) transient.menu_slots = menuSlotsDraft;
-      const transientOptPages = !localeDraftConflict ? optionsState.buildTransientOptionsPages() : undefined;
-      if (transientOptPages) transient.options_pages = transientOptPages;
-
-      const editingSelectedTemplate = Boolean(panel === 'templates' && selectedTarget && templateEditingEnabled);
-      void postStudioPreview(
-        {
-          target: previewTargetCandidate,
-          preview_context: templateScope.context,
-          validation_generation: seq,
-          document: editingSelectedTemplate ? templateDoc : null,
-          preview_entry: (['single', 'single_custom', 'singular', 'page', 'page_layout'].includes(previewTargetCandidate.kind) || templateDocument.snapshot?.part_editor?.data_context === 'entry') ? previewEntry ?? undefined : undefined,
-          preview_term: (previewTargetCandidate.kind === 'taxonomy' || templateDocument.snapshot?.part_editor?.data_context === 'taxonomy') ? previewTerm ?? undefined : undefined,
-          preview_annotations: editingSelectedTemplate,
-          preview_locale: effectivePreviewLocale || undefined,
-          transient,
-        },
-        csrfToken,
-        controller.signal,
-      )
-        .then(res => {
-          if (controller.signal.aborted || seq !== previewSeqRef.current) return;
-          if (res.validation_generation !== seq) return;
-          templateStatus.accept(templateStatus.fingerprint, res.validation_issues ?? [], res.candidate_token);
-          setPublicSource(res.resolution_details?.public_sample_source.target_key ?? null);
-          setPublicSampleUrl(res.resolution_details?.public_sample_url ?? null);
-          if (res.valid) setPreviewHtml(res.html);
-          setTemplateDiagnostics(res.diagnostics ?? []);
-          setTemplatePreviewDiagnostic(null);
-        })
-        .catch(cause => {
-          if (controller.signal.aborted || seq !== previewSeqRef.current) return;
-          setStatus(cause instanceof Error ? cause.message : __("Cannot preview appearance customization."), true);
-          if (cause instanceof api.ApiClientError && (cause.status === 412 || cause.status === 409)) {
-            setConflict(true);
-          } else if (cause instanceof api.ApiClientError && cause.status === 422 && cause.diagnostic) {
-            setTemplatePreviewDiagnostic(cause.diagnostic);
-            onApiError(cause, __("Cannot preview appearance customization."));
-          } else {
-            onApiError(cause, __("Cannot preview appearance customization."));
-          }
-        })
-        .finally(() => {
-          if (!controller.signal.aborted && seq === previewSeqRef.current) setPreviewLoading(false);
-        });
+      executeStudioMode1Preview({
+        seq, controller, previewSeqRef, previewTargetCandidate, templateContext: templateScope.context,
+        editingSelectedTemplate: Boolean(panel === 'templates' && selectedTarget && templateEditingEnabled),
+        templateDoc, previewEntry, previewTerm, partDataContext: templateDocument.snapshot?.part_editor?.data_context,
+        effectivePreviewLocale, localeDraftConflict, generalDirty, generalDraft, globalOptionsDirty, globalOptionsDraft,
+        designTokensDirty: designTokens.dirty, designTokensDraft: designTokens.effectiveDraft,
+        themeDirty: optionsState.themeDirty, themeDraft: optionsState.themeDraft, menuSlotsDirty, menuSlotsDraft,
+        transientOptionsPages: !localeDraftConflict ? optionsState.buildTransientOptionsPages() : undefined,
+        csrfToken, templateFingerprint: templateStatus.fingerprint, acceptValidation: templateStatus.accept,
+        setPublicSource, setPublicSampleUrl, setPreviewHtml, setTemplateDiagnostics, setTemplatePreviewDiagnostic,
+        setStatus, setConflict, onApiError, setPreviewLoading,
+      });
     }, delay);
 
     return () => {
@@ -825,6 +735,8 @@ export const StudioWorkspace: React.FC<Props> = ({
     localeDraftConflict,
     localeReloadPending,
     localeBaselineMismatch,
+    designTokens.dirty,
+    designTokens.effectiveDraft,
   ]);
 
   const handleSelectTarget = (nextKey: string | null) => {
@@ -845,11 +757,15 @@ export const StudioWorkspace: React.FC<Props> = ({
     onNavigateHash,
     onSavedSettingsOrTheme,
     panel,
+    subRoute: route.studioSub,
+    cptTypes,
     optionsRoute,
     selectedTarget,
+    lastTemplateBrowseHash,
     activeThemeId,
     activeThemeName,
     appearanceOptionsPages,
+    designTokens,
     mode1Dirty, menuDirty, saveMenu: menuSave.save,
     localeDraftBlocked,
     hydratedPreviewLocale,
@@ -903,26 +819,23 @@ export const StudioWorkspace: React.FC<Props> = ({
 
   const handleResetTemplate = async () => {
     if (!active || !csrfToken || savingRef.current || localeDraftBlocked || !selectedTarget || !templateDocument.snapshot?.override_id || !templateSavedVersion) return;
-    if (!(await confirmActionMessage(__("Reset template \"{{label}}\" to the theme/core default?", { label: selectedTarget.label })))) return;
-    savingRef.current = true;
-    setSaving(true);
-    try {
-      const snapshot = templateDocument.snapshot!;
-      const res = await builderApi.resetTemplateOverride(snapshot.override_id!, templateSavedVersion, csrfToken, snapshot.source_token);
-      const freshTargets = await getStudioTargets();
-      setTargets(freshTargets.items);
-      setPreviewHtml('');
-      templateDocument.reload();
-      setClipboard(null);
-      onSavedSettingsOrTheme?.();
-      setStatus(__("Template reset. Current source: {{label}}", { label: res.next_effective_source.label }));
-    } catch (cause) {
-      if (cause instanceof api.ApiClientError && cause.status === 412) setConflict(true);
-      onApiError(cause, __("Cannot reset template override."));
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
-    }
+    await resetStudioTemplateOverrideAction({
+      selectedTarget,
+      snapshot: templateDocument.snapshot,
+      templateSavedVersion,
+      csrfToken,
+      confirmAction: confirmActionMessage,
+      setSaving,
+      savingRef,
+      setTargets,
+      setPreviewHtml,
+      reloadTemplate: templateDocument.reload,
+      clearClipboard: () => setClipboard(null),
+      onSavedSettingsOrTheme,
+      setStatus,
+      setConflict,
+      onApiError,
+    });
   };
 
   const mode2Revisions = useStudioMode2Revisions({
@@ -1055,10 +968,30 @@ export const StudioWorkspace: React.FC<Props> = ({
     ? false
     : Boolean(panel === 'templates' && templateDocument.snapshot?.override_id && (templateSavedVersion ?? 0) > 0);
   const templateCanShowPattern = Boolean(panel === 'templates' && selectedTarget && templateEditingEnabled);
+  const headerExtraMenuItems = buildStudioHeaderExtraMenuItems({
+    isMode2,
+    panel,
+    subRoute: route.studioSub,
+    optionsRoute,
+    designTokens: {
+      hasAnyOverrides: designTokens.hasAnyOverrides,
+      effectiveDraft: designTokens.effectiveDraft,
+      themeFileWritable: Boolean(designTokens.saved?.theme_file_writable),
+      resetAllOverrides: designTokens.resetAllOverrides,
+      resetCommerceOverrides: designTokens.resetCommerceOverrides,
+      applyToThemeJson: designTokens.applyToThemeJson,
+    },
+    themeSnapshot: optionsState.themeSnapshot,
+    themeDraft: optionsState.themeDraft,
+    updateThemeDraft: optionsState.updateThemeDraft,
+    confirmAction: confirmActionMessage,
+    setStatus,
+    onApiError,
+  });
 
   return (
     <StudioMenuSaveContext.Provider value={menuSave}>
-    <StudioThemeColorsProvider snapshot={optionsState.themeSnapshot} values={optionsState.themeDraft}>
+    <StudioThemeColorsProvider snapshot={optionsState.themeSnapshot} values={optionsState.themeDraft} designTokens={designTokens.effectiveDraft}>
     <div className="flex h-full min-h-0 w-full flex-col bg-zinc-100 text-zinc-900" data-testid="studio-workspace">
       <StudioCommerceLayouts model={commerce} locale={effectivePreviewLocale} />
       <StudioMobileViewTabs mobilePane={mobilePane} onMobilePaneChange={setMobilePane} />
@@ -1087,6 +1020,7 @@ export const StudioWorkspace: React.FC<Props> = ({
             canReset={canResetStudio}
             resetLabel={__("Restore theme defaults")}
             onReset={() => void handleResetTemplate()}
+            extraMenuItems={headerExtraMenuItems}
             conflict={conflict || localeDraftBlocked}
             onReloadConflict={handleReloadConflict}
             onOpenRevisions={
@@ -1259,6 +1193,7 @@ export const StudioWorkspace: React.FC<Props> = ({
               openPatternSeq={patternRequestSeq}
               previewEntryTypeKey={previewEntry?.type_key ?? null}
               panel={panel}
+              subRoute={route.studioSub}
               onPanelChange={handlePanelChange}
               optionsRoute={optionsRoute}
               onOptionsRouteChange={handleOptionsRouteChange}
@@ -1266,9 +1201,13 @@ export const StudioWorkspace: React.FC<Props> = ({
               localeState={localeState}
               previewLocale={localeDraftConflict ?? (localeBaselineMismatch ? hydratedPreviewLocale! : previewLocaleInvalid ? previewLocale : effectivePreviewLocale)}
               activeThemeId={activeThemeId}
+              commerceEnabled={commerceEnabled}
+              cptTypes={cptTypes}
+              cptTaxonomies={cptTaxonomies}
+              designTokensState={designTokens}
+              commerceLayouts={commerce}
               generalDraft={generalDraft}
               generalDirty={generalDirty}
-              timezones={timezones}
               onGeneralChange={next => setGeneralDraft(next)}
               csrfToken={csrfToken}
               globalOptionsSnapshot={globalOptionsSaved}
@@ -1385,6 +1324,10 @@ export const StudioWorkspace: React.FC<Props> = ({
           onEditNode={handleCanvasEdit}
           onOpenNodeMenu={handleCanvasMenu}
           onApiError={onApiError}
+          previewSwitcherOptions={previewSwitcherOptions}
+          activePreviewTargetKey={activePreviewTargetKey}
+          onChangePreviewTargetKey={key => setManualPreviewTargetKey(key)}
+          publicSampleUrl={publicSampleUrl}
         />
       </div>
     </div>

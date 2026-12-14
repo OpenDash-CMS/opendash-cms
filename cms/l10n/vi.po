@@ -42400,3 +42400,343 @@ msgstr "Đã có mẫu HTML tùy chỉnh. JSON sẽ được ưu tiên. Giữ t�
 #: admin:theme.readiness
 msgid "File written. Check the current layout before editing."
 msgstr "Đã ghi tệp. Kiểm tra bố cục đang dùng trước khi sửa."
+
+#: admin:studio.design_tokens
+msgid "Could not load design tokens."
+msgstr "Không thể tải design tokens."
+
+#: admin:studio.design_tokens
+msgid "Could not save design tokens."
+msgstr "Không thể lưu design tokens."
+
+#: admin:studio.design_tokens
+msgid "Colors, typography, contact info, and visual theme options are managed in Customize Studio with live preview."
+msgstr "Màu sắc, kiểu chữ, thông tin liên hệ và tùy chọn giao diện trực quan được quản lý trong Customize Studio với xem trước trực tiếp."
+
+#: admin:studio.design_tokens
+msgid "Open Customize Studio"
+msgstr "Mở Customize Studio"
+
+#: admin:studio.design_tokens
+msgid "Loading theme styles..."
+msgstr "Đang tải kiểu giao diện..."
+
+#: admin:studio.design_tokens
+msgid "Changes preview live in your store and save for the active theme. Theme file remains untouched unless you apply overrides via the menu."
+msgstr "Thay đổi được xem trước trực tiếp trên cửa hàng và lưu cho giao diện đang dùng. Tệp giao diện gốc được giữ nguyên trừ khi bạn áp dụng ghi đè qua menu."
+
+#: admin:studio.design_tokens
+msgid "Contrast between button/text and background is below 4.5:1. Consider choosing higher-contrast colors."
+msgstr "Độ tương phản giữa nút/chữ và nền dưới mức 4.5:1. Hãy chọn màu có độ tương phản cao hơn."
+
+#: admin:studio.design_tokens
+msgid "Corners & layout"
+msgstr "Bo góc & bố cục"
+
+#: admin:studio.design_tokens
+msgid "Quick color palettes"
+msgstr "Bảng màu nhanh"
+
+#: admin:studio.design_tokens
+msgid "Contrast between foreground and background colors is below 4.5:1."
+msgstr "Độ tương phản giữa màu chữ và màu nền dưới mức 4.5:1."
+
+#: admin:studio.design_tokens
+msgid "Corner radius presets"
+msgstr "Mẫu bo góc sẵn"
+
+#: admin:studio.design_tokens
+msgid "Corner radii"
+msgstr "Bo góc"
+
+#: admin:studio.design_tokens
+msgid "Container & spacing"
+msgstr "Khung chứa & khoảng cách"
+
+#: admin:studio.ia
+msgid "Contact & social"
+msgstr "Liên hệ & mạng xã hội"
+
+#: admin:studio.ia
+msgid "Social links"
+msgstr "Liên kết mạng xã hội"
+
+#: admin:studio.ia
+msgid "Contact & footer"
+msgstr "Liên hệ & chân trang"
+
+#: admin:studio.ia
+msgid "Site logo"
+msgstr "Logo trang web"
+
+#: admin:studio.ia
+msgid "Primary brand color"
+msgstr "Màu thương hiệu chính"
+
+#: admin:studio.ia
+msgid "Phone number"
+msgstr "Số điện thoại"
+
+#: admin:studio.ia
+msgid "Footer note"
+msgstr "Ghi chú chân trang"
+
+#: admin:studio.ia
+msgid "Contact email"
+msgstr "Email liên hệ"
+
+#: admin:studio.preview
+msgid "Sample Page"
+msgstr "Trang mẫu"
+
+#: admin:studio.preview
+msgid "Blog archive"
+msgstr "Danh sách bài viết"
+
+#: admin:studio.preview
+msgid "Blog post"
+msgstr "Bài viết blog"
+
+#: admin:studio.preview
+msgid "Shop"
+msgstr "Cửa hàng"
+
+#: admin:studio.preview
+msgid "Product page"
+msgstr "Trang sản phẩm"
+
+#: admin:studio.preview
+msgid "404 page"
+msgstr "Trang 404"
+
+#: admin:studio.preview
+msgid "Previewing"
+msgstr "Đang xem trước"
+
+#: admin:studio.preview
+msgid "Previewing page"
+msgstr "Trang đang xem trước"
+
+#: admin:studio.preview
+msgid "Open live page"
+msgstr "Mở trang công khai"
+
+#: admin:studio.ia
+msgid "GENERAL"
+msgstr "CÀI ĐẶT CHUNG"
+
+#: admin:studio.ia
+msgid "DESIGN & NAVIGATION"
+msgstr "THIẾT KẾ & ĐIỀU HƯỚNG"
+
+#: admin:studio.ia
+msgid "Colors & styles"
+msgstr "Màu sắc & kiểu dáng"
+
+#: admin:studio.ia
+msgid "LAYOUT & TEMPLATES"
+msgstr "BỐ CỤC & MẪU GIAO DIỆN"
+
+#: admin:studio.ia
+msgid "Header & footer"
+msgstr "Đầu trang & chân trang"
+
+#: admin:studio.ia
+msgid "Blog"
+msgstr "Blog"
+
+#: admin:studio.ia
+msgid "All templates & parts"
+msgstr "Tất cả mẫu & thành phần"
+
+#: admin:studio.ia
+msgid "ECOMMERCE"
+msgstr "THƯƠNG MẠI ĐIỆN TỬ"
+
+#: admin:studio.ia
+msgid "Product & catalog"
+msgstr "Sản phẩm & danh mục"
+
+#: admin:studio.ia
+msgid "Cart, Checkout & Account"
+msgstr "Giỏ hàng, Thanh toán & Tài khoản"
+
+#: admin:studio.templates
+msgid "Filters"
+msgstr "Bộ lọc"
+
+#: admin:studio.commerce
+msgid "Order history"
+msgstr "Lịch sử đơn hàng"
+
+#: admin:studio.commerce
+msgid "Order lookup"
+msgstr "Tra cứu đơn hàng"
+
+#: admin:studio.commerce
+msgid "Digital download claim"
+msgstr "Nhận tệp tải xuống"
+
+#: admin:studio.commerce
+msgid "Customize storefront cart, checkout, and customer account page component structure."
+msgstr "Tùy chỉnh cấu trúc thành phần trang giỏ hàng, thanh toán và tài khoản khách hàng."
+
+#: admin:studio.templates
+msgid "No templates in this section."
+msgstr "Chưa có mẫu giao diện trong mục này."
+
+#: admin:studio.templates
+msgid "No custom post type templates."
+msgstr "Chưa có mẫu cho loại nội dung tùy chỉnh."
+
+#: admin:studio.templates
+msgid "+ New page layout"
+msgstr "+ Bố cục trang mới"
+
+#: admin:studio.design_tokens
+msgid "Modern Slate"
+msgstr "Xám hiện đại"
+
+#: admin:studio.design_tokens
+msgid "Editorial Warm"
+msgstr "Biên tập ấm áp"
+
+#: admin:studio.design_tokens
+msgid "Forest Craft"
+msgstr "Rừng xanh thủ công"
+
+#: admin:studio.design_tokens
+msgid "Nordic Minimal"
+msgstr "Tối giản Bắc Âu"
+
+#: admin:studio.design_tokens
+msgid "Sharp"
+msgstr "Vuông sắc"
+
+#: admin:studio.design_tokens
+msgid "Rounded"
+msgstr "Bo tròn"
+
+#: admin:studio.design_tokens
+msgid "Primary color"
+msgstr "Màu chính"
+
+#: admin:studio.design_tokens
+msgid "Accent color"
+msgstr "Màu nhấn"
+
+#: admin:studio.design_tokens
+msgid "Surface / background"
+msgstr "Màu nền / bề mặt"
+
+#: admin:studio.design_tokens
+msgid "Secondary surface"
+msgstr "Màu nền phụ"
+
+#: admin:studio.design_tokens
+msgid "Page background"
+msgstr "Nền trang"
+
+#: admin:studio.design_tokens
+msgid "Body text"
+msgstr "Chữ nội dung"
+
+#: admin:studio.design_tokens
+msgid "Muted text"
+msgstr "Chữ phụ"
+
+#: admin:studio.design_tokens
+msgid "Alert / sale color"
+msgstr "Màu cảnh báo / khuyến mãi"
+
+#: admin:studio.design_tokens
+msgid "Body font"
+msgstr "Phông chữ nội dung"
+
+#: admin:studio.design_tokens
+msgid "Display font"
+msgstr "Phông chữ nổi bật"
+
+#: admin:studio.design_tokens
+msgid "Heading font"
+msgstr "Phông chữ tiêu đề"
+
+#: admin:studio.design_tokens
+msgid "Monospace font"
+msgstr "Phông chữ đơn cách"
+
+#: admin:studio.design_tokens
+msgid "Small radius"
+msgstr "Bo góc nhỏ"
+
+#: admin:studio.design_tokens
+msgid "Medium radius"
+msgstr "Bo góc vừa"
+
+#: admin:studio.design_tokens
+msgid "Large radius"
+msgstr "Bo góc lớn"
+
+#: admin:studio.design_tokens
+msgid "Container max width"
+msgstr "Chiều rộng tối đa khung chứa"
+
+#: admin:studio.design_tokens
+msgid "Horizontal gutter"
+msgstr "Lề ngang khung chứa"
+
+#: admin:studio.design_tokens
+msgid "Section vertical spacing"
+msgstr "Khoảng cách dọc giữa các khối"
+
+#: admin:studio.design_tokens
+msgid "Product grid gap"
+msgstr "Khoảng cách lưới sản phẩm"
+
+#: admin:studio.design_tokens
+msgid "Custom font stack"
+msgstr "Chuỗi phông chữ tùy chỉnh"
+
+#: admin:studio.design_tokens
+msgid "Copy tokens JSON"
+msgstr "Sao chép JSON tokens"
+
+#: admin:studio.design_tokens
+msgid "Copied design tokens JSON."
+msgstr "Đã sao chép JSON design tokens."
+
+#: admin:studio.design_tokens
+msgid "Apply to theme.json"
+msgstr "Áp dụng vào theme.json"
+
+#: admin:studio.design_tokens
+msgid "Write current Customize Studio design tokens to theme.json on disk and clear separate overrides?"
+msgstr "Ghi design tokens hiện tại của Customize Studio vào theme.json trên đĩa và xóa bản ghi đè riêng?"
+
+#: admin:studio.design_tokens
+msgid "Applied design tokens to active theme.json."
+msgstr "Đã áp dụng design tokens vào theme.json hiện tại."
+
+#: admin:studio.design_tokens
+msgid "Could not apply design tokens to theme.json."
+msgstr "Không thể áp dụng design tokens vào theme.json."
+
+#: admin:studio.design_tokens
+msgid "Active theme files are read-only on disk."
+msgstr "Tệp giao diện đang dùng ở chế độ chỉ đọc trên đĩa."
+
+#: admin:studio.design_tokens
+msgid "Merged design tokens exceed the maximum limit of 1000 entries."
+msgstr "Tổng số design tokens sau gộp vượt giới hạn tối đa 1000 mục."
+
+#: admin:studio.design_tokens
+msgid "Could not parse active theme.json."
+msgstr "Không thể phân tích theme.json hiện tại."
+
+#: admin:studio.design_tokens
+msgid "Invalid theme.json structure."
+msgstr "Cấu trúc theme.json không hợp lệ."
+
+#: admin:studio.ia
+msgid "Contact & site options"
+msgstr "Liên hệ & tùy chọn trang"

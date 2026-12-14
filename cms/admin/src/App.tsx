@@ -641,6 +641,9 @@ const AppContent: React.FC = () => {
         themeRevision={themeRevision}
         localeState={localeState}
         optionsPages={optionsPages}
+        cptTypes={cptTypes}
+        cptTaxonomies={cptTaxonomies}
+        commerceEnabled={commerceEnabled}
         onNavigateHash={navigateHash}
         onDirtyChange={markStudioDirty}
         onNavigateTemplateScope={hash => { markStudioTemplateDirty(false); navigateHash(hash); }}
