@@ -32,7 +32,7 @@ fn strip_media_provenance(val: serde_json::Value) -> serde_json::Value {
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(super) async fn apply_public_render_hooks(
+pub(crate) async fn apply_public_render_hooks(
     html: String,
     services: Option<&PublicRenderServices>,
     route_kind: &str,

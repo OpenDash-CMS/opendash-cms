@@ -1,3 +1,5 @@
+mod commerce_shop_template;
+pub use commerce_shop_template::*;
 mod demo_layouts;
 pub(in crate::storage) use demo_layouts::*;
 mod template_edit_policy;

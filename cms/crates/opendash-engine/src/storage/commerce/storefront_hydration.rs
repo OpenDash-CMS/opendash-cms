@@ -337,6 +337,11 @@ pub struct BuilderCommerceHydration {
     pub category_blocks: BTreeMap<String, Vec<ProductCategoryCardView>>,
     pub slugs: opendash_core::commerce::StorefrontSlugsV1,
     pub shop_url: String,
+    pub main_catalog_runtime: Option<super::main_catalog_hydration::MainCatalogRuntimeContext>,
+    pub main_catalog_pages: BTreeMap<String, super::main_catalog_hydration::MainCatalogPageData>,
+    pub filter_categories: Vec<ProductTermChip>,
+    pub filter_tags: Vec<ProductTermChip>,
+    pub is_shop_template_preview: bool,
 }
 
 pub async fn hydrate_commerce_blocks_in_conn(
@@ -363,6 +368,7 @@ pub async fn hydrate_commerce_blocks_in_conn(
     let targets = collect_commerce_block_targets(docs);
     if !targets.needs_facets
         && targets.grid_nodes.is_empty()
+        && targets.main_catalog_nodes.is_empty()
         && targets.filter_bar_nodes.is_empty()
         && targets.product_ids.is_empty()
         && targets.related_nodes.is_empty()
@@ -371,10 +377,17 @@ pub async fn hydrate_commerce_blocks_in_conn(
     {
         return Ok(());
     }
-    if targets.needs_facets {
-        out.facets =
-            super::attribute_filters::facets(conn, &ProductCatalogQuery::default(), locale).await?;
-    }
+    super::main_catalog_hydration::hydrate_main_catalog_and_facets_in_conn(
+        conn,
+        locale,
+        &commerce_settings.currency,
+        &shop_url,
+        targets.needs_facets,
+        &targets.main_catalog_nodes,
+        is_preview,
+        out,
+    )
+    .await?;
     let mut cat_cache: BTreeMap<CategoryBlockQueryKey, Vec<ProductCategoryCardView>> =
         BTreeMap::new();
     for target in targets.category_nodes {

@@ -18,11 +18,19 @@
       "flatten": true
     },
     {
+      "type": "boolean",
+      "key": "show_pagination",
+      "label": "Show Pagination",
+      "default": false,
+      "conditions": [[{"field": "query_mode", "op": "eq", "value": "main_catalog"}]]
+    },
+    {
       "use_field_set": "core/taxonomy_filter_bar",
       "key": "taxonomy_filter",
       "defaults": {
         "filter_taxonomy": "product_cat"
-      }
+      },
+      "conditions": [[{"field": "query_mode", "op": "neq", "value": "main_catalog"}]]
     },
     {
       "use_field_set": "core/empty_fallback",

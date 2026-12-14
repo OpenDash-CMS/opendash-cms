@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="{{ locale.language_tag }}" dir="{{ locale.direction }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{ od_head() }}
+</head>
+<body class="bg-od-surface text-od-text">
+{{ od_part("header") }}
+<main id="main-content" class="py-8">
+<!-- od:layout {"key":"main"} -->
+<!-- od:core/section {"id":"sf-shop-head-sec","props":{"tag":"section","content_width":"boxed","padding":{"top":0,"bottom":16}},"meta":{"name":"Shop Header"}} -->
+<!-- od:core/row {"id":"sf-shop-head-row","props":{"columns":1,"layout_mode":"equal","gap":0}} -->
+<!-- od:core/column {"id":"sf-shop-head-col","props":{"span":12}} -->
+<!-- od:core/archive-title {"id":"sf-shop-title","props":{"size":"4xl"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"sf-shop-body-sec","props":{"tag":"section","content_width":"boxed"},"meta":{"name":"Shop Catalog"}} -->
+<!-- od:core/row {"id":"sf-shop-body-row","props":{"layout_mode":"grid_12","gap":{"desktop":32,"tablet":24,"mobile":16}}} -->
+<!-- od:core/column {"id":"sf-shop-sidebar-col","props":{"span":{"desktop":3,"mobile":12}}} -->
+<!-- od:core/product-search {"id":"sf-shop-search","props":{"show_live_suggestions":true,"show_button":true}} /-->
+<!-- od:core/product-filters {"id":"sf-shop-filters","props":{}} /-->
+<!-- /od:core/column -->
+<!-- od:core/column {"id":"sf-shop-main-col","props":{"span":{"desktop":9,"mobile":12}}} -->
+<!-- od:core/product-active-filters {"id":"sf-shop-active-filters","props":{}} /-->
+<!-- od:core/product-sort {"id":"sf-shop-sort","props":{}} /-->
+<!-- od:core/product-list {"id":"sf-shop-grid","props":{"query_mode":"main_catalog","sort":"newest","limit":12,"show_pagination":true,"layout":"grid","columns":{"desktop":3,"tablet":2,"mobile":1},"gap":{"desktop":24,"tablet":20,"mobile":16},"aspect_ratio":"1_1","card_surface":"bordered","show_quick_add":true,"show_badges":true,"show_rating":true,"show_category":true}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- /od:layout -->
+</main>
+{{ od_part("footer") }}
+{{ od_footer() }}
+</body>
+</html>

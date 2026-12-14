@@ -9,6 +9,7 @@ pub async fn list_studio_targets(
     let active = theme::load_render_theme_in_conn(&mut tx, themes_root).await?;
     let selected_scope = active_theme_scope_in_conn(&mut tx).await?;
     let overrides_list = list_overrides_in_conn(&mut tx).await?;
+    let commerce_enabled = settings::is_commerce_enabled_in_conn(&mut tx).await?;
     tx.commit().await?;
     let overrides_map: BTreeMap<String, &TemplateOverrideRecord> = overrides_list
         .iter()
@@ -92,16 +93,22 @@ pub async fn list_studio_targets(
             format!("Single: {}", d.label),
             "content_types",
         )?;
-        if d.settings.has_archive {
+        let has_archive = d.settings.has_archive || (commerce_enabled && d.key == "product");
+        if has_archive && (d.key != "product" || commerce_enabled) {
             let mut archive_target = candidate(K::Archive);
             archive_target.content_type = Some(d.key.clone());
+            let archive_label = if d.key == "product" {
+                "Shop".to_owned()
+            } else {
+                format!("Archive: {}", d.label)
+            };
             push_studio_target_item(
                 &mut items,
                 &mut seen,
                 &overrides_map,
                 active.as_ref(),
                 archive_target,
-                format!("Archive: {}", d.label),
+                archive_label,
                 "content_types",
             )?;
         }
@@ -149,8 +156,15 @@ pub async fn list_studio_targets(
             // Declared slug-specific roots must be addressable before their
             // first save, just like generic and custom roots.
             let target = tpl.candidate();
+            if !commerce_enabled && is_commerce_shop_target(&target) {
+                continue;
+            }
             let key = tpl.canonical_key().map_err(ApiError::bad_request)?;
-            let label = tpl.label.clone().unwrap_or(key);
+            let label = if is_commerce_shop_target(&target) {
+                tpl.label.clone().unwrap_or_else(|| "Shop".to_owned())
+            } else {
+                tpl.label.clone().unwrap_or(key)
+            };
             let group = match tpl.kind {
                 K::SingleCustom => "custom_templates",
                 K::Single | K::Archive => "content_types",
@@ -170,6 +184,9 @@ pub async fn list_studio_targets(
     }
 
     for row in &overrides_list {
+        if !commerce_enabled && is_commerce_shop_target(&row.target) {
+            continue;
+        }
         push_studio_target_item(
             &mut items,
             &mut seen,

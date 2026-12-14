@@ -425,7 +425,19 @@ pub(in crate::storage) async fn build_preview_template_data_in_tx(
         match input.target.kind {
             K::Archive | K::Index => {
                 let ct_key = input.target.content_type.as_deref().unwrap_or("post");
-                if let Some(eff) =
+                if ct_key == "product"
+                    && input.target.kind == K::Archive
+                    && crate::storage::settings::is_commerce_enabled_in_conn(&mut **tx).await?
+                {
+                    let (summary, crumbs) = build_shop_archive_preview_meta_in_tx(
+                        &mut **tx,
+                        input.locale,
+                        &l10n.home_label,
+                    )
+                    .await?;
+                    content_type = Some(summary);
+                    breadcrumbs = crumbs;
+                } else if let Some(eff) =
                     crate::storage::content::load_effective_content_schema_in_tx(&mut **tx, ct_key)
                         .await?
                 {

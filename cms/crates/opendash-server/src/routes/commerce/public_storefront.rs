@@ -152,36 +152,6 @@ pub async fn try_render_commerce_fallback(
         account_url: &account_url,
         account_orders_url: &account_orders_url,
     };
-    let preview = services.preview_theme.is_some();
-    let mut clean_services = services.clone();
-    let empty_headers = HeaderMap::new();
-    if preview {
-        clean_services.current_customer = None;
-        clean_services.cart_token_hash = None;
-    }
-    let services = &clean_services;
-    let (commerce_data, vietqr_replacement) = build_commerce_route_data(
-        state,
-        route,
-        &resolved_locale,
-        if preview { &empty_headers } else { headers },
-        if preview { None } else { raw_query },
-        services,
-        &comm_settings,
-        &urls,
-    )
-    .await?;
-
-    let menus = crate::storage::menu::resolve_active_slot_menus_for_path(
-        db,
-        Some(&canonical_path),
-        Some(&resolved_locale),
-    )
-    .await
-    .unwrap_or_default();
-    let theme_assets = active
-        .as_ref()
-        .map_or_else(BTreeMap::new, theme_storage::ActiveTheme::asset_url_map);
     let site_origin = pub_settings
         .public_origin
         .as_deref()
@@ -194,6 +164,59 @@ pub async fn try_render_commerce_fallback(
         origin: site_origin,
         current_year: content_render::current_year_in_timezone(&site.timezone),
     };
+    let preview = services.preview_theme.is_some();
+    let mut clean_services = services.clone();
+    let empty_headers = HeaderMap::new();
+    if preview {
+        clean_services.current_customer = None;
+        clean_services.cart_token_hash = None;
+    }
+    let services = &clean_services;
+    let menus = crate::storage::menu::resolve_active_slot_menus_for_path(
+        db,
+        Some(&canonical_path),
+        Some(&resolved_locale),
+    )
+    .await
+    .unwrap_or_default();
+    if route == StorefrontRoute::Shop
+        && let Some(ref act) = active
+        && let Some(resp) = super::shop_builder_render::try_render_builder_shop(
+            state,
+            act,
+            &site_ctx,
+            &site_opts,
+            &opts,
+            &custom_opts,
+            &locale_ctx,
+            &locale_render_ctx,
+            &menus,
+            &canonical_path,
+            if preview { None } else { raw_query },
+            &comm_settings,
+            &resolved_locale,
+            services,
+            &mut budget,
+        )
+        .await?
+    {
+        return Ok(Some(resp));
+    }
+    let (commerce_data, vietqr_replacement) = build_commerce_route_data(
+        state,
+        route,
+        &resolved_locale,
+        if preview { &empty_headers } else { headers },
+        if preview { None } else { raw_query },
+        services,
+        &comm_settings,
+        &urls,
+    )
+    .await?;
+
+    let theme_assets = active
+        .as_ref()
+        .map_or_else(BTreeMap::new, theme_storage::ActiveTheme::asset_url_map);
     let pagination = PaginationView::empty();
     let search = SearchView::inactive_for_locale_ctx(&locale_ctx);
     let mut theme_context = content_render::build_public_theme_context(PublicThemeContextInput {

@@ -15,6 +15,7 @@ pub mod public_downloads;
 pub mod public_reviews;
 pub mod public_storefront;
 pub mod rate_limit;
+pub(crate) mod shop_builder_render;
 pub(crate) mod storefront_catalog;
 pub(crate) mod storefront_context;
 pub(crate) mod storefront_labels;

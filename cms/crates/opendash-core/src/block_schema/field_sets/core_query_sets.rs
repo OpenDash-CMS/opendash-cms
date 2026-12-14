@@ -165,6 +165,7 @@ fn entry_query_fields() -> Vec<FieldSpec> {
 
 fn product_query_fields() -> Vec<FieldSpec> {
     let not_manual = cond("query_mode", ConditionOp::Neq, json!("manual"));
+    let is_dynamic = cond("query_mode", ConditionOp::Eq, json!("dynamic"));
 
     let mut query_mode = FieldSpec::new(
         FieldType::RadioButtons,
@@ -174,6 +175,10 @@ fn product_query_fields() -> Vec<FieldSpec> {
     query_mode.options = vec![
         opt("dynamic", mark_msgid("Dynamic")),
         opt("manual", mark_msgid("Manual Selection")),
+        opt(
+            "main_catalog",
+            mark_msgid("Main Shop Catalog (URL Filters)"),
+        ),
     ];
     query_mode.default = Some(json!("dynamic"));
 
@@ -195,13 +200,13 @@ fn product_query_fields() -> Vec<FieldSpec> {
     category_ids.taxonomy = Some("product_cat".to_owned());
     category_ids.multiple = true;
     category_ids.max_items = Some(24);
-    category_ids.conditions = Some(not_manual.clone());
+    category_ids.conditions = Some(is_dynamic.clone());
 
     let mut tag_ids = FieldSpec::new(FieldType::TermRef, "tag_ids", mark_msgid("Product Tags"));
     tag_ids.taxonomy = Some("product_tag".to_owned());
     tag_ids.multiple = true;
     tag_ids.max_items = Some(24);
-    tag_ids.conditions = Some(not_manual.clone());
+    tag_ids.conditions = Some(is_dynamic.clone());
 
     let mut exclude_ids = FieldSpec::new(
         FieldType::EntryRef,
@@ -211,7 +216,7 @@ fn product_query_fields() -> Vec<FieldSpec> {
     exclude_ids.target_types = vec!["product".to_owned()];
     exclude_ids.multiple = true;
     exclude_ids.max_items = Some(24);
-    exclude_ids.conditions = Some(not_manual.clone());
+    exclude_ids.conditions = Some(is_dynamic.clone());
 
     let mut on_sale_only = FieldSpec::new(
         FieldType::Boolean,
@@ -219,7 +224,7 @@ fn product_query_fields() -> Vec<FieldSpec> {
         mark_msgid("On Sale Only"),
     );
     on_sale_only.default = Some(json!(false));
-    on_sale_only.conditions = Some(not_manual.clone());
+    on_sale_only.conditions = Some(is_dynamic.clone());
 
     let mut in_stock_only = FieldSpec::new(
         FieldType::Boolean,
@@ -227,7 +232,7 @@ fn product_query_fields() -> Vec<FieldSpec> {
         mark_msgid("In Stock Only"),
     );
     in_stock_only.default = Some(json!(false));
-    in_stock_only.conditions = Some(not_manual.clone());
+    in_stock_only.conditions = Some(is_dynamic.clone());
 
     let mut sort = FieldSpec::new(FieldType::Select, "sort", mark_msgid("Sort By"));
     sort.options = vec![
@@ -243,17 +248,17 @@ fn product_query_fields() -> Vec<FieldSpec> {
 
     let mut limit = FieldSpec::new(FieldType::Number, "limit", mark_msgid("Items Limit"));
     limit.min = Some(1.0);
-    limit.max = Some(24.0);
+    limit.max = Some(48.0);
     limit.step = Some(1.0);
     limit.default = Some(json!(8));
-    limit.conditions = Some(not_manual.clone());
+    limit.conditions = Some(not_manual);
 
     let mut offset = FieldSpec::new(FieldType::Number, "offset", mark_msgid("Offset"));
     offset.min = Some(0.0);
     offset.max = Some(200.0);
     offset.step = Some(1.0);
     offset.default = Some(json!(0));
-    offset.conditions = Some(not_manual);
+    offset.conditions = Some(is_dynamic);
 
     vec![
         query_mode,

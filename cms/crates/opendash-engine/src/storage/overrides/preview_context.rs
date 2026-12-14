@@ -169,6 +169,7 @@ pub async fn preview_typed_override_with_cache_and_locale(
         Some(&effective_locale),
     )
     .await?;
+    state.commerce.is_shop_template_preview = is_commerce_shop_target(target);
     let mut budget = PreviewCompositionBudget::new();
     budget.locale = effective_locale.clone();
     let url_policy =

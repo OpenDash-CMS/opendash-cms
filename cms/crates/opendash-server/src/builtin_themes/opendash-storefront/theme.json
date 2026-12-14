@@ -119,6 +119,12 @@
     },
     {
       "kind": "archive",
+      "content_type": "product",
+      "file": "archive-product.html",
+      "label": "Shop"
+    },
+    {
+      "kind": "archive",
       "file": "archive.html"
     },
     {

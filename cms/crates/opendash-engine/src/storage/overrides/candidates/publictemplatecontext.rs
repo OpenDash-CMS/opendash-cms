@@ -102,8 +102,10 @@ pub fn build_candidates(context: &PublicTemplateContext) -> ApiResult<Vec<Templa
             let mut typed = candidate(K::Archive);
             typed.content_type = Some(content_type.clone());
             result.push(typed);
-            result.push(candidate(K::Archive));
-            result.push(candidate(K::Index));
+            if content_type != "product" {
+                result.push(candidate(K::Archive));
+                result.push(candidate(K::Index));
+            }
         }
         PublicTemplateContext::Taxonomy {
             taxonomy,
@@ -206,8 +208,10 @@ pub(in crate::storage) async fn build_reset_candidate_chain_for_locale_in_conn(
         }
         K::Singular => candidates.push(candidate(K::Index)),
         K::Archive => {
-            candidates.push(candidate(K::Archive));
-            candidates.push(candidate(K::Index));
+            if target.content_type.as_deref() != Some("product") {
+                candidates.push(candidate(K::Archive));
+                candidates.push(candidate(K::Index));
+            }
         }
         K::Taxonomy => {
             if let (Some(term_id), Some(taxonomy)) = (target.term_id, target.taxonomy.as_deref()) {

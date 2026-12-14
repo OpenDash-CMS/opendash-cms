@@ -84,6 +84,12 @@ pub(in crate::storage) async fn render_preview_document(
         } else {
             None
         }
+    } else if inputs.active.is_some()
+        && is_commerce_shop_target(target)
+        && crate::storage::settings::is_commerce_enabled(db).await?
+    {
+        shell = Some(commerce_shop_shell_html().to_owned());
+        Some(default_commerce_shop_document())
     } else {
         None
     };

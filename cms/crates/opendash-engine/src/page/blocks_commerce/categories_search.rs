@@ -148,6 +148,12 @@ pub(super) fn render_product_search_node(
     };
     let clear_lbl = if vi { "Xóa" } else { "Clear" };
     let shop_href = super::storefront_url(state, opendash_core::commerce::StorefrontSlugRole::Shop);
+    let q_prefill = state
+        .commerce
+        .main_catalog_runtime
+        .as_ref()
+        .and_then(|rt| rt.q.as_deref())
+        .unwrap_or("");
     let (_, _, mar_cls, mar_fb) = block_spacing_wrappers(state, &node.block_id, &props);
 
     let btn_html = if show_btn {
@@ -163,7 +169,7 @@ pub(super) fn render_product_search_node(
         "<div class=\"od-product-search relative min-w-0 w-full\" data-od-product-search data-live=\"{}\" data-locale=\"{}\">\
             <form action=\"{}\" method=\"get\" role=\"search\" class=\"flex items-center gap-2 min-w-0\">\
                 <div class=\"relative flex-1 min-w-0\">\
-                    <input type=\"search\" name=\"q\" placeholder=\"{}\" autocomplete=\"off\" class=\"w-full min-w-0 px-3 py-2 border border-od-border rounded-lg text-sm bg-od-surface\" data-od-product-search-input aria-label=\"{}\">\
+                    <input type=\"search\" name=\"q\" value=\"{}\" placeholder=\"{}\" autocomplete=\"off\" class=\"w-full min-w-0 px-3 py-2 border border-od-border rounded-lg text-sm bg-od-surface\" data-od-product-search-input aria-label=\"{}\">\
                     <button type=\"button\" class=\"absolute right-2 top-1/2 -translate-y-1/2 text-xs text-od-muted px-1\" data-od-product-search-clear aria-label=\"{clear_lbl}\" hidden>&times;</button>\
                 </div>\
                 {btn_html}\
@@ -173,6 +179,7 @@ pub(super) fn render_product_search_node(
         if show_live { "1" } else { "0" },
         escape_html(&state.locale),
         escape_html(&shop_href),
+        escape_html(q_prefill),
         escape_html(placeholder),
         escape_html(placeholder),
     );

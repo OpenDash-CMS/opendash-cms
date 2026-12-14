@@ -73,10 +73,18 @@ pub(in crate::storage) async fn replay(conn: &mut SqliteConnection) -> ApiResult
 }
 async fn project(
     conn: &mut SqliteConnection,
-    sources: graph::Sources,
+    mut sources: graph::Sources,
     catalog: &Catalog,
     manifest: &ThemeManifest,
 ) -> ApiResult<()> {
+    if crate::storage::settings::is_commerce_enabled_in_conn(conn).await?
+        && !sources.contains_key("archive:type:product")
+    {
+        sources.insert(
+            "archive:type:product".to_owned(),
+            graph::virtual_commerce_shop_source(),
+        );
+    }
     let rows=sqlx::query_as::<_,(String,i64,i64,String)>("SELECT canonical_target_key,id,version,ast_json FROM template_overrides WHERE base_theme_scope=?")
  .bind(&manifest.theme_id).fetch_all(&mut *conn).await?;
     let overrides = rows
