@@ -41798,15 +41798,7 @@ msgid "Invalid JSON."
 msgstr ""
 
 #: admin:studio.commerce-layouts
-msgid "This file changed elsewhere. Copy your draft before reloading."
-msgstr ""
-
-#: admin:studio.commerce-layouts
 msgid "Could not load the layout."
-msgstr ""
-
-#: admin:studio.commerce-layouts
-msgid "The active theme changed."
 msgstr ""
 
 #: admin:studio.commerce-layouts
@@ -41823,10 +41815,6 @@ msgstr ""
 
 #: admin:studio.commerce-layouts
 msgid "Recovered your unsaved layout."
-msgstr ""
-
-#: admin:studio.commerce-layouts
-msgid "Save this theme file? Changes can appear on the live store immediately."
 msgstr ""
 
 #: admin:studio.commerce-layouts
@@ -41962,10 +41950,6 @@ msgid "All layouts"
 msgstr ""
 
 #: admin:studio.commerce-layouts
-msgid "Save theme file"
-msgstr ""
-
-#: admin:studio.commerce-layouts
 msgid "Saving changes the live theme file. The diagram shows structure only. The server controls prices and totals."
 msgstr ""
 
@@ -41982,139 +41966,11 @@ msgid "Unsaved layout JSON"
 msgstr ""
 
 #: admin:studio.commerce-styles
-msgid "A theme can have at most 1,000 design tokens."
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Add to cart"
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Button background"
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Button radius"
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Button text"
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Cannot safely edit this theme.json. Check its theme ID, JSON structure and duplicate keys."
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Card background"
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Card radius"
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Card text"
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Changed style keys"
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Check saved file"
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Check the store style values."
-msgstr ""
-
-#: admin:studio.commerce-styles
 msgid "Choose color"
 msgstr ""
 
 #: admin:studio.commerce-styles
-msgid "Copy unsaved styles"
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Discard unsaved store styles?"
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Enter a whole number from 0 to 48."
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Fallback key"
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Illustrative sample"
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Recovered your unsaved store styles."
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Replace custom value"
-msgstr ""
-
-#: admin:studio.commerce-styles
 msgid "Reset"
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Sample contrast is below 4.5 to 1. Choose colors with more contrast."
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Sample product"
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Sample value"
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Save unconfirmed. Verify the file before making further edits."
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Saved store styles."
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Saved, but the store is inactive."
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Store styles"
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Store styles are no longer editable."
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Store styles require an active folder theme with an editable theme.json and enabled Commerce."
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Theme and site together exceed 1,000 design tokens."
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "These theme defaults can change other pages in every language. Site settings or custom CSS may override them. A canonical color key takes precedence over a site alias."
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "Use six hex digits after #."
-msgstr ""
-
-#: admin:studio.commerce-styles
-msgid "View store"
 msgstr ""
 
 msgid "Some plugin icons are unavailable."
@@ -42361,15 +42217,7 @@ msgid "File written. Check the current layout before editing."
 msgstr ""
 
 #: admin:feature.themes
-msgid "Discard unsaved theme options and store styles?"
-msgstr ""
-
-#: admin:feature.themes
 msgid "Discard unsaved theme options?"
-msgstr ""
-
-#: admin:feature.themes
-msgid "Could not load store styles."
 msgstr ""
 
 #: admin:feature.themes

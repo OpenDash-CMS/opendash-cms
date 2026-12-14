@@ -3,7 +3,7 @@ import { __ } from '../i18n/index.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { editorDraftStore } from '../features/editor/EditorDraftStore.ts';
 import type { ParsedRoute } from './AdminShell.tsx';
-export type AdminDirtyKey = 'content' | 'posts' | 'pages' | 'schema' | 'permalink' | 'reading' | 'settings' | 'commerce' | 'tools' | 'studio' | 'studioTemplate' | 'patterns' | 'term' | 'contact' | 'users' | 'profile' | 'plugins' | 'themeEditor' | 'pluginEditor' | 'storeStyles' | 'themeOptions';
+export type AdminDirtyKey = 'content' | 'posts' | 'pages' | 'schema' | 'permalink' | 'reading' | 'settings' | 'commerce' | 'tools' | 'studio' | 'studioTemplate' | 'patterns' | 'term' | 'contact' | 'users' | 'profile' | 'plugins' | 'themeEditor' | 'pluginEditor' | 'themeOptions';
 const EMPTY_DIRTY: Record<AdminDirtyKey, boolean> = {
   content: false,
   posts: false,
@@ -24,10 +24,9 @@ const EMPTY_DIRTY: Record<AdminDirtyKey, boolean> = {
   plugins: false,
   themeEditor: false,
   pluginEditor: false,
-  storeStyles: false,
   themeOptions: false,
 };
-type ThemeForm = 'storeStyles' | 'themeOptions';
+type ThemeForm = 'themeOptions';
 export interface ThemeGuard {
   register: (form: ThemeForm, discard: () => void) => () => void;
   leave: (navigate: () => void) => void;
@@ -101,8 +100,7 @@ export function useAdminDirtyNavigation(deps: DirtyNavigationDeps) {
     const pending = new Map(themeDrafts.current);
     if (!pending.size) return null;
     const epoch = editorDraftStore.getSessionEpoch();
-    const message = pending.size === 2 ? __('Discard unsaved theme options and store styles?')
-      : pending.has('storeStyles') ? __('Discard unsaved store styles?') : __('Discard unsaved theme options?');
+    const message = __('Discard unsaved theme options?');
     return { message, onApproved: () => {
       if (epoch !== editorDraftStore.getSessionEpoch()) return;
       for (const [form, discard] of pending) {

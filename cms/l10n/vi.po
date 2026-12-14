@@ -41839,16 +41839,8 @@ msgid "Invalid JSON."
 msgstr "JSON không hợp lệ."
 
 #: admin:studio.commerce-layouts
-msgid "This file changed elsewhere. Copy your draft before reloading."
-msgstr "Tệp đã được sửa ở nơi khác. Hãy sao chép bản nháp trước khi tải lại."
-
-#: admin:studio.commerce-layouts
 msgid "Could not load the layout."
 msgstr "Không thể tải bố cục."
-
-#: admin:studio.commerce-layouts
-msgid "The active theme changed."
-msgstr "Giao diện đang dùng đã thay đổi."
 
 #: admin:studio.commerce-layouts
 msgid "Discard changes to this store layout?"
@@ -41865,10 +41857,6 @@ msgstr "Nguồn đã thay đổi. Hãy tải lại danh sách bố cục."
 #: admin:studio.commerce-layouts
 msgid "Recovered your unsaved layout."
 msgstr "Đã khôi phục bố cục chưa lưu."
-
-#: admin:studio.commerce-layouts
-msgid "Save this theme file? Changes can appear on the live store immediately."
-msgstr "Lưu tệp giao diện này? Thay đổi có thể hiển thị ngay trên cửa hàng."
 
 #: admin:studio.commerce-layouts
 msgid "File written. Checking the active layout…"
@@ -42003,10 +41991,6 @@ msgid "All layouts"
 msgstr "Tất cả bố cục"
 
 #: admin:studio.commerce-layouts
-msgid "Save theme file"
-msgstr "Lưu tệp giao diện"
-
-#: admin:studio.commerce-layouts
 msgid "Saving changes the live theme file. The diagram shows structure only. The server controls prices and totals."
 msgstr "Thao tác lưu sẽ sửa tệp giao diện đang dùng. Sơ đồ chỉ thể hiện cấu trúc. Máy chủ quyết định giá và tính tổng tiền."
 
@@ -42023,140 +42007,12 @@ msgid "Unsaved layout JSON"
 msgstr "JSON bố cục chưa lưu"
 
 #: admin:studio.commerce-styles
-msgid "A theme can have at most 1,000 design tokens."
-msgstr "Mỗi giao diện hỗ trợ tối đa 1.000 biến thiết kế."
-
-#: admin:studio.commerce-styles
-msgid "Add to cart"
-msgstr "Thêm vào giỏ hàng"
-
-#: admin:studio.commerce-styles
-msgid "Button background"
-msgstr "Màu nền nút"
-
-#: admin:studio.commerce-styles
-msgid "Button radius"
-msgstr "Bo góc nút"
-
-#: admin:studio.commerce-styles
-msgid "Button text"
-msgstr "Màu chữ nút"
-
-#: admin:studio.commerce-styles
-msgid "Cannot safely edit this theme.json. Check its theme ID, JSON structure and duplicate keys."
-msgstr "Không thể chỉnh sửa theme.json an toàn. Hãy kiểm tra ID giao diện, cấu trúc JSON và các khóa trùng lặp."
-
-#: admin:studio.commerce-styles
-msgid "Card background"
-msgstr "Màu nền thẻ"
-
-#: admin:studio.commerce-styles
-msgid "Card radius"
-msgstr "Bo góc thẻ"
-
-#: admin:studio.commerce-styles
-msgid "Card text"
-msgstr "Màu chữ thẻ"
-
-#: admin:studio.commerce-styles
-msgid "Changed style keys"
-msgstr "Các khóa giao diện đã sửa"
-
-#: admin:studio.commerce-styles
-msgid "Check saved file"
-msgstr "Kiểm tra tệp đã lưu"
-
-#: admin:studio.commerce-styles
-msgid "Check the store style values."
-msgstr "Hãy kiểm tra các giá trị giao diện cửa hàng."
-
-#: admin:studio.commerce-styles
 msgid "Choose color"
 msgstr "Chọn màu"
 
 #: admin:studio.commerce-styles
-msgid "Copy unsaved styles"
-msgstr "Sao chép các thay đổi chưa lưu"
-
-#: admin:studio.commerce-styles
-msgid "Discard unsaved store styles?"
-msgstr "Bỏ các thay đổi giao diện cửa hàng chưa lưu?"
-
-#: admin:studio.commerce-styles
-msgid "Enter a whole number from 0 to 48."
-msgstr "Nhập số nguyên từ 0 đến 48."
-
-#: admin:studio.commerce-styles
-msgid "Fallback key"
-msgstr "Khóa dự phòng"
-
-#: admin:studio.commerce-styles
-msgid "Illustrative sample"
-msgstr "Mẫu minh họa"
-
-#: admin:studio.commerce-styles
-msgid "Recovered your unsaved store styles."
-msgstr "Đã khôi phục các thay đổi giao diện cửa hàng chưa lưu."
-
-#: admin:studio.commerce-styles
-msgid "Replace custom value"
-msgstr "Thay giá trị tùy chỉnh"
-
-#: admin:studio.commerce-styles
 msgid "Reset"
 msgstr "Đặt lại"
-
-#: admin:studio.commerce-styles
-msgid "Sample contrast is below 4.5 to 1. Choose colors with more contrast."
-msgstr "Độ tương phản của mẫu dưới 4,5 trên 1. Hãy chọn các màu tương phản hơn."
-
-#: admin:studio.commerce-styles
-msgid "Sample product"
-msgstr "Sản phẩm mẫu"
-
-#: admin:studio.commerce-styles
-msgid "Sample value"
-msgstr "Giá trị minh họa"
-
-#: admin:studio.commerce-styles
-msgid "Save unconfirmed. Verify the file before making further edits."
-msgstr "Chưa xác nhận được kết quả lưu. Hãy kiểm tra tệp trước khi chỉnh sửa tiếp."
-
-#: admin:studio.commerce-styles
-msgid "Saved store styles."
-msgstr "Đã lưu giao diện cửa hàng."
-
-#: admin:studio.commerce-styles
-msgid "Saved, but the store is inactive."
-msgstr "Đã lưu nhưng cửa hàng chưa hoạt động."
-
-#: admin:studio.commerce-styles
-msgid "Store styles"
-msgstr "Giao diện cửa hàng"
-
-#: admin:studio.commerce-styles
-msgid "Store styles are no longer editable."
-msgstr "Hiện không thể chỉnh sửa giao diện cửa hàng."
-
-#: admin:studio.commerce-styles
-msgid "Store styles require an active folder theme with an editable theme.json and enabled Commerce."
-msgstr "Hãy bật Commerce và dùng giao diện dạng thư mục đang hoạt động có tệp theme.json cho phép chỉnh sửa."
-
-#: admin:studio.commerce-styles
-msgid "Theme and site together exceed 1,000 design tokens."
-msgstr "Tổng số biến thiết kế của giao diện và website vượt quá 1.000."
-
-#: admin:studio.commerce-styles
-msgid "These theme defaults can change other pages in every language. Site settings or custom CSS may override them. A canonical color key takes precedence over a site alias."
-msgstr "Các giá trị mặc định này có thể thay đổi cả những trang khác ở mọi ngôn ngữ. Thiết lập của website hoặc CSS tùy chỉnh có thể ghi đè chúng. Khóa màu chuẩn được ưu tiên hơn tên thay thế trên website."
-
-#: admin:studio.commerce-styles
-msgid "Use six hex digits after #."
-msgstr "Nhập sáu ký tự thập lục phân sau dấu #."
-
-#: admin:studio.commerce-styles
-msgid "View store"
-msgstr "Xem cửa hàng"
 
 msgid "Some plugin icons are unavailable."
 msgstr "Một số icon của plugin hiện không khả dụng."
@@ -42402,16 +42258,8 @@ msgid "File written. Check the current layout before editing."
 msgstr "Đã ghi tệp. Kiểm tra bố cục đang dùng trước khi sửa."
 
 #: admin:feature.themes
-msgid "Discard unsaved theme options and store styles?"
-msgstr "Bỏ các thay đổi chưa lưu của tùy chọn theme và giao diện cửa hàng?"
-
-#: admin:feature.themes
 msgid "Discard unsaved theme options?"
 msgstr "Bỏ các thay đổi tùy chọn theme chưa lưu?"
-
-#: admin:feature.themes
-msgid "Could not load store styles."
-msgstr "Không thể tải giao diện cửa hàng."
 
 #: admin:feature.themes
 msgid "Legacy store layout. This read-only file takes precedence over HTML. Back up the theme and remove the JSON from a working copy to test the HTML or default page."

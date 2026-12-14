@@ -662,7 +662,7 @@ const AppContent: React.FC = () => {
             />
           : <ThemesPanel
               key={JSON.stringify([siteInstanceId, user?.id, user?.role, authGeneration, route.tab])}
-              owner={JSON.stringify([siteInstanceId, user?.id, user?.role])} admin={user?.role === 'admin'}
+              owner={JSON.stringify([siteInstanceId, user?.id, user?.role])}
               guard={dirtyNavigation.themeGuard}
               mode={route.view === 'themes' && route.sub === 'install' ? 'install' : 'list'}
               initialTab={route.tab}

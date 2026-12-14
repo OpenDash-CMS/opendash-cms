@@ -36,7 +36,6 @@ function normalizeThemesTab(tab?: string): ThemesWorkspaceTab {
 interface Props {
   guard: import('../../shell/useAdminDirtyNavigation.ts').ThemeGuard;
   owner: string;
-  admin: boolean;
   mode?: 'list' | 'install';
   initialTab?: string;
   csrfToken: string | null;
@@ -51,7 +50,7 @@ interface Props {
 }
 
 export const ThemesPanel: React.FC<Props> = ({
-  owner, admin, guard,
+  owner, guard,
   mode = 'list',
   initialTab,
   csrfToken,
@@ -393,7 +392,7 @@ export const ThemesPanel: React.FC<Props> = ({
             labelledBy="themes-workspace-tab-options"
           >
             {activeTab === 'options' && <ThemeOptionsAndFunctionsTab
-              key={activeThemeKey} owner={owner} admin={admin} guard={guard}
+              key={activeThemeKey} owner={owner} guard={guard}
               activeThemeKey={activeThemeKey}
               csrfToken={csrfToken}
               devTheme={devTheme}

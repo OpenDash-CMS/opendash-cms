@@ -2,13 +2,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AdminEmptyState } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { ThemeFunctionsSection } from './ThemeFunctionsSection.tsx';
-import { StoreStyles } from './StoreStyles.tsx';
 import { ThemeOptionsForm } from './ThemeOptionsForm.tsx';
 
 export interface ThemeOptionsAndFunctionsTabProps {
   guard: import('../../shell/useAdminDirtyNavigation.ts').ThemeGuard;
   owner: string;
-  admin: boolean;
   activeThemeKey: string | null;
   csrfToken: string | null;
   devTheme: string | null;
@@ -21,7 +19,7 @@ export interface ThemeOptionsAndFunctionsTabProps {
 type LoadPresence = 'loading' | 'present' | 'empty';
 
 export const ThemeOptionsAndFunctionsTab: React.FC<ThemeOptionsAndFunctionsTabProps> = ({
-  owner, admin, guard, activeThemeKey,
+  owner, guard, activeThemeKey,
   csrfToken,
   devTheme,
   reloadEpoch,
@@ -73,8 +71,6 @@ export const ThemeOptionsAndFunctionsTab: React.FC<ThemeOptionsAndFunctionsTabPr
 
   return (
     <div className="space-y-5">
-      <StoreStyles theme={activeThemeKey} owner={owner} admin={admin} guard={guard}
-        csrfToken={csrfToken} onApiError={onApiError} />
       <ThemeOptionsForm owner={owner} guard={guard}
         activeThemeKey={activeThemeKey}
         csrfToken={csrfToken}
