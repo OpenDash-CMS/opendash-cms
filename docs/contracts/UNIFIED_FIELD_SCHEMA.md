@@ -229,10 +229,12 @@ On a single entry, use `entry.terms.category[0].fields.note` after checking that
 {% endif %}
 ```
 
-Use REST Builder block discovery (`GET /api/admin/builder/blocks`) or MCP `get_block_schema` for `core/accordion` on the target site. In authenticated Admin, `GET /api/admin/taxonomy/definitions/{kind}/effective-editor-config` includes `binding_sources`, a map of eligible Repeater keys to public subfield keys and types. Select from the content type’s eligible taxonomies. The AST below belongs in a column in a single template or its part.
+Use authenticated REST discovery (`GET /api/v1/blocks`) or MCP `get_block_schema` for `core/accordion` on the target site. In authenticated Admin, `GET /api/admin/taxonomy/definitions/{kind}/effective-editor-config` includes `binding_sources`, a map of eligible Repeater keys to public subfield keys and types. Select from the content type’s eligible taxonomies. The AST below belongs in a column in a single template or its part.
 
 ```json
 {"id":"category-help","block_id":"core/accordion","props":{"source":"term_repeater","taxonomy_key":"category","field_key":"faq","title_key":"question","body_key":"answer","link_key":"cta","open_first":true},"children":[]}
 ```
 
-Use literal keys. Title is text, body is text or textarea and optional CTA is a link. Invalid rows are skipped. Empty sources have no public wrapper. Manual is the default source. Changing sources preserves previous manual children. Generated rows are never included in the AST. See the [binding design](../designs/dynamic-data-binding-master-plan.md) for visibility and size limits.
+For a single product template, set `taxonomy_key` to `product_cat` when that taxonomy has the matching public field group. Use literal keys. Title is text, body is text or textarea and optional CTA is a link. Invalid rows are skipped. Empty sources have no public wrapper. Manual is the default source. Changing sources preserves previous manual children. Generated rows are never included in the AST. See the [binding design](../designs/dynamic-data-binding-master-plan.md) for visibility and size limits.
+
+The Admin taxonomy term create and update routes accept up to 16 KiB for the entire JSON request, including the schema token and other fields. Keep the submitted FAQ within that limit. On read, the renderer accepts up to 50 rows per Repeater within the declared maximum and up to 64 KiB of projected public fields per taxonomy after applying defaults. An oversized Repeater is omitted as a whole.

@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 from remote_website_builder_e2e import mcp_call
 from e2e_helpers import admin_login, api_json, stop_server
-from studio_template_regions_e2e import activate, document, fixture_theme, launch_studio_server, open_studio, save
+from studio_template_regions_e2e import activate, document, fixture_theme, launch_studio_server, mutation, open_studio, save
 
 
 def install(ctx, base, csrf):
@@ -90,6 +90,14 @@ def exercise(ctx, guest, base):
     config = get('taxonomy/definitions/category/effective-editor-config')
     assert set(config['binding_sources']) == {'faq', 'reference'}
     assert config['binding_sources']['faq'] == {'question': 'text', 'answer': 'textarea', 'cta': 'link'}
+    editor_password = 'Test-' + secrets.token_hex(16) + '!9'
+    add('users', {'username': 'binding_editor', 'password': editor_password, 'role': 'editor'})
+    editor = ctx.browser.new_context()
+    admin_login(editor, base, 'binding_editor', editor_password)
+    editor_config = api_json(editor, 'GET', base, '/api/admin/taxonomy/definitions/category/effective-editor-config')
+    assert editor_config['binding_sources'] == config['binding_sources']
+    editor.close()
+    print('PASS Editor source metadata', flush=True)
     rows = [{'question': 'First question', 'answer': 'A <script>bad()</script> & B',
              'cta': {'label': 'Contact us', 'url': '/contact', 'new_tab': True, 'nofollow': True}},
             {'question': 'Second question', 'answer': 'Second answer'}]
@@ -151,11 +159,21 @@ def exercise(ctx, guest, base):
     expect(frame.locator('details.od-accordion-item')).to_have_count(2, timeout=15000)
     expect(page.get_by_test_id('accordion-field_key')).to_be_enabled()
     expect(page.get_by_test_id('accordion-field_key')).to_have_value('faq')
+    page.get_by_test_id('studio-undo-btn').click()
+    expect(frame.locator('details.od-accordion-item summary')).to_have_text(['Manual only'], timeout=20000)
+    page.route('**/api/admin/taxonomy/definitions/category/effective-editor-config*', lambda route: route.abort())
+    page.get_by_test_id('studio-redo-btn').click()
+    expect(frame.locator('details.od-accordion-item')).to_have_count(2, timeout=20000)
+    expect(page.get_by_text('No public source is available in this context.', exact=False)).to_be_visible()
+    expect(page.get_by_test_id('accordion-field_key')).to_have_value('faq')
+    expect(page.get_by_test_id('accordion-field_key')).to_be_disabled()
+    print('PASS undo, redo and saved keys on source discovery failure', flush=True)
     page.close()
     page = ctx.new_page()
     print('PASS Studio eligibility and switching to manual and back', flush=True)
     # Near 64 KiB after applying defaults, still below the 16 KiB input limit on the term API.
     source = document(ctx, base, 'single')
+    original_size = len(target)
     for index in range(1, 50):
         target.append({'id': f'faq-{index}', 'block_id': 'core/accordion', 'props': props})
     save(ctx, base, csrf, source, ast, expected=200, version=source['version'])
@@ -175,6 +193,17 @@ def exercise(ctx, guest, base):
     refreshed = guest.request.get(base + path, headers={'If-None-Match': response.headers.get('etag', '"old"')})
     assert refreshed.status == 200 and 'Edited note' in refreshed.text()
     assert 'First question' not in refreshed.text() and 'Manual only' not in refreshed.text()
+    del target[original_size:]
+
+    def preview_code(code):
+        preview = mutation(ctx, 'POST', base, '/api/admin/studio/preview', {
+            'target': source['target'], 'document': ast}, csrf)
+        assert any(item['node_id'] == 'bound-faq' and item['code'] == code for item in preview['diagnostics']), preview['diagnostics']
+    preview_code('binding_empty')
+    props['field_key'] = 'removed'
+    preview_code('binding_schema')
+    props['field_key'] = 'faq'
+    print('PASS empty and removed sources in preview', flush=True)
     add('content-field-groups', {
         'local_key': 'product_help', 'title': 'Product help',
         'location': [[{'param': 'taxonomy_term', 'op': 'eq', 'value': 'product_cat'}]], 'fields': [repeater],
