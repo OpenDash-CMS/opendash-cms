@@ -12,6 +12,7 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 | Design Document | Date | Author | Status | Components | Description |
 | --- | --- | --- | --- | --- | --- |
 | [Theme Demo Package Master Plan](theme-demo-package-master-plan.md) | 2026-12-14 | Codex | Approved | Core, Engine, CLI | D01–D03 portable layouts, bounded media batches and shared Blueprint checks. D04–D10 roadmap. |
+| [Commerce Simplification](commerce-simplification.md) | 2026-12-14 | Codex | Approved | Commerce, Admin, Themes | Retire layout authoring, keep HTML and CSS overrides and legacy reads, and standardize seven transaction pages. |
 | [Theme quality, guided installation and Commerce layout creation](theme-admin-readiness.md) | 2026-12-14 | Codex | Implemented · [Kiểm chứng](../verification/theme-admin-readiness.md) | Admin, Engine, Commerce, REST, MCP | Ba công cụ quản trị giao diện và phân trang kiểm kê block. |
 | [Plugin icons and theme development discovery](theme-plugin-icons-and-discovery.md) | 2026-12-14 | Codex | Implemented · [Kiểm chứng](../verification/theme-plugin-icons-and-discovery.md) | Plugin, Builder, Skills, Studio | R15–R16 đăng ký icon theo plugin và kiểm tra khả năng hỗ trợ của CMS qua REST và MCP. |
 | [Theme editability and installation evidence](theme-readiness-evidence.md) | 2026-12-14 | Codex | Implemented · [Kiểm chứng](../verification/theme-readiness-evidence.md) | Themes, Builder, QA | R13–R14 kiểm kê vùng chỉnh sửa và kiểm chứng cài đặt, cập nhật, xung đột và hoàn tác. |
