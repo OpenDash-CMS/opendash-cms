@@ -256,7 +256,7 @@ pub(super) fn render_native_runtime(
                     html: Some(format!(
                         "<div class=\"od-template-part\" data-part-key=\"{}\">{}</div>",
                         escape_html(key),
-                        part_html
+                        super::blocks_accordion::instance_html(part_html)?
                     )),
                     already_charged: part_html.len(),
                     used_entry_content: false,

@@ -231,3 +231,36 @@ impl BuilderDocument {
         crate::block_schema::normalize_document_with_catalog(self, catalog);
     }
 }
+
+impl BlockNode {
+    pub fn is_bound_accordion(&self) -> bool {
+        self.block_id == "core/accordion"
+            && self.props.get("source").and_then(Value::as_str) == Some("term_repeater")
+    }
+
+    pub fn render_children(&self) -> &[Self] {
+        if self.is_bound_accordion() {
+            &[]
+        } else {
+            &self.children
+        }
+    }
+}
+
+impl BuilderDocument {
+    /// Only for render planning. Validation, editing and retention use the complete AST.
+    pub fn for_render(&self) -> std::borrow::Cow<'_, Self> {
+        let mut prune = false;
+        self.walk_blocks(|node, _| prune |= node.is_bound_accordion() && !node.children.is_empty());
+        if !prune {
+            return std::borrow::Cow::Borrowed(self);
+        }
+        let mut doc = self.clone();
+        doc.walk_blocks_mut(|node, _| {
+            if node.is_bound_accordion() {
+                node.children.clear();
+            }
+        });
+        std::borrow::Cow::Owned(doc)
+    }
+}

@@ -174,7 +174,12 @@ impl Graph {
                     self.patterns.insert((pattern, key.into()));
                 }
             }
-            self.walk(key, &block.children, catalog, show);
+            self.walk(
+                key,
+                &block.children,
+                catalog,
+                show && !block.is_bound_accordion(),
+            );
         }
     }
 
