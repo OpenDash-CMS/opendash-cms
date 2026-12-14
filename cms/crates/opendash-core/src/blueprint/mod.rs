@@ -1,4 +1,5 @@
 mod commerce;
+pub mod demo;
 pub mod references;
 mod validate;
 

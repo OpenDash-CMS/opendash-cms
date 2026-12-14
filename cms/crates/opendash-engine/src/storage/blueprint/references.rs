@@ -287,7 +287,7 @@ impl Plan {
     }
 }
 
-async fn lookup(
+pub(super) async fn lookup(
     conn: &mut SqliteConnection,
     key: &Key,
     locale_plan: Option<&preflight::PreflightLocalePlan>,

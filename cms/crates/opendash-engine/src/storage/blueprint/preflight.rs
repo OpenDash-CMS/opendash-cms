@@ -89,6 +89,7 @@ pub(super) async fn prepare_blueprint_preflight_in_conn(
     check_trashed_entry_collisions_in_conn(conn, blueprint, &plan).await?;
     validate_reading_target_in_conn(conn, blueprint, &plan).await?;
     validate_menu_targets_in_conn(conn, blueprint, &plan).await?;
+    super::entry_terms::check(conn, blueprint, &plan, false).await?;
     Ok(plan)
 }
 

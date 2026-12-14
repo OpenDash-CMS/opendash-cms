@@ -221,3 +221,7 @@ Theme activation and accepted file sync replace the indexed source snapshot insi
 ### Optional starter content (R05)
 
 `POST /api/v1/themes/{slug}/starter` and `theme_starter` share mutation admission, admin/CSRF/recovery checks and payload scopes. The CLI and stdio bridge use the authenticated HTTP endpoint. Preview keeps an expiring opaque ticket in memory. A write consumes it and rechecks the selected package and dependency versions under the existing package read gate and Blueprint immediate transaction. A restore clears outstanding tickets. The operation cannot select a theme, change schema or provision Commerce. Upload ownership comes from the allocation transaction. A failed import can clean up only files it created that remain unreferenced.
+
+## Offline Theme Demo Package V1
+
+The explicit-site CLI holds SiteCoordinator from opening an existing database through cleanup. Export creates only new sidecar files. Preview uses a rolled-back savepoint without promoting files. Apply checks the site-bound preview digest under BEGIN IMMEDIATE, rehearses all writes, then uses native media allocation, Blueprint and Studio writers on that same connection. One commit publishes the import. On failure unlink only promoted paths owned by this attempt after verifying rollback. Report cleanup failures. No HTTP or plugin writer, no migration, no release or crash recovery.

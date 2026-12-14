@@ -299,6 +299,7 @@ pub(super) async fn apply_product_in_tx(
     media_map: &BTreeMap<String, String>,
     form_map: &BTreeMap<String, i64>,
     mode: BlueprintApplyMode,
+    package: bool,
 ) -> Result<(), BlueprintApplyError> {
     let mut entry_specs = Vec::with_capacity(1);
     {
@@ -338,7 +339,15 @@ pub(super) async fn apply_product_in_tx(
         });
     }
 
-    upsert_entries_in_tx(tx, &entry_specs, default_locale, media_map, form_map).await?;
+    upsert_entries_in_tx(
+        tx,
+        &entry_specs,
+        default_locale,
+        media_map,
+        form_map,
+        package,
+    )
+    .await?;
 
     {
         let loc = prod.locale.as_deref().unwrap_or(default_locale);

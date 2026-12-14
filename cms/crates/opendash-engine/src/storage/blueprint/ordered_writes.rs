@@ -75,6 +75,7 @@ pub(super) async fn write(
     forms: &BTreeMap<String, i64>,
     mode: BlueprintApplyMode,
     expected: &references::Bindings,
+    package: bool,
     allow_initial: bool,
 ) -> Result<SiteBlueprintV1, BlueprintApplyError> {
     for (ty, loc, slug) in references::implicit(bp, locale) {
@@ -113,18 +114,34 @@ pub(super) async fn write(
         .await
         .map_err(|e| remap(e, &[root]))?;
         if i < bp.entries.len() {
-            entries::upsert_entries_in_tx(tx, &single.entries, locale, &media.media_map, forms)
-                .await
-                .map_err(|e| remap(e, &[root]))?;
+            entries::upsert_entries_in_tx(
+                tx,
+                &single.entries,
+                locale,
+                &media.media_map,
+                forms,
+                package,
+            )
+            .await
+            .map_err(|e| remap(e, &[root]))?;
         } else {
             let j = i - bp.entries.len();
             let mut p = bp.commerce.as_ref().unwrap().products[j].clone();
             let resolved = single.entries.pop().unwrap();
             p.fields = resolved.fields;
             p.builder_blocks = resolved.builder_blocks;
-            commerce::apply_product_in_tx(tx, &p, j, locale, &media.media_map, forms, mode)
-                .await
-                .map_err(|e| remap(e, &[root]))?;
+            commerce::apply_product_in_tx(
+                tx,
+                &p,
+                j,
+                locale,
+                &media.media_map,
+                forms,
+                mode,
+                package,
+            )
+            .await
+            .map_err(|e| remap(e, &[root]))?;
         }
         plan.written(tx, i).await?;
     }

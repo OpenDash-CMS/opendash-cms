@@ -70,5 +70,7 @@ mod runtime_config_and_proxy;
 mod site_coordinator;
 #[path = "ops/snapshot_worker.rs"]
 mod snapshot_worker;
+#[path = "ops/theme_demo_package.rs"]
+mod theme_demo_package;
 #[path = "ops/writer_barrier.rs"]
 mod writer_barrier;
