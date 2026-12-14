@@ -1,5 +1,9 @@
 {
   "exact": [
+    ["plugin.icon_manifest","Manifest plugin không hợp lệ hoặc trường ui_icons bị lặp.","Invalid plugin manifest or duplicate ui_icons field."],
+    ["plugin.icon_limit","ui_icons yêu cầu schema 4 và tối đa 16 icon.","ui_icons requires schema 4 and at most 16 icons."],
+    ["plugin.icon_invalid","Siêu dữ liệu, tên icon hoặc kích thước SVG của plugin không hợp lệ.","Invalid plugin icon metadata, name or SVG size."],
+    ["plugin.icon_duplicate","Tên icon của plugin bị trùng.","Duplicate plugin icon name."],
     ["commerce.checkout_root","blocks: cần một checkout-form duy nhất ở cấp gốc","blocks: checkout requires a single checkout-form root"],
     ["commerce.attribute_conflict","Ánh xạ thuộc tính không khớp với biến thể hiện tại.","Product attribute assignment conflicts with the current variants."],
     [

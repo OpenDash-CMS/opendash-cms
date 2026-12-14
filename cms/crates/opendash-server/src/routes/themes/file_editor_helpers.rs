@@ -146,6 +146,9 @@ pub(crate) async fn execute_single_theme_file_write(
     )
     .map_err(l10n_err_to_validation)?;
 
+    if rel_path == "theme.json" {
+        validate_token_budget(state, sim_files.get(rel_path).map(Vec::as_slice), bytes).await?;
+    }
     let mut outcome = validate_put_candidate_with_extra_loader(
         sim_files,
         rel_path,
@@ -356,4 +359,44 @@ pub(crate) async fn execute_reload_theme(
         content_digest,
         warnings: pkg.warnings,
     })
+}
+
+async fn validate_token_budget(
+    state: &AppState,
+    previous: Option<&[u8]>,
+    bytes: &[u8],
+) -> Result<(), ThemeFileOpError> {
+    use opendash_core::theme::ThemeManifest;
+    // Leave malformed manifests to the normal diagnostic path. Avoid
+    // blocking unrelated edits on sites with pre-existing overages.
+    let Ok(candidate) = serde_json::from_slice::<ThemeManifest>(bytes) else {
+        return Ok(());
+    };
+    let Some(tokens) = candidate.design_tokens else {
+        return Ok(());
+    };
+    if tokens.validate().is_err()
+        || previous
+            .and_then(|raw| serde_json::from_slice::<ThemeManifest>(raw).ok())
+            .and_then(|old| old.design_tokens)
+            .as_ref()
+            == Some(&tokens)
+    {
+        return Ok(());
+    }
+    let (_, site) = crate::storage::settings::get_design_tokens_override(&state.db).await?;
+    if site.validate().is_ok() && tokens.merge(&site).validate().is_err() {
+        let message = "Theme and site together exceed 1000 design tokens.";
+        return Err(ThemeValidationError::from_diag(
+            message.to_owned(),
+            opendash_core::theme::TemplateDiagnostic::new(
+                "theme.json",
+                "merged_token_limit",
+                message,
+            ),
+            V2ZipError::BadRequest(message),
+        )
+        .into());
+    }
+    Ok(())
 }

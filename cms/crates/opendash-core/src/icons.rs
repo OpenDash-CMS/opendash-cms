@@ -1,6 +1,7 @@
 //! Curated, static SVG paths for theme and declarative block UI icons,
 //! plus strict geometry-only sanitization for theme-provided `icons/*.svg`.
 pub mod metadata;
+pub mod plugin;
 use serde::{Deserialize, Serialize};
 #[rustfmt::skip]
 pub const CORE_ICONS: &[(&str, &str)] = &[

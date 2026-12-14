@@ -177,7 +177,7 @@ pub(super) async fn preview_theme_route(
         return err_text("System paths cannot be previewed.".into());
     }
     let locale = args.get("locale").and_then(Value::as_str);
-    let preview_theme =
+    let mut preview_theme =
         match load_preview_active_theme_with_diagnostics(themes_root, slug.trim()).await {
             Ok(t) => t,
             Err(PreviewLoadError::Api(e)) => return err_text(e.1.to_string()),
@@ -191,6 +191,9 @@ pub(super) async fn preview_theme_route(
                 );
             }
         };
+    if let Err(e) = preview_theme.attach_icons_from_pool(&state.db).await {
+        return err_text(e.1.to_string());
+    }
     let commerce_enabled = crate::storage::settings::is_commerce_enabled(&state.db)
         .await
         .unwrap_or(false);

@@ -64,7 +64,9 @@ pub async fn handle(
             .await
             {
                 Ok(value) => ok_json(value),
-                Err(e) => err_text(format!("{}: {}", e.status, e.message)),
+                Err(e) => err_text(
+                    serde_json::json!({"status":e.status.as_u16(),"code":e.code}).to_string(),
+                ),
             }
         }
         "list_theme_files" => list_theme_files(state, headers, themes_root, args).await,

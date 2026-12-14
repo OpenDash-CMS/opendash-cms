@@ -1,5 +1,8 @@
 mod audit;
+mod icon_catalog;
+pub use icon_catalog::ResolvedIconCatalog;
 mod audit_checks;
+mod audit_editability;
 pub use audit::audit_theme;
 mod read;
 mod types;

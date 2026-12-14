@@ -1,3 +1,4 @@
+import { useCommerceStyles } from './useCommerceStyles.ts';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getCommerceSettings } from '../api/commerce.ts';
 import { ApiClientError } from '../api/client.ts';
@@ -84,7 +85,11 @@ export function useCommerceLayout(scope: Scope) {
   const seq = useRef(0);
   const pending = useRef(false);
   const previous = useRef({ owner, resetToken });
-  const dirty = !!file && file.baseline !== JSON.stringify(file.step.doc);
+  const styles = useCommerceStyles({
+    owner, theme, csrfToken, run, busy, source, inspect, allowed, setSource, setNotice,
+    onSaved: scope.onSavedSettingsOrTheme,
+  });
+  const dirty = styles.dirty || !!file && file.baseline !== JSON.stringify(file.step.doc);
   const canSave = !!(file && dirty && file.writable && source && allowed(source, file.path) && !blocked && !busy && available);
 
   useLayoutEffect(() => {
@@ -92,6 +97,7 @@ export function useCommerceLayout(scope: Scope) {
       store.clearCommerce();
     }
     previous.current = { owner: owner ?? previous.current.owner, resetToken };
+    styles.detach();
     setOpen(false);
     setSource(undefined);
     setFile(undefined);
@@ -150,8 +156,9 @@ export function useCommerceLayout(scope: Scope) {
 
   async function leave(close: boolean) {
     const serial = seq.current;
-    if (pending.current || (dirty && !await confirm(__('Discard changes to this store layout?'))) || serial !== seq.current) return;
-    if (file) store.clearCommerce();
+    if (pending.current || (dirty && !await confirm(styles.file ? __('Discard unsaved store styles?') : __('Discard changes to this store layout?'))) || serial !== seq.current) return;
+    if (styles.file) styles.discard();
+    if (file) store.clearLayout();
     setFile(undefined);
     setNotice('');
     setError('');
@@ -184,7 +191,7 @@ export function useCommerceLayout(scope: Scope) {
   function update(next: FileState) {
     if (!theme || !owner || !available || pending.current || blocked || !next.writable || !source || !allowed(source, next.path)) return;
     const draft = JSON.stringify(next.step.doc);
-    if (draft === next.baseline) store.clearCommerce();
+    if (draft === next.baseline) store.clearLayout();
     else store.retainCommerce({ owner, theme, locale, path: next.path, original: next.original, etag: next.etag, draft }, store.getSessionEpoch());
     setFile(next);
     setError('');
@@ -238,12 +245,12 @@ export function useCommerceLayout(scope: Scope) {
       setNotice([__('Saved {{path}}.', { path }), current ? '' : __('This file may not be in use.') + ' ' + (effective ?? ''),
         ...(saved.display_warnings ?? saved.warnings)].filter(Boolean).join(' '));
       setFile({ ...file, original: content, baseline: JSON.stringify(step.doc), etag: read.etag, past: [], future: [], writable: read.editable });
-      store.clearCommerce();
+      store.clearLayout();
       scope.onSavedSettingsOrTheme?.();
     });
   }
 
-  return { available, open, show, source, file, busy, error, notice, dirty, canSave, select, edit, history, leave, save,
+  return { styles, available, open, show, source, file, busy, error, notice, dirty, canSave, select, edit, history, leave, save,
     readOnly: !!(blocked || !file?.writable || !source || !allowed(source, file.path)),
     pick: (id: string) => { if (file && !busy) setFile({ ...file, step: { ...file.step, selected: id } }); } };
 }

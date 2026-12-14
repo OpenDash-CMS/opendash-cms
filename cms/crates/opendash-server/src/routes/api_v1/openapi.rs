@@ -63,6 +63,7 @@ async fn openapi_spec(
         "/api/v1/redirects": { "get": { "summary": "List manual redirects", "x-scope": "site:read" }, "post": { "summary": "Create manual redirect", "x-scope": "design:write" } },
         "/api/v1/redirects/404-logs": { "get": { "summary": "List 404 logs", "x-scope": "site:read" } },
         "/api/v1/themes": { "get": { "summary": "List installed themes", "x-scope": "site:read" }, "post": { "summary": "Create new V1 folder theme", "x-scope": "theme_code:write" } },
+        "/api/v1/themes/{slug}/icons": { "get": { "summary": "List resolved folder icons or read one sanitized icon by name", "x-scope": "site:read" } },
         "/api/v1/themes/{slug}/fork": { "post": { "summary": "Fork theme into new folder theme", "x-scope": "theme_code:write" } },
         "/api/v1/themes/{slug}/files": { "get": { "summary": "List theme source files and active Studio override shadowing", "x-scope": "site:read" } },
         "/api/v1/themes/{slug}/files/{path}": { "get": { "summary": "Read theme file (UTF-8 or encoding=base64 / binary)", "x-scope": "site:read" }, "put": { "summary": "Create or update theme file (content or content_base64 up to 24 MiB body)", "x-scope": "theme_code:write" }, "delete": { "summary": "Delete theme file", "x-scope": "theme_code:write" } },

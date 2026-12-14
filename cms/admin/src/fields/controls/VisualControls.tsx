@@ -93,6 +93,7 @@ export const IconPickerControl: React.FC<{
   const [query, setQuery] = useState('');
   const [source, setSource] = useState('');
   const [category, setCategory] = useState('');
+  const [partial, setPartial] = useState(false);
   const [items, setItems] = useState<BuilderIconItem[]>([]);
   const [status, setCatalogPhase] = useState<'loading'|'ready'|'error'>('loading');
   const current = typeof value === 'string' ? value : '';
@@ -105,10 +106,13 @@ export const IconPickerControl: React.FC<{
       controller?.abort();
       controller = new AbortController();
       const { signal } = controller;
+      setItems([]);
+      setPartial(false);
       setCatalogPhase('loading');
       void getBuilderIcons(signal).then(res => {
         if (!signal.aborted) {
           setItems(res.icons);
+          setPartial(res.plugin_icons_partial === true);
           setCatalogPhase('ready');
         }
       }).catch(() => {
@@ -123,13 +127,13 @@ export const IconPickerControl: React.FC<{
     };
   }, [open, current]);
   const chosen = status === 'ready' ? items.find(icon => icon.name === current) : undefined;
-  const currentThemeSvg = chosen?.source === 'theme' ? chosen.svg : undefined;
+  const currentThemeSvg = chosen?.source === 'theme' || chosen?.source === 'plugin' ? chosen.svg : undefined;
   const currentPaths = chosen?.source === 'core' ? CORE_ICON_MAP.get(current) : undefined;
   const catalog = useMemo(() => items.map(item => {
     const labels = item.metadata?.label ?? {};
     const label = labels[locale] || labels[locale.split('-')[0]] || labels.en || labels.vi || item.name;
     const group = item.metadata?.category || 'other';
-    const search = normalizeIcon([item.name, group, ...Object.values(labels), ...(item.metadata?.keywords ?? [])].join(' '));
+    const search = normalizeIcon([item.name, item.local_name, item.owner_id, group, ...Object.values(labels), ...(item.metadata?.keywords ?? [])].join(' '));
     return { ...item, label, group, search, paths: item.source === 'core' ? CORE_ICON_MAP.get(item.name) : undefined };
   }), [items, locale]);
   const categoryLabels: Record<string, string> = {
@@ -180,6 +184,7 @@ export const IconPickerControl: React.FC<{
           </div>
           <span className="min-w-0 flex-1 truncate font-mono text-xs text-zinc-800">
             {current || __("No icon selected")}
+            {chosen?.owner_id && <span> · {chosen.owner_id}</span>}
             {current && status === 'ready' && !chosen && <span role="status"> · {__("No matching icon found.")}</span>}
           </span>
           <AdminButton
@@ -206,11 +211,11 @@ export const IconPickerControl: React.FC<{
           <div className="space-y-2 rounded-lg border border-zinc-200 bg-zinc-50/80 p-2.5">
             <input
               autoFocus
-              aria-label={__("Search core & theme icons…")}
+              aria-label={__("Search core, theme and plugin icons…")}
               type="search"
               value={query}
               disabled={disabled}
-              placeholder={__("Search core & theme icons…")}
+              placeholder={__("Search core, theme and plugin icons…")}
               onChange={e => setQuery(e.target.value)}
               className={fieldInputClass(variant)}
             />
@@ -219,19 +224,21 @@ export const IconPickerControl: React.FC<{
                 <option value="">{__("All")}</option>
                 <option value="core">{__("Core")}</option>
                 <option value="theme">{__("Theme")}</option>
+                <option value="plugin">{__("Plugin")}</option>
               </select>
               <select aria-label={__("Category")} value={category} onChange={e => setCategory(e.target.value)} className={fieldInputClass(variant)}>
                 <option value="">{__("All")}</option>
                 {groups.map(group => <option key={group} value={group}>{categoryLabels[group] ?? group}</option>)}
               </select>
             </div>
+            {partial && <p role="status">{__("Some plugin icons are unavailable.")}</p>}
             {status !== 'ready' ? <p role="status">{status === 'error' ? __("Could not load builder icons.") : __("Loading…")}</p> : filtered.length === 0 ? (
               <p className="text-xs text-zinc-500">{__("No matching icon found.")}</p>
             ) : (
               <div className="grid max-h-56 grid-cols-6 gap-1 overflow-y-auto p-1 sm:grid-cols-8">
                 {filtered.map(icon => {
                   const selected = icon.name === current;
-                  const title = [icon.label, icon.name, icon.source === 'theme' ? __("Theme") : __("Core"), icon.override ? '↪ ' + __("Core") : ''].filter(Boolean).join(' · ');
+                  const title = [icon.label, icon.name, icon.source === 'plugin' ? [__("Plugin"), icon.owner_id].join(' · ') : icon.source === 'theme' ? __("Theme") : __("Core"), icon.override ? '↪ ' + __("Core") : ''].filter(Boolean).join(' · ');
                   return (
                     <button
                       key={icon.name}

@@ -18,6 +18,10 @@ from studio_template_regions_e2e import (activate, change, document, fixture_the
                                          launch_studio_server, reset, save)
 
 
+def private_name(origin):
+    return f'Gốm <b>https://{origin}.invalid</b> /private/{origin} pw=synthetic-{origin}'
+
+
 def post(slug, **extra):
     return dict(content_type='page', slug=slug, title=slug.title(), **extra)
 
@@ -39,6 +43,9 @@ def install_with_options(ctx, base, csrf):
     with zipfile.ZipFile(raw) as src, zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as dst:
         for name in src.namelist():
             value = src.read(name)
+            if name == 'index.html':
+                assert b'"Home Hero"' in value
+                value = value.replace(b'"Home Hero"', json.dumps(private_name('source')).encode(), 1)
             if name == 'theme.json':
                 manifest = json.loads(value)
                 manifest['options'].extend([
@@ -48,6 +55,13 @@ def install_with_options(ctx, base, csrf):
                 ])
                 value = json.dumps(manifest)
             dst.writestr(name, value)
+        image = dict(key='photo', type='media', label='Image', media_kind='image')
+        cards = dict(type='repeater', key='cards', label='Cards', max_items=4, fields=[image])
+        group = dict(type='group', key='gallery', label='Gallery', fields=[cards])
+        dst.writestr('blocks/showcase/block.json', json.dumps(dict(
+            schema_version=1, id='portability/showcase', title='Showcase', category='content',
+            render='render.html', fields=[group])))
+        dst.writestr('blocks/showcase/render.html', '<div>Showcase</div>')
     response = ctx.request.post(base + '/api/admin/themes', data=out.getvalue(), headers={
         'Origin': base, 'X-CSRF-Token': csrf, 'Content-Type': 'application/zip'})
     assert response.status == 201, response.text()[:300]
@@ -61,7 +75,7 @@ def check_refs(apply, db):
                                            caption='$product:literal')),
                    terms=[dict(taxonomy='product_cat', slug='ceramics', name='Handmade')],
                    entries=[post('showcase', builder_blocks=[dict(
-                       block_id='core/list', id='products', props=dict(
+                       block_id='core/list', id='products', meta=dict(name=private_name('entry')), props=dict(
                            query_mode='manual', include_ids=['$product:vase', '$product:bowl']))])],
                    menus=[dict(key='showcase', title='Showcase', slot='primary', items=[
                        dict(label='Vase', entry_slug='vase', content_type='product')])])
@@ -213,6 +227,22 @@ def check_starter(ctx, base, headers, root, binary, db, apply):
     return auth, mcp, cli
 
 
+def check_channels(report, cli, mcp):
+    call = {'jsonrpc': '2.0', 'id': 7, 'method': 'tools/call',
+            'params': {'name': 'theme_audit', 'arguments': {'slug': 'portability'}}}
+    rpc = cli('mcp', rpc=json.dumps(call) + '\n')['result']
+    assert not rpc['isError']
+    for result in (report, cli('theme', 'audit', 'portability', '--json',
+                               code={'pass': 0, 'fail': 1, 'review': 2}[report['status']]),
+                   json.loads(mcp('theme_audit', {'slug': 'portability'})), json.loads(rpc['content'][0]['text'])):
+        assert result == report
+        raw = json.dumps(result, ensure_ascii=False, separators=(',', ':'))
+        assert len(raw.encode()) <= 512 * 1024
+        for origin in ['source', 'override', 'entry']:
+            for marker in [f'https://{origin}.invalid', f'/private/{origin}', f'synthetic-{origin}', '<b>', 'Gốm']:
+                assert marker not in raw, (origin, marker)
+
+
 def check_audit(ctx, base, auth, mcp, cli, db, root):
     endpoint = base + '/api/v1/themes/portability/audit'
 
@@ -232,12 +262,34 @@ def check_audit(ctx, base, auth, mcp, cli, db, root):
     assert clean['status'] == 'pass', clean['diagnostics'][:5]
     assert clean['checks']['documents']['checked'] >= 1
     assert all(clean['checks'][k]['status'] == 'not_run' for k in ['install', 'reinstall', 'browser'])
-    assert clean == cli('theme', 'audit', 'portability', '--json')
-    assert clean == json.loads(mcp('theme_audit', {'slug': 'portability'}))
-    call = {'jsonrpc': '2.0', 'id': 7, 'method': 'tools/call',
-            'params': {'name': 'theme_audit', 'arguments': {'slug': 'portability'}}}
-    rpc = cli('mcp', rpc=json.dumps(call) + '\n')['result']
-    assert not rpc['isError'] and clean == json.loads(rpc['content'][0]['text'])
+    check_channels(clean, cli, mcp)
+    edit = clean['editability']
+    assert edit['version'] == 1 and not edit['truncated']
+    assert set(edit) == {'version', 'scanned', 'omitted', 'truncated', 'targets', 'blocks', 'references'}
+    for key in ('targets', 'blocks', 'references'):
+        assert edit['scanned'][key] == len(edit[key]) and edit['omitted'][key] == 0
+    targets = {(t['check'], t['target']): t for t in edit['targets']}
+    assert len(targets) == len(edit['targets'])
+    assert targets['source', 'index']['outside_region'] is True
+    assert targets['source', 'index']['region_key'] == 'main'
+    assert targets['source', 'part:header']['region_key'] is None
+    assert all(t['opaque'] and t['region_key'] is None for t in edit['targets'] if t['kind'] == 'html')
+    blocks = {(b['check'], b['target'], b['path']): b for b in edit['blocks']}
+    assert blocks['source', 'index', 'blocks[0]']['named']
+    assert any(not b['named'] for b in edit['blocks'])
+    for (check, target, _), block in blocks.items():
+        assert (check, target) in targets
+        assert set(block) == {'check', 'target', 'path', 'block_type', 'named', 'opaque',
+                              'local_policy', 'inherited_policy', 'effective_policy', 'protected_descendant'}
+    for ref in edit['references']:
+        assert set(ref) == {'check', 'target', 'path', 'block_path', 'kind'}
+        assert (ref['check'], ref['target'], ref['block_path']) in blocks
+    entry = db.execute("SELECT id FROM content_entries WHERE slug='showcase'").fetchone()[0]
+    assert blocks['documents', f'entry:{entry}', 'blocks[0]']['named']
+    assert [r['path'] for r in edit['references'] if r['target'] == f'entry:{entry}' and r['kind'] == 'entry'] == [
+        f'blocks[0].props.include_ids[{i}]' for i in range(2)]
+    legacy = {k: v for k, v in clean.items() if k != 'editability'}
+    assert legacy['schema_version'] == 1 and legacy['status'] == 'pass' and legacy.get('editability') is None
     revision = clean['theme']['revision_id']
     assert audit(revision_id=revision) == clean
     assert ctx.request.post(endpoint, headers=auth, data={'revision_id': 'not-owned'}).status == 404
@@ -254,35 +306,83 @@ def check_audit(ctx, base, auth, mcp, cli, db, root):
 
     row = db.execute('SELECT entry_id,document_json FROM entry_builder_documents LIMIT 1').fetchone()
     modified = json.loads(row[1])
-    modified['blocks'] = [dict(id='broken-image', block_id='core/image', props={'image': 'f'*64})]
+    # Exercise nested fields and locks in a retained document containing missing media.
+    cards = [dict(photo='f'*64), dict(photo='f'*64)]
+    widget = dict(id='nested', block_id='portability/showcase', props=dict(gallery=dict(cards=cards)))
+    locked = dict(id='locked', block_id='core/section', meta=dict(edit_policy='locked'), children=[widget])
+    modified['blocks'] = [dict(id='broken-image', block_id='core/image', props={'image': 'f'*64}),
+                          dict(id='parent', block_id='core/section', children=[locked])]
     try:
         db.execute('UPDATE entry_builder_documents SET document_json=? WHERE entry_id=?', (json.dumps(modified), row[0]))
         db.commit()
         finding = audit()
         assert any(d['code'] == 'builder.invalid_media' for d in finding['diagnostics']), finding
+        check_channels(finding, cli, mcp)
+        inventory = finding['editability']
+        target = f'entry:{row[0]}'
+        nodes = [b for b in inventory['blocks'] if b['target'] == target]
+        assert nodes[1]['protected_descendant'] and nodes[1]['effective_policy'] == 'none'
+        assert nodes[3]['inherited_policy'] == nodes[3]['effective_policy'] == 'locked'
+        assert nodes[3]['block_type'] == 'portability/showcase'
+        assert [r['path'] for r in inventory['references'] if r['target'] == target] == [
+            'blocks[0].props.image', *[f'blocks[1].children[0].children[0].props.gallery.cards[{i}].photo'
+                                       for i in range(2)]]
+        assert 'f'*64 not in json.dumps(inventory)
     finally:
         db.execute('UPDATE entry_builder_documents SET document_json=? WHERE entry_id=?', (row[1], row[0]))
         db.commit()
     assert snapshot() == before
+    # Simulate the startup cleanup of a non-pattern Blueprint row. Builder now
+    # reads the comment markers in values_json.body, even on the same revision.
+    stored = db.execute('SELECT entry_id,document_json,updated_at FROM entry_builder_documents WHERE entry_id=?',
+                        (entry,)).fetchone()
+    try:
+        db.execute('DELETE FROM entry_builder_documents WHERE entry_id=?', (entry,))
+        db.commit()
+        unified = audit()
+        assert unified == clean
+        check_channels(unified, cli, mcp)
+        assert db.execute('SELECT 1 FROM entry_builder_documents WHERE entry_id=?', (entry,)).fetchone() is None
+    finally:
+        db.execute('INSERT OR REPLACE INTO entry_builder_documents(entry_id,document_json,updated_at) VALUES(?,?,?)',
+                   stored)
+        db.commit()
+    assert snapshot() == before
+    print('PASS nested fields, inherited policy, unified body and stored AST parity', flush=True)
     print('PASS missing media diagnostic in stored document', flush=True)
 
 
-def check_override(ctx, base, csrf, auth, db):
+def check_override(ctx, base, csrf, auth, db, cli, mcp):
     source = document(ctx, base, 'part:header')
-    save(ctx, base, csrf, source, change(source['document'], 'Header override'))
+    ast = change(source['document'], 'Header override')
+    ast['blocks'][0]['meta']['name'] = private_name('override')
+    save(ctx, base, csrf, source, ast)
     endpoint = base + '/api/v1/themes/portability/audit'
     good = ctx.request.post(endpoint, headers=auth, data={}).json()
     assert good['checks']['overrides']['checked'] == 1 and good['status'] == 'pass', good
     row = db.execute("SELECT id,ast_json FROM template_overrides WHERE base_theme_scope='portability'").fetchone()
+    check_channels(good, cli, mcp)
+    edit = good['editability']
+    pair = [t for t in edit['targets'] if t['canonical_target_key'] == 'part:header']
+    assert [(t['check'], t['target']) for t in pair] == [('source', 'part:header'), ('overrides', f'override:{row[0]}')]
+    assert next(b for b in edit['blocks'] if b['check'] == 'overrides')['named']
     try:
-        db.execute("UPDATE template_overrides SET ast_json='[]' WHERE id=?", (row[0],))
+        db.execute("UPDATE template_overrides SET canonical_target_key='part:/private/key' WHERE id=?", (row[0],))
+        db.commit()
+        malformed = ctx.request.post(endpoint, headers=auth, data={}).json()
+        assert '/private/key' not in json.dumps(malformed)
+        assert any(d['code'] == 'override.invalid_target' for d in malformed['diagnostics'])
+        db.execute("UPDATE template_overrides SET canonical_target_key='part:header',ast_json='[]' WHERE id=?", (row[0],))
         db.commit()
         bad = ctx.request.post(endpoint, headers=auth, data={}).json()
+        check_channels(bad, cli, mcp)
+        invalid = next(t for t in bad['editability']['targets'] if t['check'] == 'overrides')
+        assert invalid['kind'] == 'invalid' and invalid['opaque'] and invalid['block_count'] == 0
         assert bad['checks']['source']['status'] == 'pass'
         assert bad['checks']['overrides']['status'] == 'fail' and bad['status'] == 'fail'
         assert db.execute('SELECT ast_json FROM template_overrides WHERE id=?', (row[0],)).fetchone() == ('[]',)
     finally:
-        db.execute('UPDATE template_overrides SET ast_json=? WHERE id=?', (row[1], row[0]))
+        db.execute("UPDATE template_overrides SET canonical_target_key='part:header',ast_json=? WHERE id=?", (row[1], row[0]))
         db.commit()
     reset(ctx, base, csrf, document(ctx, base, 'part:header'))
     print('PASS corrupt override reported separately from the source without repair', flush=True)
@@ -332,12 +432,13 @@ def exercise(ctx, base, root, binary, offset):
         if not offset:
             auth, mcp, cli = check_starter(ctx, base, headers, root, binary, db, apply)
             check_audit(ctx, base, auth, mcp, cli, db, root)
-            check_override(ctx, base, csrf, auth, db)
+            check_override(ctx, base, csrf, auth, db, cli, mcp)
             install(ctx, base, csrf, 'inactive-sample')
             inactive = ctx.request.post(base + '/api/v1/themes/inactive-sample/audit', headers=auth, data={})
             assert inactive.ok, inactive.text()[:250]
             report = inactive.json()
             assert not report['theme']['active'] and report['checks']['documents']['status'] == 'not_run'
+            assert all(t['check'] == 'source' for t in report['editability']['targets'])
             assert report['checks']['source']['checked'] > 0
             print('PASS inactive theme source audit skips active site documents', flush=True)
             check_ambiguous_revision(ctx, base, auth, db)

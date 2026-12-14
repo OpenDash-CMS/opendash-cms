@@ -59,13 +59,17 @@ async fn preview_theme_route(
         ));
     }
 
-    let preview_theme = load_preview_active_theme_with_diagnostics(&root.0, &slug)
+    let mut preview_theme = load_preview_active_theme_with_diagnostics(&root.0, &slug)
         .await
         .map_err(|e| match e {
             PreviewLoadError::Api(err) => ApiV1Error::from(err),
             PreviewLoadError::Validation(val) => validation_err_v1(val),
         })?;
 
+    preview_theme
+        .attach_icons_from_pool(&state.db)
+        .await
+        .map_err(ApiV1Error::from)?;
     let commerce_enabled = crate::storage::settings::is_commerce_enabled(&state.db)
         .await
         .unwrap_or(false);

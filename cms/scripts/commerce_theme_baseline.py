@@ -77,6 +77,9 @@ def run(pw, site, binary, base, context=False, attributes=False, transactions=Fa
         ],
         commerce=dict(products=[product(i) for i in range(26)]),
     )
+    if transactions:
+        for i in (1, 4):
+            bp["commerce"]["products"][i]["commerce"]["variants"][0]["stock_qty"] = 30
     if attributes:
         from commerce_attributes_e2e import prepare
 
@@ -285,6 +288,8 @@ def run(pw, site, binary, base, context=False, attributes=False, transactions=Fa
     if transactions:
         from studio_commerce_layouts_e2e import verify
         verify(browser, a, base, csrf, password)
+        from studio_commerce_styles_e2e import verify_styles
+        verify_styles(browser, binary, site, base, password, bp)
     if context:
         from commerce_context_e2e import verify_context
         from theme_layout_e2e import verify_layout

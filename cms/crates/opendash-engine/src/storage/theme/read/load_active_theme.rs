@@ -53,7 +53,11 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
     let files_guard = Some(crate::package_fs::gate().try_read().map_err(|_| {
         ApiError::service_unavailable("Package update in progress; retry this read")
     })?);
-    load_active_theme_guarded(conn, themes_root, files_guard).await
+    let mut theme = load_active_theme_guarded(conn, themes_root, files_guard).await?;
+    if let Some(active) = theme.as_mut().filter(|t| t.is_render_source()) {
+        active.attach_icons(conn).await?;
+    }
+    Ok(theme)
 }
 pub(in crate::storage) async fn load_active_theme_guarded(
     conn: &mut sqlx::SqliteConnection,
@@ -106,6 +110,7 @@ pub(in crate::storage) async fn load_active_theme_guarded(
             loader_templates: snap.loader_templates,
             l10n_catalogs: snap.l10n_catalogs,
             effective_assets: snap.effective_assets,
+            icon_catalog: None,
             custom_icons: snap.custom_icons,
             preview_blocks: BTreeMap::new(),
             is_preview_theme: false,
@@ -212,6 +217,7 @@ pub(in crate::storage) async fn load_active_theme_guarded(
         loader_templates,
         l10n_catalogs,
         effective_assets,
+        icon_catalog: None,
         custom_icons,
         preview_blocks: BTreeMap::new(),
         is_preview_theme: false,
@@ -239,6 +245,7 @@ pub(in crate::storage::theme) fn active_theme_from_bundle(
         loader_templates: bundle.loader_templates.clone(),
         l10n_catalogs: bundle.l10n_catalogs.clone(),
         effective_assets: bundle.effective_assets.clone(),
+        icon_catalog: None,
         custom_icons: bundle.custom_icons.clone(),
         preview_blocks: BTreeMap::new(),
         is_preview_theme: false,

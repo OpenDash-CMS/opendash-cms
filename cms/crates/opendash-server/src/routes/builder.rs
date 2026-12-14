@@ -40,13 +40,16 @@ pub async fn builder_icons(
         .iter()
         .map(|(name, _)| *name)
         .collect();
-    let theme_icons: Vec<opendash_core::icons::CustomThemeIcon> = match themes_root {
-        Some(Extension(root)) => crate::storage::theme::load_render_theme(&db, &root.0)
-            .await?
-            .map(|t| t.custom_icons.into_values().collect())
-            .unwrap_or_default(),
-        None => Vec::new(),
+    let active = match themes_root {
+        Some(Extension(root)) => crate::storage::theme::load_render_theme(&db, &root.0).await?,
+        None => None,
     };
+    let catalog = active.as_ref().and_then(|t| t.icon_catalog.as_ref());
+    let theme_icons: Vec<_> = active
+        .as_ref()
+        .into_iter()
+        .flat_map(|t| t.custom_icons.values())
+        .collect();
     let mut icons: Vec<serde_json::Value> = core_icons
         .iter()
         .filter(|name| !theme_icons.iter().any(|icon| icon.name == **name))
@@ -70,7 +73,16 @@ pub async fn builder_icons(
             "source": "theme",
         }));
     }
+    if let Some(snapshot) = catalog {
+        icons.extend(snapshot.plugins.items.values().map(|row| {
+            serde_json::json!({
+                "name":row.icon.name,"svg":theme_svg(&row.icon),"metadata":row.icon.metadata,
+                "source":"plugin","owner_id":row.owner_id,"local_name":row.local_name
+            })
+        }));
+    }
     let mut resp = Json(serde_json::json!({
+        "plugin_icons_version":1,"plugin_icons_partial":catalog.is_none_or(|c|c.plugins.partial),
         "core_icons": core_icons,
         "theme_icons": theme_icons,
         "icons": icons,

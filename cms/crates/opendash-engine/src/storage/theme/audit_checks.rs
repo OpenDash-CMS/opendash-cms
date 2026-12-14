@@ -28,6 +28,7 @@ impl Checks<'_> {
         key: &str,
         raw: &str,
     ) -> ApiResult<bool> {
+        out.inventory.begin("source", key);
         let Ok(t) = overrides::target_from_key(key) else {
             out.issue(
                 "source",
@@ -39,6 +40,7 @@ impl Checks<'_> {
             );
             return Ok(false);
         };
+        out.inventory.describe("invalid", Some(key), None, None);
         let ctx = crate::theme::builder_context_for_manifest(&t, Some(&self.theme.manifest));
         let doc = if t
             .part_key
@@ -46,7 +48,10 @@ impl Checks<'_> {
             .is_some_and(|p| crate::theme::is_builder_part(self.theme, p))
         {
             match overrides::theme_part_document(Some(self.theme), &t, self.catalog) {
-                Ok(d) => d,
+                Ok(d) => {
+                    out.inventory.describe("block_part", Some(key), None, None);
+                    d
+                }
                 Err(_) => {
                     out.issue(
                         "source",
@@ -75,6 +80,18 @@ impl Checks<'_> {
                 );
                 return Ok(false);
             };
+            if let Some(r) = &region {
+                let outside = !raw[..r.source_range.start].trim().is_empty()
+                    || !raw[r.source_range.end..].trim().is_empty();
+                out.inventory.describe(
+                    "layout",
+                    Some(key),
+                    overrides::layout_region(&t),
+                    Some(outside),
+                );
+            } else {
+                out.inventory.describe("html", Some(key), None, None);
+            }
             let shell = region.as_ref().map_or(raw, |r| r.compiled_source.as_str());
             let (calls, _, opaque) = part_calls(shell, key);
             if opaque {
@@ -122,6 +139,7 @@ impl Checks<'_> {
         doc: &BuilderDocument,
         ctx: &BuilderContextTarget,
     ) -> ApiResult<()> {
+        out.inventory.document(doc, self.catalog);
         if let Err(d) = validate_preview_document(doc, self.catalog, ctx, None, true) {
             out.issue(
                 k,

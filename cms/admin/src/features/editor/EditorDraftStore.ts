@@ -205,7 +205,23 @@ export class EditorDraftStore {
     return d;
   }
 
-  clearCommerce() { this.commerce = undefined; }
+  // The manifest is global across locales and never goes into a layout save.
+  private styles = new Map<string, {original: string; etag: string; draft: string; status: DraftStatus}>();
+
+  retainStyles(key: string, entry: {original: string; etag: string; draft: string}, epoch: number) {
+    if (epoch === this.sessionEpoch) this.styles.set(key, { ...entry, status: 'active' });
+  }
+
+  restoreStyles(key: string, epoch: number) {
+    const entry = this.styles.get(key);
+    if (epoch !== this.sessionEpoch || !entry) return;
+    entry.status = 'active';
+    return entry;
+  }
+
+  clearStyles(key: string) { this.styles.delete(key); }
+  clearLayout() { this.commerce = undefined; }
+  clearCommerce() { this.clearLayout(); this.styles.clear(); }
 
   private drafts = new Map<string, EditorDraftEntry>();
   private quickEditDrafts = new Map<string, QuickEditDraftEntry>();
@@ -362,6 +378,7 @@ export class EditorDraftStore {
   }
 
   quarantineAll(): void {
+    for (const style of this.styles.values()) style.status = 'quarantined';
     if (this.commerce) this.commerce.status = 'quarantined';
     for (const body of this.bodyRecovery.values()) body.status = 'quarantined';
     this.bumpSessionEpoch();

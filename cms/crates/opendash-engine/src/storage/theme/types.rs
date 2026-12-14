@@ -286,6 +286,7 @@ pub struct ActiveTheme {
     pub page_layouts: BTreeMap<String, String>,
     pub l10n_catalogs: BTreeMap<String, std::sync::Arc<opendash_core::l10n::Catalog>>,
     pub effective_assets: Vec<String>,
+    pub icon_catalog: Option<std::sync::Arc<super::ResolvedIconCatalog>>,
     pub custom_icons: BTreeMap<String, opendash_core::icons::CustomThemeIcon>,
     pub loader_templates: BTreeMap<String, String>,
     pub preview_blocks: BTreeMap<String, crate::storage::page::RegisteredBlockDef>,

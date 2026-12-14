@@ -94,13 +94,20 @@ impl IconNonceTable {
             entries,
             meta: BTreeMap::new(),
             unique_names: BTreeSet::new(),
-            custom_icons: BTreeMap::new(),
+            custom_icons: Default::default(),
         }
     }
 
     pub fn set_custom_icons(
         &mut self,
         icons: BTreeMap<String, opendash_core::icons::CustomThemeIcon>,
+    ) {
+        self.set_shared_icons(std::sync::Arc::new(icons));
+    }
+
+    pub fn set_shared_icons(
+        &mut self,
+        icons: std::sync::Arc<BTreeMap<String, opendash_core::icons::CustomThemeIcon>>,
     ) {
         self.custom_icons = icons;
     }
@@ -118,7 +125,7 @@ impl IconNonceTable {
         self.entries.extend(batch.table.entries);
         self.meta.extend(batch.table.meta);
         self.unique_names.extend(batch.table.unique_names);
-        self.custom_icons.extend(batch.table.custom_icons);
+        // The helper uses the parent snapshot. Only usage records flow back.
     }
 
     pub fn register_icon(
@@ -308,7 +315,7 @@ pub(crate) fn install_icon_function(
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .table
-            .set_custom_icons(existing.custom_icons.clone());
+            .set_shared_icons(existing.custom_icons.clone());
     }
     let local = local.clone();
     let overflowed = overflowed.clone();
@@ -338,7 +345,8 @@ pub(crate) fn install_icon_function(
                 return Ok(String::new());
             }
             let mut batch = local.lock().unwrap_or_else(|e| e.into_inner());
-            if allow_missing_custom_icons
+            if (allow_missing_custom_icons
+                || opendash_core::icons::plugin::valid_saved_key(name_str))
                 && !batch.table.has_icon(name_str)
                 && opendash_core::icons::valid_custom_icon_name(name_str)
                 && class.is_none_or(opendash_core::icons::valid_icon_class_attr)
@@ -428,5 +436,59 @@ pub(crate) fn minijinja_value_to_json(
             Ok(serde_json::Value::Object(map))
         }
         _ => Ok(serde_json::Value::String(val.to_string())),
+    }
+}
+
+#[test]
+fn plugin_icon_snapshot_shared_across_helper_batches() {
+    use std::sync::{Arc, Mutex, atomic::AtomicBool};
+    let missing = "p-123456789012345678901234-box";
+    let mut parent = IconNonceTable::default();
+    let mut icons = BTreeMap::new();
+    for i in 0..256 {
+        let name = format!("item-{i}");
+        icons.insert(
+            name.clone(),
+            opendash_core::icons::CustomThemeIcon {
+                name,
+                metadata: Default::default(),
+                view_box: "0 0 24 24".into(),
+                inner_svg: " ".repeat(4000),
+            },
+        );
+    }
+    parent.set_custom_icons(icons);
+    for i in 0..100 {
+        let local = Arc::new(Mutex::new(LocalIconBatch::default()));
+        let mut env = Environment::new();
+        install_icon_function(
+            &mut env,
+            &parent,
+            &local,
+            0,
+            &Arc::new(AtomicBool::new(false)),
+            i % 2 == 0,
+        );
+        assert!(Arc::ptr_eq(
+            &parent.custom_icons,
+            &local.lock().unwrap().table.custom_icons
+        ));
+        assert_eq!(
+            env.render_str(
+                "A{{ od_icon(key) }}B",
+                minijinja::context! { key => missing }
+            )
+            .unwrap(),
+            "AB"
+        );
+        assert!(
+            env.render_str(
+                "{{ od_icon(key, 'bad!') }}",
+                minijinja::context! { key => missing }
+            )
+            .is_err()
+        );
+        assert!(env.render_str("{{ od_icon('bad!') }}", ()).is_err());
+        assert!(local.lock().unwrap().table.is_empty());
     }
 }

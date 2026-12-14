@@ -17,6 +17,7 @@ const MAX_BYTES: usize = 32 * 1024 * 1024;
 const MAX_DOCS: usize = 2000;
 #[derive(Default)]
 pub(super) struct Report {
+    pub(super) inventory: super::audit_editability::Inventory,
     identity: Value,
     checks: BTreeMap<&'static str, Value>,
     findings: Vec<Value>,
@@ -61,6 +62,7 @@ impl Report {
     fn budget(&mut self, k: &'static str, n: usize) -> bool {
         if self.docs >= MAX_DOCS || n > MAX_BYTES.saturating_sub(self.bytes) {
             self.truncated = true;
+            self.inventory.interrupted = true;
             self.issue(k, k, "", "audit.limit", "Static scan budget exceeded", true);
             return false;
         }
@@ -110,11 +112,6 @@ impl Report {
         self.findings.sort_by_cached_key(|f| {
             ["target", "path", "code"].map(|k| f[k].as_str().unwrap_or("").to_owned())
         });
-        let mut size = 0;
-        self.findings.retain(|v| {
-            size += v.to_string().len() + 1;
-            size < 500 * 1024
-        });
         self.truncated |= self.findings.len() < self.errors + self.warnings;
         let status = if self.errors > 0 {
             "fail"
@@ -123,8 +120,8 @@ impl Report {
         } else {
             "pass"
         };
-        json!({"schema_version":1,"theme":self.identity,"status":status,"checks":self.checks,"truncated":self.truncated,
-        "counts":{"errors":self.errors,"warnings":self.warnings,"documents":self.docs},"diagnostics":self.findings})
+        self.inventory.finish(json!({"schema_version":1,"theme":self.identity,"status":status,"checks":self.checks,"truncated":self.truncated,
+        "counts":{"errors":self.errors,"warnings":self.warnings,"documents":self.docs},"diagnostics":self.findings}))
     }
     fn blueprint_error(&mut self, err: BlueprintApplyError) -> ApiResult<()> {
         let msg = "Invalid Blueprint input or unresolved reference";
@@ -236,6 +233,7 @@ pub async fn audit_theme(
     }
     report.bytes = files.values().map(Vec::len).sum();
     if report.bytes > MAX_BYTES {
+        report.inventory.interrupted = true;
         report.truncated = true;
         report.issue(
             "source",
@@ -306,7 +304,13 @@ pub async fn audit_theme(
             break;
         }
         let target = format!("override:{id}");
-        let Ok(t) = overrides::target_from_key(&key) else {
+        report.inventory.begin("overrides", &target);
+        // Part and layout keys have fast parsing paths. Check their identifier
+        // syntax before copying a stored key into a client-visible report.
+        let Some(t) = overrides::target_from_key(&key)
+            .ok()
+            .filter(|t| t.canonical_key().as_deref() == Ok(key.as_str()))
+        else {
             report.issue(
                 "overrides",
                 &target,
@@ -317,6 +321,7 @@ pub async fn audit_theme(
             );
             continue;
         };
+        report.inventory.describe("invalid", Some(&key), None, None);
         if !regions.contains(&key) {
             report.issue(
                 "overrides",
@@ -342,6 +347,9 @@ pub async fn audit_theme(
             );
             continue;
         };
+        report
+            .inventory
+            .describe("override", Some(&key), overrides::layout_region(&t), None);
         let ctx = crate::theme::builder_context_for_manifest(&t, Some(&theme.manifest));
         checks
             .document(&mut tx, &mut report, "overrides", &target, &doc, &ctx)
@@ -349,19 +357,49 @@ pub async fn audit_theme(
     }
     if active {
         report.start("documents");
-        let entries=sqlx::query_as::<_,(i64,String,i64)>("SELECT e.id,e.content_type_key,length(cast(d.document_json as blob)) FROM entry_builder_documents d JOIN content_entries e ON e.id=d.entry_id WHERE e.trashed_at IS NULL ORDER BY e.id LIMIT 2001").fetch_all(&mut *tx).await?;
-        for (id, content_type, size) in entries {
+        // Patterns and pending Blueprint imports have stored ASTs. Startup
+        // moves ordinary entries to marked-up bodies. Admit each entry once
+        // and size the decoded input before fetching it into the process.
+        let entries = sqlx::query_as::<_, (i64, String, bool, i64)>(
+            "WITH docs AS (
+                SELECT e.id, e.content_type_key, d.entry_id IS NULL AS from_body,
+                    CASE WHEN d.entry_id IS NOT NULL THEN d.document_json
+                         WHEN e.content_type_key != 'pattern' AND json_valid(e.values_json)
+                         THEN json_extract(e.values_json,'$.body') END AS payload
+                FROM content_entries e LEFT JOIN entry_builder_documents d ON d.entry_id=e.id
+                WHERE e.trashed_at IS NULL
+            )
+            SELECT id, content_type_key, from_body, length(CAST(payload AS BLOB))
+            FROM docs WHERE NOT from_body OR (typeof(payload)='text' AND instr(payload,'<!-- od:')>0)
+            ORDER BY id LIMIT 2001",
+        ).fetch_all(&mut *tx).await?;
+        for (id, content_type, from_body, size) in entries {
             if !report.budget("documents", size as usize) {
                 break;
             }
-            let raw: String = sqlx::query_scalar(
-                "SELECT document_json FROM entry_builder_documents WHERE entry_id=?",
-            )
+            let raw: String = if from_body {
+                sqlx::query_scalar(
+                    "SELECT json_extract(values_json,'$.body') FROM content_entries WHERE id=?",
+                )
+            } else {
+                sqlx::query_scalar(
+                    "SELECT document_json FROM entry_builder_documents WHERE entry_id=?",
+                )
+            }
             .bind(id)
             .fetch_one(&mut *tx)
             .await?;
             let target = format!("entry:{id}");
-            let Ok(doc) = BuilderDocument::from_json(raw.as_bytes()) else {
+            report.inventory.begin("documents", &target);
+            let decoded = if from_body {
+                let parsed = opendash_core::builder_blocks::parse_blocks_lenient_with_schemas(
+                    &raw, &catalog,
+                );
+                (!parsed.had_recovery && parsed.diagnostics.is_empty()).then_some(parsed.document)
+            } else {
+                BuilderDocument::from_json(raw.as_bytes()).ok()
+            };
+            let Some(doc) = decoded else {
                 report.issue(
                     "documents",
                     &target,
@@ -372,6 +410,7 @@ pub async fn audit_theme(
                 );
                 continue;
             };
+            report.inventory.describe("entry", None, None, None);
             let ctx = if content_type == "pattern" {
                 BuilderContextTarget::Pattern
             } else {

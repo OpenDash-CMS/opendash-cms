@@ -19,6 +19,7 @@ pub(crate) fn expand_local_metadata(
     manifest: String,
     mut files: BTreeMap<String, Vec<u8>>,
 ) -> Result<(String, BTreeMap<String, Vec<u8>>), &'static str> {
+    opendash_core::icons::plugin::parse(manifest.as_bytes())?;
     let mut value: serde_json::Value =
         serde_json::from_str(&manifest).map_err(|_| "Invalid installed manifest")?;
     if let Some(ext) = files.remove("admin-extensions.json") {

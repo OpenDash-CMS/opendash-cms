@@ -263,6 +263,11 @@ impl ResolvedEnqueuedAssets {
             || override_tokens.clone(),
             |base| base.merge(&override_tokens),
         );
+        // A later site change can exceed the combined budget even though
+        // both inputs validate. Keep the original theme style in that case.
+        if merged.validate().is_err() {
+            return;
+        }
         self.head_styles
             .retain(|s| !s.starts_with("<style id=\"od-theme-tokens\">"));
         if let Some(tag) = merged.to_style_tag() {

@@ -279,9 +279,7 @@ pub(in crate::storage) async fn render_entry_builder_preview_with_theme_and_budg
     cache: &page::BlockTemplateCache,
 ) -> ApiResult<RenderedLayout> {
     if let Some(act) = active {
-        budget
-            .icon_nonces
-            .set_custom_icons(act.custom_icons.clone());
+        budget.icon_nonces.set_shared_icons(act.icon_geometry());
     }
     let (lists, forms) = {
         let mut tx = db.begin().await?;

@@ -1,3 +1,4 @@
+import { StudioCommerceStyles } from './StudioCommerceStyles.tsx';
 import { useState } from 'react';
 import { __ } from '../i18n/index.tsx';
 import { AdminAlert, AdminButton } from '../components/AdminPrimitives.tsx';
@@ -90,7 +91,7 @@ export function StudioCommerceLayouts({ model, locale }: { model: Model; locale:
   const close = () => void model.leave(true);
   return <ModalDialog title={__('Commerce layouts')} testId="commerce-layouts" onClose={close} busy={busy}
     maxWidthClass="w-[min(66rem,calc(100vw-2rem))]">
-    <ModalDialogHeader title={file ? name[file.route] : __('Commerce layouts')} busy={busy} onClose={close} />
+    <ModalDialogHeader title={model.styles.file ? __('Store styles') : file ? name[file.route] : __('Commerce layouts')} busy={busy} onClose={close} />
     <div className="space-y-3 text-sm">
       {model.error && <AdminAlert tone="error" role="alert">{model.error}</AdminAlert>}
       {(model.notice || busy) && <p data-testid="layout-status" role="status">{model.notice || __('Loading…')}</p>}
@@ -101,7 +102,10 @@ export function StudioCommerceLayouts({ model, locale }: { model: Model; locale:
         {!source.enabled && <AdminAlert tone="warning">{__('Commerce is disabled.')}</AdminAlert>}
         {(!source.list.editable || !source.list.is_active || (file && !busy && readOnly)) &&
           <AdminAlert tone="warning">{__('Read only')} {source.list.readonly_reason}</AdminAlert>}
-        {!file ? <>
+        {model.styles.file ? <StudioCommerceStyles model={model.styles} back={() => void model.leave(false)} /> : !file ? <>
+          <AdminButton data-testid="styles-open" disabled={busy || !model.styles.available}
+            onClick={() => model.styles.load()}>{__('Store styles')}</AdminButton>
+          {!model.styles.available && <p>{__('Store styles require an active folder theme with an editable theme.json and enabled Commerce.')}</p>}
           <p>{__('Edit an existing theme file. Shared layouts apply to every language without its own file.')}</p>
           <ul className="m-0 list-none divide-y divide-zinc-200 p-0">
             {routes.map(route => {

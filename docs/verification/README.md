@@ -1,5 +1,11 @@
 # Báo cáo kiểm chứng
 
+- [Plugin icons and remote discovery — R15, R16](theme-plugin-icons-and-discovery.md)
+
+- [Theme editability and installation evidence — R13, R14](theme-readiness-evidence.md)
+
+- [Commerce style controls in Studio — R12](commerce-style-tokens.md)
+
 - [Responsive grids and Commerce layouts in Studio — R10–R11](theme-commerce-studio.md)
 
 - [Theme portability — R04–R06](theme-portability.md)

@@ -1,5 +1,6 @@
 mod cron;
 mod editor_ops;
+pub(crate) mod icons;
 mod jobs;
 mod read;
 mod revision_templates;

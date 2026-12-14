@@ -195,11 +195,13 @@ impl PluginManifest {
     pub fn from_json_with_package_assets(
         json_str: &str,
     ) -> Result<(Self, Vec<String>), &'static str> {
+        crate::icons::plugin::parse(json_str.as_bytes())?;
         let mut raw_val: serde_json::Value =
             serde_json::from_str(json_str).map_err(|_| "JSON manifest không hợp lệ.")?;
         let mut public_assets = Vec::new();
         let mut admin_ext: Option<crate::admin_extensions::AdminExtensions> = None;
         if let Some(obj) = raw_val.as_object_mut() {
+            obj.remove("ui_icons");
             public_assets = super::public_assets::take_public_assets(obj)?;
             // Admin extensions are persisted in the owner-aware registry, not in
             // the Wasm ABI manifest. Keep Rust PluginManifest literals and ABI
