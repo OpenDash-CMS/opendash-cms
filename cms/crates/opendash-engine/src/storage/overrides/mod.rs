@@ -1,3 +1,5 @@
+mod demo_layouts;
+pub(in crate::storage) use demo_layouts::*;
 mod template_edit_policy;
 pub use template_edit_policy::*;
 mod override_write;

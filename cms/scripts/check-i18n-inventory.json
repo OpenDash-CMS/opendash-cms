@@ -7587,6 +7587,54 @@
       "consumer": "cms/crates/opendash-server/src/routes/themes/commerce_create.rs",
       "kind": "rust-error",
       "source": "ApiError::conflict(\n            \"Review the effective store layout again\""
+    },
+    {
+      "id": "1de9641f2bfca1bc259e7f42",
+      "disposition": "internal-only",
+      "reason": "Studio guard failure is mapped to a redacted demo field error before it reaches the offline CLI.",
+      "consumer": "cms/crates/opendash-engine/src/storage/overrides/demo_layouts.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Invalid portable target\""
+    },
+    {
+      "id": "51d4f8311a1435b26def44f7",
+      "disposition": "internal-only",
+      "reason": "Studio guard failure is mapped to a redacted demo field error before it reaches the offline CLI.",
+      "consumer": "cms/crates/opendash-engine/src/storage/overrides/demo_layouts.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Unavailable or conflicting layout\""
+    },
+    {
+      "id": "d85bfca84f5b39d85499a35e",
+      "disposition": "internal-only",
+      "reason": "Studio guard failure is mapped to a redacted demo field error before it reaches the offline CLI.",
+      "consumer": "cms/crates/opendash-engine/src/storage/overrides/demo_layouts.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Invalid Studio layout\""
+    },
+    {
+      "id": "f6ee4ff19257d001084b2ea4",
+      "disposition": "technical",
+      "reason": "Stable machine-readable CLI error code in JSON.",
+      "consumer": "cms/crates/opendash-server/src/cli_theme/demo.rs",
+      "kind": "rust-error",
+      "source": "Err(\"invalid_argument\""
+    },
+    {
+      "id": "2cf7790ec3bd9bc6f688b4c2",
+      "disposition": "technical",
+      "reason": "Stable machine-readable CLI error code in JSON.",
+      "consumer": "cms/crates/opendash-server/src/cli_theme/demo.rs",
+      "kind": "rust-error",
+      "source": "Err(\"invalid_action\""
+    },
+    {
+      "id": "9c065284b360ce515a3e45a9",
+      "disposition": "technical",
+      "reason": "Stable machine-readable CLI error code in JSON.",
+      "consumer": "cms/crates/opendash-server/src/cli_theme/demo.rs",
+      "kind": "rust-error",
+      "source": "Err(\"invalid_site\""
     }
   ]
 }

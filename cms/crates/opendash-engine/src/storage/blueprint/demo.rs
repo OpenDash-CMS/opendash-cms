@@ -103,11 +103,15 @@ async fn run(
         inventory: BTreeMap::new(),
     };
     let export = matches!(action, Action::Export(_));
-    if input.root.join("layouts.json").symlink_metadata().is_ok()
-        || matches!(action,Action::Export(keys) if !keys.is_empty())
-    {
-        return Err(bad("layouts.json"));
+    let has_layouts = input.root.join("layouts.json").symlink_metadata().is_ok();
+    if export && (has_layouts || input.root.join("demo.json").symlink_metadata().is_ok()) {
+        return Err(bad("directory"));
     }
+    let layouts = if has_layouts {
+        Some(input.read("layouts.json")?)
+    } else {
+        None
+    };
     let bp =
         parse_blueprint(input.read("blueprint.json")?).map_err(BlueprintApplyError::Validation)?;
     let site = crate::storage::auth::compute_site_instance_id(db)
@@ -124,10 +128,24 @@ async fn run(
     let default = &locale.effective_default_locale;
     let (tid,rid,rev)=sqlx::query_as::<_,(String,String,String)>("SELECT r.theme_id,r.revision_id,r.revision_digest FROM runtime_theme_selection a JOIN runtime_theme_revisions r ON a.revision_id=r.revision_id WHERE a.id=1").fetch_optional(&mut *tx).await?.ok_or_else(||bad("theme_id"))?;
     let themes = paths.themes_dir();
-    let active = theme::source_media::verified_source(&mut tx, &themes, &tid, &rid, &rev)
+    let verified = theme::source_media::verified_source(&mut tx, &themes, &tid, &rid, &rev)
         .await
         .map_err(|_| bad("theme_digest"))?
         .ok_or_else(|| bad("theme_digest"))?;
+    // The installed content digest and Studio's live folder fingerprint serve
+    // different purposes. Fence Studio with its own runtime snapshot.
+    let active = theme::load_active_theme_in_conn(&mut tx, &themes)
+        .await
+        .map_err(|_| bad("theme_id"))?
+        .filter(|a| {
+            a.is_render_source()
+                && a.revision_id == verified.revision_id
+                && a.manifest.theme_id == tid
+                && a.templates == verified.templates
+                && a.parts == verified.parts
+                && a.page_layouts == verified.page_layouts
+        })
+        .ok_or_else(|| bad("theme_id"))?;
     let commerce = settings::is_commerce_enabled_in_conn(&mut tx)
         .await
         .map_err(|_| bad("commerce"))?;
@@ -165,9 +183,34 @@ async fn run(
         ordered_writes::preview(&mut tx, &bp, &locale, &images.mapped, &forms, None, false).await?;
     let counts = json!({"media_inputs":bp.media.len(),"distinct_assets":images.identity.len(),"entries":bp.entries.len(),"terms":bp.terms.len(),"menus":bp.menus.len(),"forms":bp.contact_forms.len(),"products":bp.commerce.as_ref().map_or(0,|c|c.products.len()),"options":bp.theme.as_ref().and_then(|t|t.options.as_ref()).map_or(0,|m|m.len())});
     let mut report = json!({"ok":true,"counts":counts,"keys":keys.media,"batch_count":images.counts.len(),"warnings":[],"targets":[]});
+    let selected = if let Action::Export(v) = action {
+        Some(v.as_slice())
+    } else {
+        None
+    };
+    let layouts = demo_layouts::Plan::prepare(
+        &mut tx,
+        &themes,
+        &active,
+        &keys,
+        &images.mapped,
+        selected,
+        layouts,
+    )
+    .await?;
+    report["targets"] = layouts.summary();
+    report["counts"]["layouts"] = json!(layouts.len());
     if export {
         tx.rollback().await?;
-        input.create("demo.json", &json!(manifest))?;
+        if !layouts.empty() {
+            input.create("layouts.json", &json!(layouts.data))?;
+        }
+        if let Err(e) = input.create("demo.json", &json!(manifest)) {
+            if !layouts.empty() {
+                let _ = std::fs::remove_file(input.root.join("layouts.json"));
+            }
+            return Err(e);
+        }
         return Ok(report);
     }
     let registry = sqlx::query_as::<_, (String, i64, String, String)>(
@@ -182,6 +225,7 @@ async fn run(
     .fetch_all(&mut *tx)
     .await?;
     let state = json!([
+        layouts.fences,
         fields,
         site,
         guard,
@@ -191,7 +235,11 @@ async fn run(
         images.identity,
         default
     ]);
-    let receipt = digest(&json!([manifest, bp]), &input.inventory, &state);
+    let receipt = digest(
+        &json!([manifest, bp, layouts.data]),
+        &input.inventory,
+        &state,
+    );
     if let Action::Apply(expected) = action
         && *expected != receipt
     {
@@ -204,6 +252,9 @@ async fn run(
         .materialize(&mut trial, &bp, &paths.uploads_dir(), true)
         .await?;
     demo_content::write(&mut trial, &bp, &tid, default, &images.mapped, &bindings).await?;
+    layouts
+        .save(&mut trial, &themes, &active, &keys, &images.mapped)
+        .await?;
     trial.rollback().await?;
     if matches!(action, Action::Preview) {
         tx.rollback().await?;
@@ -222,6 +273,9 @@ async fn run(
         .materialize(&mut tx, &bp, &paths.uploads_dir(), false)
         .await?;
     demo_content::write(&mut tx, &bp, &tid, default, &images.mapped, &bindings).await?;
+    layouts
+        .save(&mut tx, &themes, &active, &keys, &images.mapped)
+        .await?;
     tx.commit().await?;
     crate::cache::SiteCacheEpoch::global().bump();
     Ok(report)

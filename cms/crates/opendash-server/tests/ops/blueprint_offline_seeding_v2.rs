@@ -56,7 +56,7 @@ impl Drop for ServerGuard {
     }
 }
 
-fn install_wave1_theme(themes_dir: &Path) {
+pub(super) fn install_wave1_theme(themes_dir: &Path) {
     let theme_dir = themes_dir.join("wave1-demo");
     fs::create_dir_all(theme_dir.join("template-part")).unwrap();
     fs::write(

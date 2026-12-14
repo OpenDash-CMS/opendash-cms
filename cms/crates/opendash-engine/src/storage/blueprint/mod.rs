@@ -10,6 +10,7 @@ mod commerce;
 pub mod demo;
 mod demo_content;
 mod demo_fields;
+mod demo_layouts;
 mod demo_media;
 mod entries;
 mod entry_terms;
