@@ -41,4 +41,14 @@ The first test initially hit Playwright's five-second assertion timeout while a 
 - The two-site portability test passed reference remapping, conflicts, permissions, existing data preservation, V1 parity, stored and unified documents, missing media and invalid overrides.
 - The transaction scenario exercised two stores, 56 browser cases, invalid checkout, stale file edits, language precedence, session recovery, physical and digital totals, guest access and order tracking.
 
-The complete browser matrix for failed activation, token expiry, duplicate starter submission and every route with custom HTML was not run. The load probe measured request duration and concurrent write latency. Direct lock timing and client disconnects were not instrumented. No shared demo, production site, Tier 2 release run or release publication was part of this check.
+A separate Chromium probe injected an activation 412, shortened the preview lifetime to two seconds and injected a starter 409. Explicit retries worked. Changing the selected file discarded its preview. Two clicks in one event loop sent one apply request.
+
+A separate ZIP supplied custom HTML on all seven routes, alternating between `commerce/` and `templates/commerce/`. The English 1440 px flow requested an additional confirmation, saved each JSON layout and preserved the original HTML bytes on readback.
+
+With both audit slots occupied on a 20,875-block site the third request received 429. After closing both clients, a request sent 400 ms later succeeded in 6.23 seconds. In another run an audit took 8.19 seconds and a concurrent theme file creation returned 201 after 13.53 seconds including validation, write and reload. The measurement does not isolate the package lock.
+
+The complete cross product of every layout, locale, viewport and session-expiry state was not run. No shared demo, production site, Tier 2 release run or release publication was part of this check.
+
+## Local verification totals
+
+On Intel macOS 15.8.2 with Rust 1.99.1 and Node 24.22.3, `python3 cms/scripts/check-tier1-fast.py` passed 15/15 after classifying the new i18n boundaries. `python3 cms/scripts/run-tests.py --changed` selected the full workspace. Nextest passed 1,201 tests across 22 binaries, with 4 skipped. Admin typecheck, production build, feature E2E, localized E2E, two-site portability and the full Commerce transaction scenario passed. Final documentation edits were checked separately.
