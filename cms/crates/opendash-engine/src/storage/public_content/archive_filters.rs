@@ -291,6 +291,7 @@ async fn query_filter_terms_in_conn(
                 .cloned()
                 .or_else(|| ctx.is_preview.then(|| format!("#preview-term-{slug}")));
             url.map(|resolved_url| PublicTermView {
+                binding: None,
                 id,
                 kind,
                 name,

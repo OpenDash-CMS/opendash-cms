@@ -14,6 +14,9 @@ pub struct FieldView {
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct PublicTermView {
+    // Expanded only for the root HTML context. Loop blocks and API DTOs stay lean.
+    #[serde(skip)]
+    pub binding: Option<std::sync::Arc<crate::storage::public_content::TermBinding>>,
     pub id: i64,
     pub kind: String,
     pub name: String,

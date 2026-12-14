@@ -118,6 +118,7 @@ pub(super) async fn fetch_terms_view(
     let mut views: Vec<PublicTermView> = rows
         .into_iter()
         .map(|(id, kind, name, slug)| PublicTermView {
+            binding: None,
             id,
             kind,
             name,

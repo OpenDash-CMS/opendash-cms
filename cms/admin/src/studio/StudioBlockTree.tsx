@@ -106,6 +106,8 @@ export function StudioBlockTree({
   const isVisible = (item: NodeLocation): boolean => {
     let parent = item.parentId;
     while (parent) {
+      const ancestor = byId.get(parent)?.node;
+      if (ancestor?.block_id === 'core/accordion' && ancestor.props?.source === 'term_repeater') return false;
       if (!expandedIds.has(parent)) return false;
       parent = byId.get(parent)?.parentId ?? null;
     }

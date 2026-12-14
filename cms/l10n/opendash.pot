@@ -42543,3 +42543,63 @@ msgstr ""
 #: admin:feature.themes
 msgid "Legacy store layout. This read-only file takes precedence over HTML. Back up the theme and remove the JSON from a working copy to test the HTML or default page."
 msgstr ""
+
+#: admin:builder.accordion
+msgid "Category Repeater"
+msgstr ""
+
+#: admin:builder.accordion
+msgid "Question source"
+msgstr ""
+
+#: admin:builder.accordion
+msgid "Repeater field"
+msgstr ""
+
+#: admin:builder.accordion
+msgid "Question field"
+msgstr ""
+
+#: admin:builder.accordion
+msgid "Answer field"
+msgstr ""
+
+#: admin:builder.accordion
+msgid "Link field"
+msgstr ""
+
+#: admin:builder.accordion
+msgid "Edit the questions on the first linked category. Your manual items are kept."
+msgstr ""
+
+#: admin:builder.accordion
+msgid "No public source is available in this context. Saved mappings are retained."
+msgstr ""
+
+#: admin:builder.accordion
+msgid "Add a public Repeater to this taxonomy first."
+msgstr ""
+
+#: admin:builder.accordion
+msgid "This mapping is no longer available."
+msgstr ""
+
+#: admin:builder.accordion
+msgid "Select an entry with a linked category to preview these questions."
+msgstr ""
+
+#: admin:builder.accordion
+msgid "This category has no questions yet."
+msgstr ""
+
+#: admin:builder.accordion
+msgid "Check the public Repeater and field mappings."
+msgstr ""
+
+#: admin:builder.accordion
+msgid "No valid question and answer pairs were found."
+msgstr ""
+
+#: admin:builder.accordion
+msgid "The category data exceeds the display limit."
+msgstr ""

@@ -42584,3 +42584,63 @@ msgstr "Liên hệ & tùy chọn trang"
 #: admin:feature.themes
 msgid "Legacy store layout. This read-only file takes precedence over HTML. Back up the theme and remove the JSON from a working copy to test the HTML or default page."
 msgstr "Bố cục cửa hàng cũ. Tệp chỉ đọc này được ưu tiên trước HTML. Hãy sao lưu theme rồi xóa tệp JSON trong bản sao để thử HTML hoặc trang mặc định."
+
+#: admin:builder.accordion
+msgid "Category Repeater"
+msgstr "Danh sách lặp của danh mục"
+
+#: admin:builder.accordion
+msgid "Question source"
+msgstr "Nguồn câu hỏi"
+
+#: admin:builder.accordion
+msgid "Repeater field"
+msgstr "Trường lặp"
+
+#: admin:builder.accordion
+msgid "Question field"
+msgstr "Trường câu hỏi"
+
+#: admin:builder.accordion
+msgid "Answer field"
+msgstr "Trường câu trả lời"
+
+#: admin:builder.accordion
+msgid "Link field"
+msgstr "Trường liên kết"
+
+#: admin:builder.accordion
+msgid "Edit the questions on the first linked category. Your manual items are kept."
+msgstr "Sửa câu hỏi trong danh mục đầu tiên được gắn với nội dung. Các mục nhập tay vẫn được giữ lại."
+
+#: admin:builder.accordion
+msgid "No public source is available in this context. Saved mappings are retained."
+msgstr "Không có nguồn công khai phù hợp ở đây. Các trường đã chọn vẫn được giữ lại."
+
+#: admin:builder.accordion
+msgid "Add a public Repeater to this taxonomy first."
+msgstr "Hãy thêm một trường lặp công khai cho loại danh mục này."
+
+#: admin:builder.accordion
+msgid "This mapping is no longer available."
+msgstr "Trường đã chọn không còn khả dụng."
+
+#: admin:builder.accordion
+msgid "Select an entry with a linked category to preview these questions."
+msgstr "Chọn nội dung đã gắn danh mục để xem trước câu hỏi."
+
+#: admin:builder.accordion
+msgid "This category has no questions yet."
+msgstr "Danh mục này chưa có câu hỏi."
+
+#: admin:builder.accordion
+msgid "Check the public Repeater and field mappings."
+msgstr "Kiểm tra trường lặp công khai và các trường đã chọn."
+
+#: admin:builder.accordion
+msgid "No valid question and answer pairs were found."
+msgstr "Không tìm thấy cặp câu hỏi và trả lời hợp lệ."
+
+#: admin:builder.accordion
+msgid "The category data exceeds the display limit."
+msgstr "Dữ liệu danh mục vượt giới hạn hiển thị."

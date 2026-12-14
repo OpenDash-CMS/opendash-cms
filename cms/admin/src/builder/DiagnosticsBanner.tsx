@@ -13,6 +13,13 @@ export const DiagnosticsBanner: React.FC<DiagnosticsBannerProps> = ({
   templateDiagnostic = null,
 }) => {
   const { __ } = useI18n();
+  const bindingMessages: Record<string, string> = {
+    binding_context: __('Select an entry with a linked category to preview these questions.'),
+    binding_empty: __('This category has no questions yet.'),
+    binding_schema: __('Check the public Repeater and field mappings.'),
+    binding_data: __('No valid question and answer pairs were found.'),
+    binding_budget: __('The category data exceeds the display limit.'),
+  };
   if (diagnostics.length === 0 && !templateDiagnostic) return null;
 
   return (
@@ -51,7 +58,7 @@ export const DiagnosticsBanner: React.FC<DiagnosticsBannerProps> = ({
                   {d.node_id}:{' '}
                   {d.code === 'search_results_outside_search_route'
                     ? __("Search Results blocks only display items on the search route.")
-                    : (d.message ?? d.code)}
+                    : (bindingMessages[d.code] ?? d.message ?? d.code)}
                 </span>
                 {d.hint && <span className="block text-[11px] text-amber-800">{__("Hint:")} {d.hint}</span>}
               </li>

@@ -30,6 +30,7 @@ pub(in crate::storage) async fn resolve_public_locale_in_tx(
 }
 
 pub struct PublicEntryRenderSnapshot {
+    pub linked_terms: super::LinkedTerms,
     pub entry: ContentEntryRecord,
     pub locale: String,
     pub effective_schema: opendash_core::content::EffectiveContentSchema,

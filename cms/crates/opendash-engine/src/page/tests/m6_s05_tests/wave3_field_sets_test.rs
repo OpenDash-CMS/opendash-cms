@@ -262,6 +262,7 @@ fn wave3_entry_and_archive_blocks_render_fields_empty_states_and_canvas_placehol
         taxonomy_label: "Category".into(),
         all_url: "/posts".into(),
         terms: vec![PublicTermView {
+            binding: None,
             id: 10,
             kind: "category".into(),
             name: "News".into(),

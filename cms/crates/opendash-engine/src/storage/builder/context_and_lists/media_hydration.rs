@@ -80,7 +80,7 @@ fn collect_builder_nodes_hydration_rec(
         }
         collect_default_media_ids(&def.schema.schema.fields, media_ids);
         collect_builder_nodes_hydration_rec(
-            &node.children,
+            node.render_children(),
             declared_blocks,
             media_ids,
             entry_ids,

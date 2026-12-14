@@ -11,6 +11,8 @@ pub(in crate::storage) async fn render_public_builder(
     budget: &mut PublicCompositionBudget,
     scope: &str,
 ) -> ApiResult<RenderedLayout> {
+    let effective = document.for_render();
+    let document = effective.as_ref();
     let mut parts = BTreeMap::new();
     let mut child_diagnostics = Vec::new();
     let mut child_forms = false;

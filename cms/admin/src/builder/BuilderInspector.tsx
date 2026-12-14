@@ -1,3 +1,4 @@
+import { AccordionBindingFields, accordionControls } from './AccordionBindingFields.tsx';
 import { listTransition } from './document/listTransition.ts';
 import { policySource, setPolicy } from './document/nodePolicy.ts';
 import { normalizeFooterContactProps } from './document/component_expansion.ts';
@@ -111,7 +112,9 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
         ? pruneEmptyFieldSetAccordions(schema.fields.filter(f => !ENTRY_CARD_DISPLAY_KEYS.has(f.key)))
         : schema.fields)
     : [];
-  const visibleFields = filteredFields.map(field => node.block_id === 'core/section' && field.key === 'tag' && editPolicy
+  const visibleFields = filteredFields
+    .filter(field => node.block_id !== 'core/accordion' || !accordionControls.has(field.key))
+    .map(field => node.block_id === 'core/section' && field.key === 'tag' && editPolicy
     ? { ...field, options: field.options?.filter(option => (item.parentId === null ? editPolicy.allowed_root_tags : ['section']).includes(option.value)) }
     : field);
 
@@ -206,6 +209,10 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
             <p>{__('This retained Footer uses a separate contact label. Move its current label into the link to edit it in one place.')}</p>
             <button type="button" className="mt-2 rounded border px-2 py-1" onClick={() => onChangeProps(node.id, normalizedContact)}>{__('Use the link label and keep appearance')}</button>
           </div>}
+          {node.block_id === 'core/accordion' &&
+            <AccordionBindingFields key={node.id} values={effectiveProps}
+              typeKey={inLoopItem ? undefined : effectiveContextTypeKey}
+              change={values => onChangeProps(node.id, values)} />}
           {visibleFields.length > 0 ? (
             <>{filteredFields.filter(field => field.key === 'source' || field.key.endsWith('_source')).map(field => {
         if ((effectiveProps[field.key] ?? field.default) !== 'theme') return null;

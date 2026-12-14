@@ -51,7 +51,7 @@ pub(in crate::storage) async fn build_entry_preview_context_in_tx(
     let terms = terms_map.remove(&record.id).unwrap_or_default();
     let entry_url =
         crate::storage::seo::resolve_public_entry_path_in_tx(&mut **tx, record.id).await?;
-    let view = public_content::hydrate_single_entry_view_in_conn(
+    let mut view = public_content::hydrate_single_entry_view_in_conn(
         &mut **tx,
         record,
         effective_schema,
@@ -63,6 +63,9 @@ pub(in crate::storage) async fn build_entry_preview_context_in_tx(
         richtext_nonces.as_deref_mut(),
     )
     .await?;
+    public_content::linked_terms_in_tx(tx, record, &terms, &eligible)
+        .await?
+        .attach(&mut view);
     let archive_url = permalinks::canonical_archive_path_in_tx(
         &mut **tx,
         &record.content_type_key,

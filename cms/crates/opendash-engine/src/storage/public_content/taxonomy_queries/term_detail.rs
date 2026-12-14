@@ -61,42 +61,7 @@ pub(in crate::storage) async fn load_public_term_detail_in_tx(
         serde_json::from_str(&raw_values_json).unwrap_or_default();
 
     let eff = crate::storage::taxonomy::load_effective_term_schema_in_tx(&mut **tx, &kind).await?;
-    let mut active_specs: Vec<FieldSpec> = Vec::new();
-    if let Some(ref eff) = eff {
-        let eval_ctx = LocationEvalContext {
-            taxonomy_term: Some(kind.clone()),
-            user_role: FieldRole::Editor,
-            ..Default::default()
-        };
-        let active_groups: BTreeSet<&str> = eff
-            .attached_groups
-            .iter()
-            .filter(|grp| {
-                grp.is_runtime_active()
-                    && !is_restricted_to_admin_only(&grp.location)
-                    && evaluate_location_rules(&grp.location, &eval_ctx)
-            })
-            .map(|grp| grp.group_id.as_str())
-            .collect();
-        let mut seen = BTreeSet::new();
-        for grp in &eff.attached_groups {
-            if !active_groups.contains(grp.group_id.as_str()) {
-                continue;
-            }
-            for spec in &grp.fields {
-                if seen.insert(spec.key.as_str())
-                    && !spec.is_ui_only()
-                    && eff.effective_fields.get(&spec.key).is_some_and(|fe| {
-                        fe.effective_status == opendash_core::content::EffectiveFieldStatus::Active
-                    })
-                    && spec.effective_acl().2 == opendash_core::content::PublicExposure::Public
-                    && spec.effective_acl().0 <= FieldRole::Editor
-                {
-                    active_specs.push(spec.clone());
-                }
-            }
-        }
-    }
+    let active_specs = eff.as_ref().map(public_term_specs).unwrap_or_default();
 
     let mut raw_values = BTreeMap::new();
     for spec in &active_specs {
@@ -304,4 +269,47 @@ pub async fn taxonomy_public_page_and_detail_by_id(
         detail,
         richtext_nonces,
     )))
+}
+
+pub(in crate::storage) fn public_term_specs(
+    eff: &opendash_core::content::EffectiveTermSchema,
+) -> Vec<FieldSpec> {
+    let mut active_specs: Vec<FieldSpec> = Vec::new();
+    {
+        let eval_ctx = LocationEvalContext {
+            taxonomy_term: Some(eff.taxonomy.key.clone()),
+            user_role: FieldRole::Editor,
+            ..Default::default()
+        };
+        let active_groups: BTreeSet<&str> = eff
+            .attached_groups
+            .iter()
+            .filter(|grp| {
+                grp.is_runtime_active()
+                    && !is_restricted_to_admin_only(&grp.location)
+                    && evaluate_location_rules(&grp.location, &eval_ctx)
+            })
+            .map(|grp| grp.group_id.as_str())
+            .collect();
+        let mut seen = BTreeSet::new();
+        for grp in &eff.attached_groups {
+            if !active_groups.contains(grp.group_id.as_str()) {
+                continue;
+            }
+            for spec in &grp.fields {
+                if seen.insert(spec.key.as_str())
+                    && !spec.is_ui_only()
+                    && eff.effective_fields.get(&spec.key).is_some_and(|fe| {
+                        fe.effective_status == opendash_core::content::EffectiveFieldStatus::Active
+                    })
+                    && spec.effective_acl().2 == opendash_core::content::PublicExposure::Public
+                    && spec.effective_acl().0 <= FieldRole::Editor
+                {
+                    active_specs.push(spec.clone());
+                }
+            }
+        }
+    }
+
+    active_specs
 }
