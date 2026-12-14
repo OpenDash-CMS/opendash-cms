@@ -42176,3 +42176,227 @@ msgstr "Siêu dữ liệu, tên icon hoặc kích thước SVG của plugin khô
 #: server:error:plugin.icon_duplicate
 msgid "Duplicate plugin icon name."
 msgstr "Tên icon của plugin bị trùng."
+
+#: admin:theme.readiness
+msgid "Could not check this theme."
+msgstr "Không thể kiểm tra giao diện này."
+
+#: admin:theme.readiness
+msgid "The starter request exceeds 24 MiB."
+msgstr "Yêu cầu nhập dữ liệu mẫu vượt quá 24 MiB."
+
+#: admin:theme.readiness
+msgid "Could not import starter content."
+msgstr "Không thể nhập dữ liệu mẫu."
+
+#: admin:theme.readiness
+msgid "Check theme"
+msgstr "Kiểm tra giao diện"
+
+#: admin:theme.readiness
+msgid "Incomplete or changed audit. Reload the theme list and try again."
+msgstr "Kết quả kiểm tra không đầy đủ hoặc đã thay đổi. Tải lại danh sách giao diện và thử lại."
+
+#: admin:theme.readiness
+msgid "Passed"
+msgstr "Đạt"
+
+#: admin:theme.readiness
+msgid "Review needed"
+msgstr "Cần xem lại"
+
+#: admin:theme.readiness
+msgid "Not run"
+msgstr "Chưa chạy"
+
+#: admin:theme.readiness
+msgid "Theme files"
+msgstr "Tệp giao diện"
+
+#: admin:theme.readiness
+msgid "Documents"
+msgstr "Tài liệu"
+
+#: admin:theme.readiness
+msgid "Blueprint"
+msgstr "Blueprint"
+
+#: admin:theme.readiness
+msgid "Browser"
+msgstr "Trình duyệt"
+
+#: admin:theme.readiness
+msgid "Installation"
+msgstr "Cài đặt"
+
+#: admin:theme.readiness
+msgid "Reinstall"
+msgstr "Cài lại"
+
+#: admin:theme.readiness
+msgid "This check reads saved data. It does not install the theme or test it in a browser."
+msgstr "Bước này chỉ đọc dữ liệu đã lưu. Hệ thống không cài giao diện hay chạy thử trong trình duyệt."
+
+#: admin:theme.readiness
+msgid "Checking theme…"
+msgstr "Đang kiểm tra giao diện…"
+
+#: admin:theme.readiness
+msgid "Partial results"
+msgstr "Kết quả chưa đầy đủ"
+
+#: admin:theme.readiness
+msgid "Active theme"
+msgstr "Giao diện đang dùng"
+
+#: admin:theme.readiness
+msgid "Inactive theme. Site documents are not checked."
+msgstr "Giao diện chưa kích hoạt. Bỏ qua tài liệu nội dung của website."
+
+#: admin:theme.readiness
+msgid "Errors"
+msgstr "Lỗi"
+
+#: admin:theme.readiness
+msgid "Warnings"
+msgstr "Cảnh báo"
+
+#: admin:theme.readiness
+msgid "Some details were omitted."
+msgstr "Đã lược bớt một số chi tiết."
+
+#: admin:theme.readiness
+msgid "References"
+msgstr "Tham chiếu"
+
+#: admin:theme.readiness
+msgid "Named"
+msgstr "Đã đặt tên"
+
+#: admin:theme.readiness
+msgid "Protected"
+msgstr "Được bảo vệ"
+
+#: admin:theme.readiness
+msgid "Opaque"
+msgstr "Không thể xem cấu trúc bên trong"
+
+#: admin:theme.readiness
+msgid "Latest inventory page"
+msgstr "Trang chi tiết vừa đọc"
+
+#: admin:theme.readiness
+msgid "Continue"
+msgstr "Tiếp tục"
+
+#: admin:theme.readiness
+msgid "Check again"
+msgstr "Kiểm tra lại"
+
+#: admin:theme.readiness
+msgid "Add sample content"
+msgstr "Thêm dữ liệu mẫu"
+
+#: admin:theme.readiness
+msgid "Preview expired. Check the file again."
+msgstr "Bản xem trước đã hết hạn. Hãy kiểm tra lại tệp."
+
+#: admin:theme.readiness
+msgid "Invalid starter preview."
+msgstr "Bản xem trước dữ liệu mẫu không hợp lệ."
+
+#: admin:theme.readiness
+msgid "Import result unknown. Check existing content before starting again."
+msgstr "Chưa xác định được kết quả nhập. Kiểm tra nội dung đã có trước khi bắt đầu lại."
+
+#: admin:theme.readiness
+msgid "Content or theme changed. Check for existing items and preview again."
+msgstr "Nội dung hoặc giao diện đã thay đổi. Kiểm tra các mục đã có và xem trước lại."
+
+#: admin:theme.readiness
+msgid "Choose a valid UTF-8 Blueprint V1 JSON file."
+msgstr "Chọn tệp JSON Blueprint V1 hợp lệ, mã hóa UTF-8."
+
+#: admin:theme.readiness
+msgid "Sample content added. Check the theme and review the new pages."
+msgstr "Đã thêm dữ liệu mẫu. Hãy kiểm tra giao diện và các trang mới."
+
+#: admin:theme.readiness
+msgid "Optional. Choose a separate Blueprint V1 JSON file. Preview creates no content. Existing items cannot be overwritten."
+msgstr "Bước tùy chọn. Chọn một tệp JSON Blueprint V1 riêng. Xem trước không tạo nội dung. Dữ liệu đã có sẽ được giữ nguyên."
+
+#: admin:theme.readiness
+msgid "Select sample data"
+msgstr "Chọn dữ liệu mẫu"
+
+#: admin:theme.readiness
+msgid "Items to create"
+msgstr "Các mục sẽ tạo"
+
+#: admin:theme.readiness
+msgid "Applying this data can publish pages and change the home page immediately."
+msgstr "Nhập dữ liệu có thể xuất bản các trang và thay đổi trang chủ ngay lập tức."
+
+#: admin:theme.readiness
+msgid "Confirm import"
+msgstr "Xác nhận nhập"
+
+#: admin:theme.readiness
+msgid "Preview sample content"
+msgstr "Xem trước dữ liệu mẫu"
+
+#: admin:theme.readiness
+msgid "Changes the public website immediately."
+msgstr "Website công khai sẽ thay đổi ngay."
+
+#: admin:theme.readiness
+msgid "Activation"
+msgstr "Kích hoạt"
+
+#: admin:theme.readiness
+msgid "The theme is active. You can finish here or preview optional sample content."
+msgstr "Giao diện đã được kích hoạt. Bạn có thể hoàn tất hoặc xem trước dữ liệu mẫu."
+
+#: admin:theme.readiness
+msgid "You can keep this theme installed without activating it. Activation changes the public website."
+msgstr "Bạn có thể giữ giao diện đã cài mà chưa kích hoạt. Kích hoạt sẽ thay đổi website công khai."
+
+#: admin:theme.readiness
+msgid "Finish"
+msgstr "Hoàn tất"
+
+#: admin:theme.readiness
+msgid "Only this language will use the new layout."
+msgstr "Chỉ ngôn ngữ này sẽ sử dụng bố cục mới."
+
+#: admin:theme.readiness
+msgid "All languages without a localized layout will use this file."
+msgstr "Mọi ngôn ngữ chưa có bố cục riêng sẽ sử dụng tệp này."
+
+#: admin:theme.readiness
+msgid "The new layout will take priority over custom HTML. The original HTML will be kept."
+msgstr "Bố cục mới sẽ được ưu tiên hơn HTML tùy chỉnh. Tệp HTML gốc vẫn được giữ lại."
+
+#: admin:theme.readiness
+msgid "Open an existing file or start from the default layout. Nothing changes until you save."
+msgstr "Mở tệp có sẵn hoặc bắt đầu từ bố cục mặc định. Thay đổi chỉ có hiệu lực sau khi lưu."
+
+#: admin:theme.readiness
+msgid "Creating layouts requires an active, writable folder theme."
+msgstr "Để tạo bố cục, cần dùng giao diện dạng thư mục đang hoạt động và có quyền ghi."
+
+#: admin:theme.readiness
+msgid "Create from default layout"
+msgstr "Tạo từ bố cục mặc định"
+
+#: admin:theme.readiness
+msgid "Create for this language"
+msgstr "Tạo cho ngôn ngữ này"
+
+#: admin:theme.readiness
+msgid "A custom HTML template exists. JSON takes priority. Keep the HTML file and use the new layout?"
+msgstr "Đã có mẫu HTML tùy chỉnh. JSON sẽ được ưu tiên. Giữ tệp HTML và dùng bố cục mới?"
+
+#: admin:theme.readiness
+msgid "File written. Check the current layout before editing."
+msgstr "Đã ghi tệp. Kiểm tra bố cục đang dùng trước khi sửa."
