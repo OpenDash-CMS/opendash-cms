@@ -1,4 +1,4 @@
-<section class="od-commerce-checkout space-y-6">
+<section data-od-transaction="checkout" data-working="{{ commerce.labels.working }}" data-rates-pending="{{ commerce.labels.rates_pending }}" data-rates-failed="{{ commerce.labels.rates_failed }}" class="od-commerce-checkout space-y-6">
   <nav class="od-commerce-steps" aria-label="{{ commerce.labels.checkout_progress }}">
     <a href="{{ commerce.cart_url }}" class="od-commerce-step no-underline"><span class="od-commerce-step-num">1</span><span>{{ commerce.labels.step_cart }}</span></a>
     <span aria-hidden="true">&rsaquo;</span>
@@ -19,26 +19,27 @@
   {% if commerce.cart.items | length == 0 %}
   <div class="rounded-lg border border-od-border p-8 text-center space-y-4">
     <p class="opacity-75">{{ commerce.labels.empty_cart }}</p>
+    <p>{{ commerce.labels.empty_cart_hint }}</p>
     <a href="{{ commerce.shop_url }}" class="inline-block rounded bg-od-primary px-5 py-2.5 text-sm font-medium text-od-primary-text no-underline">{{ commerce.labels.continue_shopping }}</a>
   </div>
   {% else %}
-  <form data-od-checkout-form class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+  <form method="post" data-od-managed-form data-od-checkout-form class="grid grid-cols-1 gap-8 lg:grid-cols-12">
 {# od:grid #}    <div class="space-y-6 lg:col-span-7">
 {# od:checkout-contact #}      <div class="space-y-4 rounded-lg border border-od-border bg-od-surface p-5">
         <h2 class="text-lg font-semibold">{{ commerce.labels.customer_info }}</h2>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label class="flex flex-col gap-1 text-sm">
             <span>{{ commerce.labels.full_name }} *</span>
-            <input type="text" name="customer_name" required value="{{ commerce.customer_name }}" class="rounded border border-od-border bg-od-surface px-3 py-2">
+            <input disabled data-od-await-js type="text" name="customer_name" required value="{{ commerce.customer_name }}" class="rounded border border-od-border bg-od-surface px-3 py-2">
           </label>
           <label class="flex flex-col gap-1 text-sm">
             <span>{{ commerce.labels.phone }} *</span>
-            <input type="tel" name="customer_phone" required value="{{ commerce.customer_phone }}" class="rounded border border-od-border bg-od-surface px-3 py-2">
+            <input disabled data-od-await-js type="tel" name="customer_phone" required value="{{ commerce.customer_phone }}" class="rounded border border-od-border bg-od-surface px-3 py-2">
           </label>
         </div>
         <label class="flex flex-col gap-1 text-sm">
           <span>{{ commerce.labels.email }}</span>
-          <input type="email" name="customer_email" value="{{ commerce.customer_email }}" class="rounded border border-od-border bg-od-surface px-3 py-2">
+          <input disabled data-od-await-js type="email" name="customer_email" value="{{ commerce.customer_email }}" class="rounded border border-od-border bg-od-surface px-3 py-2">
         </label>
       </div>
 
@@ -50,27 +51,27 @@
           <p class="font-medium">{{ commerce.labels.saved_addresses }}</p>
           <div class="flex flex-wrap gap-2">
             {% for addr in commerce.saved_addresses %}
-            <button type="button" data-od-saved-address-btn data-name="{{ addr.address.recipient_name }}" data-phone="{{ addr.address.phone }}" data-line1="{{ addr.address.address_line1 }}" data-ward="{% if addr.address.ward_or_district %}{{ addr.address.ward_or_district }}{% endif %}" data-city="{{ addr.address.city_or_province }}" data-country="{{ addr.address.country_code }}" class="rounded border border-od-border px-2.5 py-1 hover:bg-od-surface-alt">{{ addr.label }}{% if addr.is_default %} ({{ commerce.labels.default_address }}){% endif %}</button>
+            <button disabled data-od-await-js type="button" data-od-saved-address-btn data-name="{{ addr.address.recipient_name }}" data-phone="{{ addr.address.phone }}" data-line1="{{ addr.address.address_line1 }}" data-ward="{% if addr.address.ward_or_district %}{{ addr.address.ward_or_district }}{% endif %}" data-city="{{ addr.address.city_or_province }}" data-country="{{ addr.address.country_code }}" class="rounded border border-od-border px-2.5 py-1 hover:bg-od-surface-alt">{{ addr.label }}{% if addr.is_default %} ({{ commerce.labels.default_address }}){% endif %}</button>
             {% endfor %}
           </div>
         </div>
         {% endif %}
         <label class="flex flex-col gap-1 text-sm">
           <span>{{ commerce.labels.address_line1 }} *</span>
-          <input type="text" name="address_line1" required value="{% if commerce.default_address %}{{ commerce.default_address.address.address_line1 }}{% endif %}" class="rounded border border-od-border bg-od-surface px-3 py-2">
+          <input disabled data-od-await-js type="text" name="address_line1" required value="{% if commerce.default_address %}{{ commerce.default_address.address.address_line1 }}{% endif %}" class="rounded border border-od-border bg-od-surface px-3 py-2">
         </label>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <label class="flex flex-col gap-1 text-sm">
             <span>{{ commerce.labels.ward_district }}</span>
-            <input type="text" name="ward_or_district" value="{% if commerce.default_address and commerce.default_address.address.ward_or_district %}{{ commerce.default_address.address.ward_or_district }}{% endif %}" class="rounded border border-od-border bg-od-surface px-3 py-2">
+            <input disabled data-od-await-js type="text" name="ward_or_district" value="{% if commerce.default_address and commerce.default_address.address.ward_or_district %}{{ commerce.default_address.address.ward_or_district }}{% endif %}" class="rounded border border-od-border bg-od-surface px-3 py-2">
           </label>
           <label class="flex flex-col gap-1 text-sm">
             <span>{{ commerce.labels.city_province }} *</span>
-            <input type="text" name="city_or_province" required value="{% if commerce.default_address %}{{ commerce.default_address.address.city_or_province }}{% endif %}" class="rounded border border-od-border bg-od-surface px-3 py-2">
+            <input disabled data-od-await-js type="text" name="city_or_province" required value="{% if commerce.default_address %}{{ commerce.default_address.address.city_or_province }}{% endif %}" class="rounded border border-od-border bg-od-surface px-3 py-2">
           </label>
           <label class="flex flex-col gap-1 text-sm">
             <span>{{ commerce.labels.country }}</span>
-            <select name="country_code" class="rounded border border-od-border bg-od-surface px-3 py-2">
+            <select disabled data-od-await-js name="country_code" class="rounded border border-od-border bg-od-surface px-3 py-2">
               {% for c in commerce.country_choices %}
               <option value="{{ c.code }}"{% if commerce.selected_country == c.code %} selected{% endif %}>{{ c.label }}</option>
               {% endfor %}
@@ -81,17 +82,19 @@
 
 {# od:shipping-methods #}      <div class="space-y-3 rounded-lg border border-od-border bg-od-surface p-5">
         <h2 class="text-lg font-semibold">{{ commerce.labels.shipping_method }}</h2>
-        <div data-od-shipping-rates class="space-y-2 text-sm">
+        <div data-od-shipping-rates data-country="{{ commerce.selected_country }}" class="space-y-2 text-sm">
           {% for rate in commerce.shipping_rates %}
           <label class="od-choice-card">
             <span class="flex items-center gap-2.5">
-              <input type="radio" name="shipping_rate_id" value="{{ rate.rate_id }}" data-od-rate-amount="{{ rate.amount_minor }}"{% if loop.first %} checked{% endif %}>
+              <input disabled data-od-await-js type="radio" name="shipping_rate_id" value="{{ rate.rate_id }}" data-od-rate-amount="{{ rate.amount_minor }}"{% if loop.first %} checked{% endif %}>
               <span class="font-medium">{{ rate.label }}</span>
             </span>
             <span class="font-semibold whitespace-nowrap tabular-nums">{{ od_money(rate.amount_minor) }}</span>
           </label>
           {% endfor %}
         </div>
+        <p data-od-quote-status role="status" class="text-sm"></p>
+        <button hidden type="button" data-od-quote-retry class="underline">{{ commerce.labels.refresh_rates }}</button>
       </div>
 {# od:digital #}      {% else %}
       <div class="rounded-lg border border-od-border bg-od-surface-alt p-4 text-sm">
@@ -102,20 +105,20 @@
         <div class="mt-4 space-y-4">
           <label class="flex flex-col gap-1 text-sm">
             <span>{{ commerce.labels.address_line1 }}</span>
-            <input type="text" name="address_line1" value="{% if commerce.default_address %}{{ commerce.default_address.address.address_line1 }}{% endif %}" class="rounded border border-od-border bg-od-surface px-3 py-2">
+            <input disabled data-od-await-js type="text" name="address_line1" value="{% if commerce.default_address %}{{ commerce.default_address.address.address_line1 }}{% endif %}" class="rounded border border-od-border bg-od-surface px-3 py-2">
           </label>
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <label class="flex flex-col gap-1 text-sm">
               <span>{{ commerce.labels.ward_district }}</span>
-              <input type="text" name="ward_or_district" value="{% if commerce.default_address and commerce.default_address.address.ward_or_district %}{{ commerce.default_address.address.ward_or_district }}{% endif %}" class="rounded border border-od-border bg-od-surface px-3 py-2">
+              <input disabled data-od-await-js type="text" name="ward_or_district" value="{% if commerce.default_address and commerce.default_address.address.ward_or_district %}{{ commerce.default_address.address.ward_or_district }}{% endif %}" class="rounded border border-od-border bg-od-surface px-3 py-2">
             </label>
             <label class="flex flex-col gap-1 text-sm">
               <span>{{ commerce.labels.city_province }}</span>
-              <input type="text" name="city_or_province" value="{% if commerce.default_address %}{{ commerce.default_address.address.city_or_province }}{% endif %}" class="rounded border border-od-border bg-od-surface px-3 py-2">
+              <input disabled data-od-await-js type="text" name="city_or_province" value="{% if commerce.default_address %}{{ commerce.default_address.address.city_or_province }}{% endif %}" class="rounded border border-od-border bg-od-surface px-3 py-2">
             </label>
             <label class="flex flex-col gap-1 text-sm">
               <span>{{ commerce.labels.country }}</span>
-              <select name="country_code" class="rounded border border-od-border bg-od-surface px-3 py-2">
+              <select disabled data-od-await-js name="country_code" class="rounded border border-od-border bg-od-surface px-3 py-2">
                 {% for c in commerce.country_choices %}
                 <option value="{{ c.code }}"{% if commerce.selected_country == c.code %} selected{% endif %}>{{ c.label }}</option>
                 {% endfor %}
@@ -131,7 +134,7 @@
         <div class="space-y-2 text-sm">
           {% for pm in commerce.payment_methods %}
           <label class="od-choice-card !justify-start !items-start">
-            <input type="radio" name="payment_method" value="{{ pm.id }}" class="mt-1"{% if loop.first %} checked{% endif %}>
+            <input disabled data-od-await-js type="radio" name="payment_method" value="{{ pm.id }}" class="mt-1"{% if loop.first %} checked{% endif %}>
             <span>
               <strong class="block">{{ pm.label }}</strong>
               {% if pm.instructions %}<span class="text-xs text-od-muted">{{ pm.instructions }}</span>{% endif %}
@@ -141,7 +144,7 @@
         </div>
         <label class="flex flex-col gap-1 pt-2 text-sm">
           <span>{{ commerce.labels.order_note }}</span>
-          <textarea name="customer_note" rows="2" class="rounded border border-od-border bg-od-surface px-3 py-2"></textarea>
+          <textarea disabled data-od-await-js name="customer_note" rows="2" class="rounded border border-od-border bg-od-surface px-3 py-2"></textarea>
         </label>
       </div>
     </div>
@@ -168,8 +171,9 @@
         <div class="flex justify-between gap-2 border-t border-od-border pt-2 text-base font-bold"><dt>{{ commerce.labels.total }}</dt><dd data-od-summary-total class="whitespace-nowrap tabular-nums">{{ commerce.initial_total_formatted }}</dd></div>
       </dl>
 {# od:checkout-submit #}      <p class="text-sm text-rose-600" data-od-checkout-msg role="alert"></p>
-      <button type="submit" data-od-commerce-action class="w-full rounded bg-od-primary px-5 py-3 text-sm font-semibold text-od-primary-text hover:opacity-90">{{ commerce.labels.place_order }}</button>
+      <button disabled data-od-await-js type="submit" data-od-commerce-action class="w-full rounded bg-od-primary px-5 py-3 text-sm font-semibold text-od-primary-text hover:opacity-90">{{ commerce.labels.place_order }}</button>
 {# od:aside #}    </aside>
-{# od:end #}  </form>
+{# od:end #}    <p data-od-js-required role="status">{{ commerce.labels.js_required }}</p>
+  </form>
   {% endif %}
 </section>

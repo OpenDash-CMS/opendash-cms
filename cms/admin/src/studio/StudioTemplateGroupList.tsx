@@ -1,79 +1,24 @@
-import { useEffect } from 'react';
 import type { StudioTargetItem } from '../api/studio.ts';
 import { AdminButton } from '../components/AdminPrimitives.tsx';
 import { __ } from '../i18n/index.tsx';
 import { metadataLabel } from '../i18n/metadata.ts';
-import { layoutPaths, routes, type Route } from './commerceLayout.ts';
 import { StudioFlatMenuRow, StudioGroupSection } from './StudioFlatMenuList.tsx';
 import { studioTargetSourceBadge } from './StudioTargetList.tsx';
 import type { StudioTemplateBuckets } from './studioTemplateGroups.ts';
-import type { useCommerceLayout } from './useCommerceLayout.ts';
-
-function transactionRouteLabel(route: Route): string {
-  const map: Record<Route, string> = {
-    cart: __('Cart'),
-    checkout: __('Checkout'),
-    account: __('Customer account'),
-    'account-orders': __('Order history'),
-    'order-lookup': __('Order lookup'),
-    'order-received': __('Order confirmation'),
-    'download-claim': __('Digital download claim'),
-  };
-  return map[route];
-}
 
 export function StudioTemplateGroupList({
   groupKey,
   buckets,
-  previewLocale,
-  commerceLayouts,
   canCreateLayout = false,
   onSelectTarget,
   onOpenCreateLayout,
 }: {
   groupKey: string;
   buckets: StudioTemplateBuckets;
-  previewLocale: string;
-  commerceLayouts?: ReturnType<typeof useCommerceLayout> | null;
   canCreateLayout?: boolean;
   onSelectTarget: (targetKey: string) => void;
   onOpenCreateLayout?: () => void;
 }) {
-  const ensureLoaded = commerceLayouts?.ensureLoaded;
-  useEffect(() => {
-    if (groupKey === 'commerce-transactions') {
-      ensureLoaded?.();
-    }
-  }, [ensureLoaded, groupKey]);
-
-  if (groupKey === 'commerce-transactions') {
-    const files = commerceLayouts?.source?.list.files ?? [];
-    return (
-      <div className="pb-6" data-testid="studio-panel-commerce-transactions">
-        <p className="px-4 pt-3 pb-1 text-xs leading-relaxed text-zinc-500">
-          {__('Customize storefront cart, checkout, and customer account page component structure.')}
-        </p>
-        <StudioGroupSection>
-          {routes.map(route => {
-            const { effective } = files.length > 0
-              ? layoutPaths(route, previewLocale, files)
-              : { effective: undefined };
-            return (
-              <StudioFlatMenuRow
-                key={route}
-                title={transactionRouteLabel(route)}
-                badge={files.length > 0 ? (effective ? __('Theme') : __('Core default')) : undefined}
-                tooltip={effective ?? `commerce/${route}`}
-                testId={`studio-commerce-route-${route}`}
-                onClick={() => commerceLayouts?.openRoute(route)}
-              />
-            );
-          })}
-        </StudioGroupSection>
-      </div>
-    );
-  }
-
   const renderTargetRows = (items: readonly StudioTargetItem[]) => {
     if (items.length === 0) {
       return (

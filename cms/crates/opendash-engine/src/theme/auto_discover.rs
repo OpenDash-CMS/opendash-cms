@@ -150,8 +150,26 @@ pub fn parse_theme_plugin_template_path(path: &str) -> Option<(&str, &str)> {
     Some((plugin_id, rel))
 }
 
+/// Only file writers reserve these paths. Package validation and the legacy loader still read them.
+pub fn is_legacy_commerce_layout(path: &str) -> bool {
+    path.starts_with("templates/commerce/") && path.ends_with(".json")
+}
+
+pub fn validate_theme_write_path(path: &str) -> Result<(), ThemeValidationError> {
+    if !is_legacy_commerce_layout(path) {
+        return Ok(());
+    }
+    let message =
+        "Legacy store layouts are read-only. Use an HTML override or CSS in a working copy.";
+    Err(ThemeValidationError::from_diag(
+        message,
+        TemplateDiagnostic::new(path, "commerce_layout_read_only", message),
+        V2ZipError::SourceDiagnostic(message.to_string()),
+    ))
+}
+
 pub fn is_loader_template_path(path: &str) -> bool {
-    (path.starts_with("templates/commerce/") && path.ends_with(".json"))
+    is_legacy_commerce_layout(path)
         || (path.ends_with(".html")
             && matches!(
                 path.split('/').next().unwrap_or(""),

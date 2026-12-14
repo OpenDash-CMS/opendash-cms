@@ -42381,14 +42381,6 @@ msgid "Loading theme styles..."
 msgstr ""
 
 #: admin:studio.design_tokens
-msgid "Changes preview live in your store and save for the active theme. Theme file remains untouched unless you apply overrides via the menu."
-msgstr ""
-
-#: admin:studio.design_tokens
-msgid "Contrast between button/text and background is below 4.5:1. Consider choosing higher-contrast colors."
-msgstr ""
-
-#: admin:studio.design_tokens
 msgid "Corners & layout"
 msgstr ""
 
@@ -42516,28 +42508,8 @@ msgstr ""
 msgid "Product & catalog"
 msgstr ""
 
-#: admin:studio.ia
-msgid "Cart, Checkout & Account"
-msgstr ""
-
 #: admin:studio.templates
 msgid "Filters"
-msgstr ""
-
-#: admin:studio.commerce
-msgid "Order history"
-msgstr ""
-
-#: admin:studio.commerce
-msgid "Order lookup"
-msgstr ""
-
-#: admin:studio.commerce
-msgid "Digital download claim"
-msgstr ""
-
-#: admin:studio.commerce
-msgid "Customize storefront cart, checkout, and customer account page component structure."
 msgstr ""
 
 #: admin:studio.templates
@@ -42698,4 +42670,8 @@ msgstr ""
 
 #: admin:studio.ia
 msgid "Contact & site options"
+msgstr ""
+
+#: admin:feature.themes
+msgid "Legacy store layout. This read-only file takes precedence over HTML. Back up the theme and remove the JSON from a working copy to test the HTML or default page."
 msgstr ""

@@ -17,15 +17,6 @@ export const DESIGN_TOKEN_GROUPS: readonly DesignTokenGroup[] = [
   'shadows',
 ];
 
-export const COMMERCE_FOCUS_TOKEN_KEYS: Array<{ group: DesignTokenGroup; key: string }> = [
-  { group: 'colors', key: 'primary' },
-  { group: 'colors', key: 'primary-text' },
-  { group: 'colors', key: 'surface' },
-  { group: 'colors', key: 'text' },
-  { group: 'radii', key: 'button' },
-  { group: 'radii', key: 'card' },
-];
-
 export function compactDesignTokens(tokens: ThemeDesignTokens): ThemeDesignTokens {
   const out: ThemeDesignTokens = {};
   for (const group of DESIGN_TOKEN_GROUPS) {
@@ -162,23 +153,6 @@ export function useStudioDesignTokens(input: {
     setOverrideDraft({});
   }, []);
 
-  const resetCommerceOverrides = useCallback(() => {
-    setOverrideDraft(prev => {
-      const next: ThemeDesignTokens = { ...prev };
-      for (const { group, key } of COMMERCE_FOCUS_TOKEN_KEYS) {
-        if (!next[group]) continue;
-        const copy = { ...next[group] };
-        delete copy[key];
-        if (Object.keys(copy).length === 0) {
-          delete next[group];
-        } else {
-          next[group] = copy;
-        }
-      }
-      return next;
-    });
-  }, []);
-
   const discard = useCallback(() => {
     setOverrideDraft(compactDesignTokens(saved?.override_tokens ?? {}));
   }, [saved?.override_tokens]);
@@ -240,7 +214,6 @@ export function useStudioDesignTokens(input: {
     setToken,
     patchTokens,
     resetAllOverrides,
-    resetCommerceOverrides,
     discard,
     syncVersion,
     saveIfDirty,

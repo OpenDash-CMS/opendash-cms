@@ -5,20 +5,18 @@ import { getStudioTargets, type StudioTargetItem, type StudioTemplateDocument } 
 import type { ThemeOptionsSnapshot } from '../api/themes.ts';
 import type { BuilderDocument } from '../builder/document.ts';
 import { __ } from '../i18n/index.tsx';
-import type { StudioOptionsScope, StudioPanelId, StudioSubRoute } from '../shell/studioRouter.ts';
+import type { StudioOptionsScope, StudioPanelId } from '../shell/studioRouter.ts';
 import type { StudioHeaderMenuItem } from './StudioSidebarHeader.tsx';
 
 export function buildStudioHeaderExtraMenuItems(input: {
   isMode2: boolean;
   panel: StudioPanelId;
-  subRoute?: StudioSubRoute;
   optionsRoute: StudioOptionsScope;
   designTokens: {
     hasAnyOverrides: boolean;
     effectiveDraft: ThemeDesignTokens;
     themeFileWritable: boolean;
     resetAllOverrides: () => void;
-    resetCommerceOverrides: () => void;
     applyToThemeJson: () => Promise<void>;
   };
   themeSnapshot: ThemeOptionsSnapshot | null;
@@ -31,7 +29,6 @@ export function buildStudioHeaderExtraMenuItems(input: {
   const {
     isMode2,
     panel,
-    subRoute,
     optionsRoute,
     designTokens,
     themeSnapshot,
@@ -44,7 +41,7 @@ export function buildStudioHeaderExtraMenuItems(input: {
   const items: StudioHeaderMenuItem[] = [];
   if (isMode2) return items;
 
-  if (panel === 'styles' || (panel === 'commerce' && subRoute?.commerceSection === 'styles')) {
+  if (panel === 'styles') {
     items.push({
       key: 'copy-tokens',
       label: __('Copy tokens JSON'),
@@ -81,8 +78,7 @@ export function buildStudioHeaderExtraMenuItems(input: {
       danger: true,
       testId: 'studio-design-tokens-reset-btn',
       onSelect: () => {
-        if (panel === 'commerce') designTokens.resetCommerceOverrides();
-        else designTokens.resetAllOverrides();
+        designTokens.resetAllOverrides();
       },
     });
   } else if (panel === 'options' && optionsRoute.kind === 'theme' && themeSnapshot) {

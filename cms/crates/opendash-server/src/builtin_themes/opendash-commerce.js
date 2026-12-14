@@ -896,12 +896,22 @@
   function initCartPage() {
     var root = document.querySelector("[data-od-cart-page]");
     if (!root) return;
+    var managed = root.hasAttribute("data-od-transaction");
+    var changing = false;
+    function begin(message) {
+      if (!managed) return;
+      changing = true;
+      if (message) message.textContent = root.dataset.working;
+    }
+    function done(message) {
+      if (managed && message) message.textContent = root.dataset.cartUpdated;
+    }
     window.addEventListener("od:cart-updated", function (ev) {
       applyCartPageDom(root, ev.detail);
     });
     root.addEventListener("click", async function (ev) {
       var btn = ev.target.closest("[data-od-cart-action]");
-      if (!btn) return;
+      if (!btn || changing) return;
       var vid = parseInt(btn.getAttribute("data-variant-id") || "0", 10);
       var action = btn.getAttribute("data-od-cart-action");
       var cur = parseInt(btn.getAttribute("data-qty") || "1", 10);
@@ -911,9 +921,10 @@
       var removedIdx = removedRow ? prevRows.indexOf(removedRow) : -1;
       var msgEl = root.querySelector("[data-od-cart-msg]");
       btn.disabled = true;
-      if (msgEl) msgEl.textContent = "";
+      begin(msgEl);
       try {
         await mutateCartQty(vid, action, cur);
+        done(msgEl);
         if (expectRemove && removedIdx >= 0) {
           var nextRows = Array.from(root.querySelectorAll("[data-od-cart-row]"));
           if (nextRows.length > 0) {
@@ -928,6 +939,7 @@
       } catch (err) {
         if (msgEl) msgEl.textContent = err.message;
       } finally {
+        changing = false;
         if (document.contains(btn)) btn.disabled = false;
       }
     });
@@ -936,20 +948,26 @@
     if (couponForm) {
       couponForm.addEventListener("submit", async function (ev) {
         ev.preventDefault();
-        var msgEl = root.querySelector("[data-od-cart-msg]");
+        if (changing) return;
+        var msgEl = root.querySelector("[data-od-coupon-status]") || root.querySelector("[data-od-cart-msg]");
+        var input = couponForm.querySelector('[name="code"]');
+        if (managed && input) input.removeAttribute("aria-invalid");
         var submitBtn = couponForm.querySelector('[type="submit"]');
         var code = (couponForm.querySelector('[name="code"]') || {}).value || "";
         if (submitBtn) submitBtn.disabled = true;
-        if (msgEl) msgEl.textContent = "";
+        begin(msgEl);
         try {
           var cart = await apiJson("/api/public/commerce/cart/coupon", {
             method: "POST",
             body: JSON.stringify({ code: code.trim() || null })
           });
           window.dispatchEvent(new CustomEvent("od:cart-updated", { detail: cart }));
+          done(msgEl);
         } catch (err) {
+          if (managed && input) { input.setAttribute("aria-invalid", "true"); input.focus(); }
           if (msgEl) msgEl.textContent = err.message;
         } finally {
+          changing = false;
           if (submitBtn) submitBtn.disabled = false;
         }
       });
@@ -958,6 +976,8 @@
     if (clearBtn) {
       clearBtn.addEventListener("click", async function () {
         var msgEl = root.querySelector("[data-od-cart-msg]");
+        if (changing) return;
+        begin(msgEl);
         clearBtn.disabled = true;
         try {
           var cart = await apiJson("/api/public/commerce/cart/coupon", {
@@ -965,13 +985,26 @@
             body: JSON.stringify({ code: null })
           });
           window.dispatchEvent(new CustomEvent("od:cart-updated", { detail: cart }));
+          done(msgEl);
         } catch (err) {
           if (msgEl) msgEl.textContent = err.message;
         } finally {
+          changing = false;
           clearBtn.disabled = false;
         }
       });
     }
+  }
+
+  // A form is usable only after its submit handler has been installed.
+  function enableManagedForm(form) {
+    if (!form || !form.hasAttribute("data-od-managed-form")) return;
+    form.querySelectorAll("[data-od-await-js]").forEach(function (control) {
+      control.disabled = false;
+      control.removeAttribute("data-od-await-js");
+    });
+    var hint = form.querySelector("[data-od-js-required]");
+    if (hint) hint.hidden = true;
   }
 
   function initCheckoutPage() {
@@ -1018,53 +1051,94 @@
       ratesWrap.addEventListener("change", syncSummaryTotals);
       syncSummaryTotals();
     }
-    if (countrySel && ratesWrap) {
-      countrySel.addEventListener("change", async function () {
-        try {
-          var quote = await apiJson("/api/public/commerce/shipping-quote", {
-            method: "POST",
-            body: JSON.stringify({
-              country_code: countrySel.value,
-              locale: shellCfg.locale || null
-            })
-          });
-          clearChildren(ratesWrap);
-          (quote.rates || []).forEach(function (r, idx) {
-            var lblEl = document.createElement("label");
-            lblEl.className = "od-choice-card";
-            var left = document.createElement("span");
-            left.className = "flex items-center gap-2";
-            var inp = document.createElement("input");
-            inp.type = "radio";
-            inp.name = "shipping_rate_id";
-            inp.value = String(r.rate_id);
-            inp.setAttribute("data-od-rate-amount", String(r.amount_minor || 0));
-            if (idx === 0) inp.checked = true;
-            var title = document.createElement("span");
-            title.textContent = r.label;
-            left.appendChild(inp);
-            left.appendChild(title);
-            var fee = document.createElement("span");
-            fee.className = "font-medium whitespace-nowrap tabular-nums";
-            fee.textContent = summaryCur ? formatMinor(r.amount_minor || 0, summaryCur) : String(r.amount_minor || 0);
-            lblEl.appendChild(left);
-            lblEl.appendChild(fee);
-            ratesWrap.appendChild(lblEl);
-          });
-          syncSummaryTotals();
-        } catch (err) {
-          if (msgEl) msgEl.textContent = err.message;
-        }
-      });
+    var core = form.closest('[data-od-transaction="checkout"]');
+    var submitBtn = form.querySelector('[type="submit"]');
+    var retry = form.querySelector("[data-od-quote-retry]");
+    var status = form.querySelector("[data-od-quote-status]");
+    var generation = 0;
+    var submitting = false;
+    var quotedCountry = ratesWrap && ratesWrap.dataset.country || (countrySel && countrySel.value);
+
+    function validQuote() {
+      return !core || !ratesWrap || !!(countrySel && quotedCountry === countrySel.value &&
+        ratesWrap.querySelector('input[name="shipping_rate_id"]:checked:not(:disabled)'));
     }
 
+    function showQuoteState(pending) {
+      if (!core || !ratesWrap) return;
+      var ready = validQuote();
+      if (submitBtn) submitBtn.disabled = submitting || !ready;
+      if (retry) retry.hidden = pending || ready;
+      if (status) status.textContent = ready ? "" :
+        (pending ? core.dataset.ratesPending : core.dataset.ratesFailed);
+      ratesWrap.setAttribute("aria-busy", String(pending));
+    }
+
+    async function refreshRates() {
+      if (submitting || !countrySel || !ratesWrap) return;
+      var country = countrySel.value;
+      var request = ++generation;
+      quotedCountry = null;
+      if (core) {
+        ratesWrap.querySelectorAll("input").forEach(function (input) {
+          input.checked = false;
+          input.disabled = true;
+        });
+        showQuoteState(true);
+      }
+      try {
+        var quote = await apiJson("/api/public/commerce/shipping-quote", {
+          method: "POST",
+          body: JSON.stringify({country_code: country, locale: shellCfg.locale || null})
+        });
+        if (request !== generation || countrySel.value !== country) return;
+        clearChildren(ratesWrap);
+        (quote.rates || []).forEach(function (r, idx) {
+          var lblEl = document.createElement("label");
+          lblEl.className = "od-choice-card";
+          var left = document.createElement("span");
+          left.className = "flex items-center gap-2";
+          var inp = document.createElement("input");
+          inp.type = "radio";
+          inp.name = "shipping_rate_id";
+          inp.value = String(r.rate_id);
+          inp.setAttribute("data-od-rate-amount", String(r.amount_minor || 0));
+          if (idx === 0) inp.checked = true;
+          var title = document.createElement("span");
+          title.textContent = r.label;
+          left.appendChild(inp);
+          left.appendChild(title);
+          var fee = document.createElement("span");
+          fee.className = "font-medium whitespace-nowrap tabular-nums";
+          fee.textContent = summaryCur ? formatMinor(r.amount_minor || 0, summaryCur) : String(r.amount_minor || 0);
+          lblEl.appendChild(left);
+          lblEl.appendChild(fee);
+          ratesWrap.appendChild(lblEl);
+        });
+        quotedCountry = country;
+        if (validQuote()) syncSummaryTotals();
+      } catch (err) {
+        if (request === generation && !core && msgEl) msgEl.textContent = err.message;
+      } finally {
+        if (request === generation) showQuoteState(false);
+      }
+    }
+    if (countrySel && ratesWrap) countrySel.addEventListener("change", refreshRates);
+    if (retry) retry.addEventListener("click", refreshRates);
+    var frozen = [];
     form.addEventListener("submit", async function (ev) {
       ev.preventDefault();
-      var submitBtn = form.querySelector('[type="submit"]');
-      if (submitBtn) submitBtn.disabled = true;
-      if (msgEl) msgEl.textContent = "";
+      if (submitting) return;
+      if (!validQuote()) { showQuoteState(false); return; }
+      submitting = true;
+      if (msgEl) msgEl.textContent = core ? core.dataset.working : "";
       try {
         var fd = new FormData(form);
+        if (core) {
+          frozen = Array.from(form.querySelectorAll("input:enabled, button:enabled, select:enabled, textarea:enabled"));
+          frozen.forEach(function (el) { el.disabled = true; });
+        }
+        if (submitBtn) submitBtn.disabled = true;
         var checkoutToken = null;
         try {
           var resv = await apiJson("/api/public/commerce/checkout/reserve", { method: "POST", body: JSON.stringify({}) });
@@ -1098,10 +1172,15 @@
           window.location.assign(safeUrlOr(target, "/order-received?order=" + encodeURIComponent(out.order_number || "")));
         }
       } catch (err) {
+        submitting = false;
+        frozen.forEach(function (el) { el.disabled = false; });
         if (msgEl) msgEl.textContent = err.message;
         if (submitBtn) submitBtn.disabled = false;
+        showQuoteState(false);
       }
     });
+    enableManagedForm(form);
+    showQuoteState(false);
   }
 
   function initOrderLookupPage() {
@@ -1143,12 +1222,21 @@
       }
     }
 
+    var core = form.closest("[data-od-transaction]");
+    var latest = 0;
+    if (core) form.addEventListener("input", function () {
+      latest++;
+      if (outBox) clearChildren(outBox);
+      var button = form.querySelector('[type="submit"]');
+      if (button) button.disabled = false;
+    });
     if (orderInput) orderInput.addEventListener("input", function () { clearOrderErr(); clearServerErr(); });
     if (phoneInput) phoneInput.addEventListener("input", function () { clearGroupErr(); clearServerErr(); });
     if (tokenInput) tokenInput.addEventListener("input", function () { clearGroupErr(); clearServerErr(); });
 
     form.addEventListener("submit", async function (ev) {
       ev.preventDefault();
+      var ticket = ++latest;
       var orderNum = String((orderInput && orderInput.value) || "").trim();
       var phone = String((phoneInput && phoneInput.value) || "").trim();
       var token = String((tokenInput && tokenInput.value) || "").trim();
@@ -1190,6 +1278,7 @@
       var submitBtn = form.querySelector('[type="submit"]');
       if (submitBtn) submitBtn.disabled = true;
       try {
+        if (core && outBox) outBox.textContent = core.dataset.working;
         var res = await apiJson("/api/public/commerce/orders/lookup", {
           method: "POST",
           body: JSON.stringify({
@@ -1199,6 +1288,8 @@
             locale: shellCfg.locale || "vi"
           })
         });
+        if (ticket !== latest) return;
+        if (outBox) clearChildren(outBox);
         if (outBox && res) {
           var card = document.createElement("div");
           card.className = "border border-od-border rounded-lg p-5 space-y-3 mt-4 bg-od-surface";
@@ -1249,6 +1340,8 @@
           outBox.appendChild(card);
         }
       } catch (err) {
+        if (ticket !== latest) return;
+        if (outBox) clearChildren(outBox);
         var msg = lbl("lookup_generic_error", "Unable to look up the order right now. Please try again.");
         if (err && err.status === 404) msg = lbl("lookup_not_found", "No order matched the details you entered.");
         else if (err && err.status === 429) msg = lbl("lookup_rate_limited", "Too many lookup attempts. Please try again shortly.");
@@ -1259,9 +1352,10 @@
           outBox.textContent = msg;
         }
       } finally {
-        if (submitBtn) submitBtn.disabled = false;
+        if (ticket === latest && submitBtn) submitBtn.disabled = false;
       }
     });
+    enableManagedForm(form);
   }
 
   async function getCustomerMe() {
@@ -1273,13 +1367,26 @@
   }
 
   function initDownloadButtons() {
-    document.addEventListener("click", async function (ev) {
+    var claim = document.querySelector("[data-od-transaction] [data-od-claim-form]");
+    if (claim) claim.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var button = claim.querySelector('[type="submit"]');
+      if (button) redeem(button, claim.dataset.grant, claim);
+    });
+    document.addEventListener("click", function (ev) {
       var btn = ev.target.closest("[data-od-download-grant]");
       if (!btn) return;
       ev.preventDefault();
-      var gid = btn.getAttribute("data-od-download-grant");
+      redeem(btn, btn.getAttribute("data-od-download-grant"), null);
+    });
+
+    async function redeem(btn, gid, form) {
+      if (btn.disabled || !gid) return;
+      var core = form && form.closest("[data-od-transaction]");
+      var body = form ? Object.fromEntries(new FormData(form)) : {};
       var msgEl = (btn.closest("section") || document).querySelector("[data-od-download-msg]");
       btn.disabled = true;
+      if (core && msgEl) msgEl.textContent = core.dataset.working;
       try {
         var me = await getCustomerMe();
         var hdrs = { "Content-Type": "application/json", "Accept": "application/json" };
@@ -1288,18 +1395,23 @@
           method: "POST",
           credentials: "same-origin",
           headers: hdrs,
-          body: JSON.stringify({})
+          body: JSON.stringify(body)
         });
         var ct = (resp.headers.get("content-type") || "").toLowerCase();
         if (!resp.ok) {
+          if (core) {
+            if (msgEl) msgEl.textContent = resp.status >= 500 ? core.dataset.downloadUncertain : core.dataset.downloadDenied;
+            return;
+          }
           var errTxt = await resp.text();
           var errMsg = errTxt || ("HTTP " + resp.status);
           try { var parsedErr = JSON.parse(errTxt); if (parsedErr && parsedErr.error) errMsg = parsedErr.error; } catch (_) {}
           throw new Error(errMsg);
         }
-        if (ct.indexOf("application/json") !== -1) {
+        if (ct.indexOf("application/json") !== -1 && !resp.headers.has("content-disposition")) {
           var data = await resp.json();
-          if (data && isSafeUrl(data.url)) window.location.assign(data.url);
+          if (!data || !isSafeUrl(data.url)) throw new Error();
+          window.location.assign(data.url);
         } else {
           var blob = await resp.blob();
           var cd = resp.headers.get("content-disposition") || "";
@@ -1313,13 +1425,13 @@
           a.remove();
           setTimeout(function () { URL.revokeObjectURL(dlUrl); }, 2000);
         }
-        if (msgEl) msgEl.textContent = btn.getAttribute("data-downloaded-text") || "Download started.";
+        if (msgEl) msgEl.textContent = (core && core.dataset.downloadStarted) || btn.getAttribute("data-downloaded-text") || "Download started.";
       } catch (err) {
-        if (msgEl) msgEl.textContent = err.message;
+        if (msgEl) msgEl.textContent = core ? core.dataset.downloadUncertain : err.message;
       } finally {
         btn.disabled = false;
       }
-    });
+    }
   }
 
   function initAccountPages() {
@@ -1331,15 +1443,34 @@
       var loginTab = authShell.querySelector('[data-od-auth-tab="login"]');
       var regTab = authShell.querySelector('[data-od-auth-tab="register"]');
       if (tablist && loginTab && regTab) {
+        var mobile = window.matchMedia("(max-width: 767px)");
         var setAuthTab = function (which) {
           var next = which === "register" ? "register" : "login";
           authShell.setAttribute("data-od-auth-active", next);
+          if (root.hasAttribute("data-od-transaction")) {
+            [loginTab, regTab].forEach(function (tab) {
+              var selected = tab.dataset.odAuthTab === next;
+              tab.tabIndex = selected ? 0 : -1;
+              var panel = document.getElementById(tab.getAttribute("aria-controls"));
+              if (panel) {
+                panel.hidden = mobile.matches && !selected;
+                if (mobile.matches) {
+                  panel.setAttribute("role", "tabpanel");
+                  panel.setAttribute("aria-labelledby", tab.id);
+                } else {
+                  panel.removeAttribute("role");
+                  panel.removeAttribute("aria-labelledby");
+                }
+              }
+            });
+          }
           loginTab.setAttribute("aria-selected", next === "login" ? "true" : "false");
           regTab.setAttribute("aria-selected", next === "register" ? "true" : "false");
         };
         authShell.setAttribute("data-od-auth-tabs-ready", "1");
         tablist.hidden = false;
         setAuthTab("login");
+        mobile.addEventListener("change", function () { setAuthTab(authShell.dataset.odAuthActive); });
         [loginTab, regTab].forEach(function (tab) {
           tab.addEventListener("click", function () {
             setAuthTab(tab.getAttribute("data-od-auth-tab"));
@@ -1424,7 +1555,23 @@
         } catch (err) { if (msg) msg.textContent = err.message; }
       });
     }
+    var core = root.hasAttribute("data-od-transaction");
+    var addressBusy = false;
+    if (core && history.state && history.state.odAddressesSaved) {
+      history.replaceState(Object.assign({}, history.state, {odAddressesSaved: false}), "");
+      var notice = root.querySelector("[data-od-addr-msg]");
+      if (notice) { notice.textContent = root.dataset.addressesUpdated; notice.focus(); }
+    }
     async function mutateAddresses(transformFn) {
+      if (addressBusy) return;
+      addressBusy = true;
+      try {
+        await saveAddresses(transformFn);
+      } finally {
+        addressBusy = false;
+      }
+    }
+    async function saveAddresses(transformFn) {
       var me = await getCustomerMe();
       if (!me || !me.csrf_token) throw new Error("Not signed in");
       var cur = await apiJson("/api/public/commerce/account/addresses", { method: "GET" });
@@ -1434,6 +1581,7 @@
         headers: { "Content-Type": "application/json", "x-customer-csrf": me.csrf_token },
         body: JSON.stringify({ addresses: nextList })
       });
+      if (core) history.replaceState(Object.assign({}, history.state, {odAddressesSaved: true}), "");
       window.location.reload();
     }
     var addrForm = root.querySelector("[data-od-address-form]");
@@ -1478,6 +1626,7 @@
         }
       } catch (err) { if (msg) msg.textContent = err.message; }
     });
+    root.querySelectorAll("[data-od-managed-form]").forEach(enableManagedForm);
   }
 
   function initCopyButtons() {

@@ -1,4 +1,3 @@
-import { CommerceOrder } from './CommerceOrder.tsx';
 import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
@@ -269,8 +268,12 @@ export const ThemeCodeEditorPage: React.FC<ThemeCodeEditorPageProps> = ({
     }
   };
 
-  const canWriteFile = Boolean(editableTheme && csrfToken && selectedEntry?.editable && !selectedEntry.binary);
-  const canDeleteFile = Boolean(editableTheme && csrfToken && selectedPath && selectedPath !== 'theme.json');
+  const legacy = selectedPath?.startsWith('templates/commerce/') && selectedPath.endsWith('.json');
+  const slug = selectedPath?.split('/').pop()?.replace(/\.json$/, '');
+  const route = slug === 'order-lookup' ? 'orders/lookup' : slug === 'account-orders' ? 'account/orders'
+    : slug === 'download-claim' ? 'downloads/claim' : slug;
+  const canWriteFile = Boolean(!legacy && editableTheme && csrfToken && selectedEntry?.editable && !selectedEntry.binary);
+  const canDeleteFile = Boolean(!legacy && editableTheme && csrfToken && selectedPath && selectedPath !== 'theme.json');
 
   return (
     <section className="min-w-0 space-y-5" data-testid="theme-code-editor-page">
@@ -325,6 +328,9 @@ export const ThemeCodeEditorPage: React.FC<ThemeCodeEditorPageProps> = ({
         __={__}
       />
 
+      {legacy && <p role="note" className="text-sm text-zinc-600">
+        <code>/{route}</code> — {__('Legacy store layout. This read-only file takes precedence over HTML. Back up the theme and remove the JSON from a working copy to test the HTML or default page.')}
+      </p>}
       {!selectedThemeId && !loading ? (
         <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/40 p-8 text-center text-sm text-zinc-600">
           {__('No folder themes found on disk.')}
@@ -343,8 +349,6 @@ export const ThemeCodeEditorPage: React.FC<ThemeCodeEditorPageProps> = ({
             }}
             onCreatePreset={handleCreatePreset}
           />
-          {canWriteFile && !saving && selectedPath?.startsWith('templates/commerce/') && selectedPath.endsWith('.json') &&
-            <CommerceOrder content={draftContent} onChange={setDraftContent} />}
           <CodeEditorPane
             selectedPath={selectedPath}
             entry={selectedEntry}

@@ -207,11 +207,7 @@ export function useStudioMode1Controller(p: StudioMode1ControllerParams) {
     }
   }
 
-  let commerceTitle = __("Store styles");
-  if (panel === 'commerce') {
-    if (subRoute?.commerceSection === 'templates') commerceTitle = __("Product & catalog");
-    else if (subRoute?.commerceSection === 'transactions') commerceTitle = __("Cart, Checkout & Account");
-  }
+  const commerceTitle = __("Product & catalog");
 
   let optionsTitle = __("Options");
   if (panel === 'options') {

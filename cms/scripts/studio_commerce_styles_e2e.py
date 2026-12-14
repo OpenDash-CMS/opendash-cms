@@ -8,10 +8,10 @@ import zipfile
 
 from playwright.sync_api import expect
 from commerce_phase3_e2e_steps import _admin_post
-from commerce_transactions_e2e import ROUTES, document
+from commerce_transactions_e2e import ROUTES, document, legacy_fixture
 from e2e_helpers import admin_login, api_json, launch_server, stop_server
 from remote_website_builder_e2e import mcp_call, mint_preset_token
-from studio_commerce_layouts_e2e import public_checkout
+from commerce_compatibility_e2e import public_checkout
 from studio_template_regions_e2e import activate
 
 KEYS = ("primary", "primary-text", "surface", "text", "button", "card")
@@ -26,11 +26,9 @@ def manifest(theme):
 
 
 def studio(page, base):
-    page.goto(base + "/admin/#/studio/templates", wait_until="networkidle")
+    page.goto(base + "/admin/#/studio/styles/colors", wait_until="domcontentloaded")
     button = page.get_by_test_id
-    button("studio-commerce-layouts").click()
-    button("styles-open").click()
-    expect(button("styles-save")).to_be_disabled()
+    expect(button("studio-panel-styles-colors")).to_be_visible()
     return button
 
 
@@ -41,17 +39,20 @@ def edit(admin, base, theme, palette):
     puts = []
     page.on("request", lambda r: puts.append(r.url) if r.method == "PUT" and "/files/" in r.url else None)
     button = studio(page, base)
-    for key, value in zip(KEYS, palette):
-        button("store-style-" + key).fill(value.removesuffix("px"))
-    button("style-reset-button").click()
-    expect(button("store-style-primary")).to_have_value(palette[0])
-    button("store-style-button").fill(palette[4][:-2])
-    expect(button("style-sample")).to_have_css("border-radius", palette[5])
-    assert button("store-styles").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    for key, value in zip(KEYS[:4], palette[:4]):
+        button("design-token-color-" + key).fill(value)
+    button("studio-back-btn").click()
+    expect(button("studio-panel-styles-index")).to_be_visible()
+    button("studio-styles-nav-layout").click()
+    expect(button("studio-panel-styles-layout")).to_be_visible()
+    button("design-token-radii-button").fill(palette[4])
+    button("design-token-radii-card").fill(palette[5])
+    assert button("studio-panel-styles-layout").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
     assert not puts
-    button("styles-save").click()
+    button("studio-more-menu-btn").click()
+    button("studio-apply-theme-json-btn").click()
     button("confirm-dialog-confirm").click()
-    expect(button("layout-status")).to_contain_text("Saved store styles")
+    expect(page.get_by_text("Applied design tokens to active theme.json.")).to_be_visible()
     assert puts == [base + manifest(theme)], puts
     page.close()
     print("PASS Studio save", theme)
@@ -102,70 +103,14 @@ def check_card(browser, base, palette):
     page.close()
 
 
-def recover(browser, base, password, theme):
-    admin = browser.new_context()
-    csrf = admin_login(admin, base, "admin", password, cms_locale="en")
+def check_themes_tab_links(admin, base):
     page = admin.new_page()
     page.set_default_timeout(12000)
-    button = studio(page, base)
-    target = base + manifest(theme)
-    settings = "**/api/admin/commerce/settings"
-    writes = []
-    page.on("request", lambda r: writes.append(r.url) if r.method == "PUT" and r.url == target else None)
-
-    def save():
-        button("styles-save").click()
-        button("confirm-dialog-confirm").click()
-
-    def reload():
-        button("styles-reload").click()
-        button("confirm-dialog-confirm").click()
-        expect(button("styles-save")).to_be_disabled()
-        expect(button("store-styles").locator("details")).to_have_count(0)
-
-    button("store-style-primary").fill("#234567")
-    snap = api_json(admin, "GET", base, manifest(theme))
-    other = snap["content"] + " "
-    api_json(admin, "PUT", base, manifest(theme), {"content": other}, csrf, {"If-Match": snap["etag"]})
-    save()
-    expect(button("commerce-layouts")).to_contain_text("changed elsewhere")
-    assert not writes and api_json(admin, "GET", base, manifest(theme))["content"] == other
-    reload()
-    button("store-style-primary").fill("#123456")
-    page.route(settings, lambda r: r.fulfill(status=401, json={}), times=1)
-    save()
-    page.locator("#auth-username").fill("admin")
-    page.locator("#auth-password").fill(password)
-    page.locator("#auth-password").press("Enter")
-    button("studio-commerce-layouts").click()
-    button("styles-open").click()
-    expect(button("layout-status")).to_contain_text("Recovered")
-    expect(button("store-style-primary")).to_have_value("#123456")
-    page.route(settings, lambda r: r.fulfill(json={"enabled": False}), times=1)
-    save()
-    expect(button("commerce-layouts")).to_contain_text("no longer editable")
-    assert not writes
-    reload()
-    button("store-style-primary").fill("#234567")
-    page.route(target, lambda r: r.fulfill(status=422, json={"message": "Invalid"}), times=1)
-    save()
-    expect(button("commerce-layouts").get_by_role("alert").first).to_be_visible()
-    expect(button("styles-save")).to_be_enabled()
-    page.route(target, lambda r: r.continue_() if r.request.method == "PUT" else r.abort(), times=2)
-    save()
-    expect(button("styles-check")).to_be_enabled()
-    expect(button("styles-save")).to_be_disabled()
-    button("styles-check").click()
-    expect(button("layout-status")).to_contain_text("Saved store styles")
-    assert len(writes) == 2
-    button("store-style-primary").fill("#112244")
-    page.route(settings, lambda r: r.fulfill(json={"enabled": False}))
-    page.route(settings, lambda r: r.continue_(), times=1)
-    save()
-    expect(button("layout-status")).to_contain_text("inactive")
-    assert len(writes) == 3
-    admin.close()
-    print("PASS styles conflict, 401, 422, disabled before/after, lost readback, no duplicate save")
+    page.goto(base + "/admin/#/appearance/themes?tab=options", wait_until="networkidle")
+    expect(page.get_by_test_id("store-style-panel")).to_have_count(0)
+    expect(page.get_by_test_id("themes-options-open-studio")).to_be_visible()
+    page.close()
+    print("PASS Themes tab delegates styles and options cleanly to Customize Studio")
 
 
 def budget(admin, base, theme, token):
@@ -261,11 +206,12 @@ def verify_styles(browser, binary, site, base, password, bp):
             if not composed:
                 tool("fork_theme", source_slug="opendash-storefront", new_slug=theme, name=theme)
             else:
-                tool("write_theme_files", slug=theme, files=files)
+                legacy_fixture(site, theme, files)
+                tool("reload_theme", slug=theme)
             activate(admin, base, csrf, {"theme_id": theme})
             if not composed:
                 if theme == "style-ocean":
-                    recover(browser, base, password, theme)
+                    check_themes_tab_links(admin, base)
                 edit(admin, base, theme, palette)
             readback(admin, base, theme, palette)
             check_card(browser, base, palette)

@@ -7541,30 +7541,6 @@
       "source": "ApiError::internal(\"inconsistent inventory\""
     },
     {
-      "id": "88abd370dbd3ce601ea7d476",
-      "disposition": "technical",
-      "reason": "API precondition or pagination diagnostic for clients. Admin provides recovery actions.",
-      "consumer": "cms/crates/opendash-engine/src/storage/theme/commerce_create.rs",
-      "kind": "rust-error",
-      "source": "ApiError::conflict(\"Store layout source changed\""
-    },
-    {
-      "id": "235d2c1c72515c25c3efaafc",
-      "disposition": "technical",
-      "reason": "API precondition or pagination diagnostic for clients. Admin provides recovery actions.",
-      "consumer": "cms/crates/opendash-server/src/routes/themes/commerce_create.rs",
-      "kind": "rust-error",
-      "source": "ApiError::bad_request(\"Invalid layout precondition\""
-    },
-    {
-      "id": "913b0859cd455439d5d2b299",
-      "disposition": "technical",
-      "reason": "API precondition or pagination diagnostic for clients. Admin provides recovery actions.",
-      "consumer": "cms/crates/opendash-server/src/routes/themes/commerce_create.rs",
-      "kind": "rust-error",
-      "source": "ApiError::conflict(\n            \"Review the effective store layout again\""
-    },
-    {
       "id": "1de9641f2bfca1bc259e7f42",
       "disposition": "internal-only",
       "reason": "Studio guard failure is mapped to a redacted demo field error before it reaches the offline CLI.",
@@ -7611,6 +7587,14 @@
       "consumer": "cms/crates/opendash-server/src/cli_theme/demo.rs",
       "kind": "rust-error",
       "source": "Err(\"invalid_site\""
+    },
+    {
+      "id": "63dc4a23a708a034fd3fcbec",
+      "disposition": "technical",
+      "reason": "Retired authoring header diagnostic for obsolete API clients.",
+      "consumer": "cms/crates/opendash-server/src/routes/themes/file_editor_helpers.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n            \"commerce_create_retired: Remove X-OpenDash-Commerce-Create. Use HTML or CSS for store pages.\""
     }
   ]
 }

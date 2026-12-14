@@ -289,20 +289,15 @@ test('Studio path sub-routes and legacy single-pass redirects parse cleanly', ()
     studioSub: { templateGroupKey: 'blog' },
     rawHash: '#/studio/templates-group/blog',
   });
-  assert.deepEqual(parseAdminRoute('#/studio/commerce/styles'), {
+  assert.deepEqual(parseAdminRoute('#/studio/commerce/templates'), {
     view: 'studio',
     sub: 'commerce',
     studioPanel: 'commerce',
-    studioSub: { commerceSection: 'styles' },
-    rawHash: '#/studio/commerce/styles',
+    studioSub: { commerceSection: 'templates' },
+    rawHash: '#/studio/commerce/templates',
   });
-  assert.deepEqual(parseAdminRoute('#/studio/commerce/transactions'), {
-    view: 'studio',
-    sub: 'commerce',
-    studioPanel: 'commerce',
-    studioSub: { commerceSection: 'transactions' },
-    rawHash: '#/studio/commerce/transactions',
-  });
+  assert.equal(parseAdminRoute('#/studio/commerce/styles').sub, 'invalid');
+  assert.equal(parseAdminRoute('#/studio/commerce/transactions').sub, 'invalid');
   // Legacy query & builder single-pass redirects
   assert.equal(parseAdminRoute('#/studio?panel=theme-options').redirectHash, '#/studio/options');
   assert.equal(parseAdminRoute('#/studio?panel=menus').redirectHash, '#/studio/menus');

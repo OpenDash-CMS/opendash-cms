@@ -1,5 +1,7 @@
 # Báo cáo kiểm chứng
 
+- [Commerce Simplification](commerce-simplification.md) · [Hướng dẫn hiện tại cho theme](../operations/commerce-simplification.md). Các báo cáo R11, R12 và Theme Admin Readiness bên dưới mô tả giao diện cũ.
+
 - [Plugin icons and remote discovery — R15, R16](theme-plugin-icons-and-discovery.md)
 
 - [Theme editability and installation evidence — R13, R14](theme-readiness-evidence.md)

@@ -145,6 +145,9 @@ mod tests {
             ]}
         ]}"#;
         let checkout_html = compose("checkout", checkout_json).expect("checkout compose");
+        assert_eq!(checkout_html.matches("data-od-quote-retry").count(), 1);
+        assert!(checkout_html.contains(r#"method="post" data-od-managed-form"#));
+        assert!(checkout_html.contains("disabled data-od-await-js"));
         assert_eq!(checkout_html.matches("commerce.country_choices").count(), 2);
 
         let account_json = r#"{"schema_version":1,"blocks":[

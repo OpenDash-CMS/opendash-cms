@@ -4,6 +4,8 @@ mod api_v1_themes;
 mod builtin_themes_lifecycle;
 #[path = "theme/chrome_cache_icons.rs"]
 mod chrome_cache_icons;
+#[path = "theme/commerce_compatibility.rs"]
+mod commerce_compatibility;
 #[path = "theme/content_declarations.rs"]
 mod content_declarations;
 #[path = "support/current_packages.rs"]

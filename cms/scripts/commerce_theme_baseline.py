@@ -144,6 +144,8 @@ def run(pw, site, binary, base, context=False, attributes=False, transactions=Fa
 
         verify(ctx, base, token)
     if transactions:
+        from commerce_compatibility_e2e import verify_defaults
+        verify_defaults(browser, base)
         from commerce_transactions_e2e import install
         install(ctx, base, binary, site, browser=browser)
     page = ctx.new_page()
@@ -286,7 +288,7 @@ def run(pw, site, binary, base, context=False, attributes=False, transactions=Fa
         and order["order_number"] in page.locator("body").inner_text()
     )
     if transactions:
-        from studio_commerce_layouts_e2e import verify
+        from commerce_compatibility_e2e import verify
         verify(browser, a, base, csrf, password)
         from studio_commerce_styles_e2e import verify_styles
         verify_styles(browser, binary, site, base, password, bp)

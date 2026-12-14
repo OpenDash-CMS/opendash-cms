@@ -42422,14 +42422,6 @@ msgid "Loading theme styles..."
 msgstr "Đang tải kiểu giao diện..."
 
 #: admin:studio.design_tokens
-msgid "Changes preview live in your store and save for the active theme. Theme file remains untouched unless you apply overrides via the menu."
-msgstr "Thay đổi được xem trước trực tiếp trên cửa hàng và lưu cho giao diện đang dùng. Tệp giao diện gốc được giữ nguyên trừ khi bạn áp dụng ghi đè qua menu."
-
-#: admin:studio.design_tokens
-msgid "Contrast between button/text and background is below 4.5:1. Consider choosing higher-contrast colors."
-msgstr "Độ tương phản giữa nút/chữ và nền dưới mức 4.5:1. Hãy chọn màu có độ tương phản cao hơn."
-
-#: admin:studio.design_tokens
 msgid "Corners & layout"
 msgstr "Bo góc & bố cục"
 
@@ -42557,29 +42549,9 @@ msgstr "THƯƠNG MẠI ĐIỆN TỬ"
 msgid "Product & catalog"
 msgstr "Sản phẩm & danh mục"
 
-#: admin:studio.ia
-msgid "Cart, Checkout & Account"
-msgstr "Giỏ hàng, Thanh toán & Tài khoản"
-
 #: admin:studio.templates
 msgid "Filters"
 msgstr "Bộ lọc"
-
-#: admin:studio.commerce
-msgid "Order history"
-msgstr "Lịch sử đơn hàng"
-
-#: admin:studio.commerce
-msgid "Order lookup"
-msgstr "Tra cứu đơn hàng"
-
-#: admin:studio.commerce
-msgid "Digital download claim"
-msgstr "Nhận tệp tải xuống"
-
-#: admin:studio.commerce
-msgid "Customize storefront cart, checkout, and customer account page component structure."
-msgstr "Tùy chỉnh cấu trúc thành phần trang giỏ hàng, thanh toán và tài khoản khách hàng."
 
 #: admin:studio.templates
 msgid "No templates in this section."
@@ -42740,3 +42712,7 @@ msgstr "Cấu trúc theme.json không hợp lệ."
 #: admin:studio.ia
 msgid "Contact & site options"
 msgstr "Liên hệ & tùy chọn trang"
+
+#: admin:feature.themes
+msgid "Legacy store layout. This read-only file takes precedence over HTML. Back up the theme and remove the JSON from a working copy to test the HTML or default page."
+msgstr "Bố cục cửa hàng cũ. Tệp chỉ đọc này được ưu tiên trước HTML. Hãy sao lưu theme rồi xóa tệp JSON trong bản sao để thử HTML hoặc trang mặc định."

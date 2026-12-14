@@ -1,5 +1,3 @@
-import { StudioCommerceLayouts } from './StudioCommerceLayouts.tsx';
-import { useCommerceLayout } from './useCommerceLayout.ts';
 import { useBuilderShortcuts } from './useBuilderShortcuts.ts';
 import { allowsChange } from '../builder/document/nodePolicy.ts';
 import { metadataLabel } from '../i18n/metadata.ts';
@@ -376,8 +374,7 @@ export const StudioWorkspace: React.FC<Props> = ({
     generalDirty || readingDirty || menuSlotsDirty || menuDirty || globalOptionsDirty
     || designTokens.dirty || optionsState.themeDirty || optionsState.anyOptionsPagesDirty || templateDirty;
   const entryDirty = Boolean(entryVersion !== null && !sameJson(entryDoc, entrySavedDoc));
-  const commerce = useCommerceLayout({ siteInstanceId, user, csrfToken, authGeneration, resetToken, theme: activeThemeId, locale: effectivePreviewLocale, active: active && !isMode2, onApiError, onSavedSettingsOrTheme });
-  const totalDirty = isMode2 ? entryDirty : mode1Dirty || commerce.dirty;
+  const totalDirty = isMode2 ? entryDirty : mode1Dirty;
 
   useEffect(() => {
     onDirtyChange(totalDirty);
@@ -419,7 +416,7 @@ export const StudioWorkspace: React.FC<Props> = ({
         setLastTemplateBrowseHash('#/studio/templates');
       } else if (nextPanel === 'templates-group' && route.studioSub?.templateGroupKey) {
         setLastTemplateBrowseHash(`#/studio/templates-group/${encodeURIComponent(route.studioSub.templateGroupKey)}`);
-      } else if (nextPanel === 'commerce' && route.studioSub?.commerceSection === 'templates') {
+      } else if (nextPanel === 'commerce') {
         setLastTemplateBrowseHash('#/studio/commerce/templates');
       }
       const nextTarget = route.studioTemplateKey ?? null;
@@ -433,7 +430,7 @@ export const StudioWorkspace: React.FC<Props> = ({
         setTemplateDiagnostics([]);
       }
     }
-  }, [isMode2, active, route.studioPanel, route.studioOptionsRoute, route.studioTemplateKey, route.studioSub?.templateGroupKey, route.studioSub?.commerceSection]);
+  }, [isMode2, active, route.studioPanel, route.studioOptionsRoute, route.studioTemplateKey, route.studioSub?.templateGroupKey]);
 
   useEffect(() => { mode1LoadedRef.current = false; }, [themeRevision]);
 
@@ -971,14 +968,12 @@ export const StudioWorkspace: React.FC<Props> = ({
   const headerExtraMenuItems = buildStudioHeaderExtraMenuItems({
     isMode2,
     panel,
-    subRoute: route.studioSub,
     optionsRoute,
     designTokens: {
       hasAnyOverrides: designTokens.hasAnyOverrides,
       effectiveDraft: designTokens.effectiveDraft,
       themeFileWritable: Boolean(designTokens.saved?.theme_file_writable),
       resetAllOverrides: designTokens.resetAllOverrides,
-      resetCommerceOverrides: designTokens.resetCommerceOverrides,
       applyToThemeJson: designTokens.applyToThemeJson,
     },
     themeSnapshot: optionsState.themeSnapshot,
@@ -993,7 +988,6 @@ export const StudioWorkspace: React.FC<Props> = ({
     <StudioMenuSaveContext.Provider value={menuSave}>
     <StudioThemeColorsProvider snapshot={optionsState.themeSnapshot} values={optionsState.themeDraft} designTokens={designTokens.effectiveDraft}>
     <div className="flex h-full min-h-0 w-full flex-col bg-zinc-100 text-zinc-900" data-testid="studio-workspace">
-      <StudioCommerceLayouts model={commerce} locale={effectivePreviewLocale} />
       <StudioMobileViewTabs mobilePane={mobilePane} onMobilePaneChange={setMobilePane} />
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <aside style={{ '--studio-sidebar-width': `${sidebar.width}px` } as React.CSSProperties}
@@ -1180,7 +1174,7 @@ export const StudioWorkspace: React.FC<Props> = ({
               />
             </div>
           ) : (
-            <StudioCustomizerNav onMenuDirtyChange={setMenuDirty} onOpenCommerce={commerce.available && !loading && !saving && !mode1Dirty && !localeDraftBlocked ? commerce.show : undefined}
+            <StudioCustomizerNav onMenuDirtyChange={setMenuDirty}
               builderView={builderView}
               onBuilderViewChange={setBuilderView}
               addTargetParentId={addTargetParentId}
@@ -1205,7 +1199,6 @@ export const StudioWorkspace: React.FC<Props> = ({
               cptTypes={cptTypes}
               cptTaxonomies={cptTaxonomies}
               designTokensState={designTokens}
-              commerceLayouts={commerce}
               generalDraft={generalDraft}
               generalDirty={generalDirty}
               onGeneralChange={next => setGeneralDraft(next)}

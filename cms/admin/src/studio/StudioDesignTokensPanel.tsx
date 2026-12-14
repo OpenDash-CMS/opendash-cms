@@ -3,7 +3,7 @@ import { __ } from '../i18n/index.tsx';
 import type { AdminDesignTokensSnapshot, DesignTokenGroup, ThemeDesignTokens } from '../api/designTokens.ts';
 import type { StudioStylesSection } from '../shell/studioRouter.ts';
 import { AdminAlert, AdminButton } from '../components/AdminPrimitives.tsx';
-import { lowContrast } from './commerceStyleTokens.ts';
+import { lowContrast } from '../features/themes/commerceStyleTokens.ts';
 import { StudioFlatMenuRow, StudioGroupSection } from './StudioFlatMenuList.tsx';
 import {
   buildPalettePatchForKeys,
@@ -34,8 +34,10 @@ function orderedKeys(
   overrideMap: Record<string, string> | undefined,
   preferredOrder: readonly string[],
   fallbackKeys: readonly string[],
+  alwaysIncludeKeys: readonly string[] = [],
 ): string[] {
   const keys = new Set<string>([
+    ...alwaysIncludeKeys,
     ...Object.keys(baseMap ?? {}),
     ...Object.keys(overrideMap ?? {}),
   ]);
@@ -53,7 +55,7 @@ function orderedKeys(
 }
 
 export function StudioDesignTokensPanel({
-  mode,
+  commerceEnabled = false,
   section,
   saved,
   overrideDraft,
@@ -64,7 +66,7 @@ export function StudioDesignTokensPanel({
   onPatchTokens,
   onNavigateHash,
 }: {
-  mode: 'global' | 'commerce';
+  commerceEnabled?: boolean;
   section?: StudioStylesSection;
   saved: AdminDesignTokensSnapshot | null;
   overrideDraft: ThemeDesignTokens;
@@ -77,17 +79,25 @@ export function StudioDesignTokensPanel({
 }) {
   const base = saved?.base_tokens ?? {};
 
+  const colorAlwaysInclude = useMemo(
+    () => (base.colors?.primary_text ? ['primary', 'accent', 'surface', 'text'] : ['primary', 'primary-text', 'accent', 'surface', 'text']),
+    [base.colors?.primary_text],
+  );
   const colorKeys = useMemo(
-    () => orderedKeys(base.colors, overrideDraft.colors, COLOR_KEY_ORDER, ['primary', 'accent', 'surface', 'text', 'muted']),
-    [base.colors, overrideDraft.colors],
+    () => orderedKeys(base.colors, overrideDraft.colors, COLOR_KEY_ORDER, ['primary', 'accent', 'surface', 'text', 'muted'], colorAlwaysInclude),
+    [base.colors, overrideDraft.colors, colorAlwaysInclude],
   );
   const fontKeys = useMemo(
     () => orderedKeys(base.fonts, overrideDraft.fonts, ['sans', 'body', 'display', 'heading', 'mono'], ['sans', 'display']),
     [base.fonts, overrideDraft.fonts],
   );
+  const radiiAlwaysInclude = useMemo(
+    () => (commerceEnabled ? ['sm', 'md', 'lg', 'button', 'card'] : ['sm', 'md', 'lg']),
+    [commerceEnabled],
+  );
   const radiiKeys = useMemo(
-    () => orderedKeys(base.radii, overrideDraft.radii, ['sm', 'md', 'lg', 'button', 'card'], ['sm', 'md', 'lg']),
-    [base.radii, overrideDraft.radii],
+    () => orderedKeys(base.radii, overrideDraft.radii, ['sm', 'md', 'lg', 'button', 'card'], ['sm', 'md', 'lg'], radiiAlwaysInclude),
+    [base.radii, overrideDraft.radii, radiiAlwaysInclude],
   );
   const spacingKeys = useMemo(
     () => orderedKeys(base.spacing, overrideDraft.spacing, ['container_boxed', 'container_gutter', 'section_y', 'card-gap'], ['container_boxed', 'section_y']),
@@ -113,74 +123,6 @@ export function StudioDesignTokensPanel({
     return (
       <div className="p-4">
         <AdminAlert tone="error">{error}</AdminAlert>
-      </div>
-    );
-  }
-
-  if (mode === 'commerce') {
-    const storeColorFields: Array<{ key: string; caption: string; fallback: string }> = [
-      { key: 'primary', caption: __('Button background'), fallback: '#0F172A' },
-      { key: 'primary-text', caption: __('Button text'), fallback: '#FFFFFF' },
-      { key: 'surface', caption: __('Card background'), fallback: '#FFFFFF' },
-      { key: 'text', caption: __('Card text'), fallback: '#0F172A' },
-    ];
-    const storeRadiiFields: Array<{ key: string; hint: string }> = [
-      { key: 'button', hint: '8px' },
-      { key: 'card', hint: '12px' },
-    ];
-
-    return (
-      <div className="space-y-4 p-4" data-testid="studio-panel-commerce-styles">
-        <p className="text-xs leading-relaxed text-zinc-500">
-          {__('Changes preview live in your store and save for the active theme. Theme file remains untouched unless you apply overrides via the menu.')}
-        </p>
-
-        {hasContrastWarning ? (
-          <AdminAlert tone="warning">
-            {__('Contrast between button/text and background is below 4.5:1. Consider choosing higher-contrast colors.')}
-          </AdminAlert>
-        ) : null}
-
-        <div className="divide-y divide-zinc-100 bg-white">
-          {storeColorFields.map(item => {
-            const baseVal = base.colors?.[item.key]
-              ?? (item.key === 'text' ? base.colors?.ink : undefined)
-              ?? (item.key === 'primary-text' ? base.colors?.primary_text : undefined)
-              ?? item.fallback;
-            const currentVal = effectiveDraft.colors?.[item.key] ?? baseVal;
-            const isOverridden = Boolean(overrideDraft.colors && Object.prototype.hasOwnProperty.call(overrideDraft.colors, item.key));
-            return (
-              <TokenColorField
-                key={item.key}
-                tokenKey={item.key}
-                label={item.caption}
-                value={currentVal}
-                baseValue={baseVal}
-                isOverridden={isOverridden}
-                onChange={next => onSetToken('colors', item.key, next)}
-              />
-            );
-          })}
-          {storeRadiiFields.map(item => {
-            const baseVal = base.radii?.[item.key]
-              ?? (item.key === 'button' ? base.radii?.md : base.radii?.lg)
-              ?? item.hint;
-            const currentVal = effectiveDraft.radii?.[item.key] ?? baseVal;
-            const isOverridden = Boolean(overrideDraft.radii && Object.prototype.hasOwnProperty.call(overrideDraft.radii, item.key));
-            return (
-              <TokenDimensionField
-                key={item.key}
-                group="radii"
-                tokenKey={item.key}
-                value={currentVal}
-                baseValue={baseVal}
-                hintValue={item.hint}
-                isOverridden={isOverridden}
-                onChange={next => onSetToken('radii', item.key, next)}
-              />
-            );
-          })}
-        </div>
       </div>
     );
   }
@@ -274,8 +216,9 @@ export function StudioDesignTokensPanel({
         </div>
         <div className="divide-y divide-zinc-100">
           {colorKeys.map(key => {
-            const baseVal = base.colors?.[key];
-            const currentVal = effectiveDraft.colors?.[key] ?? '';
+            const baseVal = base.colors?.[key]
+              ?? (key === 'primary-text' ? (base.colors?.primary_text ?? '#FFFFFF') : key === 'text' ? base.colors?.ink : undefined);
+            const currentVal = effectiveDraft.colors?.[key] ?? baseVal ?? '';
             const isOverridden = Boolean(overrideDraft.colors && Object.prototype.hasOwnProperty.call(overrideDraft.colors, key));
             return (
               <TokenColorField
@@ -350,8 +293,9 @@ export function StudioDesignTokensPanel({
         </div>
         <div className="divide-y divide-zinc-100">
           {radiiKeys.map(key => {
-            const baseVal = base.radii?.[key];
-            const currentVal = effectiveDraft.radii?.[key] ?? '';
+            const baseVal = base.radii?.[key]
+              ?? (key === 'button' ? base.radii?.md : key === 'card' ? base.radii?.lg : undefined);
+            const currentVal = effectiveDraft.radii?.[key] ?? baseVal ?? '';
             const isOverridden = Boolean(overrideDraft.radii && Object.prototype.hasOwnProperty.call(overrideDraft.radii, key));
             return (
               <TokenDimensionField

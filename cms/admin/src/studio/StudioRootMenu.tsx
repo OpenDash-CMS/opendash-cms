@@ -14,11 +14,9 @@ export interface StudioRootMenuProps {
     menus: boolean;
     reading: boolean;
     templates?: boolean;
-    commerceStyles: boolean;
     customPageKeys: ReadonlySet<string>;
   };
   styleSwatches: string[];
-  commerceSwatches: string[];
   hasThemeOptions: boolean;
   customAppearancePages: OptionsPageMenuItem[];
   templateBuckets: StudioTemplateBuckets;
@@ -29,7 +27,6 @@ export function StudioRootMenu({
   commerceEnabled,
   dirtyFlags,
   styleSwatches,
-  commerceSwatches,
   hasThemeOptions,
   customAppearancePages,
   templateBuckets,
@@ -145,23 +142,10 @@ export function StudioRootMenu({
       {commerceEnabled ? (
         <StudioGroupSection label={__('ECOMMERCE')}>
           <StudioFlatMenuRow
-            title={__('Store styles')}
-            swatches={commerceSwatches}
-            dirty={dirtyFlags.commerceStyles}
-            testId="studio-nav-commerce-styles"
-            onClick={() => onNavigateHash('#/studio/commerce/styles')}
-          />
-          <StudioFlatMenuRow
             title={__('Product & catalog')}
             badge={String(templateBuckets.commerce.length)}
             testId="studio-nav-commerce-templates"
             onClick={() => onNavigateHash('#/studio/commerce/templates')}
-          />
-          <StudioFlatMenuRow
-            title={__('Cart, Checkout & Account')}
-            badge="7"
-            testId="studio-nav-commerce-transactions"
-            onClick={() => onNavigateHash('#/studio/commerce/transactions')}
           />
         </StudioGroupSection>
       ) : null}

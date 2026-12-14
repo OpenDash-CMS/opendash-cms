@@ -992,7 +992,7 @@ test('classifyStudioTargets groups dynamic CPTs cleanly and filterThemeOptionFie
   ], true);
   assert.deepEqual(filtered.map(f => f.key), ['banner_text']);
   assert.equal(buildStudioHash('styles', undefined, null, { stylesSection: 'colors' }), '#/studio/styles/colors');
-  assert.equal(buildStudioHash('commerce', undefined, null, { commerceSection: 'transactions' }), '#/studio/commerce/transactions');
+  assert.equal(buildStudioHash('commerce'), '#/studio/commerce/templates');
   assert.deepEqual(
     resolveStudioBackTarget('styles', undefined, null, undefined, { stylesSection: 'colors' }),
     { kind: 'styles', hash: '#/studio/styles' },

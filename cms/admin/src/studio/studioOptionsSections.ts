@@ -169,7 +169,7 @@ export function buildStudioHash(
       : '#/studio';
   }
   if (panel === 'commerce') {
-    return `#/studio/commerce/${sub?.commerceSection ?? 'styles'}`;
+    return '#/studio/commerce/templates';
   }
   if (panel === 'templates') {
     return templateKey

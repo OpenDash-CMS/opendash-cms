@@ -13,7 +13,7 @@ export type StudioPanelId =
   | 'commerce';
 
 export type StudioStylesSection = 'colors' | 'typography' | 'layout';
-export type StudioCommerceSection = 'styles' | 'templates' | 'transactions';
+export type StudioCommerceSection = 'templates';
 
 export interface StudioSubRoute {
   stylesSection?: StudioStylesSection;
@@ -176,13 +176,13 @@ export function parseStudioRoute(segs: string[], params: URLSearchParams, hash: 
     return invalidStudio(hash);
   }
   if (section === 'commerce') {
-    if (segs.length === 3 && (segs[2] === 'styles' || segs[2] === 'templates' || segs[2] === 'transactions')) {
+    if (segs.length === 3 && segs[2] === 'templates') {
       return {
         view: 'studio',
         sub: 'commerce',
         studioPanel: 'commerce',
-        studioSub: { commerceSection: segs[2] },
-        rawHash: `#/studio/commerce/${segs[2]}`,
+        studioSub: { commerceSection: 'templates' },
+        rawHash: '#/studio/commerce/templates',
       };
     }
     return invalidStudio(hash);

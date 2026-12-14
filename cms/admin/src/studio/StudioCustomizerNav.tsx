@@ -27,7 +27,6 @@ import { StudioRootMenu } from './StudioRootMenu.tsx';
 import { StudioTemplateGroupList } from './StudioTemplateGroupList.tsx';
 import { filterThemeOptionFieldsForTokens } from './studioOptionsSections.ts';
 import { classifyStudioTargets } from './studioTemplateGroups.ts';
-import type { useCommerceLayout } from './useCommerceLayout.ts';
 import type { useStudioDesignTokens } from './useStudioDesignTokens.ts';
 import type { StudioOptionsState } from './useStudioOptionsState.ts';
 import { StudioTargetList } from './StudioTargetList.tsx';
@@ -45,8 +44,6 @@ interface Props {
   cptTypes?: readonly OwnedContentTypeWithSettings[];
   cptTaxonomies?: Readonly<Record<string, ReadonlyArray<{ key: string; label: string }>>>;
   designTokensState: ReturnType<typeof useStudioDesignTokens>;
-  commerceLayouts?: ReturnType<typeof useCommerceLayout> | null;
-  onOpenCommerce?: () => void;
   generalDraft: GeneralSettingsDraft | null;
   generalDirty: boolean;
   timezones?: string[];
@@ -142,8 +139,6 @@ export const StudioCustomizerNav: React.FC<Props> = ({
   cptTypes = [],
   cptTaxonomies = {},
   designTokensState,
-  commerceLayouts = null,
-  onOpenCommerce,
   generalDraft,
   generalDirty,
   onGeneralChange,
@@ -245,7 +240,6 @@ export const StudioCustomizerNav: React.FC<Props> = ({
       .filter((val, idx, arr) => arr.indexOf(val) === idx)
       .slice(0, 4);
   const styleSwatches = pickSwatches(['primary', 'accent', 'surface', 'text', 'ink']);
-  const commerceSwatches = pickSwatches(['primary', 'primary-text', 'surface', 'text']);
 
   if (panel === 'root') {
     const customPageKeys = new Set<string>();
@@ -275,11 +269,9 @@ export const StudioCustomizerNav: React.FC<Props> = ({
             menus: menuSlotsDirty,
             reading: readingDirty,
             templates: templateDirty,
-            commerceStyles: designTokensState.dirty,
             customPageKeys,
           }}
           styleSwatches={styleSwatches}
-          commerceSwatches={commerceSwatches}
           hasThemeOptions={hasThemeOptions}
           customAppearancePages={appearanceOptionsPages}
           templateBuckets={templateBuckets}
@@ -335,7 +327,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
     return (
       <div className="flex h-full flex-col overflow-y-auto bg-zinc-50">
         <StudioDesignTokensPanel
-          mode="global"
+          commerceEnabled={commerceEnabled}
           section={subRoute?.stylesSection}
           saved={designTokensState.saved}
           overrideDraft={designTokensState.overrideDraft}
@@ -356,8 +348,6 @@ export const StudioCustomizerNav: React.FC<Props> = ({
         <StudioTemplateGroupList
           groupKey={subRoute?.templateGroupKey ?? 'pages'}
           buckets={templateBuckets}
-          previewLocale={previewLocale ?? localeState?.defaultLocale?.code ?? 'en'}
-          commerceLayouts={commerceLayouts}
           onSelectTarget={key => onSelectTarget(key)}
         />
       </div>
@@ -365,31 +355,11 @@ export const StudioCustomizerNav: React.FC<Props> = ({
   }
 
   if (panel === 'commerce') {
-    const commerceSection = subRoute?.commerceSection ?? 'styles';
-    if (commerceSection === 'styles') {
-      return (
-        <div className="flex h-full flex-col overflow-y-auto bg-white">
-          <StudioDesignTokensPanel
-            mode="commerce"
-            saved={designTokensState.saved}
-            overrideDraft={designTokensState.overrideDraft}
-            effectiveDraft={designTokensState.effectiveDraft}
-            loading={designTokensState.loading}
-            error={designTokensState.error}
-            onSetToken={designTokensState.setToken}
-            onPatchTokens={designTokensState.patchTokens}
-            onNavigateHash={onNavigateHash}
-          />
-        </div>
-      );
-    }
     return (
       <div className="flex h-full flex-col overflow-y-auto bg-zinc-50">
         <StudioTemplateGroupList
-          groupKey={commerceSection === 'transactions' ? 'commerce-transactions' : 'commerce-templates'}
+          groupKey="commerce-templates"
           buckets={templateBuckets}
-          previewLocale={previewLocale ?? localeState?.defaultLocale?.code ?? 'en'}
-          commerceLayouts={commerceLayouts}
           onSelectTarget={key => onSelectTarget(key)}
         />
       </div>
@@ -579,8 +549,6 @@ export const StudioCustomizerNav: React.FC<Props> = ({
   }
 
   return <div className="flex h-full min-h-0 flex-col">
-    <AdminButton className="mx-3 mt-3 shrink-0" data-testid="studio-commerce-layouts" disabled={!onOpenCommerce}
-      onClick={onOpenCommerce}>{__("Commerce layouts")}</AdminButton>
     <StudioTargetList targets={targets} onSelectTarget={onSelectTarget} />
   </div>;
 };
