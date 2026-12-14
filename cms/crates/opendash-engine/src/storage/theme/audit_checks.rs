@@ -1,10 +1,6 @@
 //! Keep source diagnostics independent from the public media projection. Unusable
 //! overrides and unresolved calls must appear in the report even when not rendered.
-use super::{
-    audit::Report,
-    source_media_graph::{Catalog, part_calls},
-    *,
-};
+use super::{audit::Report, source_media_graph::Catalog, *};
 use crate::storage::{builder, fields, overrides};
 use opendash_core::{
     builder::{
@@ -93,8 +89,8 @@ impl Checks<'_> {
                 out.inventory.describe("html", Some(key), None, None);
             }
             let shell = region.as_ref().map_or(raw, |r| r.compiled_source.as_str());
-            let (calls, _, opaque) = part_calls(shell, key);
-            if opaque {
+            let calls = source_media_calls::classify(shell, key, self.theme);
+            if calls.opaque {
                 out.issue(
                     "source",
                     key,
@@ -104,7 +100,7 @@ impl Checks<'_> {
                     true,
                 );
             }
-            for target in calls {
+            for target in calls.diagnostic_literals {
                 if !self
                     .theme
                     .parts

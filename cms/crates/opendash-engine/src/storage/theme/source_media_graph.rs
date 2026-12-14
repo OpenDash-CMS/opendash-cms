@@ -1,7 +1,6 @@
 //! Pure, bounded projection. Only unconditional literal calls are statically provable.
 use super::*;
 use crate::storage::overrides;
-use minijinja::machinery::ast::{CallArg, Expr, Stmt};
 use opendash_core::{
     block_schema::RegisteredBlockSchema,
     builder::{BlockNode, BuilderDocument},
@@ -35,43 +34,6 @@ fn limit() -> ApiError {
     ApiError::bad_request("Theme media graph exceeds the permitted size or nesting depth")
 }
 
-fn literal_calls(src: &str, key: &str) -> (BTreeSet<String>, bool) {
-    let (calls, content, skipped) = part_calls(src, key);
-    if skipped {
-        eprintln!("Theme media: skipped non-static part call in {key}");
-    }
-    (calls, content)
-}
-pub(super) fn part_calls(src: &str, key: &str) -> (BTreeSet<String>, bool, bool) {
-    let mut calls = BTreeSet::new();
-    let mut content = false;
-    let Ok(Stmt::Template(tree)) =
-        minijinja::machinery::parse(src, key, minijinja::syntax::SyntaxConfig::default())
-    else {
-        return (calls, false, true);
-    };
-    let mut count = 0;
-    for stmt in &tree.children {
-        let Stmt::EmitExpr(emit) = stmt else { continue };
-        let Expr::Call(call) = &emit.expr else {
-            continue;
-        };
-        let Expr::Var(name) = &call.expr else {
-            continue;
-        };
-        if name.id == "od_content" && call.args.is_empty() {
-            content = true;
-        }
-        if name.id == "od_part"
-            && let [CallArg::Pos(Expr::Const(arg))] = call.args.as_slice()
-            && let Some(part) = arg.value.as_str()
-        {
-            calls.insert(format!("part:{part}"));
-            count += 1;
-        }
-    }
-    (calls, content, src.matches("od_part").count() > count)
-}
 pub(super) fn capture(theme: &ActiveTheme, catalog: &Catalog) -> ApiResult<Sources> {
     let mut out = Sources::new();
     for (key, raw) in theme
@@ -107,9 +69,12 @@ pub(super) fn capture(theme: &ActiveTheme, catalog: &Catalog) -> ApiResult<Sourc
             let shell = region
                 .as_ref()
                 .map_or(raw.as_str(), |v| v.compiled_source.as_str());
-            let (calls, content) = literal_calls(shell, &key);
-            source.calls = calls;
-            if content {
+            let calls = source_media_calls::classify(shell, &key, theme);
+            if calls.opaque {
+                eprintln!("Theme media: skipped non-static part call in {key}");
+            }
+            source.calls = calls.direct;
+            if calls.content {
                 source.document = region.map(|v| v.document);
             }
         }
@@ -289,14 +254,6 @@ impl Graph {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn literal_parts_only() {
-        let (calls, _) = literal_calls(
-            r#"{{ od_part('header') }}{{ od_part(key) }}{% if draft %}{{ od_part("private") }}{% endif %}{# {{ od_part("hidden") }} #}"#,
-            "index",
-        );
-        assert_eq!(calls, BTreeSet::from(["part:header".into()]));
-    }
     #[test]
     fn shared_parts_survive_one_mask_and_reject_cycles() {
         let mut g = Graph::default();
