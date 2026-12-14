@@ -1,3 +1,5 @@
+import { ThemeWizard } from './ThemeWizard.tsx';
+import { ThemeQuality } from "./ThemeQuality.tsx";
 import React from 'react';
 import { isThemeAssetPath } from '../../api/themeAssetUrl.ts';
 import type { ThemeRevisionSummary, ThemesSummary } from '../../api/themes.ts';
@@ -130,6 +132,9 @@ export const InstalledThemesTab: React.FC<InstalledThemesTabProps> = ({
                       )}
                     </div>
 
+                    {csrfToken && <ThemeQuality key={data.selection.version} theme={revision} token={csrfToken}/>}
+                    {isActive && csrfToken && !revision.load_error && <ThemeWizard key={'starter'+data.selection.version}
+                      theme={revision} token={csrfToken} version={data.selection.version} refresh={onRefresh}/>}
                     <ThemeRevisionActions
                       revision={revision}
                       isActive={isActive}
