@@ -16,6 +16,14 @@ pub async fn list_studio_targets(
         .map(|row| (row.canonical_target_key.clone(), row))
         .collect();
     let content_types = content::list_content_types_with_meta(db).await?;
+    let non_core_product_archive = content_types.iter().any(|ct| {
+        ct.base.status == ProviderStatus::Active
+            && ct.base.declaration_state == DeclarationState::Declared
+            && ct.base.owner != opendash_core::registry::ResourceOwner::Core
+            && ct.base.descriptor.key == "product"
+            && ct.base.descriptor.settings.public
+            && ct.base.descriptor.settings.has_archive
+    });
 
     let mut items = Vec::new();
     let mut seen = BTreeSet::new();
@@ -93,11 +101,13 @@ pub async fn list_studio_targets(
             format!("Single: {}", d.label),
             "content_types",
         )?;
-        let has_archive = d.settings.has_archive || (commerce_enabled && d.key == "product");
-        if has_archive && (d.key != "product" || commerce_enabled) {
+        let is_commerce_shop_ct = commerce_enabled
+            && d.key == "product"
+            && ct.base.owner == opendash_core::registry::ResourceOwner::Core;
+        if d.settings.has_archive || is_commerce_shop_ct {
             let mut archive_target = candidate(K::Archive);
             archive_target.content_type = Some(d.key.clone());
-            let archive_label = if d.key == "product" {
+            let archive_label = if is_commerce_shop_ct {
                 "Shop".to_owned()
             } else {
                 format!("Archive: {}", d.label)
@@ -156,11 +166,11 @@ pub async fn list_studio_targets(
             // Declared slug-specific roots must be addressable before their
             // first save, just like generic and custom roots.
             let target = tpl.candidate();
-            if !commerce_enabled && is_commerce_shop_target(&target) {
+            if !commerce_enabled && !non_core_product_archive && is_commerce_shop_target(&target) {
                 continue;
             }
             let key = tpl.canonical_key().map_err(ApiError::bad_request)?;
-            let label = if is_commerce_shop_target(&target) {
+            let label = if commerce_enabled && is_commerce_shop_target(&target) {
                 tpl.label.clone().unwrap_or_else(|| "Shop".to_owned())
             } else {
                 tpl.label.clone().unwrap_or(key)
@@ -184,7 +194,7 @@ pub async fn list_studio_targets(
     }
 
     for row in &overrides_list {
-        if !commerce_enabled && is_commerce_shop_target(&row.target) {
+        if !commerce_enabled && !non_core_product_archive && is_commerce_shop_target(&row.target) {
             continue;
         }
         push_studio_target_item(

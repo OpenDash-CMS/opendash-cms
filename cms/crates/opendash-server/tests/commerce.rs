@@ -20,6 +20,8 @@ mod phase3_storefront_and_upgrade;
 mod phase3_vietqr_addon;
 #[path = "commerce/provisioning_and_products.rs"]
 mod provisioning_and_products;
+#[path = "commerce/shop_builder_and_permalinks.rs"]
+mod shop_builder_and_permalinks;
 #[path = "commerce/storefront_and_blocks.rs"]
 mod storefront_and_blocks;
 #[path = "commerce/storefront_ux_and_media.rs"]

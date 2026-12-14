@@ -394,6 +394,9 @@ export const StudioCustomizerNav: React.FC<Props> = ({
     return (
       <StudioMenuManager onMenuDirtyChange={onMenuDirtyChange}
         activeThemeId={activeThemeId}
+        commerceEnabled={commerceEnabled}
+        previewLocale={previewLocale}
+        defaultLocale={localeState?.defaultLocale?.code}
         menuSlots={menuSlots}
         menuSlotsDraft={menuSlotsDraft}
         menusList={menusList}

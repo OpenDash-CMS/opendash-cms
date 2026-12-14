@@ -269,24 +269,24 @@ export function EcommercePermalinksPanel({
             {__("Customize storefront routes using 1 or 2 lowercase kebab-case segments (e.g. shop or orders/lookup). Leading slashes and trailing slashes are normalized automatically; in multilingual mode, active secondary locales prefix these routes cleanly.")}
           </p>
           <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-            {fields.map(item => (
-              <div key={item.field} className="space-y-1.5 border-t border-zinc-100 pt-3.5 text-sm text-zinc-800">
-                <label htmlFor={`commerce-permalink-${item.field}`} className="block font-medium text-zinc-900">
-                  {item.label} <span className="font-normal text-zinc-500">({item.maxSegments})</span>
+            {fields.map(({ field, label: fieldLabel, maxSegments, hint }) => (
+              <div key={field} className="space-y-1.5 border-t border-zinc-100 pt-3.5 text-sm text-zinc-800">
+                <label htmlFor={`commerce-permalink-${field}`} className="block font-medium text-zinc-900">
+                  {fieldLabel} <span className="font-normal text-zinc-500">({maxSegments})</span>
                 </label>
                 <div className="flex items-center gap-1.5">
                   <span className="font-mono text-xs text-zinc-500">/</span>
                   <input
-                    id={`commerce-permalink-${item.field}`}
-                    data-testid={`commerce-permalink-input-${item.field}`}
+                    id={`commerce-permalink-${field}`}
+                    data-testid={`commerce-permalink-input-${field}`}
                     className={`${ADMIN_CONTROL_CLASS} font-mono`}
                     disabled={loading || saving}
-                    value={draft[item.field]}
-                    onChange={event => updateDraft({ ...draft, [item.field]: event.target.value })}
-                    placeholder={DEFAULT_SLUGS[item.field]}
+                    value={draft[field]}
+                    onChange={event => updateDraft({ ...draft, [field]: event.target.value })}
+                    placeholder={DEFAULT_SLUGS[field]}
                   />
                 </div>
-                <p className="text-xs text-zinc-500">{item.hint}</p>
+                <p className="text-xs text-zinc-500">{hint}</p>
               </div>
             ))}
           </div>
@@ -294,10 +294,10 @@ export function EcommercePermalinksPanel({
           <div className="space-y-1.5 border-t border-zinc-200 pt-4" data-testid="commerce-permalink-preview">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{__("Storefront URL preview")}</h3>
             <div className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2 text-sm">
-              {previewUrls.map(item => (
-                <p key={item.label} className="break-all">
-                  <span className="mr-2 font-medium text-zinc-800">{item.label}:</span>
-                  <code className="font-mono text-xs text-zinc-700">{item.path}</code>
+              {previewUrls.map(({ label: previewLabel, path }) => (
+                <p key={previewLabel} className="break-all">
+                  <span className="mr-2 font-medium text-zinc-800">{previewLabel}:</span>
+                  <code className="font-mono text-xs text-zinc-700">{path}</code>
                 </p>
               ))}
             </div>

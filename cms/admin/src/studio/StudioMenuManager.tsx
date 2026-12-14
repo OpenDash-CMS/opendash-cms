@@ -1,10 +1,12 @@
 import { metadataLabel } from '../i18n/metadata.ts';
 import { useRegisteredStudioMenuSave } from './useStudioMenuSave.ts';
 import { useStudioMenuDragDrop } from './StudioMenuDragDrop.tsx';
+import { StudioMenuAddDrawer, type MenuAddTab } from './StudioMenuAddDrawer.tsx';
 import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
 import { __, _x, useI18n } from '../i18n/index.tsx';
 import React, { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ApiClientError } from '../api/client.ts';
+import { getCommercePermalinks, type CommercePermalinksSnapshot } from '../api/settings.ts';
 import { useStudioEntrySearch } from './useStudioEntrySearch.ts';
 import {
   createMenu,
@@ -31,6 +33,9 @@ import {
 } from './StudioMenuMoveHelpers.ts';
 interface Props {
   activeThemeId: string | null;
+  commerceEnabled?: boolean;
+  previewLocale?: string;
+  defaultLocale?: string;
   menuSlots: MenuSlotsSnapshot | null;
   menuSlotsDraft: Record<string, number | null> | null;
   menusList: MenuRecord[];
@@ -146,6 +151,9 @@ function targetKindLabel(kind: MenuTargetKind): string {
 
 export const StudioMenuManager: React.FC<Props> = ({
   activeThemeId,
+  commerceEnabled = false,
+  previewLocale,
+  defaultLocale,
   menuSlots,
   menuSlotsDraft,
   menusList,
@@ -175,11 +183,14 @@ export const StudioMenuManager: React.FC<Props> = ({
 
   // Add item drawer in Level 2
   const [showAddDrawer, setShowAddDrawer] = useState(false);
-  const [addTab, setAddTab] = useState<MenuTargetKind>('entry');
+  const [addTab, setAddTab] = useState<MenuAddTab>('entry');
   const [addEntryId, setAddEntryId] = useState<number | null>(null);
   const [addTermId, setAddTermId] = useState<number | null>(null);
   const [addExternalUrl, setAddExternalUrl] = useState('https://');
   const [addLabel, setAddLabel] = useState('');
+  const [storePermalinks, setStorePermalinks] = useState<CommercePermalinksSnapshot | null>(null);
+  const [storePermalinksLoading, setStorePermalinksLoading] = useState(false);
+  const [storePermalinksError, setStorePermalinksError] = useState<string | null>(null);
 
   // Lazy-loaded published entries & taxonomy terms
   const [refsLoaded, setRefsLoaded] = useState(false);
@@ -195,7 +206,30 @@ export const StudioMenuManager: React.FC<Props> = ({
   const [localError, setLocalError] = useState('');
   const [localNotice, setLocalNotice] = useState('');
 
+  useEffect(() => {
+    if (!commerceEnabled && addTab === 'store') setAddTab('entry');
+  }, [commerceEnabled, addTab]);
+
+  const loadStorePermalinks = useCallback(async (force = false) => {
+    if (!commerceEnabled || storePermalinksLoading) return;
+    if (storePermalinks && !force) return;
+    setStorePermalinksLoading(true);
+    setStorePermalinksError(null);
+    try {
+      const snap = await getCommercePermalinks();
+      setStorePermalinks(snap);
+    } catch (reason) {
+      setStorePermalinksError(
+        reason instanceof Error ? reason.message : __("Could not load Commerce storefront permalink settings."),
+      );
+      onApiError(reason, __("Could not load Commerce storefront permalink settings."));
+    } finally {
+      setStorePermalinksLoading(false);
+    }
+  }, [commerceEnabled, storePermalinks, storePermalinksLoading, __, onApiError]);
+
   const loadRefsIfNeeded = useCallback(async () => {
+    void loadStorePermalinks(false);
     if (refsLoaded || refsLoading) return;
     setRefsLoading(true);
     try {
@@ -217,7 +251,7 @@ export const StudioMenuManager: React.FC<Props> = ({
     } finally {
       setRefsLoading(false);
     }
-  }, [refsLoaded, refsLoading, addEntryId, addTermId, onApiError]);
+  }, [loadStorePermalinks, refsLoaded, refsLoading, addEntryId, addTermId, onApiError]);
 
   const openMenu = async (menuId: number) => {
     setLocalError('');
@@ -360,8 +394,27 @@ export const StudioMenuManager: React.FC<Props> = ({
     }
   };
 
+  const handleQuickAddStoreLink = (presetLabel: string, resolvedUrl: string) => {
+    const localKey = `new_${Date.now()}_${itemsDraft.length}`;
+    const label = addLabel.trim() || presetLabel;
+    setItemsDraft(prev => [...prev, {
+      localKey,
+      id: null,
+      parentLocalKey: null,
+      label,
+      target_kind: 'external',
+      target_entry_id: null,
+      target_term_id: null,
+      external_url: resolvedUrl,
+    }]);
+    setLocalError('');
+    setAddLabel('');
+    setExpandedItemKey(localKey);
+  };
+
   const handleAddItem = (e: FormEvent) => {
     e.preventDefault();
+    if (addTab === 'store') return;
     const localKey = `new_${Date.now()}_${itemsDraft.length}`;
     let label = addLabel.trim();
     if (addTab === 'entry') {
@@ -540,98 +593,36 @@ export const StudioMenuManager: React.FC<Props> = ({
             </div>
 
             {showAddDrawer && (
-              <form
+              <StudioMenuAddDrawer
+                commerceEnabled={commerceEnabled}
+                previewLocale={previewLocale}
+                defaultLocale={defaultLocale}
+                addTab={addTab}
+                onChangeTab={setAddTab}
+                addEntryId={addEntryId}
+                onChangeEntryId={setAddEntryId}
+                entrySearch={entrySearch}
+                onChangeEntrySearch={setEntrySearch}
+                entryLoading={entryResult.loading}
+                entryError={Boolean(entryResult.error)}
+                entries={entries}
+                addTermId={addTermId}
+                onChangeTermId={setAddTermId}
+                terms={terms}
+                taxonomyDefinitionLabel={taxonomyDefinitionLabel}
+                refsLoading={refsLoading}
+                addExternalUrl={addExternalUrl}
+                onChangeExternalUrl={setAddExternalUrl}
+                addLabel={addLabel}
+                onChangeAddLabel={setAddLabel}
+                storePermalinks={storePermalinks}
+                storePermalinksLoading={storePermalinksLoading}
+                storePermalinksError={storePermalinksError}
+                onRetryStorePermalinks={() => { void loadStorePermalinks(true); }}
+                onQuickAddStoreLink={handleQuickAddStoreLink}
                 onSubmit={handleAddItem}
-                data-testid="studio-menu-add-drawer"
-                className="space-y-2 rounded-lg border border-sky-200 bg-sky-50/40 p-2.5"
-              >
-                <div className="grid grid-cols-3 gap-1 rounded bg-white p-0.5 border border-zinc-200">
-                  {([
-                    ['entry', _x("Page / post", "studio.page_post_203")],
-                    ['term', _x("Taxonomy term", "studio.taxonomy_term")],
-                    ['external', 'URL'],
-                  ] as const).map(([kind, text]) => (
-                    <button
-                      key={kind}
-                      type="button"
-                      onClick={() => setAddTab(kind)}
-                      className={'rounded py-1 text-[11px] font-medium transition-colors ' +
-                        (addTab === kind
-                          ? 'bg-sky-600 text-white'
-                          : 'text-zinc-600 hover:bg-zinc-100')}
-                    >
-                      {text}
-                    </button>
-                  ))}
-                </div>
-
-                {addTab === 'entry' && (
-                  <div className="space-y-1.5">
-                    <input type="search" aria-label={__('Search menu content')} value={entrySearch} onChange={event => setEntrySearch(event.target.value)} placeholder={__('Search published content…')} className={INPUT_CLASS} />
-                    {entryResult.error && <p role="alert">{__('Could not search content.')}</p>}
-                    <select
-                      aria-label={__("Select a page or post")}
-                      className={INPUT_CLASS}
-                      value={addEntryId ?? ''}
-                      disabled={refsLoading}
-                      onChange={e => setAddEntryId(e.target.value ? Number(e.target.value) : null)}
-                    >
-                      <option value="">{entryResult.loading ? __("Loading…") : __("Select content…")}</option>
-                      {entries.length === 0 && <option value="">{refsLoading ? __("Loading…") : __("(No published entries)")}</option>}
-                      {entries.map(entry => (
-                        <option key={entry.id} value={entry.id}>
-                          {metadataLabel(entry, 'title', entry.title)} ({entry.content_type_key})
-                        </option>
-                      ))}
-                    </select>
-
-                  </div>
-                )}
-
-                {addTab === 'term' && (
-                  <select
-                    aria-label={__("Select taxonomy term")}
-                    className={INPUT_CLASS}
-                    value={addTermId ?? ''}
-                    disabled={refsLoading}
-                    onChange={e => setAddTermId(e.target.value ? Number(e.target.value) : null)}
-                  >
-                    {terms.length === 0 && <option value="">{refsLoading ? __("Loading…") : __("(No taxonomy terms)")}</option>}
-                    {terms.map(term => (
-                      <option key={term.id} value={term.id}>
-                        {term.name} ({taxonomyDefinitionLabel(term.kind) ?? term.kind})
-                      </option>
-                    ))}
-                  </select>
-                )}
-
-                {addTab === 'external' && (
-                  <input
-                    type="text"
-                    placeholder={__("https://... or /contact")}
-                    aria-label={_x("URL", "studio.url")}
-                    className={INPUT_CLASS}
-                    value={addExternalUrl}
-                    onChange={e => setAddExternalUrl(e.target.value)}
-                  />
-                )}
-
-                <input
-                  type="text"
-                  placeholder={__("Display label (leave blank to use the title)")}
-                  aria-label={__("Display label")}
-                  className={INPUT_CLASS}
-                  value={addLabel}
-                  onChange={e => setAddLabel(e.target.value)}
-                />
-
-                <button
-                  type="submit"
-                  className="w-full rounded-md bg-sky-600 py-1.5 text-xs font-semibold text-white hover:bg-sky-700"
-                >
-                  {__("Add to menu")}
-                </button>
-              </form>
+                inputClassName={INPUT_CLASS}
+              />
             )}
 
             {itemsDraft.length === 0 ? (

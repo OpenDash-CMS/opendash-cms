@@ -50,7 +50,7 @@ fn permanent_commerce_redirect(target: String, raw_query: Option<&str>) -> Respo
 }
 
 #[allow(clippy::too_many_arguments)]
-pub async fn try_render_commerce_fallback(
+pub(crate) async fn try_render_commerce_fallback(
     state: &AppState,
     themes_root: Option<&std::path::Path>,
     headers: &HeaderMap,

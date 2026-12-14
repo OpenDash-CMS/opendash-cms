@@ -42543,3 +42543,155 @@ msgstr ""
 #: admin:feature.themes
 msgid "Legacy store layout. This read-only file takes precedence over HTML. Back up the theme and remove the JSON from a working copy to test the HTML or default page."
 msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Could not load Commerce storefront permalink settings."
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Could not save Commerce storefront permalink settings."
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Commerce storefront URLs saved. Matching navigation menu items were updated automatically."
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Main storefront catalog page, e.g. cua-hang"
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Shopping cart page, e.g. gio-hang"
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Checkout form page, e.g. thanh-toan"
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Order received"
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Order confirmation route after checkout"
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Order lookup"
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Guest order tracking route, e.g. orders/lookup or tra-cuu-don"
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Account dashboard; order history automatically uses /{account}/orders"
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Digital downloads"
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Download claim link used in fulfillment emails"
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Account orders"
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Commerce is currently disabled. Changes here are saved for when you enable Commerce in Settings -> Commerce."
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Loading storefront permalink settings…"
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Server settings are newer than the version you started editing. Your draft is retained and Save is temporarily disabled to prevent overwriting."
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Customize storefront routes using 1 or 2 lowercase kebab-case segments (e.g. shop or orders/lookup). Leading slashes and trailing slashes are normalized automatically; in multilingual mode, active secondary locales prefix these routes cleanly."
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Storefront URL preview"
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Changing storefront URLs updates matching menu items automatically, while old bookmarked URLs will stop resolving unless you add rules in"
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Save store permalinks"
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Discard unsaved Commerce permalink changes?"
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Restore defaults"
+msgstr ""
+
+#: admin:commerce.permalinks
+msgid "Ecommerce"
+msgstr ""
+
+#: admin:studio.menu
+msgid "Store"
+msgstr ""
+
+#: admin:studio.menu
+msgid "My Account"
+msgstr ""
+
+#: admin:studio.menu
+msgid "Order Lookup"
+msgstr ""
+
+#: admin:studio.menu
+msgid "Loading storefront links…"
+msgstr ""
+
+#: core:block_schema
+msgid "Main Shop Catalog (URL Filters)"
+msgstr ""
+
+#: server:redirects
+msgid "Source path collides with an active Commerce storefront route."
+msgstr ""
+
+#: core:commerce
+msgid "Storefront path must not be empty or '/'."
+msgstr ""
+
+#: core:commerce
+msgid "Storefront path exceeds the 96-character limit."
+msgstr ""
+
+#: core:commerce
+msgid "Storefront path supports 1 to 2 segments separated by '/'."
+msgstr ""
+
+#: core:commerce
+msgid "Each storefront path segment may only use lowercase a-z, 0-9, and '-'."
+msgstr ""
+
+#: core:commerce
+msgid "Storefront path collides with a protected system prefix."
+msgstr ""
+
+#: core:commerce
+msgid "Storefront paths must be unique across roles."
+msgstr ""
+
+#: engine:commerce
+msgid "Commerce storefront permalink version changed. Please reload."
+msgstr ""
+
+#: engine:theme
+msgid "Active theme changed while rendering shop template."
+msgstr ""

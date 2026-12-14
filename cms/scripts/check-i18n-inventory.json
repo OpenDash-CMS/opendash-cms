@@ -896,13 +896,6 @@
       "file": "cms/admin/src/builder/DiagnosticsBanner.tsx"
     },
     {
-      "id": "050796eed363e4a1811690b5",
-      "disposition": "authored",
-      "reason": "Taxonomy term name is authored and remains literal. Adjacent definition label now uses taxonomyDefinitionLabel -> metadataLabel on the actual trusted descriptor.",
-      "consumer": "StudioMenuManager taxonomy term chooser",
-      "file": "cms/admin/src/studio/StudioMenuManager.tsx"
-    },
-    {
       "id": "3f52bbeca5015c060264debc",
       "disposition": "authored",
       "reason": "Taxonomy term name is authored and remains literal. Adjacent definition label now uses taxonomyDefinitionLabel -> metadataLabel on the actual trusted descriptor.",

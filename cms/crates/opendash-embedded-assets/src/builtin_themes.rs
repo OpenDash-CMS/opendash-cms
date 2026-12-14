@@ -240,6 +240,7 @@ pub fn builtin_storefront_theme_files() -> BTreeMap<String, Vec<u8>> {
 
     storefront_files![
         "404.html",
+        "archive-product.html",
         "archive.html",
         "assets/screenshot.png",
         "assets/style.css",

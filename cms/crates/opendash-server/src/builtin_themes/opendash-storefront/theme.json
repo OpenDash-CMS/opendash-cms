@@ -120,8 +120,7 @@
     {
       "kind": "archive",
       "content_type": "product",
-      "file": "archive-product.html",
-      "label": "Shop"
+      "file": "archive-product.html"
     },
     {
       "kind": "archive",

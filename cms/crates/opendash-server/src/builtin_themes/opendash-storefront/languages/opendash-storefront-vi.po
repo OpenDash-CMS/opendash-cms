@@ -54,3 +54,6 @@ msgstr "Quay lại cửa hàng"
 
 msgid "Product cards"
 msgstr "Thẻ sản phẩm"
+
+msgid "Shop"
+msgstr "Cửa hàng"

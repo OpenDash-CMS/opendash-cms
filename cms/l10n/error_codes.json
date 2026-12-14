@@ -23125,6 +23125,46 @@
       "block_schema.field_sets.field_css_vars_unsupported_field_type",
       "Loại trường đích của field_css_vars không hỗ trợ css_var.",
       "field_css_vars target field type does not support css_var."
+    ],
+    [
+      "commerce.slug_empty",
+      "Đường dẫn storefront không được để trống hoặc trỏ về '/'.",
+      "Storefront path must not be empty or '/'."
+    ],
+    [
+      "commerce.slug_too_long",
+      "Đường dẫn storefront vượt quá giới hạn 96 ký tự.",
+      "Storefront path exceeds the 96-character limit."
+    ],
+    [
+      "commerce.slug_segments",
+      "Đường dẫn storefront chỉ hỗ trợ 1 đến 2 phân đoạn cách nhau bởi '/'.",
+      "Storefront path supports 1 to 2 segments separated by '/'."
+    ],
+    [
+      "commerce.slug_charset",
+      "Mỗi phân đoạn đường dẫn chỉ chấp nhận chữ thường a-z, số 0-9 và dấu '-'.",
+      "Each storefront path segment may only use lowercase a-z, 0-9, and '-'."
+    ],
+    [
+      "commerce.slug_reserved",
+      "Đường dẫn storefront trùng với tiền tố hệ thống được bảo vệ.",
+      "Storefront path collides with a protected system prefix."
+    ],
+    [
+      "commerce.slug_duplicate",
+      "Các đường dẫn storefront không được trùng nhau.",
+      "Storefront paths must be unique across roles."
+    ],
+    [
+      "commerce.permalinks_version_conflict",
+      "Phiên bản đường dẫn Commerce đã thay đổi. Vui lòng tải lại.",
+      "Commerce storefront permalink version changed. Please reload."
+    ],
+    [
+      "theme.changed_during_shop_render",
+      "Giao diện đang bật đã thay đổi trong lúc dựng trang cửa hàng.",
+      "Active theme changed while rendering shop template."
     ]
   ],
   "templates": [

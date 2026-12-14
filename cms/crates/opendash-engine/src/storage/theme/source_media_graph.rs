@@ -25,6 +25,7 @@ pub(super) struct Source {
 pub(super) fn virtual_commerce_shop_source() -> Source {
     Source {
         calls: BTreeSet::from(["part:header".to_owned(), "part:footer".to_owned()]),
+        shop_calls: BTreeSet::new(),
         document: Some(overrides::default_commerce_shop_document()),
     }
 }
