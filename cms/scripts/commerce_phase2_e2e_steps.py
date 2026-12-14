@@ -169,12 +169,20 @@ def run_phase2_checks(
         claim.evaluate("b => { b.click(); b.form.requestSubmit(); }")
     assert pathlib.Path(dl.value.path()).read_bytes() == digital_bytes
     assert posts == ["POST"]
-    guest.goto(f"{base}/downloads/claim?grant={grant_id}&token=invalid-test-token")
-    with guest.expect_response(endpoint) as denied:
-        claim.click()
-    assert denied.value.status in (400, 403, 404, 410)
-    expect(guest.locator("[data-od-download-msg]")).not_to_be_empty()
-    assert posts == ["POST", "POST"]
+    # A deliberate denial emits an HTTP console error. Keep the ordinary buyer's
+    # zero-error assertion strict, and check every response on this negative path.
+    denied_page = guest.context.new_page()
+    failures = []
+    denied_page.on("pageerror", lambda error: failures.append(str(error)))
+    denied_page.on("response", lambda r: failures.append((r.url, r.status)) if r.status >= 400 else None)
+    denied_page.goto(f"{base}/downloads/claim?grant={grant_id}&token=invalid-test-token")
+    with denied_page.expect_response(endpoint) as denied:
+        denied_page.get_by_test_id("claim-download-submit").click()
+    assert denied.value.status == 404 and denied.value.request.method == "POST"
+    expect(denied_page.locator("[data-od-download-msg]")).not_to_be_empty()
+    assert failures == [(endpoint, 404)]
+    denied_page.close()
+    assert posts == ["POST"]
     guest.goto(f"{base}/account/orders?order={digi_order_num}", wait_until="domcontentloaded")
     expect(guest.get_by_test_id("account-order-detail")).to_contain_text(digi_order_num)
 
