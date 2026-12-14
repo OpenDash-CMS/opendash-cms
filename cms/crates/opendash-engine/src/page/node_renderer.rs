@@ -138,6 +138,9 @@ fn render_node(
 
     let kind = node_preview_kind(env, &node.block_id, def.schema.schema.supports_children);
     let attrs = root_attrs_for(node, &node_scope, kind, &extra_classes);
+    if node.is_bound_accordion() {
+        return super::blocks_accordion::render(env, node, &def, &attrs, out);
+    }
     let is_native = def.schema.schema.render == "native";
 
     if matches!(
@@ -409,6 +412,8 @@ pub(super) fn render_document(
     budget: &mut RenderBudget,
     cache: &BlockTemplateCache,
 ) -> ApiResult<RenderedLayout> {
+    let effective = document.for_render();
+    let document = effective.as_ref();
     let vis_css = builder_visibility_css(document, scope);
     let block_css = serialize_scoped_block_css(state, document, scope, is_preview)?;
     let root_open = if pattern_document {

@@ -527,7 +527,9 @@ export function BuilderEditorCore({
           blockSchemas={blockSchemas}
           csrfToken={csrfToken ?? ''}
           viewport={viewport}
-          contextTypeKey={contextTypeKey}
+          contextTypeKey={selectedLoc?.node.block_id === 'core/accordion' &&
+            !['single', 'single_custom', 'singular', 'page', 'page_layout', 'part'].includes(contextTarget.kind)
+            ? null : contextTypeKey}
           locale={locale}
           siteTimezone={siteTimezone}
           editPolicy={editPolicy}

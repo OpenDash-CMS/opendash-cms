@@ -305,6 +305,26 @@ impl<'a> ValidationWalk<'a> {
                 self.allow_unfiltered_html,
             )?;
 
+            if canonical_id == "core/accordion" && node.is_bound_accordion() {
+                for key in [
+                    "taxonomy_key",
+                    "field_key",
+                    "title_key",
+                    "body_key",
+                    "link_key",
+                ] {
+                    let raw = node
+                        .props
+                        .get(key)
+                        .and_then(Value::as_str)
+                        .unwrap_or_default();
+                    if !(key == "link_key" && raw.is_empty()) && !crate::id::valid_snake_key(raw) {
+                        return Err(BuilderError::Invalid(
+                            "Accordion bindings require literal field keys",
+                        ));
+                    }
+                }
+            }
             if canonical_id == "core/list" {
                 super::list_rules::validate_list_cross_fields(&normalized_props)?;
             } else if node.block_id == "core/embed"

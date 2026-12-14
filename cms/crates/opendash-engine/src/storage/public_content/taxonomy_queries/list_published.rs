@@ -340,6 +340,7 @@ pub async fn batch_load_public_entry_terms_in_conn(
         out.entry(eid)
             .or_default()
             .push(crate::content_render::PublicTermView {
+                binding: None,
                 id: tid,
                 kind,
                 name,

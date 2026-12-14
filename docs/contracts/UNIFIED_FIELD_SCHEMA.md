@@ -218,3 +218,23 @@ Mọi bề mặt dùng chung **1 quy tắc hydrate chuẩn (Zero-N+1 batching)**
 | **Đợt 1 — Unified Field Engine *(Nền chung — merge trước)*** | `opendash-core/src/field_schema.rs`, `block_schema.rs`, `opendash-template-sec/src/ & opendash-engine/src/{page/,content_render/,storage/{settings/,media_refs.rs}}`, `cms/admin/src/fields/`, cập nhật `7` builtin blocks + `opendash-starter` + examples/fixtures | Hiện thực hóa §2, §3, §4, §6; xóa bỏ 4 hệ field cũ. |
 | **Luồng A — Builder Blocks *(Độc lập sau Đợt 1; thiết kế song song ngay)*** | `builtin_blocks/<new-block>/{block.json,render.html}`, theme blocks/patterns, Studio Block Catalog & Canvas UX | Mọi `block.json` & `render.html` mới tuân thủ đúng §2, §3, §6 của hợp đồng này. |
 | **Luồng B — Content Structure ACF *(Đợt 2 & Đợt 3 — Độc lập với Luồng A)*** | `opendash-core/src/content.rs`, `migrations/0057+*`, `opendash-engine/src/storage/{content,taxonomy,entries,permalinks}/`, `routes/{content,taxonomy}.rs`, `cms/admin/src/features/{content,taxonomy,editor}/` | Hiện thực hóa §5 (CPT v2, Taxonomies v2, Field Groups + Location Rules, Term Meta, Relational `entry_ref`/`term_ref`, Custom Options Pages, Hierarchical CPT). |
+
+## Linked term fields and Accordion
+
+On a single entry, use `entry.terms.category[0].fields.note` after checking that the term and field exist. The first eligible term by ID owns the result, including when it has no values. A missing source never selects a different term. Only public, active, Editor-readable text, textarea, boolean, number, link and flat Repeater data are available. Lists, term references and later terms retain their lightweight representation.
+
+```jinja
+{% if entry.terms.category and entry.terms.category[0].fields is defined %}
+  {{ entry.terms.category[0].fields.note | default("") }}
+{% endif %}
+```
+
+Use authenticated REST discovery (`GET /api/v1/blocks`) or MCP `get_block_schema` for `core/accordion` on the target site. In authenticated Admin, `GET /api/admin/taxonomy/definitions/{kind}/effective-editor-config` includes `binding_sources`, a map of eligible Repeater keys to public subfield keys and types. Select from the content type’s eligible taxonomies. The AST below belongs in a column in a single template or its part.
+
+```json
+{"id":"category-help","block_id":"core/accordion","props":{"source":"term_repeater","taxonomy_key":"category","field_key":"faq","title_key":"question","body_key":"answer","link_key":"cta","open_first":true},"children":[]}
+```
+
+For a single product template, set `taxonomy_key` to `product_cat` when that taxonomy has the matching public field group. Use literal keys. Title is text, body is text or textarea and optional CTA is a link. Invalid rows are skipped. Empty sources have no public wrapper. Manual is the default source. Changing sources preserves previous manual children. Generated rows are never included in the AST. See the [binding design](../designs/dynamic-data-binding-master-plan.md) for visibility and size limits.
+
+The Admin taxonomy term create and update routes accept up to 16 KiB for the entire JSON request, including the schema token and other fields. Keep the submitted FAQ within that limit. On read, the renderer accepts up to 50 rows per Repeater within the declared maximum and up to 64 KiB of projected public fields per taxonomy after applying defaults. An oversized Repeater is omitted as a whole.

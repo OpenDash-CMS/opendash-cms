@@ -294,7 +294,7 @@ pub(in crate::storage) async fn collect_db_docs_and_hydrate_state_for_theme_in_t
     let mut part_docs: Vec<BuilderDocument> = Vec::new();
     let mut pending: Vec<(Vec<String>, usize)> = Vec::new();
     for root in roots {
-        let (edges, _) = document_parts_and_slot_count_with_schemas(root, &schemas)?;
+        let (edges, _) = document_parts_and_slot_count_with_schemas(&root.for_render(), &schemas)?;
         if !edges.is_empty() {
             pending.push((edges, 0));
         }
@@ -315,8 +315,10 @@ pub(in crate::storage) async fn collect_db_docs_and_hydrate_state_for_theme_in_t
             if let Some(row) =
                 get_typed_override_for_theme_on_connection(&mut **tx, &canonical, active).await?
             {
-                let (child_edges, _) =
-                    document_parts_and_slot_count_with_schemas(&row.document, &schemas)?;
+                let (child_edges, _) = document_parts_and_slot_count_with_schemas(
+                    &row.document.for_render(),
+                    &schemas,
+                )?;
                 if !child_edges.is_empty() {
                     pending.push((child_edges, depth + 1));
                 }
@@ -339,6 +341,8 @@ pub(in crate::storage) async fn render_preview_builder(
     annotation_scope: RenderAnnotationScope,
     scope: &str,
 ) -> ApiResult<RenderedLayout> {
+    let effective = document.for_render();
+    let document = effective.as_ref();
     let mut parts = BTreeMap::new();
     let mut diagnostics = Vec::new();
     let (mut child_forms, mut child_popup, mut child_content) = (false, false, false);

@@ -424,6 +424,7 @@ fn entry_view_with_context_enforces_acl_declaration_order_nulls_and_excerpt() {
 
     let terms = vec![
         PublicTermView {
+            binding: None,
             id: 5,
             kind: "category".into(),
             name: "Cat 5".into(),
@@ -431,6 +432,7 @@ fn entry_view_with_context_enforces_acl_declaration_order_nulls_and_excerpt() {
             url: Some("/category/cat-5".into()),
         },
         PublicTermView {
+            binding: None,
             id: 12,
             kind: "category".into(),
             name: "Cat 12".into(),

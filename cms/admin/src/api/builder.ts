@@ -27,7 +27,7 @@ export interface HomepagePreview {
   candidate_token?: string;
   validation_issues?: import('./studio.ts').TemplateEditIssue[];
   resolution_details?: { editing_target_key: string; public_sample_source: TemplateEffectiveSource; public_sample_url?: string | null };
-  resolved_sample?: { mode: string; entry_id?: number | null; term_id?: number | null; locale?: string };
+  resolved_sample?: { mode: string; type_key?: string | null; entry_id?: number | null; term_id?: number | null; locale?: string };
 }
 
 export interface BuilderIconItem {

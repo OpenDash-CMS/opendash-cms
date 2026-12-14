@@ -4,12 +4,12 @@
 mod media_and_links;
 
 pub(crate) use media_and_links::{
-    build_media_urls_and_srcsets, legacy_media_file_url, media_file_url, readable_media_file_url,
-    render_richtext_media,
+    build_media_urls_and_srcsets, hydrate_link_value, legacy_media_file_url, media_file_url,
+    readable_media_file_url, render_richtext_media,
 };
 use media_and_links::{
-    hydrate_entry_row, hydrate_link_value, hydrate_media_for_ctx, hydrate_spacing_value,
-    hydrate_term_row, parse_i64_id, unwrap_responsive_desktop,
+    hydrate_entry_row, hydrate_media_for_ctx, hydrate_spacing_value, hydrate_term_row,
+    parse_i64_id, unwrap_responsive_desktop,
 };
 pub use media_and_links::{hydrate_media_row, hydrate_media_row_for_template};
 

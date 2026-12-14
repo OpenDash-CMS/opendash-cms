@@ -552,3 +552,60 @@ async fn s02_interactive_blocks_assets_conditional_js_csp_and_popup_http_e2e() {
     }
     assert!(!html.contains("inner-pop"));
 }
+
+#[test]
+fn accordion_binding_validates_keys_and_preserves_manual_content() {
+    let catalog = core_block_catalog();
+    let target = BuilderContextTarget::Template {
+        kind: TemplateCandidateKind::Single,
+        content_type: Some("product".into()),
+        taxonomy: None,
+        part_key: None,
+    };
+    let mut doc = BuilderDocument {
+        schema_version: 1,
+        blocks: vec![node(
+            "faq",
+            "core/accordion",
+            json!({"source":"term_repeater","taxonomy_key":"product_cat","field_key":"faq","title_key":"question","body_key":"answer"}),
+            vec![],
+        )],
+    };
+    doc.validate_for_save(&catalog, &target, None).unwrap();
+    doc.blocks[0].children.push(node(
+        "saved",
+        "core/accordion-item",
+        json!({"title":"Manual question"}),
+        vec![node(
+            "hidden",
+            "core/text",
+            json!({"content":"<p>Keep</p>"}),
+            vec![],
+        )],
+    ));
+    doc.validate_for_save(&catalog, &target, None).unwrap();
+    assert!(doc.for_render().blocks[0].children.is_empty());
+    for (k, v) in [
+        ("title_key", ""),
+        ("field_key", "faq[0]"),
+        ("taxonomy_key", "{{ category }}"),
+        ("body_key", "a.b"),
+        ("link_key", " bad"),
+    ] {
+        let mut bad = doc.clone();
+        bad.blocks[0].props.insert(k.into(), json!(v));
+        assert!(
+            bad.validate_for_save(&catalog, &target, None).is_err(),
+            "{k}"
+        );
+    }
+    let mut bad = doc.clone();
+    bad.blocks[0].children[0].id = "faq".into();
+    assert!(bad.validate_for_save(&catalog, &target, None).is_err());
+    doc.blocks[0].props.insert("source".into(), json!("manual"));
+    doc.validate_for_save(&catalog, &target, None).unwrap();
+    assert_eq!(
+        doc.for_render().blocks[0].children[0].children[0].id,
+        "hidden"
+    );
+}

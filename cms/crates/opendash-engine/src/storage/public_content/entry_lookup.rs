@@ -224,6 +224,8 @@ pub async fn load_entry_render_snapshot_with_options_and_visitor(
     .await?
     .remove(&entry.id)
     .unwrap_or_default();
+    let linked_terms =
+        super::linked_terms_in_tx(&mut tx, &entry, &terms, &eligible_public_taxonomies).await?;
     let active = match themes_root {
         Some(root) => theme::load_render_theme_in_conn(&mut tx, root).await?,
         None => None,
@@ -338,6 +340,7 @@ pub async fn load_entry_render_snapshot_with_options_and_visitor(
     )
     .await?;
     Ok(Some(PublicEntryRenderSnapshot {
+        linked_terms,
         entry,
         locale: entry_locale,
         effective_schema,

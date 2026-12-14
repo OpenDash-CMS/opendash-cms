@@ -217,6 +217,7 @@ export function isContainerBlock(
   node: BlockNode,
   blockCatalog: readonly BlockCatalogItemDto[] = [],
 ): boolean {
+  if (node.block_id === 'core/accordion' && node.props?.source === 'term_repeater') return false;
   const schema = findBlockSchema(blockCatalog, node.block_id);
   if (schema?.supports_children !== undefined) return schema.supports_children;
   return Array.isArray(node.children) && node.children.length > 0;

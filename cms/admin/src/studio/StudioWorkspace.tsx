@@ -121,6 +121,7 @@ export const StudioWorkspace: React.FC<Props> = ({
   const savingRef = useRef(false);
   const [previewHtml, setPreviewHtml] = useState('');
   const [publicSource, setPublicSource] = useState<string | null>(null);
+  const [sampleType, setSampleType] = useState<string | null>(null);
   const [publicSampleUrl, setPublicSampleUrl] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState(false);
@@ -158,7 +159,7 @@ export const StudioWorkspace: React.FC<Props> = ({
   const [manualPreviewTargetKey, setManualPreviewTargetKey] = useState<string | null>(null);
   const [lastTemplateBrowseHash, setLastTemplateBrowseHash] = useState<string>('#/studio/templates');
   useEffect(() => { setBuilderView('tree'); setNotice(''); setError(false); }, [selectedTargetKey, panel]);
-  useEffect(() => { setPublicSource(null); setPublicSampleUrl(null); }, [activeThemeId, selectedTargetKey, effectivePreviewLocale]);
+  useEffect(() => { setPublicSource(null); setPublicSampleUrl(null); setSampleType(null); }, [activeThemeId, selectedTargetKey, effectivePreviewLocale]);
   const [previewEntry, setPreviewEntry] = useState<builderApi.TemplatePreviewEntry | null>(null);
   const [previewTerm, setPreviewTerm] = useState<builderApi.TemplatePreviewTerm | null>(null);
 
@@ -690,7 +691,7 @@ export const StudioWorkspace: React.FC<Props> = ({
         themeDirty: optionsState.themeDirty, themeDraft: optionsState.themeDraft, menuSlotsDirty, menuSlotsDraft,
         transientOptionsPages: !localeDraftConflict ? optionsState.buildTransientOptionsPages() : undefined,
         csrfToken, templateFingerprint: templateStatus.fingerprint, acceptValidation: templateStatus.accept,
-        setPublicSource, setPublicSampleUrl, setPreviewHtml, setTemplateDiagnostics, setTemplatePreviewDiagnostic,
+        setPublicSource, setPublicSampleUrl, setSampleType, setPreviewHtml, setTemplateDiagnostics, setTemplatePreviewDiagnostic,
         setStatus, setConflict, onApiError, setPreviewLoading,
       });
     }, delay);
@@ -1185,7 +1186,7 @@ export const StudioWorkspace: React.FC<Props> = ({
               onMenuRequestHandled={() => setMenuRequest(null)}
               canvasPickSeq={canvasPickSeq}
               openPatternSeq={patternRequestSeq}
-              previewEntryTypeKey={previewEntry?.type_key ?? null}
+              previewEntryTypeKey={previewEntry?.type_key ?? sampleType}
               panel={panel}
               subRoute={route.studioSub}
               onPanelChange={handlePanelChange}

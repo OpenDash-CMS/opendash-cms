@@ -1,3 +1,5 @@
+mod attached_groups;
+pub(in crate::storage) use attached_groups::*;
 mod builtins;
 mod field_groups;
 mod taxonomy_and_editor;

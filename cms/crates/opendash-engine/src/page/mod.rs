@@ -1,4 +1,5 @@
 mod archive_pagination_plain;
+mod blocks_accordion;
 mod blocks_archive;
 mod blocks_archive_filters;
 mod blocks_chrome;

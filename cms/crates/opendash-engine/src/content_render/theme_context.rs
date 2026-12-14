@@ -88,5 +88,16 @@ pub fn build_public_theme_context(input: PublicThemeContextInput<'_>) -> ApiResu
         entry: input.entry,
         search: input.search,
     };
-    serde_json::to_value(payload).map_err(|err| ApiError::internal(err.to_string()))
+    let mut context =
+        serde_json::to_value(payload).map_err(|err| ApiError::internal(err.to_string()))?;
+    if let Some(entry) = input.entry {
+        for (kind, terms) in &entry.terms {
+            if let Some(data) = terms.first().and_then(|t| t.binding.as_deref())
+                && !data.fields.is_empty()
+            {
+                context["entry"]["terms"][kind][0]["fields"] = Value::Object(data.fields.clone());
+            }
+        }
+    }
+    Ok(context)
 }

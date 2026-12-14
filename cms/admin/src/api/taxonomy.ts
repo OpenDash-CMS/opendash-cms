@@ -142,6 +142,7 @@ export interface TermFieldGroupView {
 }
 
 export interface EffectiveTermEditorConfig {
+  binding_sources?: Record<string, Record<string, string>>;
   schema_version: 2;
   schema_token: string;
   taxonomy: TaxonomyDefinition;

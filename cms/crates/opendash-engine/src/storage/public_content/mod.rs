@@ -1,3 +1,5 @@
+mod linked_term_fields;
+pub use linked_term_fields::*;
 mod adjacent_entries;
 mod archive_filters;
 mod entry_builder_body;

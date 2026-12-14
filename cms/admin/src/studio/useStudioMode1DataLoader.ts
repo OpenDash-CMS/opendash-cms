@@ -226,6 +226,7 @@ export function executeStudioMode1Preview(input: {
   templateFingerprint: string;
   acceptValidation: (fp: string, issues: TemplateEditIssue[], token?: string) => void;
   setPublicSource: (source: string | null) => void;
+  setSampleType: (key: string | null) => void;
   setPublicSampleUrl: (url: string | null) => void;
   setPreviewHtml: (html: string) => void;
   setTemplateDiagnostics: (items: BuilderDiagnostic[]) => void;
@@ -264,6 +265,7 @@ export function executeStudioMode1Preview(input: {
     acceptValidation,
     setPublicSource,
     setPublicSampleUrl,
+    setSampleType,
     setPreviewHtml,
     setTemplateDiagnostics,
     setTemplatePreviewDiagnostic,
@@ -305,6 +307,7 @@ export function executeStudioMode1Preview(input: {
       if (res.validation_generation !== seq) return;
       acceptValidation(templateFingerprint, res.validation_issues ?? [], res.candidate_token);
       setPublicSource(res.resolution_details?.public_sample_source.target_key ?? null);
+      setSampleType(res.resolved_sample?.mode === 'real' ? res.resolved_sample.type_key ?? null : null);
       setPublicSampleUrl(res.resolution_details?.public_sample_url ?? null);
       if (res.valid) setPreviewHtml(res.html);
       setTemplateDiagnostics(res.diagnostics ?? []);
@@ -312,6 +315,7 @@ export function executeStudioMode1Preview(input: {
     })
     .catch(cause => {
       if (controller.signal.aborted || seq !== previewSeqRef.current) return;
+      setSampleType(null);
       setStatus(cause instanceof Error ? cause.message : __("Cannot preview appearance customization."), true);
       if (cause instanceof api.ApiClientError && (cause.status === 412 || cause.status === 409)) {
         setConflict(true);

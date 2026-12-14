@@ -447,6 +447,13 @@ export function pluginValuesReadyForFreshNode(
   if (Object.keys(values).length > 64 || new TextEncoder().encode(JSON.stringify(values)).byteLength > 64 * 1024) {
     return false;
   }
+  if (schema.id === 'core/accordion' && values.source === 'term_repeater') {
+    for (const key of ['taxonomy_key', 'field_key', 'title_key', 'body_key', 'link_key']) {
+      const value = values[key];
+      if (key === 'link_key' && (value == null || value === '')) continue;
+      if (typeof value !== 'string' || !/^[a-z][a-z0-9_]{0,63}$/.test(value)) return false;
+    }
+  }
   const readyPositiveInt = (v: unknown) => parsePositiveInt(v) !== null;
   const readyField = (
     field: FieldSpec,

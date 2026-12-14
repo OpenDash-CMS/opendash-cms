@@ -44,6 +44,97 @@
   "fields": [
     {
       "type": "select",
+      "key": "source",
+      "label": "Question source",
+      "options": [
+        {
+          "value": "manual",
+          "label": "Manual"
+        },
+        {
+          "value": "term_repeater",
+          "label": "Category Repeater"
+        }
+      ],
+      "default": "manual"
+    },
+    {
+      "type": "text",
+      "key": "taxonomy_key",
+      "label": "Taxonomy",
+      "max_chars": 64,
+      "conditions": [
+        [
+          {
+            "field": "source",
+            "op": "eq",
+            "value": "term_repeater"
+          }
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "key": "field_key",
+      "label": "Repeater field",
+      "max_chars": 64,
+      "conditions": [
+        [
+          {
+            "field": "source",
+            "op": "eq",
+            "value": "term_repeater"
+          }
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "key": "title_key",
+      "label": "Question field",
+      "max_chars": 64,
+      "conditions": [
+        [
+          {
+            "field": "source",
+            "op": "eq",
+            "value": "term_repeater"
+          }
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "key": "body_key",
+      "label": "Answer field",
+      "max_chars": 64,
+      "conditions": [
+        [
+          {
+            "field": "source",
+            "op": "eq",
+            "value": "term_repeater"
+          }
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "key": "link_key",
+      "label": "Link field",
+      "max_chars": 64,
+      "conditions": [
+        [
+          {
+            "field": "source",
+            "op": "eq",
+            "value": "term_repeater"
+          }
+        ]
+      ]
+    },
+    {
+      "type": "select",
       "key": "style",
       "label": "Display Style",
       "options": [

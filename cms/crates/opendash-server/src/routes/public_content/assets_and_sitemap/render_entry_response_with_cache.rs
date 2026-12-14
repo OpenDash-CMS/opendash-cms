@@ -30,6 +30,7 @@ pub(crate) async fn render_entry_response_with_cache(
         return render_not_found_response_for_locale(&db, themes_root, None, services).await;
     };
     let public_content::PublicEntryRenderSnapshot {
+        linked_terms,
         entry,
         locale: entry_locale,
         effective_schema,
@@ -131,6 +132,7 @@ pub(crate) async fn render_entry_response_with_cache(
             Some(&mut richtext_nonces),
         )
         .await?;
+        linked_terms.attach(&mut view);
         if let Some(proj) = proj_map.remove(&entry.id) {
             view.ext = proj.ext;
             view.theme_ext = proj.theme_ext;
