@@ -1,5 +1,7 @@
 # Báo cáo kiểm chứng
 
+- [Core-first authoring and Theme Options](theme-core-first.md) · Gỡ Store styles, giữ token đã cài và kiểm tra khả năng chỉnh nội dung bằng Core.
+
 - [Commerce Simplification](commerce-simplification.md) · [Hướng dẫn hiện tại cho theme](../operations/commerce-simplification.md). Các báo cáo R11, R12 và Theme Admin Readiness bên dưới mô tả giao diện cũ.
 
 - [Plugin icons and remote discovery — R15, R16](theme-plugin-icons-and-discovery.md)

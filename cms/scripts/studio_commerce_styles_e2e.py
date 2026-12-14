@@ -1,4 +1,4 @@
-"""R12. Run only from commerce_theme_baseline on disposable site roots."""
+"""Core-first option and installed token regression. Run only from commerce_theme_baseline on disposable site roots."""
 import io
 import json
 import pathlib
@@ -26,36 +26,32 @@ def manifest(theme):
 
 
 def studio(page, base):
-    page.goto(base + "/admin/#/studio/styles/colors", wait_until="domcontentloaded")
+    page.goto(base + "/admin/#/appearance/themes?tab=options", wait_until="networkidle")
     button = page.get_by_test_id
-    expect(button("studio-panel-styles-colors")).to_be_visible()
+    expect(button("store-styles")).to_have_count(0)
+    expect(button("styles-save")).to_have_count(0)
+    expect(button("theme-options-form")).to_have_count(0)
+    expect(page.get_by_text("Store styles", exact=True)).to_have_count(0)
+    expect(button("themes-options-open-studio")).to_be_visible()
     return button
 
 
-def edit(admin, base, theme, palette):
+def installed_tokens(admin, base, csrf, theme, palette):
+    """Seed existing theme values on a disposable fixture outside Admin UI."""
+    path = manifest(theme)
+    old = api_json(admin, "GET", base, path)
+    data = json.loads(old["content"])
+    tokens = data.setdefault("design_tokens", {})
+    for key, value in zip(KEYS, palette):
+        tokens.setdefault("colors" if key in KEYS[:4] else "radii", {})[key] = value
+    api_json(admin, "PUT", base, path, {"content": json.dumps(data)}, csrf, {"If-Match": old["etag"]})
     page = admin.new_page()
     page.set_viewport_size({"width": 390, "height": 844})
-    page.set_default_timeout(12000)
-    puts = []
-    page.on("request", lambda r: puts.append(r.url) if r.method == "PUT" and "/files/" in r.url else None)
-    button = studio(page, base)
-    for key, value in zip(KEYS[:4], palette[:4]):
-        button("design-token-color-" + key).fill(value)
-    button("studio-back-btn").click()
-    expect(button("studio-panel-styles-index")).to_be_visible()
-    button("studio-styles-nav-layout").click()
-    expect(button("studio-panel-styles-layout")).to_be_visible()
-    button("design-token-radii-button").fill(palette[4])
-    button("design-token-radii-card").fill(palette[5])
-    assert button("studio-panel-styles-layout").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
-    assert not puts
-    button("studio-more-menu-btn").click()
-    button("studio-apply-theme-json-btn").click()
-    button("confirm-dialog-confirm").click()
-    expect(page.get_by_text("Applied design tokens to active theme.json.")).to_be_visible()
-    assert puts == [base + manifest(theme)], puts
+    requests = []
+    page.on("request", lambda r: requests.append(r.method) if r.url == base + path else None)
+    studio(page, base)
+    assert not requests
     page.close()
-    print("PASS Studio save", theme)
 
 
 def readback(admin, base, theme, palette):
@@ -106,9 +102,7 @@ def check_card(browser, base, palette):
 def check_themes_tab_links(admin, base):
     page = admin.new_page()
     page.set_default_timeout(12000)
-    page.goto(base + "/admin/#/appearance/themes?tab=options", wait_until="networkidle")
-    expect(page.get_by_test_id("store-style-panel")).to_have_count(0)
-    expect(page.get_by_test_id("themes-options-open-studio")).to_be_visible()
+    studio(page, base)
     page.close()
     print("PASS Themes tab delegates styles and options cleanly to Customize Studio")
 
@@ -182,7 +176,7 @@ def clean_install(browser, binary, site, theme, bp):
             stop_server(proc)
 
 
-def verify_styles(browser, binary, site, base, password, bp):
+def verify_installed_tokens(browser, binary, site, base, password, bp):
     admin = browser.new_context()
     csrf = admin_login(admin, base, "admin", password, cms_locale="en")
     token = mint_preset_token(binary, site, "style-check", "full_stack_developer")
@@ -211,8 +205,11 @@ def verify_styles(browser, binary, site, base, password, bp):
             activate(admin, base, csrf, {"theme_id": theme})
             if not composed:
                 if theme == "style-ocean":
-                    check_themes_tab_links(admin, base)
-                edit(admin, base, theme, palette)
+                    isolated = browser.new_context()
+                    admin_login(isolated, base, "admin", password, cms_locale="en")
+                    check_themes_tab_links(isolated, base)
+                    isolated.close()
+                installed_tokens(admin, base, csrf, theme, palette)
             readback(admin, base, theme, palette)
             check_card(browser, base, palette)
             def probe(page):

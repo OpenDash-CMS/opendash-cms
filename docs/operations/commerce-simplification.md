@@ -1,6 +1,6 @@
 # Store pages and theme overrides
 
-Enable Commerce to use the embedded cart, checkout, receipt, order lookup, account, order history and download confirmation. Use **Appearance → Themes → Theme options → Store styles** on the active editable folder theme. These six colors and radii update theme.json across locales. Saving options and saving styles are separate actions. Verify the result on the public site because CSS and site tokens can change the result. Keep a copy before editing. In-memory recovery after authentication is scoped to the same owner. Reloading the browser can lose drafts.
+Enable Commerce to use the embedded cart, checkout, receipt, order lookup, account, order history and download confirmation. Theme authors can style these views with existing design tokens and scoped CSS. Site overrides still take precedence for matching keys. Verify the result on the public site. Theme Options only edits fields provided by the theme. In-memory draft recovery requires the same owner and can be lost on reload.
 
 ## Developer workflow
 

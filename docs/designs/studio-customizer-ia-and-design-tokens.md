@@ -53,4 +53,3 @@
   - Admin JS suites (`test-admin-navigation.mjs`, `test-studio-ux.mjs`, `test-studio-lifecycle.mjs`, `test-studio-commerce.mjs`, `test-studio-commerce-styles.mjs`)
   - Targeted Cargo tests (`opendash-core` `design_tokens` & `global_site_options`, `opendash-engine` `design_tokens`, `opendash-server --test ops writer_barrier`)
   - Chrome Playwright E2E (`admin_sidebar_ia_e2e.py` trên site tạm cô lập) & xác minh live preview cổng `18769`.
-

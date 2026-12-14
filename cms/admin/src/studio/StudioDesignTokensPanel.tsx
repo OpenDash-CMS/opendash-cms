@@ -3,12 +3,12 @@ import { __ } from '../i18n/index.tsx';
 import type { AdminDesignTokensSnapshot, DesignTokenGroup, ThemeDesignTokens } from '../api/designTokens.ts';
 import type { StudioStylesSection } from '../shell/studioRouter.ts';
 import { AdminAlert, AdminButton } from '../components/AdminPrimitives.tsx';
-import { lowContrast } from '../features/themes/commerceStyleTokens.ts';
 import { StudioFlatMenuRow, StudioGroupSection } from './StudioFlatMenuList.tsx';
 import {
   buildPalettePatchForKeys,
   getColorPalettePresets,
   getRadiusPresets,
+  lowContrast,
   normalizeHexColor,
   TokenColorField,
   TokenDimensionField,
