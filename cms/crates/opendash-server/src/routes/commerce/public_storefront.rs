@@ -87,14 +87,15 @@ pub async fn try_render_commerce_fallback(
     } else {
         String::new()
     };
-    let shop_url = format!("{prefix}/shop");
-    let cart_url = format!("{prefix}/cart");
-    let checkout_url = format!("{prefix}/checkout");
-    let lookup_url = format!("{prefix}/orders/lookup");
-    let account_url = format!("{prefix}/account");
-    let account_orders_url = format!("{prefix}/account/orders");
-
     let (comm_settings, _) = settings::get_commerce_settings(db).await?;
+    let slugs = &comm_settings.slugs;
+    use opendash_core::commerce::StorefrontSlugRole as R;
+    let shop_url = slugs.url_for(&prefix, R::Shop);
+    let cart_url = slugs.url_for(&prefix, R::Cart);
+    let checkout_url = slugs.url_for(&prefix, R::Checkout);
+    let lookup_url = slugs.url_for(&prefix, R::OrdersLookup);
+    let account_url = slugs.url_for(&prefix, R::Account);
+    let account_orders_url = slugs.url_for(&prefix, R::AccountOrders);
     let active = if let Some(ref preview) = services.preview_theme {
         Some(preview.clone())
     } else if let Some(root) = themes_root {

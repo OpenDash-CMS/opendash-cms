@@ -335,6 +335,8 @@ pub struct BuilderCommerceHydration {
     pub related_products: BTreeMap<String, Vec<ProductSummaryView>>,
     pub product_reviews: BTreeMap<i64, PublicProductReviewsPage>,
     pub category_blocks: BTreeMap<String, Vec<ProductCategoryCardView>>,
+    pub slugs: opendash_core::commerce::StorefrontSlugsV1,
+    pub shop_url: String,
 }
 
 pub async fn hydrate_commerce_blocks_in_conn(
@@ -345,6 +347,19 @@ pub async fn hydrate_commerce_blocks_in_conn(
     current_entry_id: Option<i64>,
     out: &mut BuilderCommerceHydration,
 ) -> ApiResult<()> {
+    if !crate::storage::settings::is_commerce_enabled_in_conn(conn).await? {
+        return Ok(());
+    }
+    let (commerce_settings, _) =
+        crate::storage::settings::get_commerce_settings_in_conn(conn).await?;
+    let shop_url = crate::storage::settings::resolve_order_storefront_url_in_conn(
+        conn,
+        locale,
+        opendash_core::commerce::StorefrontSlugRole::Shop,
+    )
+    .await?;
+    out.slugs = commerce_settings.slugs;
+    out.shop_url = shop_url.clone();
     let targets = collect_commerce_block_targets(docs);
     if !targets.needs_facets
         && targets.grid_nodes.is_empty()
@@ -354,9 +369,6 @@ pub async fn hydrate_commerce_blocks_in_conn(
         && targets.review_nodes.is_empty()
         && targets.category_nodes.is_empty()
     {
-        return Ok(());
-    }
-    if !crate::storage::settings::is_commerce_enabled_in_conn(conn).await? {
         return Ok(());
     }
     if targets.needs_facets {
@@ -396,13 +408,6 @@ pub async fn hydrate_commerce_blocks_in_conn(
         out.grids.insert(node_id.to_owned(), page.items);
     }
     if !targets.filter_bar_nodes.is_empty() {
-        let default_locale =
-            crate::storage::settings::get_default_locale_code_in_conn(conn).await?;
-        let shop_url = if locale == default_locale {
-            "/shop".to_owned()
-        } else {
-            format!("/{locale}/shop")
-        };
         let fctx = crate::storage::public_content::ArchiveFilterQueryContext {
             locale,
             is_preview,

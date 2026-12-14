@@ -2,7 +2,10 @@ use super::super::escape_html as esc;
 use super::{BlockNode, BuilderRenderContext, prefix_url};
 
 pub(super) fn render(state: &BuilderRenderContext, node: &BlockNode, vi: bool) -> String {
-    let shop = esc(&prefix_url(state, "/shop"));
+    let shop = esc(&super::storefront_url(
+        state,
+        opendash_core::commerce::StorefrontSlugRole::Shop,
+    ));
     let text = node
         .props
         .get("label")

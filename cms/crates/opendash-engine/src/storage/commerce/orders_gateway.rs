@@ -100,7 +100,7 @@ pub async fn mark_order_paid_from_gateway(
     }
 
     let ord_row = sqlx::query(
-        "SELECT order_number, payment_status, fulfillment_status, total_minor, currency_code,
+        "SELECT order_number, locale, payment_status, fulfillment_status, total_minor, currency_code,
                 customer_email
            FROM commerce_orders
           WHERE id = ?",
@@ -112,6 +112,7 @@ pub async fn mark_order_paid_from_gateway(
     .ok_or_else(|| "not_found: Order not found.".to_owned())?;
 
     let order_number: String = ord_row.try_get("order_number").map_err(db_err)?;
+    let order_locale: String = ord_row.try_get("locale").map_err(db_err)?;
     let pay_raw: String = ord_row.try_get("payment_status").map_err(db_err)?;
     let ful_raw: String = ord_row.try_get("fulfillment_status").map_err(db_err)?;
     let total_minor: i64 = ord_row.try_get("total_minor").map_err(db_err)?;
@@ -229,6 +230,17 @@ pub async fn mark_order_paid_from_gateway(
         .await
         .map_err(|e| format!("db_error: {}", e.1))?;
     let (order, items) = load_plugin_order_bundle_in_conn(&mut tx, target_id).await?;
+    let downloads_claim_url = if !issued_grants.is_empty() {
+        crate::storage::settings::resolve_order_storefront_url_in_conn(
+            &mut tx,
+            &order_locale,
+            opendash_core::commerce::StorefrontSlugRole::DownloadsClaim,
+        )
+        .await
+        .map_err(|e| format!("db_error: {}", e.1))?
+    } else {
+        String::new()
+    };
     tx.commit().await.map_err(db_err)?;
 
     let mail_job = customer_email.map(|to_email| {
@@ -242,7 +254,7 @@ pub async fn mark_order_paid_from_gateway(
             body.push_str("\n\nLiên kết tải sản phẩm số:");
             for (gid, title, tok) in &issued_grants {
                 body.push_str(&format!(
-                    "\n- {title}: {base}/downloads/claim?grant={gid}&token={tok}"
+                    "\n- {title}: {base}{downloads_claim_url}?grant={gid}&token={tok}"
                 ));
             }
         }

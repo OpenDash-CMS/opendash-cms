@@ -19,6 +19,23 @@ pub(crate) async fn find_live_claim_kinds_for_paths_in_conn(
     conn: &mut SqliteConnection,
     paths: &[String],
 ) -> ApiResult<BTreeMap<String, &'static str>> {
+    let mut out = find_non_commerce_live_claim_kinds_for_paths_in_conn(conn, paths).await?;
+    if paths.is_empty() {
+        return Ok(out);
+    }
+    let commerce_paths = super::load_active_commerce_storefront_paths_in_conn(conn).await?;
+    for path in paths {
+        if commerce_paths.contains_key(path) {
+            out.entry(path.clone()).or_insert("commerce");
+        }
+    }
+    Ok(out)
+}
+
+async fn find_non_commerce_live_claim_kinds_for_paths_in_conn(
+    conn: &mut SqliteConnection,
+    paths: &[String],
+) -> ApiResult<BTreeMap<String, &'static str>> {
     if paths.is_empty() {
         return Ok(BTreeMap::new());
     }

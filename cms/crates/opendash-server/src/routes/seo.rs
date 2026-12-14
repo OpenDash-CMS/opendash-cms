@@ -191,12 +191,20 @@ pub(crate) async fn public_fallback_with_services(
         }
         crate::public_context::validate_percent_encoding(raw).map_err(ApiError::bad_request)?;
         if decoded_path != "/" && decoded_path.len() <= MAX_REDIRECT_SOURCE_PATH_BYTES {
-            if let Some(hit) = find_active_manual_redirect(&db, &decoded_path)
-                .await
-                .map_err(|err| {
-                    eprintln!("manual redirect lookup failed: {err:?}");
-                    ApiError::internal("Không truy cập được dữ liệu.")
-                })?
+            let commerce_active = services.commerce_enabled
+                && matches!(method, Method::GET | Method::HEAD)
+                && crate::routes::commerce::public_storefront::is_active_commerce_storefront_path(
+                    &db,
+                    &decoded_path,
+                )
+                .await?;
+            if !commerce_active
+                && let Some(hit) = find_active_manual_redirect(&db, &decoded_path)
+                    .await
+                    .map_err(|err| {
+                        eprintln!("manual redirect lookup failed: {err:?}");
+                        ApiError::internal("Không truy cập được dữ liệu.")
+                    })?
             {
                 if method == Method::GET
                     && let Some(Extension(buf)) = &telemetry
@@ -258,6 +266,26 @@ pub(crate) async fn public_fallback_with_services(
             &peer_key,
         )
         .await;
+    }
+    if resolved.as_ref().is_none_or(|r| r.redirect)
+        && services.commerce_enabled
+        && matches!(method, Method::GET | Method::HEAD)
+        && let Some(resp) = Box::pin(
+            crate::routes::commerce::public_storefront::try_render_commerce_fallback(
+                &state,
+                themes_root.as_ref().map(|Extension(r)| r.0.as_path()),
+                &headers,
+                &method,
+                &uri,
+                lookup_path,
+                had_trailing_slash,
+                raw,
+                &services,
+            ),
+        )
+        .await?
+    {
+        return Ok(resp);
     }
     if resolved.as_ref().is_none_or(|r| r.redirect)
         && lookup_path != "/"

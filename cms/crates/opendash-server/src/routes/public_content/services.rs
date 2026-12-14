@@ -50,6 +50,14 @@ pub(crate) async fn build_public_render_services(
     } else {
         String::new()
     };
+    let storefront_slugs = if commerce_enabled {
+        crate::storage::settings::get_commerce_settings(db)
+            .await
+            .map(|(s, _)| s.slugs)
+            .unwrap_or_default()
+    } else {
+        opendash_core::commerce::StorefrontSlugsV1::default()
+    };
     Ok(PublicRenderServices {
         hooks,
         render_cache,
@@ -61,6 +69,7 @@ pub(crate) async fn build_public_render_services(
         cart_used: Arc::new(std::sync::atomic::AtomicBool::new(false)),
         commerce_enabled,
         default_locale,
+        storefront_slugs,
     })
 }
 

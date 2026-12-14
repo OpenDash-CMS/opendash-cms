@@ -35,6 +35,9 @@ pub(super) fn map_storage_error(err: RedirectStorageError) -> ApiError {
         RedirectStorageError::ConflictSourcePath => {
             ApiError::conflict("Đường dẫn nguồn đã tồn tại trong bảng chuyển hướng.")
         }
+        RedirectStorageError::ConflictWithLiveCommerce => ApiError::conflict(
+            "Đường dẫn nguồn trùng với đường dẫn cửa hàng Ecommerce đang hoạt động.",
+        ),
         RedirectStorageError::CycleOrChainExceeded => {
             ApiError::unprocessable("Quy tắc tạo vòng lặp chuyển hướng hoặc chuỗi dài hơn 3 bước.")
         }

@@ -147,7 +147,7 @@ pub(super) fn render_product_search_node(
         raw_btn
     };
     let clear_lbl = if vi { "Xóa" } else { "Clear" };
-    let shop_href = prefix_url(state, "/shop");
+    let shop_href = super::storefront_url(state, opendash_core::commerce::StorefrontSlugRole::Shop);
     let (_, _, mar_cls, mar_fb) = block_spacing_wrappers(state, &node.block_id, &props);
 
     let btn_html = if show_btn {

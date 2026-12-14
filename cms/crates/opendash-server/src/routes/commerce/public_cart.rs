@@ -151,7 +151,31 @@ pub async fn add_cart_item_handler(
         resp_headers.append(header::SET_COOKIE, val);
     }
     if native_form {
-        return Ok((resp_headers, axum::response::Redirect::to("/cart")).into_response());
+        let mut prefix = String::new();
+        if let Some(referer_path) = headers
+            .get(header::REFERER)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|raw| url::Url::parse(raw).ok())
+            .map(|u| u.path().to_owned())
+        {
+            let first = referer_path
+                .trim_start_matches('/')
+                .split('/')
+                .next()
+                .unwrap_or("");
+            if !first.is_empty()
+                && crate::storage::settings::enabled_secondary_locale_for_segment(&state.db, first)
+                    .await?
+                    .is_some()
+            {
+                prefix = format!("/{first}");
+            }
+        }
+        let (comm_settings, _) = crate::storage::settings::get_commerce_settings(&state.db).await?;
+        let cart_url = comm_settings
+            .slugs
+            .url_for(&prefix, opendash_core::commerce::StorefrontSlugRole::Cart);
+        return Ok((resp_headers, axum::response::Redirect::to(&cart_url)).into_response());
     }
     Ok((StatusCode::OK, resp_headers, Json(view)).into_response())
 }

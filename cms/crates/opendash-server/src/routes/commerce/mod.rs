@@ -3,6 +3,7 @@ pub mod admin_csv;
 pub mod admin_downloads;
 pub mod admin_inventory;
 pub mod admin_orders;
+pub mod admin_permalinks;
 pub mod admin_products;
 pub mod admin_reviews;
 pub mod admin_settings;
@@ -50,6 +51,11 @@ pub fn mount_commerce_routes(router: Router<AppState>) -> Router<AppState> {
             "/api/admin/commerce/settings",
             get(crate::routes::commerce::admin_settings::get_commerce_settings_handler)
                 .put(crate::routes::commerce::admin_settings::put_commerce_settings_handler),
+        )
+        .route(
+            "/api/admin/settings/commerce-permalinks",
+            get(crate::routes::commerce::admin_permalinks::get_commerce_permalinks_handler)
+                .put(crate::routes::commerce::admin_permalinks::put_commerce_permalinks_handler),
         )
         .route(
             "/api/admin/commerce/toggle",

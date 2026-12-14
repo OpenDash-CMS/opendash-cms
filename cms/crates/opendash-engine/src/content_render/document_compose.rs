@@ -98,6 +98,7 @@ pub fn inject_commerce_css_if_enabled(html: String, commerce_enabled: bool) -> S
 pub struct CommerceShellConfig {
     pub locale: String,
     pub prefix: String,
+    pub slugs: opendash_core::commerce::StorefrontSlugsV1,
 }
 
 /// Injects `/assets/opendash-commerce.css`, `#od-commerce-config`, and `/assets/opendash-commerce.js`
@@ -128,15 +129,18 @@ pub fn finalize_document_commerce_shell(
     }
     let mut body_inject = String::new();
     if !html.contains("id=\"od-commerce-config\"") {
+        use opendash_core::commerce::StorefrontSlugRole as R;
         let p = cfg.prefix.as_str();
         let cfg_val = serde_json::json!({
             "locale": cfg.locale,
             "prefix": cfg.prefix,
-            "shop_url": format!("{p}/shop"),
-            "cart_url": format!("{p}/cart"),
-            "checkout_url": format!("{p}/checkout"),
-            "orders_lookup_url": format!("{p}/orders/lookup"),
-            "account_url": format!("{p}/account"),
+            "shop_url": cfg.slugs.url_for(p, R::Shop),
+            "cart_url": cfg.slugs.url_for(p, R::Cart),
+            "checkout_url": cfg.slugs.url_for(p, R::Checkout),
+            "order_received_url": cfg.slugs.url_for(p, R::OrderReceived),
+            "orders_lookup_url": cfg.slugs.url_for(p, R::OrdersLookup),
+            "account_url": cfg.slugs.url_for(p, R::Account),
+            "account_orders_url": cfg.slugs.url_for(p, R::AccountOrders),
             "labels": opendash_core::commerce::commerce_shell_labels_json(&cfg.locale),
         });
         let escaped = serde_json::to_string(&cfg_val)

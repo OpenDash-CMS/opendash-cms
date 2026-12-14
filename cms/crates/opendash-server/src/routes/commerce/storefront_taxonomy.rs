@@ -60,19 +60,24 @@ pub(crate) async fn build_taxonomy_commerce_data(
         None,
     )
     .await?;
+    use opendash_core::commerce::StorefrontSlugRole as R;
+    let slugs = &comm_settings.slugs;
     let mut map = serde_json::Map::new();
     map.insert("page_title".into(), json!(term_name));
     map.insert("taxonomy_url".into(), json!(canonical_base));
-    map.insert("shop_url".into(), json!(format!("{prefix}/shop")));
-    map.insert("cart_url".into(), json!(format!("{prefix}/cart")));
+    map.insert("shop_url".into(), json!(slugs.url_for(&prefix, R::Shop)));
+    map.insert("cart_url".into(), json!(slugs.url_for(&prefix, R::Cart)));
     map.insert(
         "lookup_url".into(),
-        json!(format!("{prefix}/orders/lookup")),
+        json!(slugs.url_for(&prefix, R::OrdersLookup)),
     );
-    map.insert("account_url".into(), json!(format!("{prefix}/account")));
+    map.insert(
+        "account_url".into(),
+        json!(slugs.url_for(&prefix, R::Account)),
+    );
     map.insert(
         "account_orders_url".into(),
-        json!(format!("{prefix}/account/orders")),
+        json!(slugs.url_for(&prefix, R::AccountOrders)),
     );
     map.insert("cart".into(), serde_json::to_value(&cart_view)?);
     map.insert(
