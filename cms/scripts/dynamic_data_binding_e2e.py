@@ -2,6 +2,7 @@
 import argparse
 import copy
 import io
+import json
 import secrets
 import tempfile
 import zipfile
@@ -9,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
+from remote_website_builder_e2e import mcp_call
 from e2e_helpers import admin_login, api_json, stop_server
 from studio_template_regions_e2e import activate, document, fixture_theme, launch_studio_server, open_studio, save
 
@@ -19,7 +21,12 @@ def install(ctx, base, csrf):
     with zipfile.ZipFile(io.BytesIO(fixture_theme(theme))) as source, zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as dest:
         for name in source.namelist():
             data = source.read(name)
+            if name == 'theme.json':
+                manifest = json.loads(data)
+                manifest['templates'].append({'kind': 'single', 'content_type': 'product', 'file': 'single-product.html'})
+                data = json.dumps(manifest).encode()
             if name == 'single.html':
+                dest.writestr('single-product.html', data)
                 probe = ('{% if entry.terms.category and entry.terms.category[0].fields is defined %}'
                          '<p id="term-note">{{ entry.terms.category[0].fields.note }}</p>{% endif %}')
                 data = data.replace(b'<main ', probe.encode() + b'<main ', 1)
@@ -30,11 +37,38 @@ def install(ctx, base, csrf):
     activate(ctx, base, csrf, {'theme_id': theme, 'revision_id': r.json().get('revision_id')})
 
 
+def check_discovery(ctx, base, token):
+    response = ctx.request.get(base + '/api/v1/blocks', headers={'Authorization': 'Bearer ' + token})
+    assert response.status == 200, response.status
+    schema = next(row['schema'] for row in response.json()['items'] if row['block_id'] == 'core/accordion')
+    error, mcp = mcp_call(ctx, base, token, 'get_block_schema', {'block_ids': ['core/accordion']})
+    assert not error and mcp['items'][0]['schema'] == schema
+    assert {'source', 'taxonomy_key', 'field_key', 'title_key', 'body_key', 'link_key'} <= {f['key'] for f in schema['fields']}
+    invalid = {'id': 'broken', 'block_id': 'core/accordion', 'props': {
+        'source': 'term_repeater', 'taxonomy_key': 'category', 'field_key': 'faq',
+        'title_key': 'row[0].question', 'body_key': 'answer'}}
+    blueprint = {'blueprint_version': 1, 'entries': [{'content_type': 'page', 'slug': 'invalid-binding',
+                 'status': 'published', 'title': 'Invalid', 'builder_blocks': [invalid]}]}
+    rest = ctx.request.post(base + '/api/v1/blueprint/apply?dry_run=true', data=blueprint,
+                            headers={'Authorization': 'Bearer ' + token})
+    assert rest.status == 422, (rest.status, rest.text()[:350])
+    error, details = mcp_call(ctx, base, token, 'blueprint_apply', {'blueprint': blueprint, 'dry_run': True})
+    assert error and details == rest.json()['error']['details'], details
+    assert details['field_errors'][0]['code'] == 'builder.invalid_field', details
+    print('PASS REST and MCP schema, invalid Blueprint rejected by both transports', flush=True)
+
+
 def exercise(ctx, guest, base):
     password = 'Test-' + secrets.token_hex(16) + '!9'
     api_json(ctx, 'POST', base, '/auth/setup', {'username': 'admin', 'password': password}, expected=201)
     csrf = admin_login(ctx, base, 'admin', password, cms_locale='en')
+
+    api_json(ctx, 'POST', base, '/api/admin/commerce/toggle', {'enabled': True}, csrf)
     install(ctx, base, csrf)
+
+    token = ctx.request.post(base + '/api/admin/tokens', headers={'Origin': base, 'X-CSRF-Token': csrf},
+                             data={'name': 'binding-test', 'preset': 'full_stack_developer'}).json()['token']
+    check_discovery(guest, base, token)
 
     def get(path):
         return api_json(ctx, 'GET', base, '/api/admin/' + path)
@@ -89,10 +123,18 @@ def exercise(ctx, guest, base):
         items.last.locator('summary').press('Enter')
         expect(items.last).to_have_attribute('open', '')
         expect(items.first).not_to_have_attribute('open', '')
+    print('PASS guest post and keyboard', flush=True)
     page = ctx.new_page()
     frame = open_studio(page, base, 'single', path)
     expect(frame.locator('[data-od-binding-term]')).to_have_text('Samples', timeout=20000)
     expect(frame.locator('details.od-accordion-item')).to_have_count(2)
+    frame.locator('[data-od-binding-term]').click()
+    node = page.locator('[data-node-id="bound-faq"]')
+    if node.is_visible():
+        node.dblclick()
+    expect(page.get_by_test_id('accordion-field_key')).to_have_value('faq', timeout=12000)
+    expect(page.get_by_test_id('accordion-field_key').locator('option[value="internal"]')).to_have_count(0)
+    expect(page.get_by_test_id('accordion-title_key').locator('option[value="answer"]')).to_have_count(0)
     term_url = 'taxonomy/terms/' + str(term['id'])
     config = get(term_url + '/effective-editor-config')
     api_json(ctx, 'PATCH', base, '/api/admin/' + term_url, {'schema_token': config['schema_token'],
@@ -100,7 +142,29 @@ def exercise(ctx, guest, base):
     refreshed = guest.request.get(base + path, headers={'If-None-Match': response.headers.get('etag', '"old"')})
     assert refreshed.status == 200 and 'Edited note' in refreshed.text()
     assert 'First question' not in refreshed.text() and 'Manual only' not in refreshed.text()
-    print('PASS linked fields, visibility, manual retention, public desktop/mobile, keyboard, Studio and term edits')
+    add('content-field-groups', {
+        'local_key': 'product_help', 'title': 'Product help',
+        'location': [[{'param': 'taxonomy_term', 'op': 'eq', 'value': 'product_cat'}]], 'fields': [repeater],
+    })
+    product_schema = get('taxonomy/definitions/product_cat/effective-editor-config')
+    product_cat = add('taxonomy/terms', {'kind': 'product_cat', 'name': 'Cups', 'slug': 'cups',
+        'schema_token': product_schema['schema_token'], 'values': {'faq': rows}})
+    add('content-types/product/entries/composite', {
+        'expected_schema_token': get('content-types/product/effective-editor-config')['schema_token'],
+        'title': 'Sample cup', 'slug': 'sample-cup', 'publication_status': 'published', 'term_ids': [product_cat['id']],
+        'values': {}, 'commerce': {'product_kind': 'simple', 'requires_shipping': True,
+        'variants': [{'sku': 'QA-CUP', 'price_minor': 90000, 'stock_qty': 10, 'is_default': True}]},
+    })
+    product = document(ctx, base, 'single:type:product')
+    product_ast = copy.deepcopy(product['document'])
+    product_ast['blocks'][0]['children'][0]['children'][0]['children'].append({
+        'id': 'product-faq', 'block_id': 'core/accordion', 'props': dict(props, taxonomy_key='product_cat')})
+    save(ctx, base, csrf, product, product_ast)
+    public.goto(base + '/products/sample-cup')
+    expect(public.locator('details.od-accordion-item')).to_have_count(2)
+    frame = open_studio(page, base, 'single:type:product')
+    expect(frame.locator('[data-od-binding-term]')).to_have_text('Cups', timeout=20000)
+    print('PASS product single template, linked fields, visibility, manual retention, public desktop/mobile, keyboard, Studio and term edits')
 
 
 def main():
