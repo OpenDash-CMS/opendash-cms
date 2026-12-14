@@ -263,7 +263,7 @@ pub(super) fn hydrate_spacing_value(spec: &FieldSpec, raw_val: Option<&Value>) -
     })
 }
 
-pub(super) fn hydrate_link_value(spec: &FieldSpec, raw_val: Option<&Value>) -> Value {
+pub(crate) fn hydrate_link_value(spec: &FieldSpec, raw_val: Option<&Value>) -> Value {
     let candidate = match raw_val {
         Some(v) if !v.is_null() => Some(v),
         _ => spec.default.as_ref(),

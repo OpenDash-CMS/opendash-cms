@@ -92,6 +92,7 @@ fn v3_archive_loop_filter_bar_visibility_urls_and_single_root() {
         all_url: "/treatments".into(),
         terms: vec![
             PublicTermView {
+                binding: None,
                 id: 11,
                 kind: "treatment_category".into(),
                 name: "Implants".into(),
@@ -99,6 +100,7 @@ fn v3_archive_loop_filter_bar_visibility_urls_and_single_root() {
                 url: Some("/treatment-category/implants".into()),
             },
             PublicTermView {
+                binding: None,
                 id: 12,
                 kind: "treatment_category".into(),
                 name: "Whitening".into(),
