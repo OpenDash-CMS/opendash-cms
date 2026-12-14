@@ -415,9 +415,30 @@ pub struct TransientStudioOverrides {
     #[serde(default)]
     pub theme_options: Option<BTreeMap<String, serde_json::Value>>,
     #[serde(default)]
+    pub design_tokens: Option<opendash_core::theme::ThemeDesignTokens>,
+    #[serde(default)]
     pub menu_slots: Option<BTreeMap<String, Option<i64>>>,
     #[serde(default)]
     pub options_pages: Option<BTreeMap<String, BTreeMap<String, serde_json::Value>>>,
+}
+
+pub(in crate::storage) fn apply_transient_design_tokens_to_site_options(
+    site_options: &mut BTreeMap<String, serde_json::Value>,
+    transient: Option<&TransientStudioOverrides>,
+) -> ApiResult<()> {
+    let Some(tokens) = transient.and_then(|t| t.design_tokens.as_ref()) else {
+        return Ok(());
+    };
+    tokens.validate().map_err(ApiError::unprocessable)?;
+    if tokens.is_empty() {
+        site_options.remove("_design_tokens_override");
+    } else {
+        site_options.insert(
+            "_design_tokens_override".to_owned(),
+            serde_json::to_value(tokens)?,
+        );
+    }
+    Ok(())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

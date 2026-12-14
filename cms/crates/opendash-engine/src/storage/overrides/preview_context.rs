@@ -531,7 +531,7 @@ pub(in crate::storage) async fn build_preview_context_in_tx(
         .as_ref()
         .zip(manifest_json.as_deref())
         .map(|(a, m)| (a.manifest.theme_id.as_str(), m));
-    let (site_options, options) =
+    let (mut site_options, options) =
         settings::resolve_merged_public_options_with_all_overrides_in_conn_with_nonces(
             &mut **tx,
             active_ref,
@@ -543,6 +543,7 @@ pub(in crate::storage) async fn build_preview_context_in_tx(
             richtext_nonces,
         )
         .await?;
+    apply_transient_design_tokens_to_site_options(&mut site_options, transient)?;
 
     let mut menus = BTreeMap::new();
     if let Some(active) = active {

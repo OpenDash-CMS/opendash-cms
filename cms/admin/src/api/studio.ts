@@ -8,6 +8,7 @@ import type {
   TemplateTargetInput,
 } from './builder.ts';
 import { requestJson } from './client.ts';
+import type { ThemeDesignTokens } from './designTokens.ts';
 import type { GeneralSettingsDraft } from './settings.ts';
 
 export type StudioTargetGroup =
@@ -99,6 +100,7 @@ export interface TransientStudioOverrides {
   general?: GeneralSettingsDraft;
   global_options?: Record<string, unknown>;
   theme_options?: Record<string, unknown>;
+  design_tokens?: ThemeDesignTokens;
   menu_slots?: Record<string, number | null>;
   options_pages?: Record<string, Record<string, unknown>>;
 }
@@ -149,6 +151,9 @@ export function postStudioPreview(
     }
     if (input.transient.theme_options) {
       transient.theme_options = input.transient.theme_options;
+    }
+    if (input.transient.design_tokens !== undefined) {
+      transient.design_tokens = input.transient.design_tokens;
     }
     if (input.transient.menu_slots) {
       transient.menu_slots = input.transient.menu_slots;

@@ -257,21 +257,6 @@ export function buildMenuTree(
       hash: '#/studio',
       group: 'appearance',
       adminOnly: true,
-      children: [
-        { label: __("Site identity"), hash: '#/studio/identity' },
-        { label: __("Options"), hash: '#/studio/options' },
-        { label: __("Menus"), hash: '#/studio/menus' },
-        { label: __("Homepage & reading"), hash: '#/studio/reading' },
-        ...(isAdmin
-          ? visibleOptionsPages
-              .filter(page => page.parent_menu === 'appearance' && isActiveDeclaredOptionsPage(page))
-              .map(page => ({
-                label: page.menu_label,
-                hash: `#/studio/options/custom/${encodeURIComponent(page.page_key)}`,
-              }))
-          : []),
-        { label: __("Templates"), hash: '#/studio/templates' },
-      ],
     },
     {
       id: 'patterns',
@@ -516,15 +501,6 @@ export function resolveSelectedNavHash({
   if (route.view === 'contact') return '#/contact';
   if (route.view === 'profile') return '#/users/profile';
   if (route.view === 'studio') {
-    if (route.studioPanel === 'identity') return '#/studio/identity';
-    if (route.studioPanel === 'menus') return '#/studio/menus';
-    if (route.studioPanel === 'reading') return '#/studio/reading';
-    if (route.studioPanel === 'templates') return '#/studio/templates';
-    if (route.studioPanel === 'options') {
-      return route.studioOptionsRoute?.kind === 'custom'
-        ? `#/studio/options/custom/${encodeURIComponent(route.studioOptionsRoute.pageKey)}`
-        : '#/studio/options';
-    }
     return '#/studio';
   }
   if (route.view === 'tools') {

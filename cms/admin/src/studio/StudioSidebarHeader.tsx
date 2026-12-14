@@ -2,6 +2,16 @@ import { metadataLabel } from '../i18n/metadata.ts';
 import { useI18n } from '../i18n/index.tsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { AdminBadge, type AdminBadgeTone } from '../components/AdminPrimitives.tsx';
+
+export interface StudioHeaderMenuItem {
+  key: string;
+  label: string;
+  onSelect: () => void;
+  disabled?: boolean;
+  danger?: boolean;
+  testId?: string;
+}
+
 interface Props {
   mode: 'customizer' | 'entry';
   title: string;
@@ -16,6 +26,7 @@ interface Props {
   canReset?: boolean;
   resetLabel?: string;
   onReset?: () => void;
+  extraMenuItems?: StudioHeaderMenuItem[];
   conflict?: boolean;
   onReloadConflict?: () => void;
   onOpenRevisions?: () => void;
@@ -25,7 +36,7 @@ interface Props {
 /** Breathable Studio header with optional back arrow (Mode 1 sub-panels) and right-aligned exit button. */
 export const StudioSidebarHeader: React.FC<Props> = ({
   mode, title, badge, metaKey, sourceBadge, dirty, saving, onExit, backLabel, onBack,
-  canReset = false, resetLabel, onReset,
+  canReset = false, resetLabel, onReset, extraMenuItems,
   conflict = false, onReloadConflict,
   onOpenRevisions, revisionCount = null,
 }) => {
@@ -37,6 +48,7 @@ export const StudioSidebarHeader: React.FC<Props> = ({
   const hasOverflowActions = Boolean(
     (mode === 'entry' && onOpenRevisions) ||
     (canReset && onReset) ||
+    (extraMenuItems && extraMenuItems.length > 0) ||
     (conflict && onReloadConflict),
   );
 
@@ -187,6 +199,26 @@ export const StudioSidebarHeader: React.FC<Props> = ({
               {__("Reload latest server version")}
             </button>
           )}
+          {extraMenuItems?.map(item => (
+            <button
+              key={item.key}
+              type="button"
+              role="menuitem"
+              disabled={saving || item.disabled}
+              data-testid={item.testId}
+              onClick={() => {
+                setMenuOpen(false);
+                item.onSelect();
+              }}
+              className={`flex w-full items-center rounded px-2.5 py-1.5 text-left text-xs font-medium disabled:opacity-50 ${
+                item.danger
+                  ? 'text-rose-700 hover:bg-rose-50'
+                  : 'text-zinc-800 hover:bg-zinc-100'
+              }`}
+            >
+              {metadataLabel(item, 'label', item.label)}
+            </button>
+          ))}
           {canReset && onReset && (
             <button
               type="button"

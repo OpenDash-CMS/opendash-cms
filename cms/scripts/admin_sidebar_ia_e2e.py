@@ -162,11 +162,12 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     expect(nav.locator('#od-nav-sub-patterns a[href="#/appearance/library"]')).to_have_count(0)
                     checks.append("cuj1_themes_install_vs_installed_and_patterns_library")
 
-                    # CUJ 2: Customize Studio -> Menus submenu, Contact canonical/alias + bidirectional SMTP, SEO -> Redirects, Media -> Reconcile.
-                    nav.locator('button[aria-controls="od-nav-sub-studio"]').click()
-                    menus_link = nav.locator('a[href="#/studio/menus"]')
-                    expect(menus_link).to_be_visible()
-                    menus_link.click()
+                    # CUJ 2: Customize Studio direct navigation -> Menus panel, Contact canonical/alias + bidirectional SMTP, SEO -> Redirects, Media -> Reconcile.
+                    expect(nav.locator('button[aria-controls="od-nav-sub-studio"]')).to_have_count(0)
+                    nav.locator('[data-menu-id="studio"]').click()
+                    expect(page).to_have_url(base + "/admin/#/studio")
+                    page.get_by_test_id("studio-root-menu").wait_for(state="visible", timeout=20000)
+                    page.get_by_test_id("studio-nav-menus").click()
                     expect(page).to_have_url(base + "/admin/#/studio/menus")
                     expect(page.get_by_test_id("studio-panel-menus")).to_be_visible(timeout=20000)
 
@@ -265,8 +266,6 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     page.reload(wait_until="domcontentloaded")
                     studio_link = nav.locator('[data-menu-id="studio"]')
                     expect(studio_link).to_contain_text("Tùy chỉnh Studio", timeout=15000)
-                    nav.locator('button[aria-controls="od-nav-sub-studio"]').click()
-                    expect(nav.locator('a[href="#/studio/menus"]')).to_have_text("Menus", timeout=15000)
                     nav.locator('button[aria-controls="od-nav-sub-themes"]').click()
                     expect(nav.locator('a[href="#/appearance/themes/install"]')).to_have_text("Cài đặt giao diện mới")
                     expect(nav.locator('a[href="#/appearance/library"]')).to_have_count(0)

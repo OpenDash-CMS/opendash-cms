@@ -3,7 +3,7 @@ import { __ } from '../i18n/index.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { editorDraftStore } from '../features/editor/EditorDraftStore.ts';
 import type { ParsedRoute } from './AdminShell.tsx';
-export type AdminDirtyKey = 'content' | 'posts' | 'pages' | 'schema' | 'permalink' | 'reading' | 'settings' | 'commerce' | 'tools' | 'studio' | 'studioTemplate' | 'patterns' | 'term' | 'contact' | 'users' | 'profile' | 'plugins' | 'themeEditor' | 'pluginEditor' | 'themeOptions';
+export type AdminDirtyKey = 'content' | 'posts' | 'pages' | 'schema' | 'permalink' | 'reading' | 'settings' | 'commerce' | 'tools' | 'studio' | 'studioTemplate' | 'patterns' | 'term' | 'contact' | 'users' | 'profile' | 'plugins' | 'themeEditor' | 'pluginEditor';
 const EMPTY_DIRTY: Record<AdminDirtyKey, boolean> = {
   content: false,
   posts: false,
@@ -24,13 +24,7 @@ const EMPTY_DIRTY: Record<AdminDirtyKey, boolean> = {
   plugins: false,
   themeEditor: false,
   pluginEditor: false,
-  themeOptions: false,
 };
-type ThemeForm = 'themeOptions';
-export interface ThemeGuard {
-  register: (form: ThemeForm, discard: () => void) => () => void;
-  leave: (navigate: () => void) => void;
-}
 export interface LeaveEvaluation {
   message: string;
   onApproved: () => void;
@@ -95,30 +89,10 @@ export function useAdminDirtyNavigation(deps: DirtyNavigationDeps) {
     if (editorDraftStore.hasAnyDirty()) return true;
     return Object.values(dirtyRef.current).some(Boolean);
   }, []);
-  const themeDrafts = useRef(new Map<ThemeForm, () => void>());
-  const themeLeave = useCallback((): LeaveEvaluation | null => {
-    const pending = new Map(themeDrafts.current);
-    if (!pending.size) return null;
-    const epoch = editorDraftStore.getSessionEpoch();
-    const message = __('Discard unsaved theme options?');
-    return { message, onApproved: () => {
-      if (epoch !== editorDraftStore.getSessionEpoch()) return;
-      for (const [form, discard] of pending) {
-        if (themeDrafts.current.get(form) !== discard) continue;
-        discard();
-        themeDrafts.current.delete(form);
-        markDirty(form, false);
-      }
-    }};
-  }, [markDirty]);
   const evaluateRouteLeave = useCallback(
     (current: ParsedRoute, acceptedHash: string, next: ParsedRoute, destination: string): LeaveEvaluation | null => {
       const userId = depsRef.current.getUserId();
       if (userId === null || acceptedHash === destination) return null;
-      if (current.view === 'themes') {
-        const decision = themeLeave();
-        if (decision) return decision;
-      }
       const d = dirtyRef.current;
       const siteId = depsRef.current.getSiteInstanceId();
       const currentEditor = depsRef.current.editorIdentity(current, acceptedHash);
@@ -220,27 +194,11 @@ export function useAdminDirtyNavigation(deps: DirtyNavigationDeps) {
       };
       return { message, onApproved };
     },
-    [markDirty, themeLeave],
+    [markDirty],
   );
   const requestLeaveConfirmation = useCallback((message: string, onConfirm: () => void) => {
     setPendingAction({ message, onConfirm });
   }, []);
-  const themeGuard = useMemo<ThemeGuard>(() => ({
-    register(form, discard) {
-      themeDrafts.current.set(form, discard);
-      markDirty(form, true);
-      return () => {
-        if (themeDrafts.current.get(form) !== discard) return;
-        themeDrafts.current.delete(form);
-        markDirty(form, false);
-      };
-    },
-    leave(navigate) {
-      const decision = themeLeave();
-      if (!decision) return navigate();
-      requestLeaveConfirmation(decision.message, () => { decision.onApproved(); navigate(); });
-    },
-  }), [markDirty, themeLeave, requestLeaveConfirmation]);
   const clearPendingLeave = useCallback(() => {
     setPendingAction(null);
   }, []);
@@ -260,7 +218,6 @@ export function useAdminDirtyNavigation(deps: DirtyNavigationDeps) {
     },
   });
   return {
-    themeGuard,
     dirtyMap,
     dirtyRef,
     markDirty,

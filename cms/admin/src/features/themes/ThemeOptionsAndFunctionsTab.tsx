@@ -2,11 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AdminEmptyState } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { ThemeFunctionsSection } from './ThemeFunctionsSection.tsx';
-import { ThemeOptionsForm } from './ThemeOptionsForm.tsx';
 
 export interface ThemeOptionsAndFunctionsTabProps {
-  guard: import('../../shell/useAdminDirtyNavigation.ts').ThemeGuard;
-  owner: string;
   activeThemeKey: string | null;
   csrfToken: string | null;
   devTheme: string | null;
@@ -19,26 +16,19 @@ export interface ThemeOptionsAndFunctionsTabProps {
 type LoadPresence = 'loading' | 'present' | 'empty';
 
 export const ThemeOptionsAndFunctionsTab: React.FC<ThemeOptionsAndFunctionsTabProps> = ({
-  owner, guard, activeThemeKey,
+  activeThemeKey,
   csrfToken,
   devTheme,
   reloadEpoch,
-  onOptionsSaved,
   onSelectInstalledTab,
   onApiError,
 }) => {
   const { __ } = useI18n();
-  const [optionsState, setOptionsState] = useState<LoadPresence>('loading');
   const [functionsState, setFunctionsState] = useState<LoadPresence>('loading');
 
   useEffect(() => {
-    setOptionsState(activeThemeKey ? 'loading' : 'empty');
     setFunctionsState(activeThemeKey ? 'loading' : 'empty');
   }, [activeThemeKey, reloadEpoch]);
-
-  const handleOptionsLoaded = useCallback((hasOptions: boolean) => {
-    setOptionsState(hasOptions ? 'present' : 'empty');
-  }, []);
 
   const handleFunctionsLoaded = useCallback((hasFunctions: boolean) => {
     setFunctionsState(hasFunctions ? 'present' : 'empty');
@@ -66,19 +56,20 @@ export const ThemeOptionsAndFunctionsTab: React.FC<ThemeOptionsAndFunctionsTabPr
     );
   }
 
-  const stillLoading = optionsState === 'loading' || functionsState === 'loading';
-  const bothEmpty = optionsState === 'empty' && functionsState === 'empty';
-
   return (
     <div className="space-y-5">
-      <ThemeOptionsForm owner={owner} guard={guard}
-        activeThemeKey={activeThemeKey}
-        csrfToken={csrfToken}
-        reloadEpoch={reloadEpoch}
-        onSaved={onOptionsSaved}
-        onApiError={onApiError}
-        onLoadedState={handleOptionsLoaded}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-4">
+        <p className="text-sm text-zinc-600">
+          {__('Colors, typography, contact info, and visual theme options are managed in Customize Studio with live preview.')}
+        </p>
+        <a
+          href="#/studio"
+          data-testid="themes-options-open-studio"
+          className="inline-flex h-8 shrink-0 items-center rounded-md border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-800 no-underline transition-colors hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
+        >
+          {__('Open Customize Studio')}
+        </a>
+      </div>
       <ThemeFunctionsSection
         csrfToken={csrfToken}
         devTheme={devTheme}
@@ -86,25 +77,10 @@ export const ThemeOptionsAndFunctionsTab: React.FC<ThemeOptionsAndFunctionsTabPr
         onApiError={onApiError}
         onLoadedState={handleFunctionsLoaded}
       />
-      {stillLoading && (
+      {functionsState === 'loading' && (
         <p role="status" className="text-sm text-zinc-600">
           {__('Loading theme settings…')}
         </p>
-      )}
-      {bothEmpty && (
-        <AdminEmptyState
-          data-testid="theme-options-empty-state"
-          action={
-            <a
-              href="#/studio"
-              className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-800 no-underline transition-colors hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
-            >
-              {__('Open visual builder')}
-            </a>
-          }
-        >
-          {__('The active theme does not declare theme options or functions.')}
-        </AdminEmptyState>
       )}
     </div>
   );

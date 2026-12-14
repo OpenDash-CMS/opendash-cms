@@ -641,6 +641,9 @@ const AppContent: React.FC = () => {
         themeRevision={themeRevision}
         localeState={localeState}
         optionsPages={optionsPages}
+        cptTypes={cptTypes}
+        cptTaxonomies={cptTaxonomies}
+        commerceEnabled={commerceEnabled}
         onNavigateHash={navigateHash}
         onDirtyChange={markStudioDirty}
         onNavigateTemplateScope={hash => { markStudioTemplateDirty(false); navigateHash(hash); }}
@@ -661,9 +664,6 @@ const AppContent: React.FC = () => {
               onThemeChanged={() => setThemeRevision(value => value + 1)}
             />
           : <ThemesPanel
-              key={JSON.stringify([siteInstanceId, user?.id, user?.role, authGeneration, route.tab])}
-              owner={JSON.stringify([siteInstanceId, user?.id, user?.role])}
-              guard={dirtyNavigation.themeGuard}
               mode={route.view === 'themes' && route.sub === 'install' ? 'install' : 'list'}
               initialTab={route.tab}
               csrfToken={csrfToken} devTheme={devTheme} themeRevision={themeRevision} onApiError={handleApiError}

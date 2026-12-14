@@ -9,15 +9,19 @@ async function load(path) {
     bundle: true, write: false, platform: 'node', format: 'esm' });
   return import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
 }
-test('theme options retain their own guard without a second manifest editor', () => {
+test('Themes tab delegates visual options to Customize Studio cleanly', () => {
   const read = path => readFileSync(new URL('../src/' + path, import.meta.url), 'utf8');
   const panel = read('features/themes/ThemeOptionsAndFunctionsTab.tsx');
   const guards = read('shell/useAdminDirtyNavigation.ts');
-  assert.match(panel, /<ThemeOptionsForm/);
+  assert.match(panel, /themes-options-open-studio/);
   assert.match(panel, /<ThemeFunctionsSection/);
-  assert.match(panel, /bothEmpty/);
-  assert.match(guards, /Discard unsaved theme options/);
-  assert.doesNotMatch(panel + guards, /store.?styles|commerceStyleTokens|theme\.json/i);
+  assert.doesNotMatch(panel + guards, /store.?styles|commerceStyleTokens|theme\.json|ThemeOptionsForm/i);
+});
+
+test('lowContrast checks WCAG 4.5:1 threshold', async () => {
+  const { lowContrast } = await load('../src/studio/studioDesignTokenControls.tsx');
+  assert.equal(lowContrast('#000000', '#FFFFFF'), false);
+  assert.equal(lowContrast('#DDDDDD', '#FFFFFF'), true);
 });
 
 test('option drafts stay separate across owners and stale sessions', async () => {

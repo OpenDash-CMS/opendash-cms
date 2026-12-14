@@ -3,10 +3,24 @@ import type { ParsedRoute } from './router.ts';
 export type StudioPanelId =
   | 'root'
   | 'identity'
-  | 'options'
-  | 'menus'
+  | 'contact-social'
   | 'reading'
-  | 'templates';
+  | 'styles'
+  | 'menus'
+  | 'options'
+  | 'templates-group'
+  | 'templates'
+  | 'commerce';
+
+export type StudioStylesSection = 'colors' | 'typography' | 'layout';
+export type StudioCommerceSection = 'templates';
+
+export interface StudioSubRoute {
+  stylesSection?: StudioStylesSection;
+  contactSection?: string;
+  templateGroupKey?: string;
+  commerceSection?: StudioCommerceSection;
+}
 
 export type StudioOptionsScope =
   | { kind: 'index' }
@@ -109,11 +123,69 @@ export function parseStudioRoute(segs: string[], params: URLSearchParams, hash: 
   if (section === 'identity' && segs.length === 2) {
     return { view: 'studio', sub: 'identity', studioPanel: 'identity', rawHash: '#/studio/identity' };
   }
+  if (section === 'contact-social') {
+    if (segs.length === 2) {
+      return { view: 'studio', sub: 'contact-social', studioPanel: 'contact-social', rawHash: '#/studio/contact-social' };
+    }
+    if (segs.length === 3) {
+      const contactSection = safeDecodeSegment(segs[2]);
+      if (!contactSection || !TOKEN_RE.test(contactSection)) return invalidStudio(hash);
+      return {
+        view: 'studio',
+        sub: 'contact-social',
+        studioPanel: 'contact-social',
+        studioSub: { contactSection },
+        rawHash: `#/studio/contact-social/${encodeURIComponent(contactSection)}`,
+      };
+    }
+    return invalidStudio(hash);
+  }
+  if (section === 'styles') {
+    if (segs.length === 2) {
+      return { view: 'studio', sub: 'styles', studioPanel: 'styles', rawHash: '#/studio/styles' };
+    }
+    if (segs.length === 3 && (segs[2] === 'colors' || segs[2] === 'typography' || segs[2] === 'layout')) {
+      return {
+        view: 'studio',
+        sub: 'styles',
+        studioPanel: 'styles',
+        studioSub: { stylesSection: segs[2] },
+        rawHash: `#/studio/styles/${segs[2]}`,
+      };
+    }
+    return invalidStudio(hash);
+  }
   if (section === 'menus' && segs.length === 2) {
     return { view: 'studio', sub: 'menus', studioPanel: 'menus', rawHash: '#/studio/menus' };
   }
   if (section === 'reading' && segs.length === 2) {
     return { view: 'studio', sub: 'reading', studioPanel: 'reading', rawHash: '#/studio/reading' };
+  }
+  if (section === 'templates-group') {
+    if (segs.length === 3) {
+      const templateGroupKey = safeDecodeSegment(segs[2]);
+      if (!templateGroupKey || !TOKEN_RE.test(templateGroupKey)) return invalidStudio(hash);
+      return {
+        view: 'studio',
+        sub: 'templates-group',
+        studioPanel: 'templates-group',
+        studioSub: { templateGroupKey },
+        rawHash: `#/studio/templates-group/${encodeURIComponent(templateGroupKey)}`,
+      };
+    }
+    return invalidStudio(hash);
+  }
+  if (section === 'commerce') {
+    if (segs.length === 3 && segs[2] === 'templates') {
+      return {
+        view: 'studio',
+        sub: 'commerce',
+        studioPanel: 'commerce',
+        studioSub: { commerceSection: 'templates' },
+        rawHash: '#/studio/commerce/templates',
+      };
+    }
+    return invalidStudio(hash);
   }
   if (section === 'templates') {
     if (segs.length === 2) {

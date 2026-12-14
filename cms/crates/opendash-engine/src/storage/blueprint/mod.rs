@@ -352,6 +352,18 @@ async fn apply_blueprint_tx(
             .bind(&val_json)
             .execute(&mut *tx)
             .await?;
+            if let Some(tid) = active_theme_id.as_deref().filter(|id| !id.is_empty()) {
+                let scoped_key = crate::storage::settings::theme_design_tokens_option_key(tid);
+                sqlx::query(
+                    "INSERT INTO site_global_option_values (option_key, value_json, updated_at)
+                     VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+                     ON CONFLICT(option_key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at",
+                )
+                .bind(scoped_key)
+                .bind(&val_json)
+                .execute(&mut *tx)
+                .await?;
+            }
         }
         if let Some(opts) = &theme.options {
             let mut resolved = Value::Object(opts.clone().into_iter().collect());

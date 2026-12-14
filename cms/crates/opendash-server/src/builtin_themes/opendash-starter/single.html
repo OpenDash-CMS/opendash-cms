@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 {{ od_head() }}
-<style>:root{--ods-primary:{{ options.color_primary }};--ods-base-surface:{{ options.color_surface }};--ods-accent:{{ options.color_accent }}}</style>
+{% if (options.color_primary is defined and options.color_primary and options.color_primary != "#091426") or (options.color_surface is defined and options.color_surface and options.color_surface != "#f7f9fb") or (options.color_accent is defined and options.color_accent and options.color_accent != "#d5e3fc") %}<style>:root{ {% if options.color_primary is defined and options.color_primary and options.color_primary != "#091426" %}--ods-primary:{{ options.color_primary }};{% endif %}{% if options.color_surface is defined and options.color_surface and options.color_surface != "#f7f9fb" %}--ods-base-surface:{{ options.color_surface }};{% endif %}{% if options.color_accent is defined and options.color_accent and options.color_accent != "#d5e3fc" %}--ods-accent:{{ options.color_accent }};{% endif %} }</style>{% endif %}
 </head>
 <body>
 <a class="ods-skip" href="#main-content">{{ __("Skip to content", "opendash-starter") }}</a>
