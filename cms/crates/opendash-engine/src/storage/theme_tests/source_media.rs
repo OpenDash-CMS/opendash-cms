@@ -127,6 +127,24 @@ async fn shop_requires_a_live_unclaimed_route_in_an_eligible_locale() {
         RevisionInstallOutcome::Installed(r) | RevisionInstallOutcome::AlreadyExists(r) => r,
     };
     select(&db, &themes, &rev.revision_id).await;
+    let audit = crate::storage::theme::audit_theme(&db, &themes, "shop-source", None, None, None)
+        .await
+        .unwrap();
+    assert!(
+        audit["counts"]["documents"].as_u64().unwrap() >= 3,
+        "{audit}"
+    );
+    assert!(
+        !audit["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| matches!(
+                d["code"].as_str(),
+                Some("theme.dynamic_part" | "theme.missing_part")
+            )),
+        "{audit}"
+    );
     let check = async |expected: bool| {
         assert_eq!(
             public_content::media_is_referenced(&db, &id).await.unwrap(),
@@ -202,5 +220,63 @@ async fn shop_requires_a_live_unclaimed_route_in_an_eligible_locale() {
         .await
         .unwrap();
     check(true).await;
+    db.close().await;
+}
+
+#[tokio::test]
+async fn shop_replay_preserves_pins_but_denies_hidden_and_invalid_sources() {
+    use crate::storage::theme::source_media_graph::Graph;
+    use opendash_core::registry::ProviderStatus;
+    let tmp = TempDirGuard::new("shop-pins");
+    let db = init_db(&tmp.path().join("site.sqlite")).await.unwrap();
+    let catalog =
+        crate::storage::page::load_unified_block_catalog_in_conn(&mut *db.acquire().await.unwrap())
+            .await
+            .unwrap();
+    let id = "a".repeat(64);
+    let theme = serde_json::from_value(json!({
+        "manifest_version":1, "theme_id":"shop-pins", "version":"1.0.0", "name":"Shop",
+        "parts":{"cover":"template-part/cover.html"}, "part_formats":{"cover":"blocks"}
+    }))
+    .unwrap();
+    let mut doc = serde_json::to_value(photo(&id)).unwrap();
+    let build = |doc: &serde_json::Value, catalog: &_, overrides| {
+        let sources = serde_json::from_value(json!({
+            "page":{"calls":[], "shop_calls":["part:cover"]},
+            "part:cover":{"calls":[], "document":doc}
+        }))
+        .unwrap();
+        Graph::build(sources, overrides, catalog, &theme).unwrap()
+    };
+    let visible = build(&doc, &catalog, BTreeMap::new());
+    assert!(
+        visible
+            .links
+            .iter()
+            .any(|(key, _, _, effective)| key == &id && *effective)
+    );
+    let broken = build(
+        &doc,
+        &catalog,
+        BTreeMap::from([("part:cover".into(), (1, 1, "{".into()))]),
+    );
+    assert!(
+        broken
+            .paths
+            .iter()
+            .all(|(_, root)| root != "@commerce/shop")
+    );
+    let mut inactive = catalog.get("core/image").unwrap().clone();
+    inactive.status = ProviderStatus::ProviderInactive;
+    let mut disabled = catalog.clone();
+    disabled.insert_loaded("core/image", inactive);
+    let unavailable = build(&doc, &disabled, BTreeMap::new());
+    doc["blocks"][0]["meta"] =
+        json!({"visibility":{"hide_desktop":true,"hide_mobile":true,"hide_tablet":true}});
+    let hidden = build(&doc, &catalog, BTreeMap::new());
+    for g in [hidden, unavailable, broken] {
+        assert!(g.links.iter().any(|(key, _, _, _)| key == &id));
+        assert!(g.links.iter().all(|(_, _, _, effective)| !effective));
+    }
     db.close().await;
 }
