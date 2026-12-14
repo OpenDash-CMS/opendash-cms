@@ -7595,6 +7595,46 @@
       "consumer": "cms/crates/opendash-server/src/routes/themes/file_editor_helpers.rs",
       "kind": "rust-error",
       "source": "ApiError::bad_request(\n            \"commerce_create_retired: Remove X-OpenDash-Commerce-Create. Use HTML or CSS for store pages.\""
+    },
+    {
+      "id": "21a9a9fd0d99575991d5ca97",
+      "disposition": "authored",
+      "reason": "Site-authored taxonomy and field labels or already translated source choices.",
+      "consumer": "cms/admin/src/builder/AccordionBindingFields.tsx",
+      "kind": "metadata-sink",
+      "source": "o.label"
+    },
+    {
+      "id": "c7d7de82e06fb4618ddd92c5",
+      "disposition": "internal-only",
+      "reason": "Renderer invariant for the built-in Accordion shell slot.",
+      "consumer": "cms/crates/opendash-engine/src/page/blocks_accordion.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Accordion child slot is missing\""
+    },
+    {
+      "id": "f75d63415c454d65d0fb17fd",
+      "disposition": "typed-boundary",
+      "reason": "Diagnostic code localized in Studio DiagnosticsBanner.",
+      "consumer": "cms/crates/opendash-engine/src/page/blocks_accordion.rs",
+      "kind": "rust-error",
+      "source": "Err(\"binding_schema\""
+    },
+    {
+      "id": "233bc3119668b70c37e2b03a",
+      "disposition": "typed-boundary",
+      "reason": "Diagnostic code localized in Studio DiagnosticsBanner.",
+      "consumer": "cms/crates/opendash-engine/src/page/blocks_accordion.rs",
+      "kind": "rust-error",
+      "source": "Err(\"binding_empty\""
+    },
+    {
+      "id": "f311276982b5e36976209e31",
+      "disposition": "typed-boundary",
+      "reason": "Diagnostic code localized in Studio DiagnosticsBanner.",
+      "consumer": "cms/crates/opendash-engine/src/page/blocks_accordion.rs",
+      "kind": "rust-error",
+      "source": "Err(\"binding_data\""
     }
   ]
 }

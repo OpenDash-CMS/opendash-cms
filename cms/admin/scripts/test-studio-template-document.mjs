@@ -63,7 +63,7 @@ test('Accordion mapping validates literal keys and preserves manual items', asyn
   const manual = instantiateBlockNode(schema, doc);
   assert.equal(manual.children.length, 2);
   doc.blocks.push(manual);
-  const catalog = [{ schema, id: schema.id, status: 'active', declaration_state: 'declared' }];
+  const catalog = [{ schema, block_id: schema.id, status: 'active', declaration_state: 'declared' }];
   const changed = setNodeProps(doc, manual.id, props, catalog);
   assert.equal(isContainerBlock(changed.blocks[0], catalog), false);
   const restored = setNodeProps(changed, manual.id, {source: 'manual'}, catalog);
