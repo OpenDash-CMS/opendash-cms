@@ -254,6 +254,7 @@ fn audited_writer_inventory_covers_every_mutating_route_handler() {
                 "locales_orphans_purge",
             ],
         ),
+        ("design_tokens_admin.rs", &["design_tokens_admin_put"]),
         (
             "smtp.rs",
             &[

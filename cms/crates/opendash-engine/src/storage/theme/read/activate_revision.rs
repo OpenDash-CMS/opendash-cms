@@ -305,6 +305,13 @@ pub(in crate::storage) async fn activate_verified_revision(
         live?;
         return Ok(RevisionActivationOutcome::Stale);
     }
+    let previous_theme_id = match active_selection_on_connection(&mut conn).await {
+        Ok(sel) => sel.theme_id,
+        Err(err) => {
+            let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
+            return Err(err);
+        }
+    };
     let block_update = crate::storage::page::sync_owner_blocks_with_policy_in_tx(
         &mut conn,
         "theme",
@@ -371,6 +378,17 @@ pub(in crate::storage) async fn activate_verified_revision(
 
     match res {
         Ok(done) if done.rows_affected() == 1 => {
+            if let Err(err) =
+                crate::storage::settings::swap_design_tokens_for_activated_theme_in_conn(
+                    &mut conn,
+                    previous_theme_id.as_deref(),
+                    &revision.theme_id,
+                )
+                .await
+            {
+                let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
+                return Err(err);
+            }
             if let Err(err) =
                 sqlx::query("DELETE FROM plugin_entry_projections WHERE owner_kind = 'theme'")
                     .execute(&mut *conn)

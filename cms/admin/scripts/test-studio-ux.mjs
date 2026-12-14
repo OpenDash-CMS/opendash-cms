@@ -909,3 +909,96 @@ test('opendash-tailwind-runtime.js exposes compileForMarkup in compiler-only mod
   assert.match(css, /\.gap-4/);
   assert.match(css, /\.bg-brand/);
 });
+
+test('classifyStudioTargets groups dynamic CPTs cleanly and filterThemeOptionFieldsForTokens suppresses starter colors', async () => {
+  const { outputFiles: [{ text: groupsCode }] } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/studio/studioTemplateGroups.ts', import.meta.url))],
+    bundle: true, write: false, platform: 'node', format: 'esm', target: 'es2022',
+  });
+  const {
+    classifyStudioTargets,
+    buildPreviewSwitcherOptions,
+    resolveAutoPreviewTargetKey,
+  } = await import(`data:text/javascript;base64,${Buffer.from(groupsCode).toString('base64')}`);
+
+  const makeTarget = (key, kind, content_type, taxonomy, group = 'core') => ({
+    canonical_target_key: key,
+    label: key,
+    group,
+    target: { kind, ...(content_type ? { content_type } : {}), ...(taxonomy ? { taxonomy } : {}) },
+    override_id: null,
+    version: null,
+    effective_source: { kind: 'active_theme', label: 'Theme', target_key: key },
+    entry_content_rule: 'optional_max_one',
+    has_theme_source: true,
+    editor_kind: 'builder',
+  });
+  const makeCpt = (key, label) => ({
+    owner: { kind: 'user' },
+    status: 'active',
+    declaration_state: 'active',
+    descriptor: { key, label },
+    version: 1,
+    schema_token: key,
+  });
+
+  const baseTargets = [
+    makeTarget('part:header', 'part', undefined, undefined, 'parts'),
+    makeTarget('index', 'index'),
+    makeTarget('page', 'page'),
+    makeTarget('archive:type:post', 'archive', 'post', undefined, 'content_types'),
+    makeTarget('archive:type:product', 'archive', 'product', undefined, 'content_types'),
+    makeTarget('single:type:project', 'single', 'project', undefined, 'content_types'),
+    makeTarget('single:type:event', 'single', 'event', undefined, 'content_types'),
+    makeTarget('single:type:book', 'single', 'book', undefined, 'content_types'),
+  ];
+  const buckets3 = classifyStudioTargets(baseTargets, [
+    makeCpt('project', 'Projects'),
+    makeCpt('event', 'Events'),
+    makeCpt('book', 'Books'),
+  ], true);
+  assert.equal(buckets3.headerFooter.length, 1);
+  assert.equal(buckets3.pages.length, 1);
+  assert.equal(buckets3.blog.length, 1);
+  assert.equal(buckets3.commerce.length, 1);
+  assert.equal(buckets3.core.length, 1);
+  assert.equal(buckets3.cptGroups.length, 3);
+  assert.equal(buckets3.collapseCptRoot, false);
+
+  const buckets4 = classifyStudioTargets(
+    [...baseTargets, makeTarget('single:type:course', 'single', 'course', undefined, 'content_types')],
+    [makeCpt('project', 'Projects'), makeCpt('event', 'Events'), makeCpt('book', 'Books'), makeCpt('course', 'Courses')],
+    true,
+  );
+  assert.equal(buckets4.cptGroups.length, 4);
+  assert.equal(buckets4.collapseCptRoot, true);
+  assert.equal(resolveAutoPreviewTargetKey(baseTargets, 'commerce'), 'archive:type:product');
+  assert.equal(resolveAutoPreviewTargetKey(baseTargets, 'blog'), 'archive:type:post');
+  assert.ok(buildPreviewSwitcherOptions(baseTargets, true).some(o => o.key === 'archive:type:product'));
+
+  const { outputFiles: [{ text: secCode }] } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/studio/studioOptionsSections.ts', import.meta.url))],
+    bundle: true, write: false, platform: 'node', format: 'esm', target: 'es2022',
+  });
+  const {
+    filterThemeOptionFieldsForTokens,
+    buildStudioHash,
+    resolveStudioBackTarget,
+  } = await import(`data:text/javascript;base64,${Buffer.from(secCode).toString('base64')}`);
+
+  const filtered = filterThemeOptionFieldsForTokens([
+    { type: 'color', key: 'color_primary', label: 'Primary color' },
+    { type: 'text', key: 'banner_text', label: 'Banner' },
+  ], true);
+  assert.deepEqual(filtered.map(f => f.key), ['banner_text']);
+  assert.equal(buildStudioHash('styles', undefined, null, { stylesSection: 'colors' }), '#/studio/styles/colors');
+  assert.equal(buildStudioHash('commerce'), '#/studio/commerce/templates');
+  assert.deepEqual(
+    resolveStudioBackTarget('styles', undefined, null, undefined, { stylesSection: 'colors' }),
+    { kind: 'styles', hash: '#/studio/styles' },
+  );
+  assert.deepEqual(
+    resolveStudioBackTarget('contact-social', undefined, null, undefined, { contactSection: 'acc_social_links' }),
+    { kind: 'contact-social', hash: '#/studio/contact-social' },
+  );
+});

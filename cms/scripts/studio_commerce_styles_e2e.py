@@ -30,7 +30,9 @@ def studio(page, base):
     button = page.get_by_test_id
     expect(button("store-styles")).to_have_count(0)
     expect(button("styles-save")).to_have_count(0)
+    expect(button("theme-options-form")).to_have_count(0)
     expect(page.get_by_text("Store styles", exact=True)).to_have_count(0)
+    expect(button("themes-options-open-studio")).to_be_visible()
     return button
 
 
@@ -97,54 +99,12 @@ def check_card(browser, base, palette):
     page.close()
 
 
-def ordinary_options(admin, base, theme, password):
-    """Add one ordinary option to the synthetic theme without changing the package."""
+def check_themes_tab_links(admin, base):
     page = admin.new_page()
     page.set_default_timeout(12000)
-    revision = {"theme_id": theme, "version": 1, "values": {"tagline": "Initial"},
-                "fields": [{"key": "tagline", "type": "text", "label": "Test tagline"}]}
-
-    requests = []
-    page.on("request", lambda r: requests.append(r.method) if r.url == base + manifest(theme) else None)
-    failures = [401, 412]
-
-    def options(route):
-        if route.request.method == "PUT":
-            if failures:
-                return route.fulfill(status=failures.pop(0), json={"message": "Rejected"})
-            revision.update(version=2, values=route.request.post_data_json["values"])
-        route.fulfill(json=revision)
-
-    page.route(f"**/api/themes/{theme}/options*", options)
-    button = studio(page, base)
-    options_form = button("theme-options-form")
-    tagline = options_form.locator("input").first
-    tagline.fill("Unsaved text")
-    installed = page.locator("#themes-workspace-tab-installed")
-    installed.click()
-    button("unsaved-leave-dialog-cancel").click()
-    expect(tagline).to_have_value("Unsaved text")
-    save = options_form.get_by_role("button", name="Save settings")
-    save.click()
-    page.locator("#auth-username").fill("admin")
-    page.locator("#auth-password").fill(password)
-    page.locator("#auth-password").press("Enter")
-    expect(tagline).to_have_value("Unsaved text")
-    save.click()
-    expect(page.get_by_text("Theme options changed in another tab", exact=False).first).to_be_visible()
-    expect(tagline).to_have_value("Unsaved text")
-    assert revision["version"] == 1
-    installed.click()
-    button("unsaved-leave-dialog-confirm").click()
-    page.locator("#themes-workspace-tab-options").click()
-    expect(tagline).to_have_value("Initial")
-    tagline.fill("Saved text")
-    with page.expect_response(lambda r: r.request.method == "PUT" and "/options" in r.url):
-        save.click()
-    assert revision["values"]["tagline"] == "Saved text"
-    assert not requests
+    studio(page, base)
     page.close()
-    print("PASS ordinary options, cancel, 401, stale write, discard, save and no manifest access")
+    print("PASS Themes tab delegates styles and options cleanly to Customize Studio")
 
 
 def budget(admin, base, theme, token):
@@ -247,7 +207,7 @@ def verify_installed_tokens(browser, binary, site, base, password, bp):
                 if theme == "style-ocean":
                     isolated = browser.new_context()
                     admin_login(isolated, base, "admin", password, cms_locale="en")
-                    ordinary_options(isolated, base, theme, password)
+                    check_themes_tab_links(isolated, base)
                     isolated.close()
                 installed_tokens(admin, base, csrf, theme, palette)
             readback(admin, base, theme, palette)

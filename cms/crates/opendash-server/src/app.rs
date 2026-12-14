@@ -292,6 +292,7 @@ pub fn build_router_with_telemetry(
                 .put(site_options_put)
                 .layer(DefaultBodyLimit::max(64 * 1024)),
         )
+        .merge(crate::routes::design_tokens_admin::router())
         .route(
             "/api/admin/locales",
             get(locales_get)

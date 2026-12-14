@@ -30,6 +30,8 @@ mod revisions_builder;
 mod studio_builder;
 #[path = "builder/studio_container_acl.rs"]
 mod studio_container_acl;
+#[path = "builder/studio_design_tokens_api.rs"]
+mod studio_design_tokens_api;
 #[path = "builder/studio_preview_api.rs"]
 mod studio_preview_api;
 #[path = "builder/studio_template_blocks.rs"]

@@ -34,8 +34,6 @@ function normalizeThemesTab(tab?: string): ThemesWorkspaceTab {
 }
 
 interface Props {
-  guard: import('../../shell/useAdminDirtyNavigation.ts').ThemeGuard;
-  owner: string;
   mode?: 'list' | 'install';
   initialTab?: string;
   csrfToken: string | null;
@@ -50,7 +48,6 @@ interface Props {
 }
 
 export const ThemesPanel: React.FC<Props> = ({
-  owner, guard,
   mode = 'list',
   initialTab,
   csrfToken,
@@ -352,9 +349,7 @@ export const ThemesPanel: React.FC<Props> = ({
               { id: 'overrides', label: __('Template overrides') },
             ]}
             activeId={activeTab}
-            onChange={tab => {
-              if (tab !== activeTab) guard.leave(() => setActiveTab(tab));
-            }}
+            onChange={setActiveTab}
             ariaLabel={__('Themes workspace sections')}
             testId="themes-workspace-tabs"
             idPrefix="themes-workspace"
@@ -391,16 +386,15 @@ export const ThemesPanel: React.FC<Props> = ({
             id="themes-workspace-panel-options"
             labelledBy="themes-workspace-tab-options"
           >
-            {activeTab === 'options' && <ThemeOptionsAndFunctionsTab
-              key={activeThemeKey} owner={owner} guard={guard}
+            <ThemeOptionsAndFunctionsTab
               activeThemeKey={activeThemeKey}
               csrfToken={csrfToken}
               devTheme={devTheme}
               reloadEpoch={fnReloadEpoch}
               onOptionsSaved={onActivated}
-              onSelectInstalledTab={() => guard.leave(() => setActiveTab('installed'))}
+              onSelectInstalledTab={() => setActiveTab('installed')}
               onApiError={onApiError}
-            />}
+            />
           </AdminTabPanel>
 
           <AdminTabPanel

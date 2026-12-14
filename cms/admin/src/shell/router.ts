@@ -1,12 +1,7 @@
 import type { Role } from '../types.ts';
-import {
-  parseLegacyBuilderRoute,
-  parseStudioRoute,
-  type StudioOptionsScope,
-  type StudioPanelId,
-} from './studioRouter.ts';
+import { parseLegacyBuilderRoute, parseStudioRoute, type StudioOptionsScope, type StudioPanelId, type StudioSubRoute } from './studioRouter.ts';
 
-export type { StudioOptionsScope, StudioPanelId };
+export type { StudioOptionsScope, StudioPanelId, StudioSubRoute };
 
 export type AdminView =
   | 'dashboard'
@@ -47,6 +42,7 @@ export interface ParsedRoute {
   pluginPageKey?: string;
   studioPanel?: StudioPanelId;
   studioOptionsRoute?: StudioOptionsScope;
+  studioSub?: StudioSubRoute;
   studioTemplateKey?: string;
   tab?: string;
   resetToken?: string;
