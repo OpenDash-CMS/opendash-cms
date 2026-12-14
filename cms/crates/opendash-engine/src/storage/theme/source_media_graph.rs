@@ -29,6 +29,14 @@ pub(super) struct Graph {
     pub links: BTreeSet<(String, String, String, bool)>,
     pub patterns: BTreeSet<(i64, String)>,
 }
+#[derive(Debug, PartialEq, Eq)]
+enum ShopLimit {
+    Nodes,
+    Edges,
+    Paths,
+    CycleOrDepth,
+}
+
 const SHOP_ROOT: &str = "@commerce/shop";
 const MAX_NODES: usize = 4096;
 const MAX_EDGES: usize = 16384;
@@ -237,7 +245,7 @@ impl Graph {
         }
         g.reach(&roots)?;
         if let Err(reason) = g.add_shop(shop, &builders) {
-            eprintln!("Theme media: omitted Shop projection ({reason})");
+            eprintln!("Theme media: omitted Shop projection ({reason:?})");
         }
         Ok(g)
     }
@@ -248,16 +256,16 @@ impl Graph {
         &mut self,
         mut calls: BTreeSet<String>,
         builders: &BTreeSet<String>,
-    ) -> Result<(), &'static str> {
+    ) -> Result<(), ShopLimit> {
         calls.retain(|k| builders.contains(k));
         if calls.is_empty() {
             return Ok(());
         }
         if self.nodes.len() >= MAX_NODES {
-            return Err("node budget");
+            return Err(ShopLimit::Nodes);
         }
         if self.edges.len() + calls.len() > MAX_EDGES {
-            return Err("edge budget");
+            return Err(ShopLimit::Edges);
         }
 
         // An ordinary part may be shared with HTML. Do not cross an HTML
@@ -274,9 +282,9 @@ impl Graph {
             .extend(calls.into_iter().map(|key| (root.clone(), key)));
         staged
             .reach(std::slice::from_ref(&root))
-            .map_err(|_| "cycle or depth limit")?;
+            .map_err(|_| ShopLimit::CycleOrDepth)?;
         if self.paths.len() + staged.paths.len() > MAX_PAIRS {
-            return Err("path budget");
+            return Err(ShopLimit::Paths);
         }
         self.nodes.push((
             root.clone(),

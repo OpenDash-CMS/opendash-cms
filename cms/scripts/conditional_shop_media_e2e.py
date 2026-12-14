@@ -43,7 +43,7 @@ def package(images):
         out.writestr('theme.json', json.dumps(manifest))
         out.writestr('index.html', shell.replace('CONTENT', '{{ od_part("shared") }}{{ od_content() }}'))
         out.writestr('page.html', shell.replace('CONTENT', page))
-        for name, (media, _) in images.items():
+        for name, (media, _, _) in images.items():
             inner = (block('banner', {'bg_image': media}, block('heading', {'text': 'Shop promotion'}))
                      if name == 'promo' else block('image', {'image': media, 'alt': name}))
             out.writestr(parts[name], block('section', {}, block('row', {}, block('column', {}, inner))))
@@ -57,12 +57,15 @@ def upload(ctx, base, csrf, name, seed):
     mid = response.json()['id']
     asset = api_json(ctx, 'GET', base, '/api/admin/media/' + mid)
     paths = {}
+    derivatives = set()
     original = '/uploads/' + asset['original_relative_path']
 
     def collect(resource, canonical):
         auth = ctx.request.get(base + '/api/admin' + resource)
         assert auth.status == 200 and auth.headers['content-type'].startswith('image/'), resource
         paths[resource] = paths[canonical] = auth.body()
+        if '/variant/' in resource:
+            derivatives.update((resource, canonical))
 
     collect('/media/' + mid + '/file', original)
     collect('/media/' + mid + '/thumbnail', '/uploads/' + asset['thumbnail_relative_path'])
@@ -70,7 +73,7 @@ def upload(ctx, base, csrf, name, seed):
     for variant in asset['variants']:
         path = urlsplit(variant['url']).path.removeprefix('/api/admin')
         collect(path, original.rsplit('.', 1)[0] + '-' + path.split('/')[-1])
-    return mid, paths
+    return mid, paths, derivatives
 
 
 def restore(ctx, base, csrf):
@@ -102,10 +105,11 @@ def exercise(args, root, admin, guest):
     password = secrets.token_urlsafe(24) + 'aA1!'
     validators = {}
 
-    def check(label, allowed=(), shared=True):
-        for name, (_, paths) in images.items():
-            ok = name in allowed or (name == 'shared' and shared)
+    def check(label, allowed=(), shared=True, pending=False):
+        for name, (_, paths, variants) in images.items():
+            authorized = name in allowed or (name == 'shared' and shared)
             for path, expected in paths.items():
+                ok = authorized and not (pending and path in variants)
                 headers = [{}]
                 if not ok and path in validators:
                     headers.append({'If-None-Match': validators[path]})
@@ -183,6 +187,16 @@ def exercise(args, root, admin, guest):
                 check('restart while Commerce is disabled')
                 csrf = admin_login(admin, base, 'admin', password)
                 toggle(True)
+            else:
+                # Restore drops generated variants by design. Authorize the
+                # original and thumbnail first, then rebuild via the Admin API.
+                check('restored originals and thumbnails', live, pending=True)
+                csrf = admin_login(admin, base, 'admin', password)
+                info = api_json(admin, 'GET', base, '/api/admin/media/variants/status')
+                assert info['pending_images'] == len(images), info
+                job = api_json(admin, 'POST', base, '/api/admin/media/variants/regenerate',
+                               {'batch_size': len(images)}, csrf)
+                assert job['done'] and job['batch_succeeded'] == len(images), job
             check(label + ' before first Shop visit', live)
             render()
 
