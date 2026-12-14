@@ -290,8 +290,8 @@ def run(pw, site, binary, base, context=False, attributes=False, transactions=Fa
     if transactions:
         from commerce_compatibility_e2e import verify
         verify(browser, a, base, csrf, password)
-        from studio_commerce_styles_e2e import verify_styles
-        verify_styles(browser, binary, site, base, password, bp)
+        from studio_commerce_styles_e2e import verify_installed_tokens
+        verify_installed_tokens(browser, binary, site, base, password, bp)
     if context:
         from commerce_context_e2e import verify_context
         from theme_layout_e2e import verify_layout

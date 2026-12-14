@@ -1,4 +1,4 @@
-"""R12. Run only from commerce_theme_baseline on disposable site roots."""
+"""Core-first option and installed token regression. Run only from commerce_theme_baseline on disposable site roots."""
 import io
 import json
 import pathlib
@@ -28,31 +28,28 @@ def manifest(theme):
 def studio(page, base):
     page.goto(base + "/admin/#/appearance/themes?tab=options", wait_until="networkidle")
     button = page.get_by_test_id
-    expect(button("styles-save")).to_be_disabled()
+    expect(button("store-styles")).to_have_count(0)
+    expect(button("styles-save")).to_have_count(0)
+    expect(page.get_by_text("Store styles", exact=True)).to_have_count(0)
     return button
 
 
-def edit(admin, base, theme, palette):
+def installed_tokens(admin, base, csrf, theme, palette):
+    """Seed existing theme values on a disposable fixture outside Admin UI."""
+    path = manifest(theme)
+    old = api_json(admin, "GET", base, path)
+    data = json.loads(old["content"])
+    tokens = data.setdefault("design_tokens", {})
+    for key, value in zip(KEYS, palette):
+        tokens.setdefault("colors" if key in KEYS[:4] else "radii", {})[key] = value
+    api_json(admin, "PUT", base, path, {"content": json.dumps(data)}, csrf, {"If-Match": old["etag"]})
     page = admin.new_page()
     page.set_viewport_size({"width": 390, "height": 844})
-    page.set_default_timeout(12000)
-    puts = []
-    page.on("request", lambda r: puts.append(r.url) if r.method == "PUT" and "/files/" in r.url else None)
-    button = studio(page, base)
-    for key, value in zip(KEYS, palette):
-        button("store-style-" + key).fill(value.removesuffix("px"))
-    button("style-reset-button").click()
-    expect(button("store-style-primary")).to_have_value(palette[0])
-    button("store-style-button").fill(palette[4][:-2])
-    expect(button("style-sample")).to_have_css("border-radius", palette[5])
-    assert button("store-styles").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
-    assert not puts
-    button("styles-save").click()
-    button("confirm-dialog-confirm").click()
-    expect(button("styles-status")).to_contain_text("Saved store styles")
-    assert puts == [base + manifest(theme)], puts
+    requests = []
+    page.on("request", lambda r: requests.append(r.method) if r.url == base + path else None)
+    studio(page, base)
+    assert not requests
     page.close()
-    print("PASS Studio save", theme)
 
 
 def readback(admin, base, theme, palette):
@@ -100,15 +97,21 @@ def check_card(browser, base, palette):
     page.close()
 
 
-def independent_forms(admin, base, theme):
+def ordinary_options(admin, base, theme, password):
     """Add one ordinary option to the synthetic theme without changing the package."""
     page = admin.new_page()
     page.set_default_timeout(12000)
     revision = {"theme_id": theme, "version": 1, "values": {"tagline": "Initial"},
                 "fields": [{"key": "tagline", "type": "text", "label": "Test tagline"}]}
 
+    requests = []
+    page.on("request", lambda r: requests.append(r.method) if r.url == base + manifest(theme) else None)
+    failures = [401, 412]
+
     def options(route):
         if route.request.method == "PUT":
+            if failures:
+                return route.fulfill(status=failures.pop(0), json={"message": "Rejected"})
             revision.update(version=2, values=route.request.post_data_json["values"])
         route.fulfill(json=revision)
 
@@ -117,102 +120,31 @@ def independent_forms(admin, base, theme):
     options_form = button("theme-options-form")
     tagline = options_form.locator("input").first
     tagline.fill("Unsaved text")
-    primary = button("store-style-primary")
-    primary.fill("#123458")
-    button("styles-save").click()
-    button("confirm-dialog-confirm").click()
-    expect(button("styles-status")).to_contain_text("Saved store styles")
-    expect(tagline).to_have_value("Unsaved text")
-    assert revision["version"] == 1
-    primary.fill("#ABC123")
-    with page.expect_response(lambda r: r.request.method == "PUT" and "/options" in r.url):
-        options_form.get_by_role("button", name="Save settings").click()
-    expect(primary).to_have_value("#ABC123")
-    expect(button("styles-save")).to_be_enabled()
-    assert revision["values"]["tagline"] == "Unsaved text"
-    page.locator("#themes-workspace-tab-installed").click()
-    button("unsaved-leave-dialog-confirm").click()
-    page.locator("#themes-workspace-tab-options").click()
-    expect(primary).to_have_value("#123458")
-    page.close()
-    print("PASS independent theme options and styles, explicit discard")
-
-
-def recover(browser, base, password, theme):
-    admin = browser.new_context()
-    csrf = admin_login(admin, base, "admin", password, cms_locale="en")
-    page = admin.new_page()
-    page.set_default_timeout(12000)
-    button = studio(page, base)
-    target = base + manifest(theme)
-    settings = "**/api/admin/commerce/settings"
-    writes = []
-    page.on("request", lambda r: writes.append(r.url) if r.method == "PUT" and r.url == target else None)
-
-    def save():
-        button("styles-save").click()
-        button("confirm-dialog-confirm").click()
-
-    def reload():
-        button("styles-reload").click()
-        button("confirm-dialog-confirm").click()
-        expect(button("styles-save")).to_be_disabled()
-        expect(button("store-styles").locator("details")).to_have_count(0)
-
-    button("store-style-primary").fill("#234567")
-    page.locator("#themes-workspace-tab-installed").click()
+    installed = page.locator("#themes-workspace-tab-installed")
+    installed.click()
     button("unsaved-leave-dialog-cancel").click()
-    expect(button("store-style-primary")).to_have_value("#234567")
-    snap = api_json(admin, "GET", base, manifest(theme))
-    other = snap["content"] + " "
-    api_json(admin, "PUT", base, manifest(theme), {"content": other}, csrf, {"If-Match": snap["etag"]})
-    save()
-    expect(button("store-style-panel")).to_contain_text("changed elsewhere")
-    assert not writes and api_json(admin, "GET", base, manifest(theme))["content"] == other
-    reload()
-    button("store-style-primary").fill("#123456")
-    page.route(settings, lambda r: r.fulfill(status=401, json={}), times=1)
-    save()
+    expect(tagline).to_have_value("Unsaved text")
+    save = options_form.get_by_role("button", name="Save settings")
+    save.click()
     page.locator("#auth-username").fill("admin")
     page.locator("#auth-password").fill(password)
     page.locator("#auth-password").press("Enter")
-    expect(button("styles-status")).to_contain_text("Recovered")
-    expect(button("store-style-primary")).to_have_value("#123456")
-    page.route(settings, lambda r: r.fulfill(json={"enabled": False}), times=1)
-    save()
-    expect(button("store-style-panel")).to_contain_text("no longer editable")
-    assert not writes
-    reload()
-    for status in (409, 412, 423):
-        button("store-style-primary").fill("#234567")
-        page.route(target, lambda r: r.fulfill(status=status, json={"message": "Rejected"}), times=1)
-        save()
-        expect(button("store-style-panel").get_by_role("alert").first).to_be_visible()
-        expect(button("store-style-primary")).to_have_value("#234567")
-        expect(button("styles-save")).to_be_disabled()
-        reload()
-    assert len(writes) == 3
-    writes.clear()
-    button("store-style-primary").fill("#234567")
-    page.route(target, lambda r: r.fulfill(status=422, json={"message": "Invalid"}), times=1)
-    save()
-    expect(button("store-style-panel").get_by_role("alert").first).to_be_visible()
-    expect(button("styles-save")).to_be_enabled()
-    page.route(target, lambda r: r.continue_() if r.request.method == "PUT" else r.abort(), times=2)
-    save()
-    expect(button("styles-check")).to_be_enabled()
-    expect(button("styles-save")).to_be_disabled()
-    button("styles-check").click()
-    expect(button("styles-status")).to_contain_text("Saved store styles")
-    assert len(writes) == 2
-    button("store-style-primary").fill("#112244")
-    page.route(settings, lambda r: r.fulfill(json={"enabled": False}))
-    page.route(settings, lambda r: r.continue_(), times=1)
-    save()
-    expect(button("styles-status")).to_contain_text("inactive")
-    assert len(writes) == 3
-    admin.close()
-    print("PASS styles conflict, 401, 409, 412, 422, 423, disabled before/after, lost readback, no duplicate save")
+    expect(tagline).to_have_value("Unsaved text")
+    save.click()
+    expect(page.get_by_text("Theme options changed in another tab", exact=False).first).to_be_visible()
+    expect(tagline).to_have_value("Unsaved text")
+    assert revision["version"] == 1
+    installed.click()
+    button("unsaved-leave-dialog-confirm").click()
+    page.locator("#themes-workspace-tab-options").click()
+    expect(tagline).to_have_value("Initial")
+    tagline.fill("Saved text")
+    with page.expect_response(lambda r: r.request.method == "PUT" and "/options" in r.url):
+        save.click()
+    assert revision["values"]["tagline"] == "Saved text"
+    assert not requests
+    page.close()
+    print("PASS ordinary options, cancel, 401, stale write, discard, save and no manifest access")
 
 
 def budget(admin, base, theme, token):
@@ -284,7 +216,7 @@ def clean_install(browser, binary, site, theme, bp):
             stop_server(proc)
 
 
-def verify_styles(browser, binary, site, base, password, bp):
+def verify_installed_tokens(browser, binary, site, base, password, bp):
     admin = browser.new_context()
     csrf = admin_login(admin, base, "admin", password, cms_locale="en")
     token = mint_preset_token(binary, site, "style-check", "full_stack_developer")
@@ -313,9 +245,11 @@ def verify_styles(browser, binary, site, base, password, bp):
             activate(admin, base, csrf, {"theme_id": theme})
             if not composed:
                 if theme == "style-ocean":
-                    independent_forms(admin, base, theme)
-                    recover(browser, base, password, theme)
-                edit(admin, base, theme, palette)
+                    isolated = browser.new_context()
+                    admin_login(isolated, base, "admin", password, cms_locale="en")
+                    ordinary_options(isolated, base, theme, password)
+                    isolated.close()
+                installed_tokens(admin, base, csrf, theme, palette)
             readback(admin, base, theme, palette)
             check_card(browser, base, palette)
             def probe(page):
