@@ -59,6 +59,7 @@ DEV & EXTENSION SUBCOMMANDS:
   new <theme|plugin> <slug>    Scaffold a new Theme V1 or Plugin (`--lang js|rust`, `--dir`, `--force`)
   pack <theme|plugin> <dir>    Validate and package a theme or plugin directory into `.zip` (`--out`)
   check <kind> [opts]          Validate `theme|plugin|config|migration|db-compat`
+  theme demo <action> DIR      Offline sample export, preview and apply (requires --site)
   theme reload <theme_id>      Validate and reload a live-editable folder theme (`--url --token` or offline DB)
   updates <keygen|sign-index>  Generate Ed25519 feed signing keys and sign official `index.json`
   logs <id>                    Tail extension logs (`--owner plugin|theme`, `--follow`, `--limit`, `--url`, `--token`, `--json`)

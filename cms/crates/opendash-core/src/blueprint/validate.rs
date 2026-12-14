@@ -7,6 +7,12 @@ const MAX_BLUEPRINT_MENU_ITEMS: usize = 200;
 
 impl SiteBlueprintV1 {
     pub fn validate(&self) -> Result<(), Vec<BlueprintFieldError>> {
+        self.validate_with_media_limit(64)
+    }
+    pub(super) fn validate_with_media_limit(
+        &self,
+        limit: usize,
+    ) -> Result<(), Vec<BlueprintFieldError>> {
         let mut errors = Vec::new();
         if self.blueprint_version != 1 {
             errors.push(BlueprintFieldError {
@@ -73,7 +79,7 @@ impl SiteBlueprintV1 {
         }
         validate_schema_items(self, &mut errors);
         validate_entries(self, &mut errors);
-        validate_media_and_forms(self, &mut errors);
+        validate_media_and_forms(self, &mut errors, limit);
         validate_menus(self, &mut errors);
         if let Some(commerce) = &self.commerce {
             super::commerce::validate_commerce_spec(commerce, &mut errors);
@@ -219,11 +225,15 @@ fn validate_entries(bp: &SiteBlueprintV1, errors: &mut Vec<BlueprintFieldError>)
     }
 }
 
-fn validate_media_and_forms(bp: &SiteBlueprintV1, errors: &mut Vec<BlueprintFieldError>) {
-    if bp.media.len() > 64 {
+fn validate_media_and_forms(
+    bp: &SiteBlueprintV1,
+    errors: &mut Vec<BlueprintFieldError>,
+    limit: usize,
+) {
+    if bp.media.len() > limit {
         errors.push(BlueprintFieldError {
             path: "media".into(),
-            message: "blueprint media cannot exceed 64 items".into(),
+            message: format!("blueprint media cannot exceed {limit} items"),
         });
     }
     let mut seen_media = BTreeSet::new();

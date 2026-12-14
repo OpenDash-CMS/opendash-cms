@@ -2,7 +2,7 @@ use super::*;
 use crate::storage::theme;
 use sqlx::SqliteConnection;
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, serde::Serialize)]
 pub(super) struct Snapshot {
     version: i64,
     revision: Option<String>,

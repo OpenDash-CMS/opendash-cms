@@ -29,7 +29,7 @@ fn val_err(path: impl Into<String>, message: impl Into<String>) -> BlueprintAppl
     }])
 }
 
-fn mime_for_image_ext(path: &Path) -> Option<&'static str> {
+pub(super) fn mime_for_image_ext(path: &Path) -> Option<&'static str> {
     let ext = path.extension()?.to_str()?.to_ascii_lowercase();
     match ext.as_str() {
         "png" => Some("image/png"),
@@ -39,7 +39,7 @@ fn mime_for_image_ext(path: &Path) -> Option<&'static str> {
     }
 }
 
-fn resolve_safe_asset_file(
+pub(super) fn resolve_safe_asset_file(
     canon_root: &Path,
     idx: usize,
     rel: &str,
