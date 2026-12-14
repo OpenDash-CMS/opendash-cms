@@ -63,6 +63,23 @@ pub async fn media_is_referenced(db: &SqlitePool, id: &str) -> ApiResult<bool> {
            WHERE (tom.role IN ('any','file') OR asset.kind=tom.role)
              AND (
                ov.target_kind IN ('index','not_found','search')
+               OR (ov.target_kind = 'commerce_shop' AND ov.node = '@commerce/shop'
+                 AND EXISTS (
+                   SELECT 1 FROM site_global_option_values
+                   WHERE option_key = '_commerce_enabled'
+                     AND trim(value_json, char(9,10,13,32)) = 'true'
+                 )
+                 AND EXISTS (
+                   SELECT 1 FROM (
+                     SELECT code, CASE WHEN is_default = 1 THEN '/shop'
+                       ELSE '/' || code || '/shop' END AS route
+                     FROM site_locales
+                   ) AS shop
+                   WHERE shop.code = g.locale
+                     AND NOT EXISTS (SELECT 1 FROM permalink_route_claims WHERE path = shop.route)
+                     AND NOT EXISTS (SELECT 1 FROM permalink_route_redirects WHERE source_path = shop.route)
+                     AND NOT EXISTS (SELECT 1 FROM manual_redirects WHERE source_path = shop.route AND enabled = 1)
+                 ))
                OR (ov.target_kind = 'home' AND EXISTS (
                  SELECT 1 FROM site_reading_settings AS reading
                  JOIN site_locales AS sl ON sl.code = reading.locale AND sl.code = g.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)

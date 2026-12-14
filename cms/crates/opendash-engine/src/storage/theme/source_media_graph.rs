@@ -1,4 +1,4 @@
-//! Pure, bounded projection. Only unconditional literal calls are statically provable.
+//! Pure, bounded projection. Shop-only reachability stays separate from ordinary pages.
 use super::*;
 use crate::storage::overrides;
 use opendash_core::{
@@ -17,6 +17,8 @@ pub(super) type Sources = BTreeMap<String, Source>;
 #[derive(Serialize, Deserialize, Default)]
 pub(super) struct Source {
     calls: BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    shop_calls: BTreeSet<String>,
     document: Option<BuilderDocument>,
 }
 #[derive(Default)]
@@ -27,6 +29,7 @@ pub(super) struct Graph {
     pub links: BTreeSet<(String, String, String, bool)>,
     pub patterns: BTreeSet<(i64, String)>,
 }
+const SHOP_ROOT: &str = "@commerce/shop";
 const MAX_NODES: usize = 4096;
 const MAX_EDGES: usize = 16384;
 const MAX_PAIRS: usize = 65536;
@@ -74,6 +77,7 @@ pub(super) fn capture(theme: &ActiveTheme, catalog: &Catalog) -> ApiResult<Sourc
                 eprintln!("Theme media: skipped non-static part call in {key}");
             }
             source.calls = calls.direct;
+            source.shop_calls = calls.shop;
             if calls.content {
                 source.document = region.map(|v| v.document);
             }
@@ -174,9 +178,17 @@ impl Graph {
     ) -> ApiResult<Self> {
         let mut g = Self::default();
         let mut roots = Vec::new();
+        let mut shop = BTreeSet::new();
+        let mut builders = BTreeSet::new();
         for (key, source) in sources {
             let target = overrides::target_from_key(&key)?;
             let part = target.part_key.is_some();
+            if key == "page" {
+                shop = source.shop_calls;
+            }
+            let builder = target.part_key.as_ref().is_some_and(|k| {
+                manifest.part_formats.get(k) == Some(&opendash_core::theme::ThemePartFormat::Blocks)
+            }) && source.document.is_some();
             if !part {
                 roots.push(key.clone())
             }
@@ -187,6 +199,7 @@ impl Graph {
                     g.edges.insert((key.clone(), child));
                 }
             }
+            let mut valid = replacement.is_none();
             if let Some(doc) = source.document {
                 g.walk(&key, &doc.blocks, catalog, replacement.is_none());
             }
@@ -200,9 +213,13 @@ impl Graph {
                         .validate_for_save_with_html_policy(catalog, &ctx, Some(&doc), true)
                         .is_ok()
                     {
+                        valid = true;
                         g.walk(&key, &doc.blocks, catalog, true);
                     }
                 }
+            }
+            if builder && valid {
+                builders.insert(key.clone());
             }
             g.nodes.push((
                 key,
@@ -219,7 +236,63 @@ impl Graph {
             }
         }
         g.reach(&roots)?;
+        if let Err(reason) = g.add_shop(shop, &builders) {
+            eprintln!("Theme media: omitted Shop projection ({reason})");
+        }
         Ok(g)
+    }
+
+    // Stage the new root independently so a theme at the old limits can
+    // still start. Only the original graph owns links and deletion pins.
+    fn add_shop(
+        &mut self,
+        mut calls: BTreeSet<String>,
+        builders: &BTreeSet<String>,
+    ) -> Result<(), &'static str> {
+        calls.retain(|k| builders.contains(k));
+        if calls.is_empty() {
+            return Ok(());
+        }
+        if self.nodes.len() >= MAX_NODES {
+            return Err("node budget");
+        }
+        if self.edges.len() + calls.len() > MAX_EDGES {
+            return Err("edge budget");
+        }
+
+        // An ordinary part may be shared with HTML. Do not cross an HTML
+        // boundary or an invalid override anywhere along the Shop path.
+        let mut staged = Self::default();
+        for (parent, child) in &self.edges {
+            if builders.contains(parent) && builders.contains(child) {
+                staged.edges.insert((parent.clone(), child.clone()));
+            }
+        }
+        let root = SHOP_ROOT.to_owned();
+        staged
+            .edges
+            .extend(calls.into_iter().map(|key| (root.clone(), key)));
+        staged
+            .reach(std::slice::from_ref(&root))
+            .map_err(|_| "cycle or depth limit")?;
+        if self.paths.len() + staged.paths.len() > MAX_PAIRS {
+            return Err("path budget");
+        }
+        self.nodes.push((
+            root.clone(),
+            "commerce_shop".into(),
+            "{}".into(),
+            String::new(),
+            "source".into(),
+        ));
+        self.edges.extend(
+            staged
+                .edges
+                .into_iter()
+                .filter(|(parent, _)| parent == SHOP_ROOT),
+        );
+        self.paths.append(&mut staged.paths);
+        Ok(())
     }
 
     fn reach(&mut self, roots: &[String]) -> ApiResult<()> {
@@ -254,6 +327,76 @@ impl Graph {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn legacy_sources_and_shop_only_boundaries() {
+        let old: Source = serde_json::from_str(r#"{"calls":[],"document":null}"#).unwrap();
+        assert!(old.shop_calls.is_empty());
+        let mut g = Graph::default();
+        for (p, c) in [
+            ("index", "html"),
+            ("a", "html"),
+            ("html", "private"),
+            ("a", "b"),
+            ("b", "c"),
+            ("c", "invalid"),
+        ] {
+            g.edges.insert((p.into(), c.into()));
+        }
+        g.reach(&["index".into()]).unwrap();
+        g.add_shop(
+            BTreeSet::from(["a".into(), "html".into()]),
+            &BTreeSet::from(["a".into(), "b".into(), "c".into(), "private".into()]),
+        )
+        .unwrap();
+        assert!(g.paths.contains(&("private".into(), "index".into())));
+        for key in ["a", "b", "c"] {
+            assert!(g.paths.contains(&(key.into(), SHOP_ROOT.into())));
+        }
+        for key in ["html", "private", "invalid"] {
+            assert!(!g.paths.contains(&(key.into(), SHOP_ROOT.into())));
+        }
+    }
+
+    #[test]
+    fn shop_budget_failure_preserves_the_normal_graph() {
+        let builders: BTreeSet<_> = (1..=9).map(|n| n.to_string()).collect();
+        let project = |g: &mut Graph| g.add_shop(BTreeSet::from(["1".into()]), &builders);
+        for reason in [
+            "node budget",
+            "edge budget",
+            "path budget",
+            "depth",
+            "cycle",
+        ] {
+            let mut g = Graph::default();
+            g.paths.insert(("header".into(), "index".into()));
+            match reason {
+                "node budget" => g.nodes.resize_with(MAX_NODES, Default::default),
+                "edge budget" => g
+                    .edges
+                    .extend((0..MAX_EDGES).map(|n| ("index".into(), n.to_string()))),
+                "path budget" => g
+                    .paths
+                    .extend((1..MAX_PAIRS).map(|n| (n.to_string(), "index".into()))),
+                "depth" => g
+                    .edges
+                    .extend((1..9).map(|n| (n.to_string(), (n + 1).to_string()))),
+                _ => {
+                    g.edges.insert(("1".into(), "1".into()));
+                }
+            }
+            let counts = (g.nodes.len(), g.edges.len(), g.paths.len());
+            assert!(project(&mut g).is_err(), "{reason}");
+            assert_eq!(counts, (g.nodes.len(), g.edges.len(), g.paths.len()));
+            assert!(g.paths.contains(&("header".into(), "index".into())));
+        }
+        let mut g = Graph::default();
+        g.edges
+            .extend((1..8).map(|n| (n.to_string(), (n + 1).to_string())));
+        project(&mut g).unwrap();
+        assert!(g.paths.contains(&("8".into(), SHOP_ROOT.into())));
+    }
+
     #[test]
     fn shared_parts_survive_one_mask_and_reject_cycles() {
         let mut g = Graph::default();
