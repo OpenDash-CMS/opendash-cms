@@ -182,4 +182,54 @@ mod tests {
         }
         assert!(sample(json!({"cursor":"bad"}), 1, false).is_err());
     }
+
+    #[test]
+    fn target_reference_and_byte_limits() {
+        for (kind, limit, width) in [(0, 200, 1), (2, 500, 1), (1, 3, 100_000)] {
+            let window = |request| {
+                let mut p = Page::new(&request).unwrap();
+                for i in 0..=limit {
+                    p.emit(kind, &json!({"number":i,"path":"x".repeat(width)}));
+                }
+                let mut totals = [0; 3];
+                totals[kind] = limit + 1;
+                let diagnostic = json!({"message":"x".repeat(1024)});
+                let diagnostics = vec![diagnostic; 200];
+                p.finish(json!({"counts":{"errors":200},"diagnostics":diagnostics,"status":"fail","truncated":false}),totals,false).unwrap()
+            };
+            let first = window(json!({}));
+            assert!(first.to_string().len() <= LIMIT);
+            let p = &first["editability"];
+            assert_eq!(p["rows"].as_array().unwrap().len(), limit);
+            let end = window(json!({"cursor":p["next_cursor"]}));
+            assert_eq!(end["diagnostics"], first["diagnostics"]);
+            assert!(end["diagnostics_omitted"].as_u64().unwrap() > 0);
+            assert_eq!(end["editability"]["rows"][0]["data"]["number"], limit);
+            assert!(end["editability"]["next_cursor"].is_null());
+        }
+    }
+
+    #[test]
+    fn no_false_completion_or_stalled_pages() {
+        let report = json!({"counts":{},"diagnostics":[],"status":"pass","truncated":false});
+        let mut p = Page::new(&json!({})).unwrap();
+        p.emit(1, &json!({"path":"x".repeat(LIMIT)}));
+        assert_eq!(
+            p.finish(report.clone(), [0, 1, 0], false).unwrap_err().0,
+            StatusCode::UNPROCESSABLE_ENTITY
+        );
+        let mut p = Page::new(&json!({})).unwrap();
+        p.deadline = Instant::now();
+        assert_eq!(
+            p.finish(report.clone(), [0; 3], false).unwrap_err().0,
+            StatusCode::REQUEST_TIMEOUT
+        );
+        let interrupted = Page::new(&json!({}))
+            .unwrap()
+            .finish(report, [0; 3], true)
+            .unwrap();
+        assert_eq!(interrupted["status"], "review");
+        assert_eq!(interrupted["truncated"], true);
+        assert_eq!(interrupted["editability"]["scan_interrupted"], true);
+    }
 }

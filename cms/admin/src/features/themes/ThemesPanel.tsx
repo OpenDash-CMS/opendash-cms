@@ -133,7 +133,7 @@ export const ThemesPanel: React.FC<Props> = ({
         setNotice(__('Installed {{theme}} {{version}}.', { theme: item.theme_id, version: item.version }));
         if (installAndActivate) {
           try {
-            const latest = await getThemes();
+            const latest = data ?? await getThemes();
             const selection = await activateThemeRevision(item.revision_id, latest.selection.version, csrfToken);
             setOptionWarnings(selection.option_warnings ?? []);
             setSelectedRevisionId(null);
@@ -155,6 +155,7 @@ export const ThemesPanel: React.FC<Props> = ({
         );
       }
     } catch (cause) {
+      await refresh();
       setError(cause instanceof Error ? cause.message : __('Could not install the theme.'));
       onErrorRef.current(cause, __('Could not install the theme.'));
     } finally {

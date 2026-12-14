@@ -7499,6 +7499,94 @@
       "consumer": "cms/crates/opendash-server/src/cli_portability.rs",
       "kind": "rust-error",
       "source": "Err(\"Missing Blueprint file\""
+    },
+    {
+      "id": "db9982dd891ce122bd546ae8",
+      "disposition": "internal-only",
+      "reason": "Inventory integrity sentinel converted to a translated error before display.",
+      "consumer": "cms/admin/src/features/themes/ThemeQuality.tsx:37",
+      "kind": "message-literal",
+      "source": "'invalid_inventory'"
+    },
+    {
+      "id": "a5420c78b9ca0823df3dc5ff",
+      "disposition": "authored",
+      "reason": "Theme package display name supplied by the author.",
+      "consumer": "cms/admin/src/features/themes/ThemeQuality.tsx:60",
+      "kind": "metadata-sink",
+      "source": "theme.name"
+    },
+    {
+      "id": "3f589f3e69edf7d784549766",
+      "disposition": "technical",
+      "reason": "Verbatim diagnostic from the theme auditor alongside its machine code.",
+      "consumer": "cms/admin/src/features/themes/ThemeQuality.tsx:73",
+      "kind": "metadata-sink",
+      "source": "d.message"
+    },
+    {
+      "id": "6a7812a52f1a03e7fb233d16",
+      "disposition": "authored",
+      "reason": "Theme package display name supplied by the author.",
+      "consumer": "cms/admin/src/features/themes/ThemeWizard.tsx:77",
+      "kind": "metadata-sink",
+      "source": "theme.name"
+    },
+    {
+      "id": "e8fb51854769bdb7d864195b",
+      "disposition": "technical",
+      "reason": "API precondition or pagination diagnostic for clients. Admin provides recovery actions.",
+      "consumer": "cms/crates/opendash-engine/src/storage/theme/audit_pages.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"invalid_inventory_cursor\""
+    },
+    {
+      "id": "4d0c6609c3638ea780486879",
+      "disposition": "technical",
+      "reason": "API precondition or pagination diagnostic for clients. Admin provides recovery actions.",
+      "consumer": "cms/crates/opendash-engine/src/storage/theme/audit_pages.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"stale_revision\""
+    },
+    {
+      "id": "4b35a66773f08c0e8556911e",
+      "disposition": "technical",
+      "reason": "API precondition or pagination diagnostic for clients. Admin provides recovery actions.",
+      "consumer": "cms/crates/opendash-engine/src/storage/theme/audit_pages.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"invalid_inventory_cursor\""
+    },
+    {
+      "id": "5735e8a811ccb86c61628a35",
+      "disposition": "technical",
+      "reason": "API precondition or pagination diagnostic for clients. Admin provides recovery actions.",
+      "consumer": "cms/crates/opendash-engine/src/storage/theme/audit_pages.rs",
+      "kind": "rust-error",
+      "source": "ApiError::internal(\"inconsistent inventory\""
+    },
+    {
+      "id": "88abd370dbd3ce601ea7d476",
+      "disposition": "technical",
+      "reason": "API precondition or pagination diagnostic for clients. Admin provides recovery actions.",
+      "consumer": "cms/crates/opendash-engine/src/storage/theme/commerce_create.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"Store layout source changed\""
+    },
+    {
+      "id": "235d2c1c72515c25c3efaafc",
+      "disposition": "technical",
+      "reason": "API precondition or pagination diagnostic for clients. Admin provides recovery actions.",
+      "consumer": "cms/crates/opendash-server/src/routes/themes/commerce_create.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Invalid layout precondition\""
+    },
+    {
+      "id": "913b0859cd455439d5d2b299",
+      "disposition": "technical",
+      "reason": "API precondition or pagination diagnostic for clients. Admin provides recovery actions.",
+      "consumer": "cms/crates/opendash-server/src/routes/themes/commerce_create.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\n            \"Review the effective store layout again\""
     }
   ]
 }

@@ -42241,7 +42241,7 @@ msgid "Opaque"
 msgstr ""
 
 #: admin:theme.readiness
-msgid "Latest inventory page"
+msgid "Inventory page"
 msgstr ""
 
 #: admin:theme.readiness

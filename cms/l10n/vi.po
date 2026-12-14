@@ -42282,8 +42282,8 @@ msgid "Opaque"
 msgstr "Không thể xem cấu trúc bên trong"
 
 #: admin:theme.readiness
-msgid "Latest inventory page"
-msgstr "Trang chi tiết vừa đọc"
+msgid "Inventory page"
+msgstr "Trang chi tiết kiểm tra"
 
 #: admin:theme.readiness
 msgid "Continue"
