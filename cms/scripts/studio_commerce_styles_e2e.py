@@ -8,10 +8,10 @@ import zipfile
 
 from playwright.sync_api import expect
 from commerce_phase3_e2e_steps import _admin_post
-from commerce_transactions_e2e import ROUTES, document
+from commerce_transactions_e2e import ROUTES, document, legacy_fixture
 from e2e_helpers import admin_login, api_json, launch_server, stop_server
 from remote_website_builder_e2e import mcp_call, mint_preset_token
-from studio_commerce_layouts_e2e import public_checkout
+from commerce_compatibility_e2e import public_checkout
 from studio_template_regions_e2e import activate
 
 KEYS = ("primary", "primary-text", "surface", "text", "button", "card")
@@ -26,10 +26,8 @@ def manifest(theme):
 
 
 def studio(page, base):
-    page.goto(base + "/admin/#/studio/templates", wait_until="networkidle")
+    page.goto(base + "/admin/#/appearance/themes?tab=options", wait_until="networkidle")
     button = page.get_by_test_id
-    button("studio-commerce-layouts").click()
-    button("styles-open").click()
     expect(button("styles-save")).to_be_disabled()
     return button
 
@@ -51,7 +49,7 @@ def edit(admin, base, theme, palette):
     assert not puts
     button("styles-save").click()
     button("confirm-dialog-confirm").click()
-    expect(button("layout-status")).to_contain_text("Saved store styles")
+    expect(button("styles-status")).to_contain_text("Saved store styles")
     assert puts == [base + manifest(theme)], puts
     page.close()
     print("PASS Studio save", theme)
@@ -102,6 +100,44 @@ def check_card(browser, base, palette):
     page.close()
 
 
+def independent_forms(admin, base, theme):
+    """Add one ordinary option to the synthetic theme without changing the package."""
+    page = admin.new_page()
+    page.set_default_timeout(12000)
+    revision = {"theme_id": theme, "version": 1, "values": {"tagline": "Initial"},
+                "fields": [{"key": "tagline", "type": "text", "label": "Test tagline"}]}
+
+    def options(route):
+        if route.request.method == "PUT":
+            revision.update(version=2, values=route.request.post_data_json["values"])
+        route.fulfill(json=revision)
+
+    page.route(f"**/api/themes/{theme}/options*", options)
+    button = studio(page, base)
+    options_form = button("theme-options-form")
+    tagline = options_form.locator("input").first
+    tagline.fill("Unsaved text")
+    primary = button("store-style-primary")
+    primary.fill("#123458")
+    button("styles-save").click()
+    button("confirm-dialog-confirm").click()
+    expect(button("styles-status")).to_contain_text("Saved store styles")
+    expect(tagline).to_have_value("Unsaved text")
+    assert revision["version"] == 1
+    primary.fill("#ABC123")
+    with page.expect_response(lambda r: r.request.method == "PUT" and "/options" in r.url):
+        options_form.get_by_role("button", name="Save settings").click()
+    expect(primary).to_have_value("#ABC123")
+    expect(button("styles-save")).to_be_enabled()
+    assert revision["values"]["tagline"] == "Unsaved text"
+    page.locator("#themes-workspace-tab-installed").click()
+    button("unsaved-leave-dialog-confirm").click()
+    page.locator("#themes-workspace-tab-options").click()
+    expect(primary).to_have_value("#123458")
+    page.close()
+    print("PASS independent theme options and styles, explicit discard")
+
+
 def recover(browser, base, password, theme):
     admin = browser.new_context()
     csrf = admin_login(admin, base, "admin", password, cms_locale="en")
@@ -124,11 +160,14 @@ def recover(browser, base, password, theme):
         expect(button("store-styles").locator("details")).to_have_count(0)
 
     button("store-style-primary").fill("#234567")
+    page.locator("#themes-workspace-tab-installed").click()
+    button("unsaved-leave-dialog-cancel").click()
+    expect(button("store-style-primary")).to_have_value("#234567")
     snap = api_json(admin, "GET", base, manifest(theme))
     other = snap["content"] + " "
     api_json(admin, "PUT", base, manifest(theme), {"content": other}, csrf, {"If-Match": snap["etag"]})
     save()
-    expect(button("commerce-layouts")).to_contain_text("changed elsewhere")
+    expect(button("store-style-panel")).to_contain_text("changed elsewhere")
     assert not writes and api_json(admin, "GET", base, manifest(theme))["content"] == other
     reload()
     button("store-style-primary").fill("#123456")
@@ -137,32 +176,30 @@ def recover(browser, base, password, theme):
     page.locator("#auth-username").fill("admin")
     page.locator("#auth-password").fill(password)
     page.locator("#auth-password").press("Enter")
-    button("studio-commerce-layouts").click()
-    button("styles-open").click()
-    expect(button("layout-status")).to_contain_text("Recovered")
+    expect(button("styles-status")).to_contain_text("Recovered")
     expect(button("store-style-primary")).to_have_value("#123456")
     page.route(settings, lambda r: r.fulfill(json={"enabled": False}), times=1)
     save()
-    expect(button("commerce-layouts")).to_contain_text("no longer editable")
+    expect(button("store-style-panel")).to_contain_text("no longer editable")
     assert not writes
     reload()
     button("store-style-primary").fill("#234567")
     page.route(target, lambda r: r.fulfill(status=422, json={"message": "Invalid"}), times=1)
     save()
-    expect(button("commerce-layouts").get_by_role("alert").first).to_be_visible()
+    expect(button("store-style-panel").get_by_role("alert").first).to_be_visible()
     expect(button("styles-save")).to_be_enabled()
     page.route(target, lambda r: r.continue_() if r.request.method == "PUT" else r.abort(), times=2)
     save()
     expect(button("styles-check")).to_be_enabled()
     expect(button("styles-save")).to_be_disabled()
     button("styles-check").click()
-    expect(button("layout-status")).to_contain_text("Saved store styles")
+    expect(button("styles-status")).to_contain_text("Saved store styles")
     assert len(writes) == 2
     button("store-style-primary").fill("#112244")
     page.route(settings, lambda r: r.fulfill(json={"enabled": False}))
     page.route(settings, lambda r: r.continue_(), times=1)
     save()
-    expect(button("layout-status")).to_contain_text("inactive")
+    expect(button("styles-status")).to_contain_text("inactive")
     assert len(writes) == 3
     admin.close()
     print("PASS styles conflict, 401, 422, disabled before/after, lost readback, no duplicate save")
@@ -261,10 +298,12 @@ def verify_styles(browser, binary, site, base, password, bp):
             if not composed:
                 tool("fork_theme", source_slug="opendash-storefront", new_slug=theme, name=theme)
             else:
-                tool("write_theme_files", slug=theme, files=files)
+                legacy_fixture(site, theme, files)
+                tool("reload_theme", slug=theme)
             activate(admin, base, csrf, {"theme_id": theme})
             if not composed:
                 if theme == "style-ocean":
+                    independent_forms(admin, base, theme)
                     recover(browser, base, password, theme)
                 edit(admin, base, theme, palette)
             readback(admin, base, theme, palette)

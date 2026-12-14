@@ -28,6 +28,13 @@ def document(route, reverse):
     return dict(schema_version=1, blocks=nodes)
 
 
+def legacy_fixture(site, slug, files):
+    for entry in files:
+        target = site / "themes" / slug / entry["path"]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(entry["content"], encoding="utf-8")
+
+
 def install(ctx, base, binary, site, matrix=True, browser=None):
     token = mint_preset_token(binary, site, "layouts", "full_stack_developer")
 
@@ -53,26 +60,23 @@ def install(ctx, base, binary, site, matrix=True, browser=None):
             )
             for r in ROUTES
         ]
-        tool("write_theme_files", slug=slug, files=files)
-        for entry in files:
-            data = tool("read_theme_file", slug=slug, path=entry["path"])
-            assert json.loads(data["content"]) == json.loads(entry["content"])
+        # Rehearse an upgrade from pre-existing disk files on the disposable site.
+        if matrix:
+            legacy_fixture(site, slug, files)
+            tool("reload_theme", slug=slug)
+        for name, args in [
+            ("write_theme_file", files[0]),
+            ("delete_theme_file", {"path": files[0]["path"]}),
+            ("write_theme_files", {"files": [{"path":"templates/commerce/cart.html","content":"partial"}, files[0]]}),
+        ]:
+            err, detail = mcp_call(ctx, base, token, name, dict(slug=slug, **args))
+            assert err and "commerce_layout_read_only" in str(detail), (name, str(detail)[:200])
+        assert not (site / "themes" / slug / "templates/commerce/cart.html").exists()
+        if matrix:
+            for entry in files:
+                data = tool("read_theme_file", slug=slug, path=entry["path"])
+                assert not data["editable"] and data["content"] == entry["content"]
         tool("validate_theme", slug=slug)
-        bad = document("checkout", reverse)
-        bad["blocks"][0]["children"].pop()
-        err, _ = mcp_call(
-            ctx,
-            base,
-            token,
-            "write_theme_files",
-            dict(
-                slug=slug, files=[dict(path=files[1]["path"], content=json.dumps(bad))]
-            ),
-        )
-        assert err, "incomplete checkout published"
-        assert json.loads(
-            tool("read_theme_file", slug=slug, path=files[1]["path"])["content"]
-        ) == document("checkout", reverse)
         tool(
             "blueprint_apply",
             blueprint=dict(blueprint_version=1, theme={"activate": "folder:" + slug}),
@@ -97,7 +101,7 @@ def install(ctx, base, binary, site, matrix=True, browser=None):
         if reverse:
             reverse_checkout(browser, base)
         print(
-            "PASS", slug, "remote layouts, readback, invalid checkout, 28 browser cells"
+            "PASS", slug, "legacy readback, MCP write denial, 28 browser cells"
         )
     tool(
         "blueprint_apply",

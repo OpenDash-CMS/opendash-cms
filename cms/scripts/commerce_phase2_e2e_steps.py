@@ -97,6 +97,22 @@ def run_phase2_checks(
     af.locator('input[name="city_or_province"]').fill("Ho Chi Minh")
     guest.get_by_test_id("save-address-btn").click()
     expect(guest.get_by_test_id("saved-addresses-list")).to_contain_text("100 Ham Nghi Saved")
+    expect(guest.locator("[data-od-addr-msg]")).not_to_be_empty()
+    for key, value in (("label", "Second"), ("phone", "0907778889"), ("address_line1", "Second address"),
+                       ("city_or_province", "Ho Chi Minh")):
+        af.locator(f'[name="{key}"]').fill(value)
+    af.locator('[name="is_default"]').uncheck()
+    guest.get_by_test_id("save-address-btn").click()
+    second_address = guest.locator("[data-od-address-item]").filter(has_text="Second address")
+    expect(second_address).to_have_count(1)
+    second_address.locator("[data-od-addr-default]").click()
+    expect(second_address.locator("[data-od-addr-default]")).to_have_count(0)
+    first_address = guest.locator("[data-od-address-item]").filter(has_text="100 Ham Nghi Saved")
+    first_address.locator("[data-od-addr-default]").click()
+    expect(first_address.locator("[data-od-addr-default]")).to_have_count(0)
+    second_address.locator("[data-od-addr-delete]").click()
+    expect(second_address).to_have_count(0)
+    expect(guest.get_by_test_id("saved-addresses-list")).to_contain_text("100 Ham Nghi Saved")
 
     guest.goto(f"{base}/shop?sort=price_asc&in_stock=1", wait_until="domcontentloaded")
     expect(guest.locator("body")).to_contain_text("Ebook OpenDash")
@@ -144,7 +160,21 @@ def run_phase2_checks(
     assert downloaded == digital_bytes, downloaded
 
     guest.goto(f"{base}/downloads/claim?grant={grant_id}", wait_until="domcontentloaded")
-    expect(guest.get_by_test_id("claim-download-submit")).to_be_visible()
+    claim = guest.get_by_test_id("claim-download-submit")
+    expect(claim).to_be_visible()
+    endpoint = f"{base}/api/public/commerce/downloads/{grant_id}"
+    posts = []
+    guest.on("request", lambda r: posts.append(r.method) if r.url == endpoint else None)
+    with guest.expect_download() as dl:
+        claim.evaluate("b => { b.click(); b.form.requestSubmit(); }")
+    assert pathlib.Path(dl.value.path()).read_bytes() == digital_bytes
+    assert posts == ["POST"]
+    guest.goto(f"{base}/downloads/claim?grant={grant_id}&token=invalid-test-token")
+    with guest.expect_response(endpoint) as denied:
+        claim.click()
+    assert denied.value.status in (400, 403, 404, 410)
+    expect(guest.locator("[data-od-download-msg]")).not_to_be_empty()
+    assert posts == ["POST", "POST"]
     guest.goto(f"{base}/account/orders?order={digi_order_num}", wait_until="domcontentloaded")
     expect(guest.get_by_test_id("account-order-detail")).to_contain_text(digi_order_num)
 

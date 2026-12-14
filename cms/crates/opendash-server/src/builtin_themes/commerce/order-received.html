@@ -1,4 +1,4 @@
-<section class="od-commerce-order-received space-y-6">
+<section data-od-transaction="order-received" data-working="{{ commerce.labels.working }}" class="od-commerce-order-received space-y-6">
   <nav class="od-commerce-steps" aria-label="{{ commerce.labels.checkout_progress }}">
     <span class="od-commerce-step"><span class="od-commerce-step-num">1</span><span>{{ commerce.labels.step_cart }}</span></span>
     <span aria-hidden="true">&rsaquo;</span>
@@ -16,6 +16,7 @@
   </header>
 
   {% if commerce.receipt %}
+  <p role="status">{{ commerce.labels.receipt_notice }}</p>
   <div class="space-y-6">
     <div class="grid grid-cols-1 gap-4 rounded-lg border border-od-border bg-od-surface p-5 sm:grid-cols-2 lg:grid-cols-4 text-sm">
       <div><span class="block text-xs text-od-muted">{{ commerce.labels.order_number }}</span><strong class="text-base">{{ commerce.receipt.order_number }}</strong></div>

@@ -24,23 +24,10 @@ def check_editor(ctx, base):
     page.set_default_timeout(15000)
     page.goto(base + "/admin/#/appearance/themes/editor/opendash-storefront")
     page.get_by_test_id("theme-editor-new-file-btn").click()
-    page.get_by_test_id("theme-editor-preset").select_option("commerce")
-    page.get_by_test_id("theme-editor-new-file-dialog").locator("select").nth(
-        1
-    ).select_option("checkout")
-    page.get_by_test_id("theme-editor-new-file-dialog-confirm").click()
-    textarea = page.get_by_test_id("theme-editor-textarea")
-    expect(textarea).to_have_value(re.compile("checkout-contact"))
-    page.get_by_role("button", name="Move down").first.click()
-    page.get_by_test_id("theme-editor-save-btn").click()
-    expect(page.get_by_test_id("theme-editor-save-btn")).to_be_disabled()
-    page.wait_for_load_state("networkidle")
-    page.reload()
-    page.get_by_test_id("theme-file-templates/commerce/checkout.json").click()
-    expect(textarea).to_have_value(
-        re.compile("checkout-address[\\s\\S]+checkout-contact")
-    )
-    print("PASS Admin checkout create, move, save and reopen")
+    preset = page.get_by_test_id("theme-editor-preset")
+    expect(preset).to_be_visible()
+    expect(preset.locator('option[value="commerce"]')).to_have_count(0)
+    page.close()
 
 
 def run(binary):
@@ -87,6 +74,8 @@ def run(binary):
 
                 if phase == "source":
                     install(remote, base, binary, site, matrix=False)
+                    call("write_theme_file", slug=slug, path="templates/commerce/cart.html",
+                         content='<section data-override="cart">Custom cart</section>')
                     for item in call("list_theme_files", slug=slug)["files"]:
                         path = item["path"]
                         if path.endswith(".mo"):
@@ -106,9 +95,7 @@ def run(binary):
                             result = call(
                                 "read_theme_file", slug=slug, path=entry["path"]
                             )
-                            assert json.loads(result["content"]) == json.loads(
-                                entry["content"]
-                            )
+                            assert result["content"] == entry["content"]
                     preview = call(
                         "preview_theme_route",
                         slug=slug,
@@ -127,7 +114,7 @@ def run(binary):
                         dry_run=False,
                     )
                     cart = remote.request.get(base + "/cart")
-                    assert cart.status == 200 and "data-od-component" in cart.text()
+                    assert cart.status == 200 and 'data-override="cart"' in cart.text() and "data-od-component" not in cart.text()
                     print("PASS clean install, readback, anonymous preview, activation")
                 remote.close()
             finally:

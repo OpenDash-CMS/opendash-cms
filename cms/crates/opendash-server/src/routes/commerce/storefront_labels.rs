@@ -281,6 +281,48 @@ pub(crate) fn labels_json_for_locale(locale: &str) -> Value {
             "Liên kết tải tệp không hợp lệ hoặc thiếu tham số.",
             "Invalid or incomplete download link.",
         ),
+        ("working", "Đang xử lý…", "Working…"),
+        (
+            "js_required",
+            "Cần JavaScript để gửi biểu mẫu. Nếu không thể nhập, hãy bật JavaScript và tải lại trang.",
+            "This form needs JavaScript. If inputs remain disabled, enable JavaScript and reload.",
+        ),
+        ("cart_updated", "Đã cập nhật giỏ hàng.", "Cart updated."),
+        (
+            "addresses_updated",
+            "Đã cập nhật danh sách địa chỉ.",
+            "Addresses updated.",
+        ),
+        (
+            "refresh_rates",
+            "Thử lại phí vận chuyển",
+            "Retry shipping rates",
+        ),
+        (
+            "rates_pending",
+            "Đang cập nhật phí. Tổng tiền cũ chỉ để tham khảo.",
+            "Updating shipping. The previous total is for reference only.",
+        ),
+        (
+            "rates_failed",
+            "Chưa có phí vận chuyển phù hợp. Kiểm tra địa chỉ và thử lại. Tổng tiền cũ chỉ để tham khảo.",
+            "Shipping is unavailable. Check your address and retry. The previous total is for reference only.",
+        ),
+        (
+            "download_denied",
+            "Không thể tải tệp. Hãy kiểm tra quyền tải, hạn dùng và số lượt còn lại.",
+            "Download unavailable. Check access, expiry and remaining downloads.",
+        ),
+        (
+            "download_uncertain",
+            "Chưa xác nhận được kết quả. Kiểm tra tệp đã tải trước khi thử lại vì một lượt tải có thể đã được tính.",
+            "Delivery unconfirmed. Check your downloads before retrying as a download may have been counted.",
+        ),
+        (
+            "receipt_notice",
+            "Đã nhận đơn hàng. Xem trạng thái thanh toán bên dưới.",
+            "Order received. Check the payment status below.",
+        ),
         ("profile_saved", "Đã lưu thông tin.", "Profile saved."),
         ("quick_add", "Thêm nhanh", "Quick add"),
         ("select_options", "Chọn phân loại", "Select options"),

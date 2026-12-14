@@ -159,7 +159,8 @@ pub fn validate_theme_write_path(path: &str) -> Result<(), ThemeValidationError>
     if !is_legacy_commerce_layout(path) {
         return Ok(());
     }
-    let message = "Legacy store layouts are read-only. Use an HTML override or CSS in a working copy.";
+    let message =
+        "Legacy store layouts are read-only. Use an HTML override or CSS in a working copy.";
     Err(ThemeValidationError::from_diag(
         message,
         TemplateDiagnostic::new(path, "commerce_layout_read_only", message),
