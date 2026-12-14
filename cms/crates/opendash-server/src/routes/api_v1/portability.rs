@@ -106,7 +106,7 @@ fn map_error(err: BlueprintApplyError) -> ApiV1Error {
 pub(crate) fn starter_tool() -> Value {
     json!({"name":"theme_starter","description":"Preview optional starter content for the active theme. Apply only with a fresh preview token and explicit approval. Requires design:write, content:read and payload scopes.",
     "inputSchema":{"type":"object","additionalProperties":false,"required":["slug","blueprint"],"properties":{
-        "slug":{"type":"string"},"blueprint":{"type":"object"},"apply":{"type":"boolean","default":false},"preview_token":{"type":"string"}
+        "slug":{"type":"string"},"blueprint":{"type":"object"},"apply":{"type":"boolean","default":false},"preview_token":{"type":"string"},"expected_selection":{"type":"object","additionalProperties":false,"required":["revision_id","digest","version"],"properties":{"revision_id":{"type":"string"},"digest":{"type":"string"},"version":{"type":"integer"}}}
     }}})
 }
 
@@ -140,23 +140,52 @@ pub(crate) async fn inspect(
     }
     if !input.as_object().is_some_and(|m| {
         m.keys()
-            .all(|k| matches!(k.as_str(), "revision_id" | "blueprint"))
+            .all(|k| matches!(k.as_str(), "revision_id" | "blueprint" | "inventory_page"))
     }) || input.get("revision_id").is_some_and(|id| !id.is_string())
     {
         return Err(ApiV1Error::bad_request(
-            "Expected optional revision_id and blueprint",
+            "Expected revision_id, blueprint or inventory_page",
         ));
     }
     let root = state.coordinator.paths().themes_dir();
-    crate::storage::theme::audit_theme(
+    let page = input.get("inventory_page");
+    let scan = crate::storage::theme::audit_theme(
         &state.db,
         &root,
         slug,
         input["revision_id"].as_str(),
         input.get("blueprint"),
-    )
-    .await
-    .map_err(|e| {
+        page,
+    );
+    let result = if page.is_some() {
+        static SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+        let _permit = SLOTS.try_acquire().map_err(|_| {
+            ApiV1Error::new(StatusCode::TOO_MANY_REQUESTS, "audit_busy", "Audit busy")
+        })?;
+        tokio::time::timeout(std::time::Duration::from_secs(30), scan)
+            .await
+            .map_err(|_| {
+                ApiV1Error::new(
+                    StatusCode::REQUEST_TIMEOUT,
+                    "audit_timeout",
+                    "Audit timed out",
+                )
+            })?
+    } else {
+        scan.await
+    };
+    result.map_err(|e| {
+        if page.is_some() {
+            let code = match e.0 {
+                StatusCode::CONFLICT => "stale_revision",
+                StatusCode::REQUEST_TIMEOUT => "audit_timeout",
+                StatusCode::UNPROCESSABLE_ENTITY => "audit_row_too_large",
+                _ => "",
+            };
+            if !code.is_empty() {
+                return ApiV1Error::new(e.0, code, "Audit could not continue");
+            }
+        }
         if e.0.is_server_error() {
             ApiV1Error::new(
                 StatusCode::INTERNAL_SERVER_ERROR,
@@ -170,5 +199,5 @@ pub(crate) async fn inspect(
 }
 pub(crate) fn audit_tool() -> Value {
     json!({"name":"theme_audit","description":"Read-only static inspection of an installed theme. Requires site:read and content:read. Does not run installation or browser tests.",
-    "inputSchema":{"type":"object","additionalProperties":false,"required":["slug"],"properties":{"slug":{"type":"string"},"revision_id":{"type":"string"},"blueprint":{"type":"object"}}}})
+    "inputSchema":{"type":"object","additionalProperties":false,"required":["slug"],"properties":{"slug":{"type":"string"},"revision_id":{"type":"string"},"inventory_page":{"type":"object","additionalProperties":false,"properties":{"cursor":{"type":"string"}}},"blueprint":{"type":"object"}}}})
 }

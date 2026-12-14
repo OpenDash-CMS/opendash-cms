@@ -1,4 +1,5 @@
 mod audit;
+mod audit_pages;
 mod icon_catalog;
 pub use icon_catalog::ResolvedIconCatalog;
 mod audit_checks;

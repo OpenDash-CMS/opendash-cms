@@ -199,6 +199,7 @@ pub(super) struct Guard<'a> {
     actor: &'a SessionContext,
     root: &'a Path,
     slug: &'a str,
+    selection: Option<&'a Value>,
     inline: BTreeSet<String>,
     fingerprint: [u8; 32],
     request: [u8; 32],
@@ -211,7 +212,14 @@ impl Guard<'_> {
         locale: &str,
         owned: &[String],
     ) -> Result<[u8; 32]> {
-        let Some((rid,digest,version))=sqlx::query_as::<_,(String,String,i64)>("SELECT r.revision_id,r.revision_digest,a.version FROM runtime_theme_selection a JOIN runtime_theme_revisions r ON r.revision_id=a.revision_id WHERE r.theme_id=? AND a.id=1").bind(self.slug).fetch_optional(&mut *conn).await? else{return Err(conflict())};
+        let Some((rid,digest,version))=sqlx::query_as::<_,(String,String,i64)>("SELECT r.revision_id,r.revision_digest,a.version FROM runtime_theme_selection a JOIN runtime_theme_revisions r ON r.revision_id=a.revision_id WHERE r.theme_id=? AND a.id=1").bind(self.slug).fetch_optional(&mut *conn).await? else{return Err(if self.selection.is_some(){stale()}else{conflict()})};
+        if let Some(expected) = self.selection
+            && (expected["revision_id"] != rid
+                || expected["digest"] != digest
+                || expected["version"] != version)
+        {
+            return Err(stale());
+        }
         if theme::source_media::verified_source(conn, self.root, self.slug, &rid, &digest)
             .await
             .map_err(|_| stale())?
@@ -347,7 +355,18 @@ pub async fn run_starter(
     actor: &SessionContext,
     input: &Value,
 ) -> Result<Value> {
-    only(input, "blueprint apply preview_token", "request")?;
+    only(
+        input,
+        "blueprint apply preview_token expected_selection",
+        "request",
+    )?;
+    let selection = input.get("expected_selection");
+    if let Some(s) = selection {
+        only(s, "revision_id digest version", "expected_selection")?;
+        if !s["revision_id"].is_string() || !s["digest"].is_string() || !s["version"].is_i64() {
+            return Err(invalid("expected_selection", "Invalid theme selection"));
+        }
+    }
     let apply = match input.get("apply") {
         None => false,
         Some(Value::Bool(v)) => *v,
@@ -398,7 +417,12 @@ pub async fn run_starter(
         slug,
         root,
         inline: planned.planned_images.iter().cloned().collect(),
-        request: tokens::digest(&input["blueprint"]),
+        selection,
+        request: if let Some(s) = selection {
+            tokens::digest(&json!([s, input["blueprint"]]))
+        } else {
+            tokens::digest(&input["blueprint"])
+        },
         fingerprint: [0; 32],
     };
     if guard.inline.len() != planned.planned_images.len() {
