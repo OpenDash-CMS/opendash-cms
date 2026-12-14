@@ -183,6 +183,16 @@ def recover(browser, base, password, theme):
     expect(button("store-style-panel")).to_contain_text("no longer editable")
     assert not writes
     reload()
+    for status in (409, 412, 423):
+        button("store-style-primary").fill("#234567")
+        page.route(target, lambda r: r.fulfill(status=status, json={"message": "Rejected"}), times=1)
+        save()
+        expect(button("store-style-panel").get_by_role("alert").first).to_be_visible()
+        expect(button("store-style-primary")).to_have_value("#234567")
+        expect(button("styles-save")).to_be_disabled()
+        reload()
+    assert len(writes) == 3
+    writes.clear()
     button("store-style-primary").fill("#234567")
     page.route(target, lambda r: r.fulfill(status=422, json={"message": "Invalid"}), times=1)
     save()
@@ -202,7 +212,7 @@ def recover(browser, base, password, theme):
     expect(button("styles-status")).to_contain_text("inactive")
     assert len(writes) == 3
     admin.close()
-    print("PASS styles conflict, 401, 422, disabled before/after, lost readback, no duplicate save")
+    print("PASS styles conflict, 401, 409, 412, 422, 423, disabled before/after, lost readback, no duplicate save")
 
 
 def budget(admin, base, theme, token):
