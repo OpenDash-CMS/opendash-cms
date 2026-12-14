@@ -330,6 +330,24 @@ async fn storefront_permalinks_cas_collisions_menu_swap_and_checkout() {
     let prod = site
         .create_simple_product("Tea Pot", "tea-pot", "TEA-1", 190000, 5, vec![])
         .await;
+    let perm_snap: Value = site
+        .admin_req(Method::GET, "/api/admin/settings/permalinks", None, None)
+        .await
+        .json()
+        .await
+        .unwrap();
+    assert!(
+        perm_snap["settings"]["content_type_bases"]
+            .get("product")
+            .is_none()
+    );
+    let prod_page = site
+        .http
+        .get(format!("{}/product/tea-pot", site.base))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(prod_page.status(), StatusCode::OK);
     let vid = prod["commerce"]["variants"][0]["id"].as_i64().unwrap();
     let add = site
         .public_post(

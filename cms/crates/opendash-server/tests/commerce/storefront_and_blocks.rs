@@ -42,7 +42,7 @@ async fn storefront_routes_jsonld_vietqr_cache_discipline_and_studio_blocks() {
 
     let prod = site
         .http
-        .get(format!("{}/products/ceramic-mug", site.base))
+        .get(format!("{}/product/ceramic-mug", site.base))
         .send()
         .await
         .unwrap();

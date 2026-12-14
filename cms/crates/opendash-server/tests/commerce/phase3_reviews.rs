@@ -117,7 +117,7 @@ async fn guest_pending_antispoof_verified_receipt_and_24h_rate_limit() {
 
     let pre_html = site
         .http
-        .get(format!("{}/products/review-tee", site.base))
+        .get(format!("{}/product/review-tee", site.base))
         .send()
         .await
         .unwrap()
@@ -332,7 +332,7 @@ async fn customer_session_require_verified_moderation_surfaces_json_ld_and_gdpr(
     // HTML JSON-LD checks: AggregateRating, < 16 KiB, reviewBody <= 300 chars, zero PII leak.
     let pub_html = site
         .http
-        .get(format!("{}/products/review-cap", site.base))
+        .get(format!("{}/product/review-cap", site.base))
         .send()
         .await
         .unwrap()

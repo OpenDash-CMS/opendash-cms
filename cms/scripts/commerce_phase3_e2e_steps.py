@@ -76,7 +76,7 @@ def run_phase3_checks(
     # B. Signed-in buyer places bank_vietqr order -> signed IPN reconciles -> Admin shows paid & digital download unlocks.
     guest.goto(f"{base}/shop", wait_until="domcontentloaded")
     guest.get_by_role("link", name="Ebook OpenDash").first.click()
-    guest.wait_for_url(re.compile(r"/products/.*"))
+    guest.wait_for_url(re.compile(r"/product/.*"))
     with guest.expect_response(lambda r: r.url.endswith("/api/public/commerce/cart/items") and r.request.method == "POST") as add_res:
         guest.locator("[data-od-add-to-cart]").click()
     assert add_res.value.status == 200, add_res.value.text()
@@ -144,7 +144,7 @@ def run_phase3_checks(
     expect(qa_drawer).to_be_hidden()
 
     guest.get_by_role("link", name="Ebook OpenDash").first.click()
-    guest.wait_for_url(re.compile(r"/products/.*"))
+    guest.wait_for_url(re.compile(r"/product/.*"))
     product_url = guest.url
     rform = guest.locator("[data-od-review-form]")
     expect(rform).to_be_visible()

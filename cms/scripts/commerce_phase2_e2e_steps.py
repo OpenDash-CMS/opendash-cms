@@ -132,7 +132,7 @@ def run_phase2_checks(
     expect(guest.locator("body")).to_contain_text("Ebook OpenDash")
     expect(guest.locator("body")).not_to_contain_text("Áo Thun OpenDash")
     guest.get_by_role("link", name="Ebook OpenDash").first.click()
-    guest.wait_for_url(re.compile(r"/products/.*"))
+    guest.wait_for_url(re.compile(r"/product/.*"))
     with guest.expect_response(lambda r: r.url.endswith("/api/public/commerce/cart/items") and r.request.method == "POST") as add_res:
         guest.locator("[data-od-add-to-cart]").click()
     assert add_res.value.status == 200, add_res.value.text()

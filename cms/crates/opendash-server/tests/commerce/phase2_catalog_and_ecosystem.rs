@@ -177,7 +177,7 @@ async fn taxonomy_related_products_csv_rest_v1_mcp_and_blueprint_gates() {
 
     let prod_html = site
         .http
-        .get(format!("{}/products/oxford-shirt", site.base))
+        .get(format!("{}/product/oxford-shirt", site.base))
         .send()
         .await
         .unwrap()

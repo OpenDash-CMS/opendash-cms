@@ -202,16 +202,6 @@ pub(crate) async fn toggle_commerce_in_tx(
         }
 
         let perm = crate::storage::permalinks::read_settings(&mut *tx).await?;
-        if !perm.content_type_bases.contains_key("product") {
-            crate::storage::permalinks::set_site_rewrite_override_in_tx(
-                &mut *tx,
-                "content_type",
-                "product",
-                &PatchField::Set("products".to_owned()),
-            )
-            .await
-            .map_err(map_route_conflict)?;
-        }
         for (tax_key, default_base) in [
             ("product_cat", "product-category"),
             ("product_tag", "product-tag"),

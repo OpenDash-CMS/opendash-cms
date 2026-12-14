@@ -156,7 +156,7 @@ async fn media_unification_lookup_parity_shipping_l10n_and_taxonomy_filters() {
 
     let prod_html = site
         .http
-        .get(format!("{}/products/hero-hoodie", site.base))
+        .get(format!("{}/product/hero-hoodie", site.base))
         .send()
         .await
         .unwrap()
@@ -208,10 +208,7 @@ async fn media_unification_lookup_parity_shipping_l10n_and_taxonomy_filters() {
     assert_eq!(add_cart.status(), StatusCode::OK);
     let cart_cookie = extract_cookies(add_cart.headers());
     let cart_json: Value = add_cart.json().await.unwrap();
-    assert_eq!(
-        cart_json["items"][0]["product_url"],
-        "/products/hero-hoodie"
-    );
+    assert_eq!(cart_json["items"][0]["product_url"], "/product/hero-hoodie");
     assert_eq!(cart_json["items"][0]["image_media_id"], feat);
 
     // 3. Default shipping label localizes symmetrically by locale, while custom labels stay verbatim.

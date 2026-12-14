@@ -118,7 +118,7 @@ def reverse_checkout(browser, base):
     )
     page = session.new_page()
     page.set_default_timeout(10000)
-    page.goto(base + "/products/sample-1")
+    page.goto(base + "/product/sample-1")
     with page.expect_response(lambda r: r.url.endswith("/cart/items")) as added:
         page.locator("[data-od-add-to-cart]").first.tap()
     assert added.value.ok

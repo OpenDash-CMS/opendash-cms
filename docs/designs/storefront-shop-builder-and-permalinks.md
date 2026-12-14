@@ -1,7 +1,7 @@
 # Đặc tả Thiết kế: Tùy biến Đường dẫn Ecommerce (`Settings → Permalinks → Ecommerce`), Dựng Trang `/shop` Kéo-Thả Builder & Chọn Nhanh Link Cửa Hàng Trong Menu Studio
 
 - **Slug:** `storefront-shop-builder-and-permalinks`
-- **Status:** Approved
+- **Status:** Implemented
 - **Date:** 2026-12-14
 - **Author:** Orion / Elephant (Antigravity)
 - **Baseline:** `main` @ `30af952a` (PR #783)
@@ -62,6 +62,7 @@ pub struct StorefrontSlugsV1 {
 ```
 
 - **Tuyến dẫn xuất `AccountOrders`:** Tự sinh `"{account}/orders"` (mặc định `"/account/orders"`), không tách ô nhập riêng.
+- **Đường dẫn mặc định sản phẩm đơn (`product` CPT):** Không còn seed ghi đè `"product" -> "products"` trong [provisioning.rs](../../cms/crates/opendash-engine/src/storage/commerce/provisioning.rs), nên URL mặc định của từng sản phẩm kế thừa chuẩn CPT `/product/<slug>` (`Products: /product/sample-entry`), trong khi mọi custom base do Admin chủ động lưu ở `Settings → Permalinks → CPTs` vẫn được giữ nguyên.
 - **Nhúng vào `CommerceSettingsV1`:** Thêm `#[serde(default)] pub slugs: StorefrontSlugsV1` vào `CommerceSettingsV1`. `CommerceSettingsV1::validate` gọi `self.slugs.normalize_and_validate()`.
 - **Quy tắc chuẩn hóa & kiểm tra (`normalize_and_validate`):**
   1. Trim whitespace và cắt `/` đầu/cuối trên mọi field; cấm rỗng (`/` trang chủ).
