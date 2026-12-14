@@ -1,5 +1,3 @@
-import { StudioCommerceLayouts } from './StudioCommerceLayouts.tsx';
-import { useCommerceLayout } from './useCommerceLayout.ts';
 import { useBuilderShortcuts } from './useBuilderShortcuts.ts';
 import { allowsChange } from '../builder/document/nodePolicy.ts';
 import { metadataLabel } from '../i18n/metadata.ts';
@@ -355,8 +353,7 @@ export const StudioWorkspace: React.FC<Props> = ({
     generalDirty || readingDirty || menuSlotsDirty || menuDirty || globalOptionsDirty
     || optionsState.themeDirty || optionsState.anyOptionsPagesDirty || templateDirty;
   const entryDirty = Boolean(entryVersion !== null && !sameJson(entryDoc, entrySavedDoc));
-  const commerce = useCommerceLayout({ siteInstanceId, user, csrfToken, authGeneration, resetToken, theme: activeThemeId, locale: effectivePreviewLocale, active: active && !isMode2, onApiError, onSavedSettingsOrTheme });
-  const totalDirty = isMode2 ? entryDirty : mode1Dirty || commerce.dirty;
+  const totalDirty = isMode2 ? entryDirty : mode1Dirty;
 
   useEffect(() => {
     onDirtyChange(totalDirty);
@@ -1060,7 +1057,6 @@ export const StudioWorkspace: React.FC<Props> = ({
     <StudioMenuSaveContext.Provider value={menuSave}>
     <StudioThemeColorsProvider snapshot={optionsState.themeSnapshot} values={optionsState.themeDraft}>
     <div className="flex h-full min-h-0 w-full flex-col bg-zinc-100 text-zinc-900" data-testid="studio-workspace">
-      <StudioCommerceLayouts model={commerce} locale={effectivePreviewLocale} />
       <StudioMobileViewTabs mobilePane={mobilePane} onMobilePaneChange={setMobilePane} />
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <aside style={{ '--studio-sidebar-width': `${sidebar.width}px` } as React.CSSProperties}
@@ -1246,7 +1242,7 @@ export const StudioWorkspace: React.FC<Props> = ({
               />
             </div>
           ) : (
-            <StudioCustomizerNav onMenuDirtyChange={setMenuDirty} onOpenCommerce={commerce.available && !loading && !saving && !mode1Dirty && !localeDraftBlocked ? commerce.show : undefined}
+            <StudioCustomizerNav onMenuDirtyChange={setMenuDirty}
               builderView={builderView}
               onBuilderViewChange={setBuilderView}
               addTargetParentId={addTargetParentId}

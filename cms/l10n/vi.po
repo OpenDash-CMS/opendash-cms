@@ -42400,3 +42400,19 @@ msgstr "Đã có mẫu HTML tùy chỉnh. JSON sẽ được ưu tiên. Giữ t�
 #: admin:theme.readiness
 msgid "File written. Check the current layout before editing."
 msgstr "Đã ghi tệp. Kiểm tra bố cục đang dùng trước khi sửa."
+
+#: admin:feature.themes
+msgid "Discard unsaved theme options and store styles?"
+msgstr "Bỏ các thay đổi chưa lưu của tùy chọn theme và giao diện cửa hàng?"
+
+#: admin:feature.themes
+msgid "Discard unsaved theme options?"
+msgstr "Bỏ các thay đổi tùy chọn theme chưa lưu?"
+
+#: admin:feature.themes
+msgid "Could not load store styles."
+msgstr "Không thể tải giao diện cửa hàng."
+
+#: admin:feature.themes
+msgid "Legacy store layout. This read-only file takes precedence over HTML. Back up the theme and remove the JSON from a working copy to test the HTML or default page."
+msgstr "Bố cục cửa hàng cũ. Tệp chỉ đọc này được ưu tiên trước HTML. Hãy sao lưu theme rồi xóa tệp JSON trong bản sao để thử HTML hoặc trang mặc định."
