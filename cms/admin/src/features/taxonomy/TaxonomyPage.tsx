@@ -266,20 +266,11 @@ export function TaxonomyPage({
     <section className="w-full min-w-0 space-y-4" data-testid="taxonomy-page" data-taxonomy-kind={kind}>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-zinc-950">
+          <h2 className="m-0 text-xl font-semibold tracking-tight text-zinc-950">
             {definition?.label ??
               (kind === 'category' ? _x('Category', 'feature.content') : kind === 'tag' ? __('Tags') : kind)}{' '}
             ({terms.length})
           </h2>
-          {definition && (
-            <p className="mt-0.5 text-xs text-zinc-500">
-              {definition.hierarchical
-                ? __(
-                    'Hierarchical taxonomies support up to 8 levels; the parent can change without changing the ID.',
-                  )
-                : __('Flat taxonomies have no parent; changing the name or slug preserves the ID.')}
-            </p>
-          )}
           {!admin && user && (
             <p className="mt-0.5 text-xs text-zinc-500">
               {__('Editors can edit authorized extension fields; only admins can edit core properties.')}
@@ -338,6 +329,59 @@ export function TaxonomyPage({
         className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
         data-testid="taxonomy-split-layout"
       >
+        <div
+          id="taxonomy-term-form"
+          ref={termFormContainerRef}
+          tabIndex={-1}
+          className="min-w-0 lg:sticky lg:top-6 lg:self-start"
+          data-testid="taxonomy-form-column"
+        >
+          {routeMode === 'edit' && selectedTermId !== null ? (
+            <TermEditPage
+              key={`edit-${kind}-${selectedTermId}-${user?.id ?? 'guest'}-${user?.role ?? 'none'}`}
+              embedded
+              kind={kind}
+              mode="edit"
+              cptTypeKey={cptTypeKey}
+              termId={selectedTermId}
+              user={user}
+              siteInstanceId={siteInstanceId}
+              csrfToken={csrfToken}
+              localeState={localeState}
+              onApiError={onApiError}
+              onDirtyChange={onDirtyChange ?? (() => {})}
+              onNavigateHash={onNavigateHash}
+              onSaved={() => void refresh()}
+              onCancelEdit={() => onNavigateHash(listHash)}
+            />
+          ) : canCreateTerms ? (
+            <TermEditPage
+              key={`new-${kind}-${user?.id ?? 'guest'}-${user?.role ?? 'none'}`}
+              embedded
+              kind={kind}
+              mode="new"
+              cptTypeKey={cptTypeKey}
+              termId={null}
+              user={user}
+              siteInstanceId={siteInstanceId}
+              csrfToken={csrfToken}
+              localeState={localeState}
+              onApiError={onApiError}
+              onDirtyChange={onDirtyChange ?? (() => {})}
+              onNavigateHash={onNavigateHash}
+              onSaved={() => void refresh()}
+              onCancelEdit={() => {
+                onDirtyChange?.(false);
+                setNotice('');
+              }}
+            />
+          ) : (
+            <AdminAlert tone="info">
+              {__('Select a term from the list on the right to edit its extension fields.')}
+            </AdminAlert>
+          )}
+        </div>
+
         <div className="min-w-0 space-y-3" data-testid="taxonomy-list-column">
           <div className="flex flex-wrap items-end gap-3">
             <label
@@ -416,9 +460,9 @@ export function TaxonomyPage({
               {__('Loading list...')}
             </p>
           )}
-          <div className="space-y-2" aria-busy={loading}>
+          <div className="divide-y divide-zinc-200 border-t border-zinc-200" aria-busy={loading}>
             {!loading && visible.length === 0 && (
-              <p className="rounded-xl border border-zinc-200 p-4 text-sm text-zinc-500">
+              <p className="py-4 text-sm text-zinc-500">
                 {search ? _x('No matching items.', 'feature.taxonomy') : __('No items yet.')}
               </p>
             )}
@@ -481,59 +525,6 @@ export function TaxonomyPage({
                 </AdminButton>
               </div>
             </nav>
-          )}
-        </div>
-
-        <div
-          id="taxonomy-term-form"
-          ref={termFormContainerRef}
-          tabIndex={-1}
-          className="min-w-0 lg:sticky lg:top-6 lg:self-start"
-          data-testid="taxonomy-form-column"
-        >
-          {routeMode === 'edit' && selectedTermId !== null ? (
-            <TermEditPage
-              key={`edit-${kind}-${selectedTermId}-${user?.id ?? 'guest'}-${user?.role ?? 'none'}`}
-              embedded
-              kind={kind}
-              mode="edit"
-              cptTypeKey={cptTypeKey}
-              termId={selectedTermId}
-              user={user}
-              siteInstanceId={siteInstanceId}
-              csrfToken={csrfToken}
-              localeState={localeState}
-              onApiError={onApiError}
-              onDirtyChange={onDirtyChange ?? (() => {})}
-              onNavigateHash={onNavigateHash}
-              onSaved={() => void refresh()}
-              onCancelEdit={() => onNavigateHash(listHash)}
-            />
-          ) : canCreateTerms ? (
-            <TermEditPage
-              key={`new-${kind}-${user?.id ?? 'guest'}-${user?.role ?? 'none'}`}
-              embedded
-              kind={kind}
-              mode="new"
-              cptTypeKey={cptTypeKey}
-              termId={null}
-              user={user}
-              siteInstanceId={siteInstanceId}
-              csrfToken={csrfToken}
-              localeState={localeState}
-              onApiError={onApiError}
-              onDirtyChange={onDirtyChange ?? (() => {})}
-              onNavigateHash={onNavigateHash}
-              onSaved={() => void refresh()}
-              onCancelEdit={() => {
-                onDirtyChange?.(false);
-                setNotice('');
-              }}
-            />
-          ) : (
-            <AdminAlert tone="info">
-              {__('Select a term from the list on the left to edit its extension fields.')}
-            </AdminAlert>
           )}
         </div>
       </div>

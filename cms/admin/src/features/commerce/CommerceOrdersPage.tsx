@@ -93,7 +93,7 @@ export const CommerceOrdersPage: React.FC<CommerceOrdersPageProps> = ({
         }
       />
 
-      <AdminSubPanel className="flex flex-wrap items-center gap-3 p-3">
+      <AdminSubPanel divider={false} className="flex flex-wrap items-center gap-3">
         <input
           type="search"
           value={q}

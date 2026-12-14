@@ -92,6 +92,7 @@ export function QuickEditTaxonomyChecklist({
 
   return (
     <AdminSubPanel
+      divider={false}
       data-testid="quick-edit-taxonomy-checklists"
       className="space-y-3"
     >

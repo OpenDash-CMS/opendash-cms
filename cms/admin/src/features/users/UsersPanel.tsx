@@ -544,7 +544,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
               </a>
             }
           />
-          <form className="max-w-2xl space-y-4 rounded-xl border border-zinc-200 bg-zinc-50/50 p-5" onSubmit={handleCreate}>
+          <form className="max-w-2xl space-y-4 border-t border-zinc-200 pt-5" onSubmit={handleCreate}>
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                 <span>{__('Username')}</span>

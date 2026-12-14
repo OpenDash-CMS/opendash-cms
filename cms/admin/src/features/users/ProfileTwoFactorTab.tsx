@@ -189,7 +189,7 @@ export const ProfileTwoFactorTab: React.FC<{
       {error && <AdminAlert tone="error">{error}</AdminAlert>}
 
       {status && (
-        <AdminSubPanel className="space-y-2">
+        <AdminSubPanel divider={false} className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm font-semibold text-zinc-900">{__('Two-factor authentication (TOTP)')}</span>
             <AdminBadge tone={status.enabled ? 'success' : status.setup_required ? 'danger' : 'warning'}>

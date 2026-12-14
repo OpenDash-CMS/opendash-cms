@@ -244,16 +244,16 @@ export function TermPicker({
           );
         })}
         {unknownIds.length > 0 && (
-          <section className="rounded-xl border border-amber-300 bg-amber-50/70 p-4 text-xs text-amber-950">
+          <AdminAlert tone="warning" className="space-y-2 text-xs">
             <h3 className="font-semibold">
               {loading ? __('Selected ID (loading list)') : __('Classification ID not found')}
             </h3>
-            <p className="mt-1">
+            <p>
               {loading
                 ? __('Your selection is retained while loading.')
                 : __('The item may have been deleted or become inaccessible. Clear selection to remove it.')}
             </p>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2">
               {unknownIds.map(id => (
                 <label key={id} className="inline-flex items-center gap-1.5">
                   <input
@@ -267,7 +267,7 @@ export function TermPicker({
                 </label>
               ))}
             </div>
-          </section>
+          </AdminAlert>
         )}
         {inlineCreateModal}
       </div>
@@ -351,7 +351,7 @@ export function TermPicker({
           );
           const pickedInGroup = group.terms.filter(({ term }) => selected.has(term.id));
           return (
-            <AdminSubPanel as="fieldset" key={group.kind} disabled={disabled} className="bg-white p-3">
+            <AdminSubPanel as="fieldset" divider={false} key={group.kind} disabled={disabled}>
               <legend className="px-1 text-sm font-semibold text-zinc-800">
                 {metadataLabel(group, 'title', group.title)} (
                 {group.definition.settings?.selection_mode === 'single'
@@ -383,11 +383,11 @@ export function TermPicker({
         })}
       </div>
       {unknownIds.length > 0 && (
-        <AdminSubPanel as="fieldset" disabled={disabled} className="border-amber-300 bg-amber-50/60 p-3">
-          <legend className="px-1 text-sm font-medium text-amber-900">
+        <AdminAlert tone="warning" className="space-y-2 text-xs">
+          <p className="font-semibold">
             {loading ? __('Selected ID (loading list)') : __('Saved ID not found')}
-          </legend>
-          <p className="mb-2 text-xs text-amber-900">
+          </p>
+          <p>
             {loading
               ? __('Your selection is retained while loading.')
               : __('The item may have been deleted or become inaccessible. Clear selection if you no longer need this association.')}
@@ -406,7 +406,7 @@ export function TermPicker({
               </label>
             ))}
           </div>
-        </AdminSubPanel>
+        </AdminAlert>
       )}
       <p className="text-xs text-zinc-600">
         {__('Only existing items can be associated. Unsaved selections do not change site data until you save.')}

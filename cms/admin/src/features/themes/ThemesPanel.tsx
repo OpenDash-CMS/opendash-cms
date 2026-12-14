@@ -199,12 +199,12 @@ export const ThemesPanel: React.FC<Props> = ({
   return (
     <section
       className="min-w-0 space-y-5"
-      aria-label={mode === 'install' ? __('Install theme') : __('Installed themes')}
+      aria-label={mode === 'install' ? __('Install new theme') : __('Installed themes')}
       data-testid="themes-panel"
     >
       <AdminPageHeader
         eyebrow={__('Appearance / Themes')}
-        title={mode === 'install' ? __('Install theme') : __('Themes')}
+        title={mode === 'install' ? __('Install new theme') : __('Themes')}
         description={
           mode === 'install'
             ? __('Upload a Theme v1 ZIP package. Activating a theme does not change blocks, fields or data saved in the builder.')
@@ -226,7 +226,7 @@ export const ThemesPanel: React.FC<Props> = ({
                 data-testid="themes-install-link"
                 className="inline-flex h-8 items-center rounded-md bg-od-accent px-3 text-xs font-medium text-white no-underline transition-colors hover:bg-od-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
               >
-                {__('Install theme')}
+                {__('Install new theme')}
               </a>
               <AdminButton variant="secondary" size="sm" loading={loading} onClick={() => void refresh()} disabled={busy}>
                 {__('Reload list')}
@@ -237,7 +237,7 @@ export const ThemesPanel: React.FC<Props> = ({
       />
 
       {mode === 'install' && (
-        <AdminSubPanel className="space-y-4 border-dashed border-zinc-300 p-5 sm:p-6">
+        <AdminSubPanel divider={false} className="space-y-4">
           <div>
             <span className="block text-sm font-semibold text-zinc-900">{__('Install theme from ZIP')}</span>
             <span className="mt-0.5 block text-xs text-zinc-600">

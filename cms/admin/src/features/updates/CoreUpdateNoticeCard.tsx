@@ -54,6 +54,7 @@ export const CoreUpdateNoticeCard: React.FC<CoreUpdateNoticeCardProps> = ({ core
   return (
     <AdminSubPanel
       as="section"
+      divider={false}
       aria-labelledby="updates-core-heading"
       data-testid="updates-core-card"
     >
@@ -105,7 +106,7 @@ export const CoreUpdateNoticeCard: React.FC<CoreUpdateNoticeCardProps> = ({ core
         </ul>
       )}
 
-      <div className="mt-4 space-y-2 rounded-lg border border-zinc-200 bg-zinc-50/70 p-3">
+      <div className="mt-4 space-y-2 border-t border-zinc-200 pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label htmlFor="updates-channel-select" className="text-xs font-medium text-zinc-700">
             {__('Deployment channel command')}

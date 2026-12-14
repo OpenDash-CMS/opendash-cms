@@ -287,7 +287,7 @@ export const ContentTypeForm: React.FC<ContentTypeFormProps> = ({
       </label>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <AdminSubPanel className="space-y-3">
+        <AdminSubPanel divider={false} className="space-y-3">
           <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-700">{__("Content type behavior")}</h4>
           <label className="flex items-center gap-2 text-sm text-zinc-800">
             <input type="checkbox" checked={draft.isPublic} disabled={disabled} className={ADMIN_CHECKBOX_CLASS}
@@ -358,7 +358,7 @@ export const ContentTypeForm: React.FC<ContentTypeFormProps> = ({
         </AdminSubPanel>
 
         <div className="space-y-4">
-          <AdminSubPanel className="space-y-2.5">
+          <AdminSubPanel divider={false} className="space-y-2.5">
             <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-700">{__("Editor screen features")}</h4>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {supportOptions.map(opt => (

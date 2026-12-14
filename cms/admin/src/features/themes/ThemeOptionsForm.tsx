@@ -118,7 +118,7 @@ export const ThemeOptionsForm: React.FC<ThemeOptionsFormProps> = ({
   }
 
   return (
-    <AdminSubPanel as="section" className="space-y-4" aria-label={__('Theme options')} data-testid="theme-options-section">
+    <AdminSubPanel as="section" divider={false} className="space-y-4" aria-label={__('Theme options')} data-testid="theme-options-section">
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-zinc-200/80 pb-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">

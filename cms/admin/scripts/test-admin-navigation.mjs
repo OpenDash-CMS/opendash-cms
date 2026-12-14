@@ -341,6 +341,9 @@ test('RBAC blocks editor from contact, themes install, library, content-structur
     '#/content-structure/field-groups',
     '#/content-structure/options-pages',
     '#/users',
+    '#/seo',
+    '#/redirects',
+    '#/redirects/404-log',
     '#/tools/redirects',
     '#/tools/404-log',
     '#/tools/activity',
@@ -440,7 +443,7 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
   assert.deepEqual(appearance.map(item => item.id), ['themes', 'studio', 'patterns']);
   assert.deepEqual(appearance[0].children, [
     { label: 'Installed themes', hash: '#/appearance/themes' },
-    { label: 'Install theme', hash: '#/appearance/themes/install' },
+    { label: 'Install new theme', hash: '#/appearance/themes/install' },
     { label: 'Theme code editor', hash: '#/appearance/themes/editor' },
   ]);
   assert.equal(appearance[1].label, 'Customize Studio');
@@ -470,8 +473,8 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
   assert.equal(schema.label, 'Content Models');
   assert.equal(fullTree.filter(item => item.group === 'content').at(-1), schema);
   assert.deepEqual(fullTree.filter(item => item.group === 'site-tools').map(item => [item.label, item.hash]), [
-    ['SEO', '#/settings/seo'],
-    ['Redirects & 404', '#/tools/redirects'],
+    ['SEO', '#/seo'],
+    ['Redirects & 404', '#/redirects'],
     ['Utilities', '#/tools/activity'],
   ]);
   assert.deepEqual(fullTree.filter(item => item.group === 'system').map(item => item.id), ['users', 'plugins', 'settings']);
@@ -495,12 +498,17 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
     ['#/tools/activity', '#/tools/backup', '#/tools/search', '#/tools/media-reconcile', '#/tools/health', '#/tools/updates'],
   );
 
+  const plugins = fullTree.find(item => item.id === 'plugins');
+  assert.deepEqual(plugins.children, [
+    { label: 'Installed plugins', hash: '#/plugins' },
+    { label: 'Install new plugin', hash: '#/plugins/install' },
+  ]);
+
   const settings = fullTree.find(item => item.id === 'settings');
   assert.deepEqual(
     settings.children.map(c => [c.label, c.hash]),
     [
       ['General', '#/settings/general'],
-      ['Homepage & reading', '#/settings/reading'],
       ['Permalinks', '#/settings/permalinks'],
       ['Multilingual', '#/settings/multilingual'],
       ['Email notifications', '#/settings/smtp'],
@@ -545,7 +553,10 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
 
 test('Site Tools active parent follows deep links and legacy restore alias', () => {
   for (const [hash, expected] of [
+    ['#/seo', 'seo'],
     ['#/settings/seo', 'seo'],
+    ['#/redirects', 'redirects'],
+    ['#/redirects/404-log', 'redirects'],
     ['#/tools/redirects', 'redirects'],
     ['#/tools/404-log', 'redirects'],
     ['#/tools/activity', 'tools'],
@@ -566,9 +577,9 @@ test('Site Tools active parent follows deep links and legacy restore alias', () 
   ]);
   assert.equal(tree.filter(item => item.group === 'content').at(-1).id, 'schema');
   assert.equal(tree.find(item => item.id === 'options:ops').group, 'system');
-  for (const hash of ['#/settings/seo', '#/tools/redirects', '#/tools/404-log']) {
+  for (const hash of ['#/seo', '#/redirects', '#/redirects/404-log']) {
     const active = tree.find(item => item.id === getSiteToolMenuId(parseAdminRoute(hash)));
-    assert.equal(active.hash, hash === '#/tools/404-log' ? '#/tools/redirects' : hash);
+    assert.equal(active.hash, hash === '#/redirects/404-log' ? '#/redirects' : hash);
     assert.equal(active.children, undefined);
   }
 });
@@ -580,15 +591,20 @@ test('Commerce routes, RBAC, and Commerce menu toggle when commerceEnabled', () 
   assert.deepEqual(parseAdminRoute('#/commerce/inventory'), { view: 'commerce', sub: 'inventory', rawHash: '#/commerce/inventory' });
   assert.deepEqual(parseAdminRoute('#/commerce/customers'), { view: 'commerce', sub: 'customers', rawHash: '#/commerce/customers' });
   assert.deepEqual(parseAdminRoute('#/commerce/reviews'), { view: 'commerce', sub: 'reviews', rawHash: '#/commerce/reviews' });
+  assert.deepEqual(parseAdminRoute('#/commerce/attributes'), { view: 'commerce', sub: 'attributes', rawHash: '#/commerce/attributes' });
+  assert.deepEqual(parseAdminRoute('#/commerce/settings?tab=payments'), { view: 'commerce', sub: 'settings', tab: 'payments', rawHash: '#/commerce/settings?tab=payments' });
+  assert.deepEqual(parseAdminRoute('#/commerce/settings?tab=bogus'), { view: 'commerce', sub: 'settings', rawHash: '#/commerce/settings' });
   assert.deepEqual(parseAdminRoute('#/commerce/orders/42'), { view: 'commerce', sub: 'order-detail', entryId: 42, rawHash: '#/commerce/orders/42' });
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/overview'), 'editor'), true);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/products'), 'editor'), true);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/inventory'), 'editor'), true);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/orders/42'), 'editor'), true);
+  assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/attributes'), 'editor'), false);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/customers'), 'editor'), false);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/discounts'), 'editor'), false);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/reviews'), 'editor'), false);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/settings'), 'editor'), false);
+  assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/attributes'), 'admin'), true);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/customers'), 'admin'), true);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/discounts'), 'admin'), true);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/reviews'), 'admin'), true);
@@ -603,6 +619,10 @@ test('Commerce routes, RBAC, and Commerce menu toggle when commerceEnabled', () 
   assert.equal(comm.hash, '#/commerce/overview');
   assert.equal(enabledTree.some(i => i.id === 'cpt:product'), false);
   assert.ok(comm.children.some(c => c.hash === '#/commerce/overview'));
+  const tagsIdx = comm.children.findIndex(c => c.hash === '#/cpt/product/taxonomy/product_tag');
+  const attrsIdx = comm.children.findIndex(c => c.hash === '#/commerce/attributes');
+  assert.equal(attrsIdx, tagsIdx + 1);
+  assert.equal(comm.children[attrsIdx].adminOnly, true);
   assert.ok(comm.children.some(c => c.hash === '#/commerce/inventory'));
   assert.ok(comm.children.some(c => c.hash === '#/commerce/orders'));
   assert.ok(comm.children.some(c => c.hash === '#/commerce/customers' && c.adminOnly === true));
@@ -685,9 +705,9 @@ test('Studio Mode 1 origin tracking records safe non-Studio routes and ignores r
   recordStudioOriginRoute(themesOptions);
   assert.equal(getStudioMode1ReturnHash(), '#/appearance/themes?tab=options');
 
-  const settingsReading = parseAdminRoute('#/settings/reading');
-  recordStudioOriginRoute(settingsReading);
-  assert.equal(getStudioMode1ReturnHash(), '#/settings/reading');
+  const settingsPermalinks = parseAdminRoute('#/settings/permalinks');
+  recordStudioOriginRoute(settingsPermalinks);
+  assert.equal(getStudioMode1ReturnHash(), '#/settings/permalinks');
 
   // Entering Studio, navigating inside Studio, aliases/redirects, guest auth, and invalid routes do not overwrite origin.
   for (const hash of [
@@ -696,6 +716,11 @@ test('Studio Mode 1 origin tracking records safe non-Studio routes and ignores r
     '#/studio/entry/post/42',
     '#/themes',
     '#/appearance/options',
+    '#/settings/reading',
+    '#/settings/seo',
+    '#/tools/redirects',
+    '#/tools/404-log',
+    '#/settings/general?tab=public',
     '#/forgot-password',
     '#/patterns/invalid/extra',
     '#/posts',
@@ -708,7 +733,7 @@ test('Studio Mode 1 origin tracking records safe non-Studio routes and ignores r
     assert.equal(isStudioReturnOriginRoute(parsed), false, hash);
     recordStudioOriginRoute(parsed);
   }
-  assert.equal(getStudioMode1ReturnHash(), '#/settings/reading');
+  assert.equal(getStudioMode1ReturnHash(), '#/settings/permalinks');
 });
 
 test('P1-B shell header meta, breadcrumbs, plugin-page selection, and command palette RBAC', () => {
@@ -826,9 +851,18 @@ test('Hub publisher navigation is hidden by default and exposed when hubMode is 
   assert.equal(getAdminSubLabel('hub-publisher', s => s, s => s), 'Hub publisher');
 });
 
-test('Settings IA routes (#/settings/general?tab=security, #/settings/security, #/settings/invalid, commerce toggle, #/studio/reading)', () => {
+test('Settings IA and compact Site Tools routes (#/seo, #/redirects, #/settings/reading -> #/studio/reading)', () => {
   const __ = (s) => s;
   const _x = (s) => s;
+
+  assert.deepEqual(parseAdminRoute('#/seo'), { view: 'settings', sub: 'seo', rawHash: '#/seo' });
+  assert.equal(parseAdminRoute('#/settings/seo').redirectHash, '#/seo');
+  assert.deepEqual(parseAdminRoute('#/redirects'), { view: 'tools', sub: 'redirects', rawHash: '#/redirects' });
+  assert.deepEqual(parseAdminRoute('#/redirects/404-log'), { view: 'tools', sub: '404-log', rawHash: '#/redirects/404-log' });
+  assert.equal(parseAdminRoute('#/tools/redirects').redirectHash, '#/redirects');
+  assert.equal(parseAdminRoute('#/tools/404-log').redirectHash, '#/redirects/404-log');
+  assert.equal(parseAdminRoute('#/settings/reading').redirectHash, '#/studio/reading');
+  assert.equal(parseAdminRoute('#/settings/general?tab=public').redirectHash, '#/settings/general');
 
   const generalSec = parseAdminRoute('#/settings/general?tab=security');
   assert.equal(generalSec.view, 'settings');
@@ -874,32 +908,32 @@ test('Settings IA routes (#/settings/general?tab=security, #/settings/security, 
   const enabledMenu = buildMenuTree([], true, {}, [], [], false, true);
   const enabledSettings = enabledMenu.find(item => item.id === 'settings');
   const enabledCommerce = enabledMenu.find(item => item.id === 'commerce');
-  assert.equal(enabledSettings.children.some(c => c.hash === '#/settings/commerce'), false);
+  assert.equal(enabledSettings.children.some(c => c.hash === '#/settings/commerce'), true);
   assert.equal(enabledCommerce.children.some(c => c.hash === '#/commerce/settings'), true);
 
-  const legacyCommerceSettings = parseAdminRoute('#/settings/commerce');
+  const settingsCommerceRoute = parseAdminRoute('#/settings/commerce');
   assert.equal(
     resolveActiveParentId({
-      route: legacyCommerceSettings,
+      route: settingsCommerceRoute,
       isAdmin: true,
       activeOptionsPageMeta: null,
       pluginPages: [],
       commerceEnabled: true,
     }),
-    'commerce',
+    'settings',
   );
   assert.equal(
     resolveSelectedNavHash({
-      route: legacyCommerceSettings,
+      route: settingsCommerceRoute,
       isAdmin: true,
       activeOptionsPageMeta: null,
       commerceEnabled: true,
     }),
-    '#/commerce/settings',
+    '#/settings/commerce',
   );
   assert.equal(
     resolveActiveParentId({
-      route: legacyCommerceSettings,
+      route: settingsCommerceRoute,
       isAdmin: true,
       activeOptionsPageMeta: null,
       pluginPages: [],
@@ -909,7 +943,7 @@ test('Settings IA routes (#/settings/general?tab=security, #/settings/security, 
   );
   assert.equal(
     resolveSelectedNavHash({
-      route: legacyCommerceSettings,
+      route: settingsCommerceRoute,
       isAdmin: true,
       activeOptionsPageMeta: null,
       commerceEnabled: false,

@@ -101,7 +101,7 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
   return (
   <form
     ref={formRef}
-    onSubmit={onSubmit} className="space-y-4 rounded-xl border border-zinc-200 bg-zinc-50/40 p-4 sm:p-5"
+    onSubmit={onSubmit} className="space-y-4 border-t border-zinc-200 pt-5 lg:border-t-0 lg:pt-0"
     data-testid="options-page-form"
   >
     <h3 className="text-base font-semibold text-zinc-950">

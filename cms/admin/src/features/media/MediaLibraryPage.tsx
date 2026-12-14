@@ -211,9 +211,16 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({ user, csrfTo
       }}
     >
       <AdminPageHeader
-        eyebrow={__('Content')}
         title={__('Media library')}
-        description={__('Upload, filter, inspect metadata, and manage images and MP4 videos.')}
+        actions={
+          <>
+            <MediaLibraryMoreActions isAdmin={user.role === 'admin'} busy={busy || loading} onReload={refresh} />
+            <AdminButton ref={uploadBtnRef} variant="primary" size="md" data-testid="media-upload" loading={uploading}
+              onClick={() => fileUploadRef.current?.click()} disabled={!csrfToken || loading || busy}>
+              {__('+ Upload files')}
+            </AdminButton>
+          </>
+        }
       />
 
       <input ref={fileUploadRef} className="od-media-upload-file" id="od-media-files" type="file" multiple
@@ -227,15 +234,6 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({ user, csrfTo
       <MediaLibraryToolbar kind={kindFilter} search={search} sort={sort} total={total} busy={busy} loading={loading}
         isAdmin={user.role === 'admin'} canSelect={canSelect} allChecked={assets.length > 0 && selectedAssets.length === assets.length}
         checkedCount={selectedAssets.length}
-        actions={
-          <>
-            <MediaLibraryMoreActions isAdmin={user.role === 'admin'} busy={busy || loading} onReload={refresh} />
-            <AdminButton ref={uploadBtnRef} variant="primary" size="md" data-testid="media-upload" loading={uploading}
-              onClick={() => fileUploadRef.current?.click()} disabled={!csrfToken || loading || busy}>
-              {__('+ Upload files')}
-            </AdminButton>
-          </>
-        }
         onKind={(kind) => { setChecked([]); setKindFilter(kind); setOffset(0); }}
         onSearch={(value) => { setChecked([]); setSearch(value); }}
         onSort={(value) => { setChecked([]); setSort(value); setOffset(0); }}

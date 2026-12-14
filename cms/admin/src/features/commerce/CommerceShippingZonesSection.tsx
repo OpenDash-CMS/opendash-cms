@@ -28,7 +28,7 @@ export const CommerceShippingZonesSection: React.FC<CommerceShippingZonesSection
   disabled = false,
   onChange,
 }) => (
-  <section className="space-y-4 border-t border-zinc-200 pt-5">
+  <section className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="text-base font-semibold text-zinc-950">{__('Shipping Zones & Rates')}</h3>
       <AdminButton

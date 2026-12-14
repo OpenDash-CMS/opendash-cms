@@ -70,10 +70,7 @@ export function TermEditHeader({
   return (
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">
-          {__('Content /')} {label || kind}
-        </p>
-        <h2 className="mt-1 text-lg font-bold tracking-tight text-zinc-950">
+        <h2 className="text-lg font-bold tracking-tight text-zinc-950">
           {mode === 'new'
             ? __('Add {{value1}} term', { value1: label || kind })
             : __('Edit {{value1}} term #{{value2}}', {

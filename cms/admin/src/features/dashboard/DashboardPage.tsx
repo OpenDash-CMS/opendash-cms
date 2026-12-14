@@ -114,7 +114,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ csrfToken, onApiEr
           )}
           {counts.recent_404_count != null && (
             <a
-              href="#/tools/404-log"
+              href="#/redirects/404-log"
               data-testid="dashboard-kpi-recent-404"
               className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm transition-colors hover:border-zinc-300 hover:bg-zinc-50/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
             >

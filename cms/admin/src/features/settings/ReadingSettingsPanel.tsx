@@ -316,37 +316,39 @@ export function ReadingSettingsPanel({
     const hasSelected = selected !== null && pickerState.choices.some((item) => item.id === selected);
     const savedId = saved[field];
     return (
-      <div className="max-w-3xl space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/50 p-4">
+      <div className={field === 'posts_page_id' ? 'max-w-3xl space-y-2.5 border-t border-zinc-200 pt-5' : 'max-w-3xl space-y-2.5'}>
         <div>
           <label htmlFor={`reading-${field}`} className="block text-sm font-medium text-zinc-900">{label}</label>
-          <p className="text-xs text-zinc-500">{explanation}</p>
+          <p className="mt-0.5 text-xs text-zinc-500">{explanation}</p>
         </div>
-        <input
-          type="search"
-          aria-label={searchLabel}
-          className={ADMIN_CONTROL_CLASS}
-          placeholder={__('Filter published pages…')}
-          value={pickerState.search}
-          disabled={saving}
-          maxLength={100}
-          data-testid={searchTestId}
-          onChange={(event) => pickerState.setSearch(event.target.value)}
-        />
-        <select
-          id={`reading-${field}`}
-          className={ADMIN_CONTROL_CLASS}
-          value={selected ?? ''}
-          disabled={saving || loading}
-          onChange={(event) => updateDraft({ ...draft, [field]: pageId(event.target.value) })}
-        >
-          <option value="">{__('Not selected')}</option>
-          {!hasSelected && selected !== null && (
-            <option value={selected}>{__('Page #{{id}} (not in the loaded list)', { id: selected })}</option>
-          )}
-          {pickerState.choices.map((item) => (
-            <option key={item.id} value={item.id}>{item.title || _x('(Untitled)', 'reading.untitled')} · #{item.id}</option>
-          ))}
-        </select>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_13rem]">
+          <select
+            id={`reading-${field}`}
+            className={ADMIN_CONTROL_CLASS}
+            value={selected ?? ''}
+            disabled={saving || loading}
+            onChange={(event) => updateDraft({ ...draft, [field]: pageId(event.target.value) })}
+          >
+            <option value="">{__('Not selected')}</option>
+            {!hasSelected && selected !== null && (
+              <option value={selected}>{__('Page #{{id}} (not in the loaded list)', { id: selected })}</option>
+            )}
+            {pickerState.choices.map((item) => (
+              <option key={item.id} value={item.id}>{item.title || _x('(Untitled)', 'reading.untitled')} · #{item.id}</option>
+            ))}
+          </select>
+          <input
+            type="search"
+            aria-label={searchLabel}
+            className={ADMIN_CONTROL_CLASS}
+            placeholder={__('Filter published pages…')}
+            value={pickerState.search}
+            disabled={saving}
+            maxLength={100}
+            data-testid={searchTestId}
+            onChange={(event) => pickerState.setSearch(event.target.value)}
+          />
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <p className="text-zinc-500" role="status">
             {__('Saved page status:')} <strong className="text-zinc-800">{statusLabel(status)}</strong>
@@ -442,7 +444,6 @@ export function ReadingSettingsPanel({
               </AdminButton>
             )}
             {dirty && <span className="text-xs font-medium text-amber-800" role="status">{__('Unsaved selections')}</span>}
-            <span className="text-xs text-zinc-500">{__('Version {{version}}', { version: saved.version })}</span>
           </div>
         </form>
       )}

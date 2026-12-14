@@ -26,72 +26,36 @@ export interface PanelRegionRendererProps {
   slug: string;
   publicationStatus: 'draft' | 'published';
   customPath: string;
-  seoCanonical?: string;
-  seoTitle: string;
-  seoDescription: string;
-  seoOgImageId: string;
-  seoNoindex: boolean;
-  seoWorkspace?: SeoWorkspace;
-  collapsedPanels: Record<string, boolean>;
-  fieldErrors: Record<string, string>;
-  actionOutputs: Record<string, string>;
-  actionBusy: Record<string, boolean>;
-  entryId: number | null;
-  draftKey?: string;
-  bodySite: string; bodyVersion: number | null;
-  userId: number | null;
-  userRole?: 'admin' | 'editor';
-  termIds: number[];
-  primaryCategoryTermId: number | null;
-  publicPath: string | null;
-  draftPreviewPath?: string | null;
-  isPublic?: boolean;
-  publicationPolicy?: 'immediate' | 'draft_publish';
-  createdAt?: string | null;
-  updatedAt?: string | null;
-  onCreatedAtChange?: (isoUtc: string | null) => void;
-  onUpdatedAtChange?: (isoUtc: string | null) => void;
-  revisionsControlNode?: React.ReactNode;
-  templatePanelNode?: React.ReactNode;
-  locale?: string | null;
-  translationPanelNode?: React.ReactNode;
-  isHierarchical?: boolean;
-  supportsMenuOrder?: boolean;
-  parentId?: number | null;
-  menuOrder?: number;
+  seoCanonical?: string; seoTitle: string; seoDescription: string; seoOgImageId: string; seoNoindex: boolean; seoWorkspace?: SeoWorkspace;
+  collapsedPanels: Record<string, boolean>; fieldErrors: Record<string, string>;
+  actionOutputs: Record<string, string>; actionBusy: Record<string, boolean>;
+  entryId: number | null; draftKey?: string; bodySite: string; bodyVersion: number | null;
+  userId: number | null; userRole?: 'admin' | 'editor';
+  termIds: number[]; primaryCategoryTermId: number | null;
+  publicPath: string | null; draftPreviewPath?: string | null;
+  isPublic?: boolean; publicationPolicy?: 'immediate' | 'draft_publish';
+  createdAt?: string | null; updatedAt?: string | null;
+  onCreatedAtChange?: (isoUtc: string | null) => void; onUpdatedAtChange?: (isoUtc: string | null) => void;
+  revisionsControlNode?: React.ReactNode; templatePanelNode?: React.ReactNode; locale?: string | null; translationPanelNode?: React.ReactNode;
+  isHierarchical?: boolean; supportsMenuOrder?: boolean; parentId?: number | null; menuOrder?: number;
   parentOptions?: Array<{ id: number; title: string; parent_id?: number | null }>;
-  onParentIdChange?: (id: number | null) => void;
-  onMenuOrderChange?: (order: number) => void;
-  onToggleCollapse: (panelId: string) => void;
-  onTitleChange: (title: string) => void;
-  onSlugChange: (slug: string) => void;
-  onPublicationStatusChange: (status: 'draft' | 'published') => void;
-  onTermIdsChange: (ids: number[]) => void;
-  onPrimaryCategoryChange: (id: number | null) => void;
-  onApiError: (error: unknown, fallback: string) => void;
+  onParentIdChange?: (id: number | null) => void; onMenuOrderChange?: (order: number) => void;
+  onToggleCollapse: (panelId: string) => void; onTitleChange: (title: string) => void; onSlugChange: (slug: string) => void;
+  onPublicationStatusChange: (status: 'draft' | 'published') => void; onTermIdsChange: (ids: number[]) => void;
+  onPrimaryCategoryChange: (id: number | null) => void; onApiError: (error: unknown, fallback: string) => void;
   onFieldChange: (key: string, value: ContentFieldValue) => void;
-  onPickMedia: (fieldKey: string, kind: 'image' | 'gallery') => void;
-  onFieldClear: (key: string) => void;
+  onPickMedia: (fieldKey: string, kind: 'image' | 'gallery') => void; onFieldClear: (key: string) => void;
   onCustomPathChange: (path: string) => void;
   onSeoChange: (patch: { title?: string; description?: string; og_image_id?: string; canonical_url?: string; noindex?: boolean }) => void;
   onRunAction: (pluginId: string, actionId: string, panelId: string) => void;
-  onSave: (intent?: 'draft' | 'published') => void;
-  onDelete?: () => void;
-  onOpenBuilder: () => void;
-  canOpenBuilder: boolean;
-  canDiscard?: boolean;
-  hasStaleConflict?: boolean;
-  onDiscardChanges?: () => void;
-  persistedStatus?: 'draft' | 'published';
-  discardEpoch?: number;
-  onSourceDirtyChange?: (dirty: boolean) => void;
-  csrfToken: string | null;
-  siteTimezone?: string;
-  saving: boolean;
-  dirty: boolean;
+  onSave: (intent?: 'draft' | 'published') => void; onDelete?: () => void;
+  onOpenBuilder: () => void; canOpenBuilder: boolean; canDiscard?: boolean; hasStaleConflict?: boolean;
+  onDiscardChanges?: () => void; persistedStatus?: 'draft' | 'published'; discardEpoch?: number;
+  onSourceDirtyChange?: (dirty: boolean) => void; csrfToken: string | null; siteTimezone?: string; saving: boolean; dirty: boolean;
   metaboxRegistry?: MetaboxBridgeRegistry; metaboxValues?: Record<string, Record<string, unknown>>; metaboxErrors?: Record<string, string>;
   onMetaboxValuesChange?: (panelId: string, next: Record<string, unknown>) => void; onMetaboxDirty?: () => void;
   commercePanelNode?: React.ReactNode;
+  commerceGalleryPanelNode?: React.ReactNode;
 }
 
 export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
@@ -162,7 +126,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
   saving,
   dirty,
   metaboxRegistry, metaboxValues = {}, metaboxErrors = {}, onMetaboxValuesChange, onMetaboxDirty,
-  commercePanelNode,
+  commercePanelNode, commerceGalleryPanelNode,
 }) => {
   useI18n();
   const [editingPermalink, setEditingPermalink] = useState(false);
@@ -523,46 +487,57 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
     regionName: 'main_top' | 'main_primary' | 'main_bottom' | 'sidebar',
     panels: EffectivePanelProjection[],
     className: string,
-  ) => (
-    <div className={className} data-region={regionName}>
-      {panels
-        .filter(p => p.placement.enabled)
-        .map(proj => {
+  ) => {
+    const visiblePanels = panels.filter(p => p.placement.enabled);
+    const hasFeaturedPanel = regionName === 'sidebar'
+      && visiblePanels.some(p => p.panel.kind.kind === 'core_built_in' && p.panel.kind.core_key === 'featured_image');
+    return (
+      <div className={className} data-region={regionName}>
+        {regionName === 'sidebar' && !hasFeaturedPanel && commerceGalleryPanelNode}
+        {visiblePanels.map(proj => {
           const isCollapsed = collapsedPanels[proj.panel.panel_id] ?? proj.placement.collapsed_by_default;
           const isChromelessPanel =
             (proj.panel.kind.kind === 'core_built_in' &&
               (proj.panel.kind.core_key === 'title_slug' || proj.panel.kind.core_key === 'taxonomies')) ||
             (proj.panel.kind.kind === 'content_fields' &&
               proj.panel.presentation?.style === 'seamless');
+          const afterFeaturedGallery = regionName === 'sidebar'
+            && proj.panel.kind.kind === 'core_built_in'
+            && proj.panel.kind.core_key === 'featured_image'
+            ? commerceGalleryPanelNode
+            : null;
           return (
-            <section
-              key={proj.panel.panel_id}
-              className={isChromelessPanel ? '' : 'rounded-xl border border-zinc-200 bg-white p-4'}
-              data-panel-id={proj.panel.panel_id}
-              data-panel-style={proj.panel.presentation?.style ?? 'card'}
-            >
-              {!isChromelessPanel && (
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-zinc-900">{metadataLabel(proj.panel, 'title', proj.panel.title)}</h3>
-                  {proj.panel.collapsible && (
-                    <AdminButton
-                      variant="ghost"
-                      size="sm"
-                      aria-expanded={!isCollapsed}
-                      onClick={() => onToggleCollapse(proj.panel.panel_id)}
-                      className="text-zinc-500 hover:text-zinc-900"
-                    >
-                      {isCollapsed ? __('Expand') : __('Collapse')}
-                    </AdminButton>
-                  )}
-                </div>
-              )}
-              {!isCollapsed && <div className={isChromelessPanel ? '' : 'mt-3'}>{renderPanelBody(proj)}</div>}
-            </section>
+            <React.Fragment key={proj.panel.panel_id}>
+              <section
+                className={isChromelessPanel ? '' : 'rounded-xl border border-zinc-200 bg-white p-4'}
+                data-panel-id={proj.panel.panel_id}
+                data-panel-style={proj.panel.presentation?.style ?? 'card'}
+              >
+                {!isChromelessPanel && (
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-zinc-900">{metadataLabel(proj.panel, 'title', proj.panel.title)}</h3>
+                    {proj.panel.collapsible && (
+                      <AdminButton
+                        variant="ghost"
+                        size="sm"
+                        aria-expanded={!isCollapsed}
+                        onClick={() => onToggleCollapse(proj.panel.panel_id)}
+                        className="text-zinc-500 hover:text-zinc-900"
+                      >
+                        {isCollapsed ? __('Expand') : __('Collapse')}
+                      </AdminButton>
+                    )}
+                  </div>
+                )}
+                {!isCollapsed && <div className={isChromelessPanel ? '' : 'mt-3'}>{renderPanelBody(proj)}</div>}
+              </section>
+              {afterFeaturedGallery}
+            </React.Fragment>
           );
         })}
-    </div>
-  );
+      </div>
+    );
+  };
 
   const hasPageAttributesPanel = config.regions.sidebar.some(
     p => p.panel.kind.kind === 'core_built_in' && p.panel.kind.core_key === 'page_attributes',

@@ -123,7 +123,7 @@ export const AuthSecurityPolicyCard: React.FC<{
   return (
     <AdminSubPanel
       as="section"
-      className="max-w-3xl space-y-3 border border-zinc-200"
+      className="max-w-3xl space-y-3"
       data-testid="auth-security-policy-card"
     >
       <div>

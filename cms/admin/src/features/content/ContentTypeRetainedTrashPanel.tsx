@@ -38,7 +38,7 @@ export const ContentTypeRetainedTrashPanel: React.FC<ContentTypeRetainedTrashPan
   return (
     <AdminSubPanel
       as="section"
-      className="mt-4 space-y-3 border-amber-200"
+      className="mt-4 space-y-3"
       data-testid="retained-trash-maintenance"
       aria-label={__("Retained Trash Maintenance")}
     >

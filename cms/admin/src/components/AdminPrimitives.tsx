@@ -297,21 +297,13 @@ export interface AdminPageHeaderProps {
 }
 
 export const AdminPageHeader: React.FC<AdminPageHeaderProps> = ({
-  eyebrow,
   title,
-  description,
   actions,
   className = '',
 }) => (
-  <div className={`flex flex-wrap items-start justify-between gap-3 ${className}`.trim()}>
+  <div className={`flex flex-wrap items-center justify-between gap-3 ${className}`.trim()}>
     <div className="min-w-0">
-      {eyebrow && (
-        <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">
-          {eyebrow}
-        </p>
-      )}
-      <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{title}</h2>
-      {description && <p className="mt-1 text-sm text-zinc-600">{description}</p>}
+      <h2 className="m-0 text-2xl font-bold leading-tight tracking-tight text-zinc-950">{title}</h2>
     </div>
     {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
   </div>
@@ -339,16 +331,22 @@ export const AdminEmptyState: React.FC<AdminEmptyStateProps> = ({
 export interface AdminSubPanelProps extends React.HTMLAttributes<HTMLElement> {
   as?: 'div' | 'section' | 'fieldset';
   disabled?: boolean;
+  /** Render a top hairline divider above the section. Pass false inside multi-col grids, modals, or tab heads. */
+  divider?: boolean;
 }
 
 export const AdminSubPanel: React.FC<AdminSubPanelProps> = ({
   as = 'div',
   disabled,
+  divider = true,
   className = '',
   children,
   ...props
 }) => {
-  const classes = `m-0 min-w-0 rounded-xl border border-zinc-200 bg-zinc-50/60 p-4 ${className}`.trim();
+  const base = divider
+    ? 'm-0 min-w-0 border-0 border-t border-zinc-200 bg-transparent px-0 pb-0 pt-5'
+    : 'm-0 min-w-0 border-0 bg-transparent p-0';
+  const classes = `${base} ${className}`.trim();
   if (as === 'fieldset') {
     return (
       <fieldset disabled={disabled} className={classes} {...props}>

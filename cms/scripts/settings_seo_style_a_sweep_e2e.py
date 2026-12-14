@@ -144,10 +144,10 @@ def seed_site(ctx, base: str, csrf: str) -> None:
 
 def verify_seo(page, base: str, pe, ce, br) -> None:
     page.goto(f"{base}/admin/#/settings/seo", wait_until="domcontentloaded")
+    page.wait_for_function("() => location.hash === '#/seo'", timeout=15000)
     expect(page.get_by_test_id("seo-redirects-link")).to_have_count(1, timeout=15000)
-    expect(page.get_by_test_id("homepage-serp-preview")).to_be_visible()
-    page.get_by_text("Advanced media ID", exact=True).click()
-    expect(page.locator("#seo-og-image-input")).to_be_visible()
+    expect(page.get_by_test_id("seo-general-panel")).to_be_visible()
+    expect(page.locator("#od-indexing-enabled")).to_be_visible()
     page.get_by_role("tab", name="Sitemaps", exact=True).click()
     expect(page.get_by_test_id("sitemap-index-status")).to_be_visible(timeout=15000)
     page.get_by_test_id("sitemap-reason-filter").select_option("sitemap_scope_excluded")
@@ -161,6 +161,7 @@ def verify_seo(page, base: str, pe, ce, br) -> None:
 
 def verify_redirects_and_404(page, base: str, pe, ce, br) -> None:
     page.goto(f"{base}/admin/#/tools/redirects", wait_until="domcontentloaded")
+    page.wait_for_function("() => location.hash === '#/redirects'", timeout=15000)
     expect(page.get_by_test_id("manual-redirects-panel")).to_be_visible(timeout=15000)
 
     page.get_by_test_id("redirect-add-btn").click()
@@ -237,25 +238,15 @@ def verify_settings(page, base: str, pe, ce, br) -> None:
 
     page.goto(f"{base}/admin/#/settings/nonexistent", wait_until="domcontentloaded")
     expect(page.get_by_test_id("settings-not-found")).to_be_visible(timeout=15000)
-    expect(page.locator("h1")).to_have_text("Settings page not found")
     expect(page.get_by_test_id("settings-not-found").get_by_role("heading", name="Settings page not found", exact=True)).to_be_visible()
     page.get_by_role("button", name="Back to General settings", exact=True).click()
     expect(page.locator("#od-site-title")).to_be_visible(timeout=15000)
 
     page.goto(f"{base}/admin/#/settings/reading", wait_until="domcontentloaded")
-    home_search = page.get_by_test_id("reading-page-search")
-    posts_search = page.get_by_test_id("reading-posts-page-search")
-    expect(home_search).to_be_visible(timeout=15000)
-    home_search.fill("About")
-    posts_search.fill("News")
-    expect(home_search).to_have_value("About")
-    expect(posts_search).to_have_value("News")
-    expect(page.locator('nav[aria-label="Related settings"]')).to_have_count(0)
+    page.wait_for_function("() => location.hash === '#/studio/reading'", timeout=15000)
     page.goto(f"{base}/admin/#/settings/permalinks", wait_until="domcontentloaded")
     expect(page.get_by_test_id("permalink-settings")).to_be_visible(timeout=15000)
     expect(page.locator('nav[aria-label="Related settings"]')).to_have_count(0)
-    page.goto(f"{base}/admin/#/settings/reading", wait_until="domcontentloaded")
-    expect(page.get_by_test_id("reading-settings")).to_be_visible(timeout=15000)
 
     page.goto(f"{base}/admin/#/settings/multilingual", wait_until="domcontentloaded")
     page.get_by_role("tab", name="Language packs", exact=True).click()
@@ -286,7 +277,7 @@ def verify_settings(page, base: str, pe, ce, br) -> None:
 
 def verify_mobile_390(page, base: str, pe, ce, br) -> None:
     page.set_viewport_size({"width": 390, "height": 844})
-    for route in ["#/settings/seo", "#/tools/redirects", "#/settings/general", "#/settings/general?tab=security", "#/settings/commerce"]:
+    for route in ["#/seo", "#/redirects", "#/settings/general", "#/settings/general?tab=security", "#/settings/commerce", "#/commerce/settings"]:
         page.goto(f"{base}/admin/{route}", wait_until="domcontentloaded")
         page.wait_for_timeout(300)
         assert_clean(page, pe, ce, br, f"mobile-390-{route}")

@@ -276,7 +276,7 @@ export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
   };
 
   return (
-    <AdminSubPanel as="section" aria-label={__("Declarative plugin UI")} className={embedded ? 'space-y-3' : 'mt-4 space-y-3'}>
+    <AdminSubPanel as="section" divider={!embedded} aria-label={__("Declarative plugin UI")} className={embedded ? 'space-y-3' : 'mt-4 space-y-3'}>
       {!embedded && (
         <h3 className="text-sm font-semibold text-zinc-950">
           {__("Declarative UI ({{pluginId}})", { pluginId: schema.plugin_id })}

@@ -286,7 +286,7 @@ export const FieldGroupEditorPage: React.FC<FieldGroupEditorPageProps> = ({
         <AdminAlert tone="warning">{__("A term_ref field with sync_entry_terms enabled cannot be combined with an entry_taxonomy location rule.")}</AdminAlert>
       )}
 
-      <AdminSubPanel className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <AdminSubPanel divider={false} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <label className="flex flex-col gap-1 text-xs font-medium text-zinc-800">
           <span>{__("Group title *")}</span>
           <input type="text" className={ADMIN_CONTROL_CLASS} value={title} disabled={isReadOnlyProvider || saving} maxLength={100} required

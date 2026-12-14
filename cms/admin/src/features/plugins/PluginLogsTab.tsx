@@ -62,7 +62,7 @@ export const PluginLogsTab: React.FC<PluginLogsTabProps> = ({
 
   return (
     <div className="space-y-5" data-testid="plugin-logs-tab">
-      <AdminSubPanel as="section" className="space-y-3" aria-labelledby="plugin-logs-heading">
+      <AdminSubPanel as="section" divider={false} className="space-y-3" aria-labelledby="plugin-logs-heading">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h3 id="plugin-logs-heading" className="text-sm font-semibold text-zinc-950">

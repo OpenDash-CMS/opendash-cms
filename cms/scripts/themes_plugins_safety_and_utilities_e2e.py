@@ -204,7 +204,9 @@ def run_suite(binary: pathlib.Path, artifacts: pathlib.Path) -> dict[str, Any]:
                     expect(page.get_by_test_id("themes-workspace-tabs-installed")).to_be_visible()
                     expect(page.get_by_test_id("themes-workspace-tabs-options")).to_be_visible()
                     expect(page.get_by_test_id("themes-workspace-tabs-import")).to_be_visible()
+                    page.get_by_test_id("theme-more-actions-folder-keep").click()
                     expect(page.get_by_test_id("edit-theme-code-folder-keep")).to_have_text("Theme Code")
+                    page.keyboard.press("Escape")
                     assert_zero_overflow(page, "themes-desktop-1440")
 
                     page.set_viewport_size({"width": 390, "height": 844})
@@ -236,12 +238,12 @@ def run_suite(binary: pathlib.Path, artifacts: pathlib.Path) -> dict[str, Any]:
                     expect(page.get_by_test_id("themes-workspace-tabs")).to_be_visible(timeout=15000)
                     assert "#/appearance/themes?tab=options" in page.url, page.url
 
-                    # Origin return from #/settings/reading -> #/studio -> Exit returns to #/settings/reading
-                    page.goto(f"{base}/admin/#/settings/reading", wait_until="networkidle")
+                    # Origin return from #/settings/permalinks -> #/studio -> Exit returns to #/settings/permalinks
+                    page.goto(f"{base}/admin/#/settings/permalinks", wait_until="networkidle")
                     page.evaluate("() => { window.location.hash = '#/studio'; }")
                     expect(page.get_by_test_id("studio-exit-btn")).to_be_visible(timeout=20000)
                     page.get_by_test_id("studio-exit-btn").click()
-                    page.wait_for_function("() => window.location.hash === '#/settings/reading'", timeout=15000)
+                    page.wait_for_function("() => window.location.hash === '#/settings/permalinks'", timeout=15000)
 
                     # Cold direct load in a fresh tab to #/studio -> Exit falls back to #/appearance/themes
                     cold_page = ctx.new_page()
@@ -281,6 +283,7 @@ def run_suite(binary: pathlib.Path, artifacts: pathlib.Path) -> dict[str, Any]:
                     expect(page.get_by_test_id("blueprint-import-section")).to_be_visible(timeout=15000)
                     page.get_by_test_id("themes-workspace-tabs-installed").click()
 
+                    page.get_by_test_id("theme-more-actions-zip-purge").click()
                     page.get_by_test_id(f"delete-theme-rev-{purge_rev}").click()
                     dlg_purge = page.get_by_test_id(f"confirm-delete-theme-{purge_rev}")
                     expect(dlg_purge).to_be_visible()
@@ -290,7 +293,7 @@ def run_suite(binary: pathlib.Path, artifacts: pathlib.Path) -> dict[str, Any]:
                     resp_obj = del_resp.value
                     assert resp_obj.status == 200, (resp_obj.status, resp_obj.text())
                     expect(dlg_purge).to_be_hidden(timeout=15000)
-                    expect(page.get_by_test_id(f"delete-theme-rev-{purge_rev}")).to_be_hidden(timeout=15000)
+                    expect(page.get_by_test_id("theme-more-actions-zip-purge")).to_have_count(0, timeout=15000)
                     assert not purge_dir.exists(), (resp_obj.text(), list((root / "themes").iterdir()))
 
                     # Legacy folder revision (install_generation === undefined) delete safety UX & opt-in query check
@@ -315,6 +318,7 @@ def run_suite(binary: pathlib.Path, artifacts: pathlib.Path) -> dict[str, Any]:
 
                     page.route("**/api/admin/themes**", handle_legacy_themes)
                     page.reload(wait_until="networkidle")
+                    page.get_by_test_id("theme-more-actions-legacy-folder").click()
                     page.get_by_test_id("delete-theme-rev-rev-legacy-folder").click()
                     dlg_legacy = page.get_by_test_id("confirm-delete-theme-rev-legacy-folder")
                     expect(dlg_legacy).to_be_visible()
@@ -326,6 +330,7 @@ def run_suite(binary: pathlib.Path, artifacts: pathlib.Path) -> dict[str, Any]:
                     assert legacy_delete_urls and "delete_files=true" not in legacy_delete_urls[-1], legacy_delete_urls
 
                     # Now check opt-in box -> red warning appears -> confirm sends ?delete_files=true; and Cancel resets on reopen
+                    page.get_by_test_id("theme-more-actions-legacy-folder").click()
                     page.get_by_test_id("delete-theme-rev-rev-legacy-folder").click()
                     expect(dlg_legacy).to_be_visible()
                     expect(cb).not_to_be_checked()
@@ -333,6 +338,7 @@ def run_suite(binary: pathlib.Path, artifacts: pathlib.Path) -> dict[str, Any]:
                     expect(dlg_legacy.get_by_test_id("theme-delete-files-warning")).to_be_visible()
                     dlg_legacy.get_by_test_id("confirm-delete-theme-rev-legacy-folder-cancel").click()
                     expect(dlg_legacy).to_be_hidden()
+                    page.get_by_test_id("theme-more-actions-legacy-folder").click()
                     page.get_by_test_id("delete-theme-rev-rev-legacy-folder").click()
                     expect(cb).not_to_be_checked()
                     cb.check()
@@ -411,7 +417,7 @@ def run_suite(binary: pathlib.Path, artifacts: pathlib.Path) -> dict[str, Any]:
                     page.goto(f"{base}/admin/#/tools/updates", wait_until="networkidle")
                     page.wait_for_function("() => window.location.hash === '#/tools/updates'", timeout=15000)
                     expect(page.get_by_test_id("updates-center-page")).to_be_visible(timeout=15000)
-                    expect(page.get_by_test_id("updates-center-page")).to_contain_text("Utilities")
+                    expect(page.get_by_test_id("updates-center-page")).to_contain_text("Official Updates")
                     expect(page.get_by_test_id("updates-save-policy-btn")).to_be_disabled()
                     expect(page.get_by_test_id("updates-discard-policy-btn")).to_be_disabled()
                     page.get_by_test_id("updates-check-enabled-checkbox").click()

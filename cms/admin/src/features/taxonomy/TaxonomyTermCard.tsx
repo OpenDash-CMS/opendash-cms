@@ -44,8 +44,8 @@ export function TaxonomyTermCard({
   return (
     <article
       data-term-id={term.id}
-      className={`rounded-xl border px-3.5 py-3 transition-colors ${
-        selected ? 'border-od-accent bg-od-accent-soft/20' : 'border-zinc-200 bg-white hover:bg-zinc-50/70'
+      className={`py-3 transition-colors ${
+        selected ? 'bg-od-accent-soft/20 px-2.5' : 'hover:bg-zinc-50/70'
       }`}
     >
       <div className="flex min-w-0 flex-col gap-2.5">

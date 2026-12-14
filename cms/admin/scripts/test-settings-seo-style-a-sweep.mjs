@@ -208,7 +208,14 @@ test('commerceCountryCodes normalizes country lists and strips draft-only countr
   assert.equal(formatCountryCodes([]), '*');
 
   const drafts = toShippingZoneDrafts([
-    { id: 'z1', name: 'Domestic', countries: ['VN', 'SG'], active: true, rates: [{ id: 'r1', label: 'Std', amount_minor: 30000 }] },
+    {
+      id: 'z1',
+      name: 'Domestic',
+      countries: ['VN', 'SG'],
+      position: 0,
+      active: true,
+      rates: [{ id: 'r1', zone_id: 'z1', label: 'Std', amount_minor: 30000, position: 0 }],
+    },
   ]);
   assert.equal(drafts[0].countriesInput, 'VN, SG');
   drafts[0].countriesInput = ' vn, jp, VN ';
@@ -217,6 +224,8 @@ test('commerceCountryCodes normalizes country lists and strips draft-only countr
     { id: 'z1', name: 'Domestic', countries: ['VN', 'JP'], active: true, rates: [{ id: 'r1', label: 'Std', amount_minor: 30000 }] },
   ]);
   assert.equal('countriesInput' in payload[0], false);
+  assert.equal('position' in payload[0].rates[0], false);
+  assert.equal('zone_id' in payload[0].rates[0], false);
 });
 
 test('packSourceLabel maps known package sources and falls back to raw source', () => {

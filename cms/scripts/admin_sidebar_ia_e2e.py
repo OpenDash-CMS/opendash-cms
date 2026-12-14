@@ -157,9 +157,6 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     expect(nav.locator('div.od-nav-link:has([data-menu-id="themes"])')).to_have_attribute(
                         "class", __import__("re").compile(r"od-nav-link-active")
                     )
-                    expect(page.get_by_test_id("breadcrumb")).to_have_text(
-                        "Administration / Appearance / Themes / Installed themes"
-                    )
                     nav.locator('button[aria-controls="od-nav-sub-patterns"]').click()
                     expect(nav.locator('#od-nav-sub-patterns a[href="#/patterns/theme"]')).to_be_visible()
                     expect(nav.locator('#od-nav-sub-patterns a[href="#/appearance/library"]')).to_have_count(0)
@@ -186,12 +183,11 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     expect(page.locator("#contact-panel-inbox")).to_be_visible(timeout=15000)
 
                     page.goto(base + "/admin/#/settings/seo", wait_until="domcontentloaded")
-                    expect(page.get_by_test_id("breadcrumb")).to_have_text(
-                        "Administration / Site Tools / SEO"
-                    )
+                    page.wait_for_function("() => location.hash === '#/seo'", timeout=15000)
+                    expect(page.get_by_test_id("seo-general-panel")).to_be_visible(timeout=15000)
                     expect(page.get_by_test_id("seo-redirects-link")).to_be_visible(timeout=15000)
                     page.get_by_test_id("seo-redirects-link").click()
-                    expect(page).to_have_url(base + "/admin/#/tools/redirects")
+                    expect(page).to_have_url(base + "/admin/#/redirects")
 
                     settings_btn = nav.locator('button[aria-controls="od-nav-sub-settings"]')
                     expect(settings_btn).to_have_attribute("aria-expanded", "true")
@@ -202,9 +198,6 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     api_link.click()
                     expect(page).to_have_url(base + "/admin/#/settings/api")
                     expect(page.get_by_test_id("api-mcp-settings")).to_be_visible(timeout=15000)
-                    expect(page.get_by_test_id("breadcrumb")).to_have_text(
-                        "Administration / System / Settings / API & MCP"
-                    )
 
                     nav.locator('a[href="#/media"]').click()
                     expect(page).to_have_url(base + "/admin/#/media")
@@ -266,7 +259,6 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     page.get_by_test_id("sidebar-profile-link").click()
                     expect(page).to_have_url(base + "/admin/#/users/profile")
                     expect(page.get_by_test_id("user-profile-panel")).to_be_visible(timeout=15000)
-                    expect(page.get_by_test_id("breadcrumb")).to_have_text("Administration / My profile")
 
                     # Switch CMS locale to Vietnamese and verify translated sidebar & new labels.
                     set_cms_locale(ctx, base, csrf, "vi")
@@ -276,12 +268,12 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     nav.locator('button[aria-controls="od-nav-sub-studio"]').click()
                     expect(nav.locator('a[href="#/studio/menus"]')).to_have_text("Menus", timeout=15000)
                     nav.locator('button[aria-controls="od-nav-sub-themes"]').click()
-                    expect(nav.locator('a[href="#/appearance/themes/install"]')).to_have_text("Cài theme")
+                    expect(nav.locator('a[href="#/appearance/themes/install"]')).to_have_text("Cài đặt giao diện mới")
                     expect(nav.locator('a[href="#/appearance/library"]')).to_have_count(0)
                     nav.locator('button[aria-controls="od-nav-sub-patterns"]').click()
                     expect(nav.locator('a[href="#/patterns/theme"]')).to_have_text("Mẫu từ giao diện")
                     nav.locator('button[aria-controls="od-nav-sub-settings"]').click()
-                    expect(nav.locator('a[href="#/settings/seo"]')).to_have_text("SEO")
+                    expect(nav.locator('a[href="#/seo"]')).to_have_text("SEO")
                     expect(nav.locator('a[href="#/settings/smtp"]')).to_have_text("Thông báo Email")
                     expect(nav.locator('a[href="#/settings/api"]')).to_have_text("API & MCP")
                     page.screenshot(path=str(artifacts / "admin-sidebar-vi.png"), full_page=False)
@@ -319,7 +311,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     # Editor Sidebar footer profile works cleanly.
                     editor_page.get_by_test_id("sidebar-profile-link").click()
                     expect(editor_page).to_have_url(base + "/admin/#/users/profile")
-                    expect(editor_page.get_by_test_id("breadcrumb")).to_have_text("Administration / My profile")
+                    expect(editor_page.get_by_test_id("user-profile-panel")).to_be_visible(timeout=15000)
 
                     # Editor blocked on all Admin-only routes.
                     for forbidden_hash in (
@@ -329,6 +321,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                         "#/content-structure/content-types",
                         "#/content-structure/taxonomies",
                         "#/users",
+                        "#/redirects",
                         "#/tools/redirects",
                         "#/settings/general",
                         "#/settings/api",

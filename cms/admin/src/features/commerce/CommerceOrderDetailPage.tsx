@@ -386,7 +386,7 @@ export const CommerceOrderDetailPage: React.FC<CommerceOrderDetailPageProps> = (
         </div>
 
         <aside className="space-y-4 lg:col-span-4">
-          <AdminSubPanel as="section" className="space-y-2 text-sm">
+          <AdminSubPanel as="section" divider={false} className="space-y-2 border-t border-zinc-200 pt-5 lg:border-t-0 lg:pt-0 text-sm">
             <h3 className="font-semibold text-zinc-900">{__("Customer & Shipping")}</h3>
             <p className="font-medium text-zinc-900">{custName}</p>
             <p className="text-zinc-600">{custPhone}</p>

@@ -376,14 +376,14 @@ export function TaxonomyDefinitionsPage({
       {loading && <p role="status" className="text-xs text-zinc-500">{__("Loading taxonomies…")}</p>}
 
       <div className={isNew || active || missingDefinition ? 'grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]' : 'min-w-0 space-y-2.5'}>
-        <div className="min-w-0 space-y-2.5">
+        <div className="min-w-0 divide-y divide-zinc-200 border-t border-zinc-200">
           {!loading && ordered.length === 0 ? (
-            <AdminEmptyState>{__("No taxonomies match the current filter.")}</AdminEmptyState>
+            <AdminEmptyState className="mt-4">{__("No taxonomies match the current filter.")}</AdminEmptyState>
           ) : (
             ordered.map(item => (
               <div
                 key={item.key}
-                className={`rounded-xl border p-3.5 transition-colors ${activeKey === item.key ? 'border-od-accent bg-blue-50/50' : 'border-zinc-200 bg-white'}`}
+                className={`py-3.5 transition-colors ${activeKey === item.key ? 'bg-od-accent-soft/20 px-2.5' : 'hover:bg-zinc-50/70'}`}
               >
                 <div className="flex flex-col gap-2.5">
                   <div className="min-w-0">
@@ -402,7 +402,7 @@ export function TaxonomyDefinitionsPage({
                       </p>
                     )}
                   </div>
-                  <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-zinc-100 pt-2.5">
+                  <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1">
                     <AdminButton variant="secondary" size="sm" disabled={busy} onClick={() => void choose(item.key)}>
                       {__("Configuration")}
                     </AdminButton>

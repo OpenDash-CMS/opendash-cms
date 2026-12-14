@@ -307,7 +307,7 @@ export function HomeSeoPanel({
               />
             </label>
           </div>
-          <AdminSubPanel as="div" className="space-y-3 border border-zinc-200">
+          <AdminSubPanel as="div" className="space-y-3">
             <label className="flex items-center gap-2 text-sm font-medium text-zinc-800">
               <input
                 type="checkbox"

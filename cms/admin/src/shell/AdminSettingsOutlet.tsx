@@ -9,7 +9,7 @@ import { ReadingSettingsPanel } from '../features/settings/ReadingSettingsPanel.
 import { SeoPanel } from '../features/seo/SeoPanel.tsx';
 import { SmtpSettingsPanel } from '../features/contact/SmtpSettingsPanel.tsx';
 import { ApiMcpSettingsPage } from '../features/settings/ApiMcpSettingsPage.tsx';
-import { CommerceSettingsPage } from '../features/commerce/CommerceSettingsPage.tsx';
+import { CommerceModuleSettingsPage } from '../features/commerce/CommerceModuleSettingsPage.tsx';
 import type { AuthUser } from '../types.ts';
 
 interface AdminSettingsOutletProps {
@@ -35,7 +35,7 @@ interface AdminSettingsOutletProps {
 export const AdminSettingsOutlet: React.FC<AdminSettingsOutletProps> = ({
   sub,
   initialTab,
-  commerceEnabled,
+  commerceEnabled: _commerceEnabled,
   requestEpoch,
   siteInstanceId,
   user,
@@ -45,7 +45,7 @@ export const AdminSettingsOutlet: React.FC<AdminSettingsOutletProps> = ({
   onSettingsDirty,
   onPermalinkDirty,
   onReadingDirty,
-  onCommerceDirty,
+  onCommerceDirty: _onCommerceDirty,
   onCommerceStatusChanged,
   onNavigateHash,
   onApiError,
@@ -133,11 +133,9 @@ export const AdminSettingsOutlet: React.FC<AdminSettingsOutletProps> = ({
   }
   if (sub === 'commerce') {
     return (
-      <CommerceSettingsPage
-        context={commerceEnabled ? 'commerce' : 'settings'}
+      <CommerceModuleSettingsPage
         csrfToken={csrfToken}
-        localeState={localeState}
-        onDirtyChange={onCommerceDirty}
+        onNavigateHash={onNavigateHash}
         onStatusChanged={onCommerceStatusChanged}
         onApiError={onApiError}
       />

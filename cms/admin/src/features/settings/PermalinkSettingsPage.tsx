@@ -456,13 +456,13 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
             <h3 className="text-sm font-semibold text-zinc-900">{__("Custom post type bases")}</h3>
             <p className="mb-3 mt-0.5 text-xs text-zinc-500">{__("Choose the inherited provider default (if available) or the system default (/{key}/{slug}). A custom base has 1–3 kebab-case segments with no leading or trailing /.")}</p>
             {typeKeys.length === 0 && <p className="text-sm text-zinc-500">{__("No configurable public custom post types.")}</p>}
-            <div className="grid gap-3.5 sm:grid-cols-2">
+            <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
               {typeKeys.map(keyName => {
                 const available = typeOptions.find(type => type.descriptor.key === keyName);
                 const hasPendingChange = !available &&
                   draft.content_type_bases[keyName] !== saved.content_type_bases[keyName];
                 const choice = baseChoice(draft.content_type_bases, keyName);
-                return <div key={keyName} className="rounded-xl border border-zinc-200 bg-zinc-50/60 p-3.5 text-sm text-zinc-800">
+                return <div key={keyName} className="space-y-1.5 border-t border-zinc-100 pt-3.5 text-sm text-zinc-800">
                   <label htmlFor={`permalink-cpt-${keyName}`} className="font-medium text-zinc-900">
                     {available?.descriptor.label ?? keyName} <span className="font-normal text-zinc-500">({keyName})</span>
                     {!available && <span className="ml-2 text-xs text-amber-700">{__("Inactive, retaining saved settings")}</span>}
@@ -497,13 +497,13 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
             <h3 className="text-sm font-semibold text-zinc-900">{__("Taxonomy bases")}</h3>
             <p className="mb-3 mt-0.5 text-xs text-zinc-500">{__("Choose the inherited provider default (if available) or the system default (/{kind}/{slug}). Hierarchical term paths cannot be configured.")}</p>
             {taxonomyKeys.length === 0 && <p className="text-sm text-zinc-500">{__("No configurable public taxonomies.")}</p>}
-            <div className="grid gap-3.5 sm:grid-cols-2">
+            <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
               {taxonomyKeys.map(keyName => {
                 const available = taxonomyOptions.find(type => type.key === keyName);
                 const hasPendingChange = !available &&
                   draft.taxonomy_bases[keyName] !== saved.taxonomy_bases[keyName];
                 const choice = baseChoice(draft.taxonomy_bases, keyName);
-                return <div key={keyName} className="rounded-xl border border-zinc-200 bg-zinc-50/60 p-3.5 text-sm text-zinc-800">
+                return <div key={keyName} className="space-y-1.5 border-t border-zinc-100 pt-3.5 text-sm text-zinc-800">
                   <label htmlFor={`permalink-taxonomy-${keyName}`} className="font-medium text-zinc-900">
                     {available?.label ?? keyName} <span className="font-normal text-zinc-500">({keyName})</span>
                     {!available && <span className="ml-2 text-xs text-amber-700">{__("Inactive, retaining saved settings")}</span>}
@@ -530,8 +530,8 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
             </div>
           </AdminTabPanel>
           <PermalinkDraftPreview draft={draft} types={typeOptions} taxonomies={taxonomyOptions} onApiError={onApiError} />
-          {dirty && <AdminAlert tone="warning">{__("Changing public URLs can affect search rankings and existing links. Review redirects after saving.")} <a href="#/tools/redirects" className="underline transition-colors hover:text-od-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">{__("Redirects & 404")}</a></AdminAlert>}
-          <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4" data-testid="permalink-server-preview">
+          {dirty && <AdminAlert tone="warning">{__("Changing public URLs can affect search rankings and existing links. Review redirects after saving.")} <a href="#/redirects" className="underline transition-colors hover:text-od-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">{__("Redirects & 404")}</a></AdminAlert>}
+          <div className="space-y-1.5 border-t border-zinc-200 pt-4" data-testid="permalink-server-preview">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{__("Current server URLs")}</h3>
             <p className="mt-1 text-xs text-zinc-600">
               {__("These examples come from the public_url field in the API. While the form is unsaved, these remain the active URLs.")}
@@ -549,7 +549,7 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
             <AdminButton variant="secondary" disabled={!dirty || stale || saving} onClick={async () => { if (await confirmActionMessage(__("Discard unsaved permalink changes?"))) resetDraft(); }}>
               {__("Discard changes")}
             </AdminButton>
-            <span className="text-xs text-zinc-500">{dirty ? __("Version {{version}} · Unsaved", { version: saved.version }) : __("Version {{version}} · Synced", { version: saved.version })}</span>
+            <span className="text-xs text-zinc-500">{dirty ? __("Unsaved changes") : __("Synced")}</span>
           </div>
         </form>
       )}
