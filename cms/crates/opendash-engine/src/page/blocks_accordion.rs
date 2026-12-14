@@ -183,6 +183,22 @@ pub(super) fn render(
     let props = def.schema.schema.apply_field_defaults(&node.props);
     let group = format!("bound-{}", group_token()?);
     let mut inner = String::new();
+    if env.is_preview
+        && let Some(term) = env
+            .context
+            .and_then(|ctx| ctx.template_data)
+            .and_then(|td| td.entry)
+            .and_then(|entry| entry.terms.get(key(node, "taxonomy_key")))
+            .and_then(|terms| terms.first())
+    {
+        inner = format!(
+            "<small data-od-binding-term>{}</small>",
+            escape_html(&term.name)
+        );
+        env.budget
+            .charge_html_bytes(inner.len())
+            .map_err(ApiError::bad_request)?;
+    }
     for (index, q) in questions.into_iter().enumerate() {
         let mut body = format!(
             "<p>{}</p>",

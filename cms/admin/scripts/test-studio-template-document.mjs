@@ -44,3 +44,28 @@ test('Entry layouts keep exactly one body slot even when dynamic Entry blocks re
   assert.equal(templateEntryContentValid(document, 'required_or_entry_block'), false);
   assert.equal(templateEntryContentValid(document, 'optional_max_one'), false);
 });
+
+test('Accordion mapping validates literal keys and preserves manual items', async () => {
+  const { readFileSync } = await import('node:fs');
+  const schema = JSON.parse(readFileSync(new URL('../../crates/opendash-server/src/builtin_blocks/accordion/block.json', import.meta.url)));
+  const { outputFiles: [out] } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/builder/document.ts', import.meta.url))],
+    bundle: true, write: false, platform: 'node', format: 'esm', target: 'es2022',
+  });
+  const { instantiateBlockNode, pluginValuesReadyForFreshNode, setNodeProps, isContainerBlock } =
+    await import('data:text/javascript;base64,' + Buffer.from(out.text).toString('base64'));
+  const doc = { schema_version: 1, blocks: [] };
+  const props = { source: 'term_repeater', taxonomy_key: 'category', field_key: 'faq', title_key: 'question', body_key: 'answer' };
+  const dynamic = instantiateBlockNode(schema, doc, [], { propsOverride: props });
+  assert.deepEqual(dynamic.children, []);
+  assert.equal(pluginValuesReadyForFreshNode(dynamic.props, schema), true);
+  assert.equal(pluginValuesReadyForFreshNode({ ...props, title_key: 'rows[0].title' }, schema), false);
+  const manual = instantiateBlockNode(schema, doc);
+  assert.equal(manual.children.length, 2);
+  doc.blocks.push(manual);
+  const catalog = [{ schema, id: schema.id, status: 'active', declaration_state: 'declared' }];
+  const changed = setNodeProps(doc, manual.id, props, catalog);
+  assert.equal(isContainerBlock(changed.blocks[0], catalog), false);
+  const restored = setNodeProps(changed, manual.id, {source: 'manual'}, catalog);
+  assert.deepEqual(restored.blocks[0].children, manual.children);
+});

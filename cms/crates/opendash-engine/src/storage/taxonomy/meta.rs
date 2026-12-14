@@ -39,6 +39,7 @@ pub struct EffectiveTermEditorConfig {
     pub schema_token: String,
     pub taxonomy: TaxonomyDefinition,
     pub groups: Vec<TermFieldGroupView>,
+    pub binding_sources: BTreeMap<String, BTreeMap<String, FieldType>>,
     pub values: BTreeMap<String, Value>,
     pub seo: TermSeoInput,
 }
@@ -256,7 +257,33 @@ pub(in crate::storage) fn project_term_editor_config(
             .cmp(&b.presentation.order)
             .then_with(|| a.group_id.cmp(&b.group_id))
     });
+    let mut binding_sources = BTreeMap::new();
+    if eff.taxonomy.public
+        && eff.taxonomy.provider_status == opendash_core::registry::ProviderStatus::Active
+        && eff.taxonomy.declaration_state == opendash_core::registry::DeclarationState::Declared
+    {
+        for spec in crate::storage::public_content::public_term_specs(eff) {
+            if spec.field_type != FieldType::Repeater
+                || !groups_out
+                    .iter()
+                    .any(|grp| grp.fields.iter().any(|s| s.key == spec.key))
+            {
+                continue;
+            }
+            let keys = crate::storage::public_content::repeater_keys(&spec);
+            if keys.values().any(|t| *t == FieldType::Text)
+                && keys
+                    .values()
+                    .filter(|t| matches!(t, FieldType::Text | FieldType::Textarea))
+                    .count()
+                    >= 2
+            {
+                binding_sources.insert(spec.key, keys);
+            }
+        }
+    }
     EffectiveTermEditorConfig {
+        binding_sources,
         schema_version: 2,
         schema_token: compute_term_schema_token(eff, role),
         taxonomy: eff.taxonomy.clone(),

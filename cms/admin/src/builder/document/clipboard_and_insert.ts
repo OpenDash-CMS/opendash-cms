@@ -67,7 +67,8 @@ function buildDefaultChildNode(
   const id = newNodeId(spec.block_id, usedIds);
   usedIds.add(id);
 
-  const nestedSpecs = spec.children?.length ? spec.children : childSchema?.default_children;
+  const nestedSpecs = spec.children?.length ? spec.children
+    : spec.block_id === 'core/accordion' && mergedProps.source === 'term_repeater' ? [] : childSchema?.default_children;
   const children = nestedSpecs?.length
     ? nestedSpecs.map(childSpec => buildDefaultChildNode(childSpec, blockCatalog, usedIds))
     : undefined;
@@ -106,7 +107,7 @@ export function instantiateBlockNode(
     ? options.childrenSpecs
     : preset?.children?.length
       ? preset.children
-      : schema.default_children;
+      : schema.id === 'core/accordion' && mergedProps.source === 'term_repeater' ? [] : schema.default_children;
   const children = childSpecs?.length
     ? childSpecs.map(spec => buildDefaultChildNode(spec, blockCatalog, usedIds))
     : undefined;
