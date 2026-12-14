@@ -269,6 +269,7 @@ pub(super) async fn batch_write_files(
         ApiScope::ThemeCodeWrite,
     )
     .await?;
+    crate::routes::themes::file_editor_helpers::reject_retired_header(&headers)?;
     let _ = input.message;
     let audit_actor = actor_from_v1(&actor);
     let out = apply_theme_files_batch_with_binary_limit(
