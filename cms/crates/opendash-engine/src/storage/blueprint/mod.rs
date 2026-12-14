@@ -8,6 +8,7 @@ pub(in crate::storage) mod builder_preflight;
 pub(in crate::storage) use audit_input::audit_input;
 mod commerce;
 mod entries;
+mod entry_terms;
 mod forms;
 mod media;
 mod ordered_writes;
@@ -315,6 +316,7 @@ async fn apply_blueprint_tx(
         &all_forms,
         mode,
         bindings,
+        false,
         allow_initial,
     )
     .await?;

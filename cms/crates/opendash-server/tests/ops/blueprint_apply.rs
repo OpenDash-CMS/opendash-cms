@@ -185,6 +185,22 @@ async fn blueprint_apply_dry_run_upsert_and_validation_422() {
         "reading": { "home_page_slug": "home" }
     });
 
+    // A term from a different taxonomy must never satisfy this reference.
+    for dry_run in [true, false] {
+        let bad=client.post(format!("{}/api/admin/blueprint/apply?dry_run={dry_run}",srv.origin))
+           .header(header::AUTHORIZATION,format!("Bearer {pat}"))
+           .json(&json!({"blueprint_version":1,
+               "terms":[{"taxonomy":"category","slug":"same","name":"Same"}],
+               "entries":[{"content_type":"post","title":"Test","slug":"test",
+                  "terms":[{"taxonomy":"category","slug":"same"},{"taxonomy":"post_tag","slug":"same"}]}]}))
+           .send().await.unwrap();
+        assert_eq!(bad.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(
+            bad.json::<Value>().await.unwrap()["field_errors"][0]["path"],
+            "entries[0].terms[1]"
+        );
+    }
+
     // 1. Dry-run succeeds without mutating DB.
     let dry = client
         .post(format!(

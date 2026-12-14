@@ -15,6 +15,7 @@ pub(super) async fn upsert_entries_in_tx(
     default_locale: &str,
     media_map: &BTreeMap<String, String>,
     form_map: &BTreeMap<String, i64>,
+    package: bool,
 ) -> Result<(), BlueprintApplyError> {
     for (idx, entry) in entries.iter().enumerate() {
         let loc = entry.locale.as_deref().unwrap_or(default_locale);
@@ -199,14 +200,8 @@ pub(super) async fn upsert_entries_in_tx(
             let mut seen = BTreeSet::new();
             let mut term_ids = Vec::with_capacity(entry.terms.len());
             for (ti, tref) in entry.terms.iter().enumerate() {
-                let term_id: Option<i64> = sqlx::query_scalar(
-                    "SELECT id FROM taxonomy_terms WHERE kind = ? AND locale = ? AND slug = ? LIMIT 1",
-                )
-                .bind(&tref.taxonomy)
-                .bind(loc)
-                .bind(&tref.slug)
-                .fetch_optional(&mut **tx)
-                .await?;
+                let term_id =
+                    super::entry_terms::lookup(tx, &tref.taxonomy, loc, &tref.slug).await?;
                 let Some(tid) = term_id else {
                     return Err(BlueprintApplyError::Validation(vec![BlueprintFieldError {
                         path: format!("entries[{idx}].terms[{ti}]"),
@@ -216,7 +211,8 @@ pub(super) async fn upsert_entries_in_tx(
                         ),
                     }]));
                 };
-                sqlx::query(
+                if !package {
+                    sqlx::query(
                     "INSERT INTO content_type_taxonomy_eligibility
                         (content_type_key, taxonomy_kind, owner_kind, owner_id, provider_status, declaration_state)
                      VALUES (?, ?, 'user', NULL, 'active', 'declared')
@@ -229,6 +225,7 @@ pub(super) async fn upsert_entries_in_tx(
                 .bind(&tref.taxonomy)
                 .execute(&mut **tx)
                 .await?;
+                }
                 if seen.insert(tid) {
                     term_ids.push(tid);
                 }
