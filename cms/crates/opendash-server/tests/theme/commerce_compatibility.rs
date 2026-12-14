@@ -55,7 +55,6 @@ async fn legacy_layout_paths_and_headers_fail_before_mutation() {
     for path in [
         "templates/commerce/cart.json",
         "templates/commerce/vi/cart.json",
-        "templates/commerce/a/b/test.json",
     ] {
         for op in [
             json!({"path":path,"content":"{}"}),
@@ -63,8 +62,9 @@ async fn legacy_layout_paths_and_headers_fail_before_mutation() {
             json!({"path":path,"delete":true}),
         ] {
             let res = batch(json!([valid, op])).send().await.unwrap();
-            assert_eq!(res.status(), 422);
+            let status = res.status();
             let body = res.text().await.unwrap();
+            assert_eq!(status, 422, "{op}: {body}");
             assert!(
                 body.contains("commerce_layout_read_only") && body.contains(path),
                 "{body}"
@@ -87,6 +87,24 @@ async fn legacy_layout_paths_and_headers_fail_before_mutation() {
                     .contains("commerce_layout_read_only")
             );
         }
+    }
+    // The package allowlist rejects paths deeper than a locale before writer validation.
+    let malformed = "templates/commerce/a/b/test.json";
+    let invalid = batch(json!([valid, {"path":malformed,"content":"{}"}]))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(invalid.status(), 400);
+    for method in [Method::PUT, Method::DELETE] {
+        let res = site
+            .http
+            .request(method, format!("{files}/{malformed}"))
+            .bearer_auth(&token)
+            .json(&json!({"content":"{}"}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(res.status(), 400);
     }
     let absent = site
         .http
