@@ -1,6 +1,11 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
 import { PermalinkDraftPreview } from './PermalinkDraftPreview.tsx';
 import { PermalinkBaseChoice } from './PermalinkBaseChoice.tsx';
+import {
+  clearCommercePermalinkDrafts,
+  discardCommercePermalinkDraft,
+  EcommercePermalinksPanel,
+} from './EcommercePermalinksPanel.tsx';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useI18n, __, _x } from '../../i18n/index.tsx';
@@ -21,12 +26,15 @@ import {
   AdminTabs,
 } from '../../components/AdminPrimitives.tsx';
 import { useAdminSaveShortcut } from '../../components/useAdminSaveShortcut.ts';
-type PermalinkTabId = 'posts' | 'cpts' | 'taxonomies';
+type PermalinkTabId = 'posts' | 'cpts' | 'taxonomies' | 'ecommerce';
 
 interface Props {
   user: AuthUser | null;
   siteInstanceId: string;
   csrfToken: string | null;
+  commerceEnabled?: boolean;
+  initialTab?: string;
+  onNavigateHash?: (hash: string) => void;
   onApiError?: (error: unknown) => void;
   onDirtyChange?: (dirty: boolean) => void;
 }
@@ -82,11 +90,13 @@ function withPostToken(structure: string, token: typeof TOKENS[number]): string 
 
 export function discardPermalinkDraft(siteId: string, userId: number): void {
   pendingDrafts.delete(`${siteId}:${userId}`);
+  discardCommercePermalinkDraft(siteId, userId);
 }
 
 /** Explicit logout discards all RAM-only form drafts. A session-expiry 401 does not. */
 export function clearPermalinkDrafts(): void {
   pendingDrafts.clear();
+  clearCommercePermalinkDrafts();
 }
 
 function safeServerPath(path: string | null): string | null {
@@ -97,7 +107,7 @@ function errorText(reason: unknown): string {
   return reason instanceof Error ? reason.message : _x("Unable to connect to the server.", "permalink.network_error");
 }
 
-export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiError, onDirtyChange }: Props) {
+export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, commerceEnabled, initialTab, onApiError, onDirtyChange }: Props) {
   const { __, _x } = useI18n();
   const confirmActionMessage = useAdminConfirm();
   const actorId = user?.id ?? null;
@@ -119,7 +129,8 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
   const [notice, setNotice] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
   const [customMode, setCustomMode] = useState(false);
-  const [activeTab, setActiveTab] = useState<PermalinkTabId>('posts');
+  const [activeTab, setActiveTab] = useState<PermalinkTabId>(initialTab === 'ecommerce' ? 'ecommerce' : 'posts');
+  const [ecommerceDirty, setEcommerceDirty] = useState(false);
   const draftRef = useRef<PermalinkSettingsDraft | null>(null);
   draftRef.current = draft;
   const loadSerialRef = useRef(0);
@@ -127,7 +138,11 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
   const loadInFlightRef = useRef(false);
 
   const dirty = Boolean(saved && draft && !sameDraft(draft, draftFor(saved)));
-  useEffect(() => { onDirtyRef.current?.(dirty); }, [dirty]);
+  const anyDirty = dirty || ecommerceDirty;
+  useEffect(() => { onDirtyRef.current?.(anyDirty); }, [anyDirty]);
+  useEffect(() => {
+    if (initialTab === 'ecommerce') setActiveTab('ecommerce');
+  }, [initialTab]);
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; onDirtyRef.current?.(false); };
@@ -311,7 +326,7 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
   }
 
   useAdminSaveShortcut(
-    Boolean(saved && draft && key && csrfToken && dirty && !stale && !saving && !loadInFlightRef.current),
+    Boolean(activeTab !== 'ecommerce' && saved && draft && key && csrfToken && dirty && !stale && !saving && !loadInFlightRef.current),
     () => { void submitSave(); },
   );
 
@@ -356,6 +371,32 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
         title={<span id="permalink-heading">{__("Permalinks")}</span>}
         description={__("Choose how public URLs are generated for posts, custom post types and taxonomies. Current URLs change only after a successful save. Pages always use the root path (/<slug>); patterns are always private.")}
       />
+      <AdminTabs
+        tabs={[
+          { id: 'posts', label: __("Post URLs"), dirty: postsDirty },
+          { id: 'cpts', label: __("Custom post types"), badge: typeKeys.length, dirty: cptsDirty },
+          { id: 'taxonomies', label: _x("Taxonomies", "permalink.tab_taxonomies"), badge: taxonomyKeys.length, dirty: taxonomiesDirty },
+          { id: 'ecommerce', label: __("Ecommerce"), dirty: ecommerceDirty },
+        ]}
+        activeId={activeTab}
+        onChange={setActiveTab}
+        ariaLabel={__("Permalink configuration sections")}
+        testId="permalink-tabs"
+        idPrefix="permalink"
+        wrap
+      />
+      <AdminTabPanel active={activeTab === 'ecommerce'} id="permalink-panel-ecommerce" labelledBy="permalink-tab-ecommerce">
+        <EcommercePermalinksPanel
+          active={activeTab === 'ecommerce'}
+          siteInstanceId={siteInstanceId}
+          actorId={actorId}
+          csrfToken={csrfToken}
+          commerceEnabled={commerceEnabled}
+          onApiError={onApiError}
+          onDirtyChange={setEcommerceDirty}
+        />
+      </AdminTabPanel>
+      {activeTab !== 'ecommerce' && (<>
       {loading && <p role="status" className="text-sm text-zinc-500">{__("Loading permalink settings…")}</p>}
       {error && <AdminAlert tone="error">{error}</AdminAlert>}
       {conflicts.length > 0 && (
@@ -389,19 +430,6 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
       )}
       {saved && draft && (
         <form onSubmit={event => void save(event)} className="space-y-6">
-          <AdminTabs
-            tabs={[
-              { id: 'posts', label: __("Post URLs"), dirty: postsDirty },
-              { id: 'cpts', label: __("Custom post types"), badge: typeKeys.length, dirty: cptsDirty },
-              { id: 'taxonomies', label: _x("Taxonomies", "permalink.tab_taxonomies"), badge: taxonomyKeys.length, dirty: taxonomiesDirty },
-            ]}
-            activeId={activeTab}
-            onChange={setActiveTab}
-            ariaLabel={__("Permalink configuration sections")}
-            testId="permalink-tabs"
-            idPrefix="permalink"
-            wrap
-          />
 
           <AdminTabPanel
             active={activeTab === 'posts'}
@@ -553,6 +581,7 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
           </div>
         </form>
       )}
+      </>)}
     </section>
   );
 }

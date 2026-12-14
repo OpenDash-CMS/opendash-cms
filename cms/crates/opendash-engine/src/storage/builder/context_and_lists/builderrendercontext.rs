@@ -230,6 +230,19 @@ pub(crate) async fn read_render_context_for_locale_tx(
         crate::storage::overrides::active_theme_url_policy_from_conn(&mut **tx).await?;
     let allow_unfiltered_html =
         crate::storage::settings::resolve_admin_unfiltered_in_conn(&mut **tx).await;
+    let mut commerce = crate::storage::commerce::BuilderCommerceHydration::default();
+    if crate::storage::settings::is_commerce_enabled_in_conn(&mut **tx)
+        .await
+        .unwrap_or(false)
+        && let Ok((cs, _)) =
+            crate::storage::settings::get_commerce_settings_in_conn(&mut **tx).await
+    {
+        commerce.shop_url = cs.slugs.url_for(
+            &locale_prefix,
+            opendash_core::commerce::StorefrontSlugRole::Shop,
+        );
+        commerce.slugs = cs.slugs;
+    }
     Ok(BuilderRenderContext {
         declared_blocks,
         site_options,
@@ -243,6 +256,7 @@ pub(crate) async fn read_render_context_for_locale_tx(
         allow_unfiltered_html,
         locale,
         locale_prefix,
+        commerce,
         ..Default::default()
     })
 }

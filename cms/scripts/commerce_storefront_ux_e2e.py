@@ -88,13 +88,13 @@ def verify_viewports_and_a11y(browser, base: str, order_number: str, theme: str,
     page.on("console", on_console)
     page.on("response", on_response)
 
-    # 1. Media unification on /shop & /products/ao-thun-ux
+    # 1. Media unification on /shop & /product/ao-thun-ux
     page.goto(f"{base}/shop", wait_until="domcontentloaded")
     assert_zero_overflow(page, f"{theme}/shop", 1440)
     first_src = page.locator("article.od-product-card img").first.get_attribute("src") or ""
     assert feat in first_src or "media/" in first_src, first_src
 
-    page.goto(f"{base}/products/ao-thun-ux", wait_until="domcontentloaded")
+    page.goto(f"{base}/product/ao-thun-ux", wait_until="domcontentloaded")
     main_img = page.locator("[data-od-gallery-main]").first
     expect(main_img).to_be_visible()
     init_src = main_img.get_attribute("src") or ""
@@ -120,7 +120,7 @@ def verify_viewports_and_a11y(browser, base: str, order_number: str, theme: str,
     if drawer.is_visible():
         drawer.locator("[data-od-drawer-close]").click()
 
-    page.goto(f"{base}/products/non-cotton", wait_until="domcontentloaded")
+    page.goto(f"{base}/product/non-cotton", wait_until="domcontentloaded")
     with page.expect_response(lambda r: r.url.endswith("/api/public/commerce/cart/items")) as a2:
         page.locator("[data-od-add-to-cart]").first.click()
     assert a2.value.status == 200
@@ -148,7 +148,7 @@ def verify_viewports_and_a11y(browser, base: str, order_number: str, theme: str,
     cart_root = page.locator("[data-od-cart-page]")
     expect(cart_root).to_have_attribute("data-cart-empty", "0")
     expect(cart_root.locator('label[for="od-cart-coupon-input"]')).to_be_attached()
-    row_links = cart_root.locator("[data-od-cart-row] a[href*='/products/']")
+    row_links = cart_root.locator("[data-od-cart-row] a[href*='/product/']")
     assert row_links.count() >= 2, "Expected canonical product links on cart rows"
 
     step_btns = cart_root.locator(".od-cart-step-btn, .od-cart-remove-btn")
@@ -185,7 +185,7 @@ def verify_viewports_and_a11y(browser, base: str, order_number: str, theme: str,
     if theme == "opendash-starter":
         expect(cart_root.locator('[data-od-commerce-subnav] [data-od-nav-item="shop"]')).to_be_hidden()
 
-    # Custom-font & theme CSS-stress check on /products/ao-thun-ux -> re-add item & inspect /cart
+    # Custom-font & theme CSS-stress check on /product/ao-thun-ux -> re-add item & inspect /cart
     page.goto(f"{base}/shop", wait_until="domcontentloaded")
     with page.expect_response(lambda r: "/api/public/commerce/cart/items" in r.url):
         page.locator("[data-od-quick-add]").first.click()

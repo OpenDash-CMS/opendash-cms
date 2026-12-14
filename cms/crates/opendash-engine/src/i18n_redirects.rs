@@ -122,6 +122,11 @@ pub const REDIRECT_ERROR_ENTRIES: &[(&str, &str, &str)] = &[
         "Source path already exists in manual redirects.",
     ),
     (
+        "redirects.conflict_live_commerce",
+        "Đường dẫn nguồn trùng với đường dẫn cửa hàng Ecommerce đang hoạt động.",
+        "Source path collides with an active Commerce storefront route.",
+    ),
+    (
         "redirects.cycle_or_chain_exceeded",
         "Quy tắc tạo vòng lặp chuyển hướng hoặc chuỗi dài hơn 3 bước.",
         "Rule creates a redirect loop or a chain longer than 3 hops.",
@@ -235,6 +240,7 @@ mod tests {
             CsvRowError::InvalidColumnCount,
             CsvRowError::DuplicateSourceInCsv,
             CsvRowError::ConflictExistingSource,
+            CsvRowError::ConflictsWithLiveCommerce,
             CsvRowError::CycleOrChainExceeded,
             CsvRowError::QuotaExceeded,
         ];

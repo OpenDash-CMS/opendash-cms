@@ -234,6 +234,12 @@ pub async fn submit_checkout_handler(
         (None, None)
     };
 
+    let public_origin = super::admin_orders::resolve_commerce_public_origin(
+        &state,
+        Some(&axum::Extension(ExpectedListenerOrigin(
+            listener_origin.clone(),
+        ))),
+    );
     let outcome = commerce_storage::execute_checkout(
         &state.db,
         cart_token_hash.as_deref(),
@@ -242,6 +248,7 @@ pub async fn submit_checkout_handler(
         input,
         shipping_override,
         allowed_methods.as_deref(),
+        &public_origin,
     )
     .await?;
 

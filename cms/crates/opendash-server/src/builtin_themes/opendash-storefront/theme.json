@@ -119,6 +119,11 @@
     },
     {
       "kind": "archive",
+      "content_type": "product",
+      "file": "archive-product.html"
+    },
+    {
+      "kind": "archive",
       "file": "archive.html"
     },
     {

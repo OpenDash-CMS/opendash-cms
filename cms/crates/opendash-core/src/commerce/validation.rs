@@ -126,6 +126,8 @@ pub struct CommerceSettingsV1 {
     pub payments: PaymentSettings,
     #[serde(default)]
     pub reviews: ReviewsSettings,
+    #[serde(default)]
+    pub slugs: super::StorefrontSlugsV1,
 }
 
 impl CommerceSettingsV1 {
@@ -164,6 +166,7 @@ impl CommerceSettingsV1 {
         {
             return Err("Số tài khoản VietQR phải gồm 1..=19 ký tự ASCII chữ/số.");
         }
+        self.slugs.normalize_and_validate()?;
         Ok(())
     }
 }

@@ -143,6 +143,7 @@ pub async fn execute_checkout(
     input: CheckoutInput,
     shipping_override: Option<QuotedShippingRate>,
     allowed_payment_methods: Option<&[String]>,
+    public_origin: &str,
 ) -> ApiResult<CheckoutExecutionOutcome> {
     let args = prepare_checkout_args(cart_token_hash, customer_id, input)?;
     let mut conn = db.acquire().await?;
@@ -156,7 +157,7 @@ pub async fn execute_checkout(
             crate::storage::settings::resolve_requested_locale_in_conn(&mut conn, locale).await?;
 
         if let Some(existing) = sqlx::query(
-            "SELECT id, order_number, checkout_payload_hash, payment_method, payment_status, currency_code, total_minor,
+            "SELECT id, order_number, locale, checkout_payload_hash, payment_method, payment_status, currency_code, total_minor,
                     (strftime('%s', 'now') - strftime('%s', created_at)) AS age_secs
                FROM commerce_orders
               WHERE idempotency_scope_hash = ?",
@@ -174,6 +175,7 @@ pub async fn execute_checkout(
             }
             let order_id: i64 = existing.try_get("id")?;
             let order_number: String = existing.try_get("order_number")?;
+            let order_locale: String = existing.try_get("locale")?;
             let pm: String = existing.try_get("payment_method")?;
             let payment_status: String = existing.try_get("payment_status")?;
             let curr_code: String = existing.try_get("currency_code")?;
@@ -187,10 +189,17 @@ pub async fn execute_checkout(
             .execute(&mut *conn)
             .await?;
 
+            let order_received_url = crate::storage::settings::resolve_order_storefront_url_in_conn(
+                &mut conn,
+                &order_locale,
+                opendash_core::commerce::StorefrontSlugRole::OrderReceived,
+            )
+            .await?;
+
             return Ok(CheckoutExecutionOutcome::Replayed {
                 order_id,
                 vietqr_svg: try_render_order_vietqr_svg(&settings, &pm, &curr_code, total_minor, &order_number),
-                redirect_url: format!("/order-received?order={order_number}"),
+                redirect_url: format!("{order_received_url}?order={order_number}"),
                 order_number,
                 fresh_lookup_token,
                 payment_status,
@@ -497,6 +506,23 @@ pub async fn execute_checkout(
         };
 
         let vietqr_svg = try_render_order_vietqr_svg(&settings, &args.payment_method, &settings.currency.code, calc.total_minor, &order_number);
+        let order_received_url = crate::storage::settings::resolve_order_storefront_url_in_conn(
+            &mut conn,
+            &effective_locale,
+            opendash_core::commerce::StorefrontSlugRole::OrderReceived,
+        )
+        .await?;
+        let downloads_claim_url = if !issued_grants.is_empty() {
+            crate::storage::settings::resolve_order_storefront_url_in_conn(
+                &mut conn,
+                &effective_locale,
+                opendash_core::commerce::StorefrontSlugRole::DownloadsClaim,
+            )
+            .await?
+        } else {
+            String::new()
+        };
+        let origin_base = public_origin.trim_end_matches('/');
         let email_job = args.customer_email.as_ref().map(|to_email| {
             let mut body = format!(
                 "Cảm ơn {} đã đặt đơn hàng {order_number}.\n\nChi tiết sản phẩm:\n{}\n\nTổng thanh toán: {}\nPhương thức: {}",
@@ -508,7 +534,7 @@ pub async fn execute_checkout(
             if !issued_grants.is_empty() {
                 body.push_str("\n\nLiên kết tải sản phẩm số:");
                 for (gid, title, tok) in &issued_grants {
-                    body.push_str(&format!("\n- {title}: /downloads/claim?grant={gid}&token={tok}"));
+                    body.push_str(&format!("\n- {title}: {origin_base}{downloads_claim_url}?grant={gid}&token={tok}"));
                 }
             }
             CommerceOrderEmailJob {
@@ -522,7 +548,7 @@ pub async fn execute_checkout(
 
         Ok(CheckoutExecutionOutcome::Created {
             order_id,
-            redirect_url: format!("/order-received?order={order_number}"),
+            redirect_url: format!("{order_received_url}?order={order_number}"),
             order_number: order_number.clone(),
             lookup_token,
             vietqr_svg,

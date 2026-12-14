@@ -17,7 +17,7 @@ def verify_defaults(browser, base):
             expect(page.locator("[data-od-component]")).to_have_count(0)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (slug, width)
     assert not errors, errors
-    page.goto(base + "/products/sample-4")
+    page.goto(base + "/product/sample-4")
     with page.expect_response(lambda r: r.url.endswith("/cart/items")):
         page.locator("[data-od-add-to-cart]").first.click()
     page.route("**/opendash-commerce.js*", lambda r: r.abort())
@@ -101,7 +101,7 @@ def public_checkout(browser, admin, base, composed=True, probe=None, shipping=0)
         page.on("request", lambda req: posted.append(req.url)
                 if req.method == "POST" and req.url.endswith("/api/public/commerce/checkout") else None)
         before = {o["order_number"] for o in orders()}
-        page.goto(base + "/products/sample-" + str(product))
+        page.goto(base + "/product/sample-" + str(product))
         with page.expect_response(lambda r: r.url.endswith("/cart/items")):
             page.locator("[data-od-add-to-cart]").first.click()
         page.goto(base + "/cart")

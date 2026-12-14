@@ -106,6 +106,13 @@ pub(super) fn commerce_props(
     normalized_block_props(state, node)
 }
 
+pub(super) fn storefront_url(
+    state: &BuilderRenderContext,
+    role: opendash_core::commerce::StorefrontSlugRole,
+) -> String {
+    state.commerce.slugs.url_for(&state.locale_prefix, role)
+}
+
 pub(super) fn prefix_url(state: &BuilderRenderContext, path: &str) -> String {
     let clean = if path.starts_with('/') { path } else { "/cart" };
     if state.locale_prefix.is_empty() {
@@ -158,6 +165,7 @@ pub fn render_default_single_product_section(
     related_products: &[ProductSummaryView],
     reviews: Option<&PublicProductReviewsPage>,
     locale: &str,
+    shop_url: &str,
 ) -> String {
     let Some(ref pval) = view.product else {
         return String::new();
@@ -166,18 +174,23 @@ pub fn render_default_single_product_section(
         return String::new();
     };
     let vi = opendash_core::commerce::is_vi_locale(locale);
-    let prefix = view
-        .url
-        .as_deref()
-        .and_then(|u| {
-            let clean = locale.trim();
-            if !clean.is_empty() && u.starts_with(&format!("/{clean}/")) {
-                Some(format!("/{clean}"))
-            } else {
-                None
-            }
-        })
-        .unwrap_or_default();
+    let shop_href = if shop_url.starts_with('/') {
+        shop_url.to_owned()
+    } else {
+        let prefix = view
+            .url
+            .as_deref()
+            .and_then(|u| {
+                let clean = locale.trim();
+                if !clean.is_empty() && u.starts_with(&format!("/{clean}/")) {
+                    Some(format!("/{clean}"))
+                } else {
+                    None
+                }
+            })
+            .unwrap_or_default();
+        format!("{prefix}/shop")
+    };
     let gal = gallery::render_product_gallery_with_opts(
         &pv,
         true,
@@ -224,13 +237,14 @@ pub fn render_default_single_product_section(
     let nav = format!(
         "<nav class=\"flex flex-wrap items-center justify-between gap-2 border-b border-od-border pb-3 mb-6 text-sm text-od-muted\">\
             <div class=\"flex flex-wrap items-center gap-2 min-w-0\">\
-                <a href=\"{prefix}/shop\" class=\"hover:underline\">{shop_lbl}</a>\
+                <a href=\"{}\" class=\"hover:underline\">{shop_lbl}</a>\
                 {cat_crumb}\
                 <span aria-hidden=\"true\">/</span>\
                 <span class=\"font-medium text-od-text truncate\">{}</span>\
             </div>\
             <button type=\"button\" class=\"inline-flex items-center gap-1.5 rounded-full border border-od-border px-3 py-1 text-xs font-medium text-od-text hover:bg-od-surface-alt\" data-od-cart-trigger=\"drawer\">{cart_lbl}</button>\
         </nav>",
+        super::escape_html(&shop_href),
         super::escape_html(&view.title)
     );
     let mut out = format!(
@@ -343,7 +357,7 @@ mod tests {
     fn sample_product(in_stock: bool) -> ProductView {
         let qty = if in_stock { 5 } else { 0 };
         let raw = format!(
-            r#"{{"entry_id":1,"locale":"en","title":"Starter Guide","slug":"starter-guide","url":"/products/starter-guide","excerpt":"","product_kind":"simple","currency":{{"code":"USD","symbol":"$","symbol_position":"before","decimal_digits":2,"thousand_sep":",","decimal_sep":"."}},"price_min_minor":1999,"price_max_minor":1999,"price_formatted":"$19.99","compare_at_min_minor":null,"compare_at_formatted":null,"in_stock":{in_stock},"total_stock":{qty},"gallery_urls":[],"thumbnail_url":null,"options":[],"variants":[{{"id":10,"sku":"SG-1","title":"Default","option1":null,"option2":null,"option3":null,"price_minor":1999,"price_formatted":"$19.99","compare_at_minor":null,"compare_at_formatted":null,"track_inventory":true,"in_stock":{in_stock},"available_qty":{qty},"image_media_id":null,"image_url":null,"is_default":true}}],"categories":[],"tags":[]}}"#
+            r#"{{"entry_id":1,"locale":"en","title":"Starter Guide","slug":"starter-guide","url":"/product/starter-guide","excerpt":"","product_kind":"simple","currency":{{"code":"USD","symbol":"$","symbol_position":"before","decimal_digits":2,"thousand_sep":",","decimal_sep":"."}},"price_min_minor":1999,"price_max_minor":1999,"price_formatted":"$19.99","compare_at_min_minor":null,"compare_at_formatted":null,"in_stock":{in_stock},"total_stock":{qty},"gallery_urls":[],"thumbnail_url":null,"options":[],"variants":[{{"id":10,"sku":"SG-1","title":"Default","option1":null,"option2":null,"option3":null,"price_minor":1999,"price_formatted":"$19.99","compare_at_minor":null,"compare_at_formatted":null,"track_inventory":true,"in_stock":{in_stock},"available_qty":{qty},"image_media_id":null,"image_url":null,"is_default":true}}],"categories":[],"tags":[]}}"#
         );
         serde_json::from_str(&raw).unwrap()
     }

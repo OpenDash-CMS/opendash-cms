@@ -6,7 +6,7 @@ use opendash_core::{
 };
 use serde_json::Value;
 
-use super::ProductCatalogQuery;
+use super::{ProductCatalogQuery, main_catalog_hydration::MainCatalogNodeSpec};
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct CategoryBlockQueryKey {
@@ -34,6 +34,7 @@ pub(super) struct CollectedCommerceTargets<'a> {
     pub needs_facets: bool,
     pub card_lists: BTreeSet<&'a str>,
     pub grid_nodes: Vec<(&'a str, ProductCatalogQuery)>,
+    pub main_catalog_nodes: Vec<(&'a str, MainCatalogNodeSpec)>,
     pub filter_bar_nodes: Vec<FilterBarTarget<'a>>,
     pub product_ids: BTreeSet<i64>,
     pub related_nodes: Vec<(&'a str, Option<i64>, i64)>,
@@ -93,94 +94,111 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
             out.card_lists.insert(&node.id);
         }
         match canonical {
-            "core/product-filters" => out.needs_facets = true,
+            "core/product-filters" | "core/product-sort" | "core/product-active-filters" => {
+                out.needs_facets = true;
+            }
             "core/product-list" => {
                 let query_mode = opt_trim_str(&props, "query_mode");
-                let manual_mode = query_mode.as_deref() == Some("manual");
-                let include_ids = extract_pos_id_vec(&props, "include_ids");
-                let q = if manual_mode {
-                    let ids = include_ids.unwrap_or_default();
-                    let lim = ids.len().clamp(1, 24) as i64;
-                    ProductCatalogQuery {
-                        query_mode,
-                        include_ids: Some(ids),
-                        limit: Some(lim),
-                        page: Some(1),
-                        ..ProductCatalogQuery::default()
-                    }
-                } else {
-                    let in_stock = props
-                        .get("in_stock_only")
-                        .and_then(Value::as_bool)
-                        .or_else(|| props.get("in_stock").and_then(Value::as_bool))
-                        .filter(|&flag| flag);
-                    let on_sale = props
-                        .get("on_sale_only")
-                        .and_then(Value::as_bool)
-                        .or_else(|| props.get("on_sale").and_then(Value::as_bool))
-                        .filter(|&flag| flag);
-                    let limit = props
-                        .get("limit")
-                        .and_then(Value::as_i64)
-                        .unwrap_or(8)
-                        .clamp(1, 24);
-                    let offset = props
-                        .get("offset")
-                        .and_then(Value::as_i64)
-                        .unwrap_or(0)
-                        .clamp(0, 200);
-                    ProductCatalogQuery {
-                        category: opt_trim_str(&props, "category"),
-                        tag: opt_trim_str(&props, "tag"),
-                        sort: opt_trim_str(&props, "sort"),
-                        in_stock,
-                        on_sale,
-                        category_ids: extract_pos_id_vec(&props, "category_ids"),
-                        tag_ids: extract_pos_id_vec(&props, "tag_ids"),
-                        exclude_ids: extract_pos_id_vec(&props, "exclude_ids"),
-                        query_mode,
-                        include_ids,
-                        limit: Some(limit),
-                        offset: Some(offset),
-                        page: Some(1),
-                        ..ProductCatalogQuery::default()
-                    }
+                let num_prop = |key: &str, default: i64| -> i64 {
+                    props
+                        .get(key)
+                        .and_then(|v| {
+                            v.as_i64().or_else(|| {
+                                v.as_f64()
+                                    .filter(|f| f.is_finite())
+                                    .map(|f| f.round() as i64)
+                            })
+                        })
+                        .unwrap_or(default)
                 };
-                out.grid_nodes.push((node.id.as_str(), q));
+                if query_mode.as_deref() == Some("main_catalog") {
+                    out.needs_facets = true;
+                    out.main_catalog_nodes.push((
+                        node.id.as_str(),
+                        MainCatalogNodeSpec {
+                            default_sort: opt_trim_str(&props, "sort"),
+                            limit: num_prop("limit", 12).clamp(1, 48),
+                        },
+                    ));
+                } else {
+                    let manual_mode = query_mode.as_deref() == Some("manual");
+                    let include_ids = extract_pos_id_vec(&props, "include_ids");
+                    let q = if manual_mode {
+                        let ids = include_ids.unwrap_or_default();
+                        let lim = ids.len().clamp(1, 24) as i64;
+                        ProductCatalogQuery {
+                            query_mode,
+                            include_ids: Some(ids),
+                            limit: Some(lim),
+                            page: Some(1),
+                            ..ProductCatalogQuery::default()
+                        }
+                    } else {
+                        let in_stock = props
+                            .get("in_stock_only")
+                            .and_then(Value::as_bool)
+                            .or_else(|| props.get("in_stock").and_then(Value::as_bool))
+                            .filter(|&flag| flag);
+                        let on_sale = props
+                            .get("on_sale_only")
+                            .and_then(Value::as_bool)
+                            .or_else(|| props.get("on_sale").and_then(Value::as_bool))
+                            .filter(|&flag| flag);
+                        let limit = num_prop("limit", 8).clamp(1, 48);
+                        let offset = num_prop("offset", 0).clamp(0, 200);
+                        ProductCatalogQuery {
+                            category: opt_trim_str(&props, "category"),
+                            tag: opt_trim_str(&props, "tag"),
+                            sort: opt_trim_str(&props, "sort"),
+                            in_stock,
+                            on_sale,
+                            category_ids: extract_pos_id_vec(&props, "category_ids"),
+                            tag_ids: extract_pos_id_vec(&props, "tag_ids"),
+                            exclude_ids: extract_pos_id_vec(&props, "exclude_ids"),
+                            query_mode,
+                            include_ids,
+                            limit: Some(limit),
+                            offset: Some(offset),
+                            page: Some(1),
+                            ..ProductCatalogQuery::default()
+                        }
+                    };
+                    out.grid_nodes.push((node.id.as_str(), q));
 
-                let tax_group = props.get("taxonomy_filter").and_then(Value::as_object);
-                let show_filter = tax_group
-                    .and_then(|g| g.get("show_taxonomy_filter"))
-                    .or_else(|| props.get("show_taxonomy_filter"))
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false);
-                if show_filter {
-                    let filter_taxonomy = tax_group
-                        .and_then(|g| g.get("filter_taxonomy"))
-                        .or_else(|| props.get("filter_taxonomy"))
-                        .and_then(Value::as_str)
-                        .map(str::trim)
-                        .filter(|s| !s.is_empty())
-                        .map(str::to_owned)
-                        .or_else(|| Some("product_cat".to_owned()));
-                    let filter_all_url = tax_group
-                        .and_then(|g| g.get("filter_all_url"))
-                        .or_else(|| props.get("filter_all_url"))
-                        .and_then(Value::as_str)
-                        .map(str::trim)
-                        .filter(|s| !s.is_empty())
-                        .map(str::to_owned);
-                    let filter_hide_empty = tax_group
-                        .and_then(|g| g.get("filter_hide_empty"))
-                        .or_else(|| props.get("filter_hide_empty"))
+                    let tax_group = props.get("taxonomy_filter").and_then(Value::as_object);
+                    let show_filter = tax_group
+                        .and_then(|g| g.get("show_taxonomy_filter"))
+                        .or_else(|| props.get("show_taxonomy_filter"))
                         .and_then(Value::as_bool)
-                        .unwrap_or(true);
-                    out.filter_bar_nodes.push(FilterBarTarget {
-                        node_id: node.id.as_str(),
-                        filter_taxonomy,
-                        filter_all_url,
-                        filter_hide_empty,
-                    });
+                        .unwrap_or(false);
+                    if show_filter {
+                        let filter_taxonomy = tax_group
+                            .and_then(|g| g.get("filter_taxonomy"))
+                            .or_else(|| props.get("filter_taxonomy"))
+                            .and_then(Value::as_str)
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty())
+                            .map(str::to_owned)
+                            .or_else(|| Some("product_cat".to_owned()));
+                        let filter_all_url = tax_group
+                            .and_then(|g| g.get("filter_all_url"))
+                            .or_else(|| props.get("filter_all_url"))
+                            .and_then(Value::as_str)
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty())
+                            .map(str::to_owned);
+                        let filter_hide_empty = tax_group
+                            .and_then(|g| g.get("filter_hide_empty"))
+                            .or_else(|| props.get("filter_hide_empty"))
+                            .and_then(Value::as_bool)
+                            .unwrap_or(true);
+                        out.filter_bar_nodes.push(FilterBarTarget {
+                            node_id: node.id.as_str(),
+                            filter_taxonomy,
+                            filter_all_url,
+                            filter_hide_empty,
+                        });
+                    }
                 }
             }
             "core/product-card" | "core/product-gallery" | "core/product-buy-box" => {

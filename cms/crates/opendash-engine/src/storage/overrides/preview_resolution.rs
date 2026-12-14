@@ -126,7 +126,13 @@ pub(super) async fn public_preview_resolution_in_tx(
     td: &content_render::TemplateRenderData<'_>,
     locale: &str,
 ) -> ApiResult<serde_json::Value> {
-    let chain = public_preview_candidates(target, active, entry, term, td.content_type)?;
+    let chain = if is_commerce_shop_target(target)
+        && crate::storage::settings::is_commerce_enabled_in_conn(&mut **tx).await?
+    {
+        vec![target.clone()]
+    } else {
+        public_preview_candidates(target, active, entry, term, td.content_type)?
+    };
     let source = resolve_template_2axis_on_connection(
         tx,
         &chain,

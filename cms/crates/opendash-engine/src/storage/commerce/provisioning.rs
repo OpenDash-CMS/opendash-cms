@@ -75,6 +75,15 @@ pub(crate) async fn toggle_commerce_in_tx(
     enabled: bool,
 ) -> ApiResult<()> {
     if enabled {
+        let (commerce_settings, _) =
+            crate::storage::settings::get_commerce_settings_in_conn(&mut *tx).await?;
+        crate::storage::permalinks::check_commerce_slugs_collisions_in_conn(
+            &mut *tx,
+            &commerce_settings.slugs,
+        )
+        .await
+        .map_err(|err| map_route_conflict(err.into_api_error()))?;
+
         let existing_ct_owner: Option<String> =
             sqlx::query_scalar("SELECT owner_kind FROM content_types WHERE key = 'product'")
                 .fetch_optional(&mut *tx)
@@ -193,16 +202,6 @@ pub(crate) async fn toggle_commerce_in_tx(
         }
 
         let perm = crate::storage::permalinks::read_settings(&mut *tx).await?;
-        if !perm.content_type_bases.contains_key("product") {
-            crate::storage::permalinks::set_site_rewrite_override_in_tx(
-                &mut *tx,
-                "content_type",
-                "product",
-                &PatchField::Set("products".to_owned()),
-            )
-            .await
-            .map_err(map_route_conflict)?;
-        }
         for (tax_key, default_base) in [
             ("product_cat", "product-category"),
             ("product_tag", "product-tag"),

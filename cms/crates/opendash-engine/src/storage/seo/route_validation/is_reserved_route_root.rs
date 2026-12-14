@@ -226,6 +226,15 @@ pub async fn validate_route_claim_in_tx(
             "permalink_collision:path={effective_path} existing={kind}:{id}",
         )));
     }
+    let active_commerce =
+        crate::storage::permalinks::load_active_commerce_storefront_paths_in_conn(&mut *conn)
+            .await?;
+    if active_commerce.contains_key(&effective_path) {
+        return Err(ApiError::conflict(
+            "Đường dẫn nguồn trùng với đường dẫn cửa hàng Ecommerce đang hoạt động.",
+        ));
+    }
+
     let historical_owner: Option<(String, String)> = sqlx::query_as(
         "SELECT r.target_kind,r.target_id
            FROM permalink_route_redirects r

@@ -213,3 +213,46 @@ export function saveGlobalSiteOptions(
     defaultErrorMessage: __("Could not save global site options."),
   });
 }
+
+export interface StorefrontSlugs {
+  shop: string;
+  cart: string;
+  checkout: string;
+  order_received: string;
+  orders_lookup: string;
+  account: string;
+  downloads_claim: string;
+}
+
+export interface StorefrontResolvedUrls extends StorefrontSlugs {
+  account_orders: string;
+}
+
+export interface CommercePermalinksSnapshot {
+  slugs: StorefrontSlugs;
+  resolved_urls: StorefrontResolvedUrls;
+  version: number;
+  commerce_enabled: boolean;
+}
+
+export function getCommercePermalinks(signal?: AbortSignal): Promise<CommercePermalinksSnapshot> {
+  return requestJson<CommercePermalinksSnapshot>('/api/admin/settings/commerce-permalinks', {
+    signal,
+    defaultErrorMessage: __("Could not load Commerce storefront permalink settings."),
+  });
+}
+
+export function putCommercePermalinks(
+  slugs: StorefrontSlugs,
+  version: number,
+  csrfToken: string,
+): Promise<CommercePermalinksSnapshot> {
+  return requestJson<CommercePermalinksSnapshot>('/api/admin/settings/commerce-permalinks', {
+    method: 'PUT',
+    csrfToken,
+    ifMatchVersion: version,
+    contentType: 'application/json',
+    body: JSON.stringify(slugs),
+    defaultErrorMessage: __("Could not save Commerce storefront permalink settings."),
+  });
+}

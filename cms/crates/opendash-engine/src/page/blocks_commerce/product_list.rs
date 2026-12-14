@@ -53,6 +53,7 @@ pub(super) struct CollectionRenderOpts<'a> {
     pub autoplay_seconds: i64,
     pub pad_cls: Vec<String>,
     pub pad_fb: bool,
+    pub pagination_html: &'a str,
 }
 
 impl<'a> Default for CollectionRenderOpts<'a> {
@@ -81,6 +82,7 @@ impl<'a> Default for CollectionRenderOpts<'a> {
             autoplay_seconds: 0,
             pad_cls: Vec::new(),
             pad_fb: false,
+            pagination_html: "",
         }
     }
 }
@@ -201,9 +203,10 @@ pub(super) fn render_product_collection(
     };
 
     format!(
-        "<section class=\"{}\"{pad_attr}>{header_html}{}{track_html}</section>",
+        "<section class=\"{}\"{pad_attr}>{header_html}{}{track_html}{}</section>",
         sec_cls.join(" "),
         opts.filter_html,
+        opts.pagination_html,
     )
 }
 
@@ -241,6 +244,7 @@ pub(super) fn render_product_list_node(
     vi: bool,
 ) -> String {
     let props = commerce_props(state, node);
+    let query_mode = str_map_prop(&props, "query_mode");
     let heading = str_map_prop(&props, "title");
     let layout = ListLayout::parse(str_map_prop(&props, "layout"));
     let (cols_d, cols_t, cols_m, gap_px) = resolve_grid_vars(&props, 3, 24);
@@ -261,7 +265,73 @@ pub(super) fn render_product_list_node(
         .get(&node.id)
         .map(Vec::as_slice)
         .unwrap_or(&[]);
-    let filter_html = product_filter_bar_html(state, &node.id, &props, context, budget);
+    let is_main_catalog = query_mode == "main_catalog";
+    let filter_html = if is_main_catalog {
+        String::new()
+    } else {
+        product_filter_bar_html(state, &node.id, &props, context, budget)
+    };
+    let custom_empty = str_map_prop(&props, "empty_message");
+    let empty_message = if custom_empty.is_empty()
+        && is_main_catalog
+        && state
+            .commerce
+            .main_catalog_runtime
+            .as_ref()
+            .is_some_and(|rt| rt.has_active_filters())
+    {
+        if vi {
+            "Không tìm thấy sản phẩm phù hợp với bộ lọc."
+        } else {
+            "No products match the selected filters."
+        }
+    } else {
+        custom_empty
+    };
+    let pagination_html = if is_main_catalog
+        && bool_map_prop(&props, "show_pagination", false)
+        && let Some(pg) = state.commerce.main_catalog_pages.get(&node.id)
+        && pg.total_pages > 1
+    {
+        let shop_href =
+            super::storefront_url(state, opendash_core::commerce::StorefrontSlugRole::Shop);
+        let default_rt = crate::storage::commerce::MainCatalogRuntimeContext {
+            page: pg.page,
+            ..Default::default()
+        };
+        let rt = state
+            .commerce
+            .main_catalog_runtime
+            .as_ref()
+            .unwrap_or(&default_rt);
+        let link_for = |p: i64| -> Option<String> {
+            if is_preview {
+                Some("#".to_owned())
+            } else {
+                Some(rt.page_url(&shop_href, p))
+            }
+        };
+        let prev = (pg.page > 1).then(|| link_for(pg.page - 1)).flatten();
+        let next = (pg.page < pg.total_pages)
+            .then(|| link_for(pg.page + 1))
+            .flatten();
+        let pag_view = crate::content_render::PaginationView::compute(
+            pg.page, pg.limit, pg.total, prev, next, link_for,
+        );
+        let (prev_lbl, next_lbl, nav_aria) = if vi {
+            ("← Trước", "Sau →", "Phân trang sản phẩm")
+        } else {
+            ("← Previous", "Next →", "Product pagination")
+        };
+        let inner = super::super::archive_pagination_plain::render_plain_pagination(
+            &pag_view, true, prev_lbl, next_lbl,
+        );
+        format!(
+            "<nav class=\"od-commerce-pagination od-pagination mt-8 flex items-center justify-between gap-4 border-t border-od-border pt-6\" aria-label=\"{nav_aria}\">{inner}</nav>"
+        )
+    } else {
+        String::new()
+    };
     let (pad_cls, pad_fb, mar_cls, mar_fb) = block_spacing_wrappers(state, &node.block_id, &props);
     let autoplay = props
         .get("autoplay_seconds")
@@ -283,7 +353,7 @@ pub(super) fn render_product_list_node(
             gap_px,
             cols_grid_cls,
             heading,
-            empty_message: str_map_prop(&props, "empty_message"),
+            empty_message,
             hide_if_empty: bool_map_prop(&props, "hide_if_empty", false),
             is_preview,
             filter_html: &filter_html,
@@ -293,6 +363,7 @@ pub(super) fn render_product_list_node(
             autoplay_seconds: autoplay,
             pad_cls,
             pad_fb,
+            pagination_html: &pagination_html,
         },
         ProductCardOptions {
             aspect_ratio,

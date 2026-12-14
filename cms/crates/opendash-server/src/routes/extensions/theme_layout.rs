@@ -30,9 +30,14 @@ pub(super) async fn render_extension_html_document(
             } else {
                 format!("/{locale_code}")
             };
+            let slugs = settings::get_commerce_permalinks(db)
+                .await
+                .map(|p| p.slugs)
+                .unwrap_or_default();
             Some(content_render::CommerceShellConfig {
                 locale: locale_code.clone(),
                 prefix,
+                slugs,
             })
         } else {
             None

@@ -266,6 +266,14 @@ pub async fn create_manual_redirect(
         return Err(RedirectStorageError::ConflictSourcePath);
     }
 
+    let live_claims =
+        find_live_claim_kinds_for_paths_in_conn(&mut tx, std::slice::from_ref(&input.source_path))
+            .await
+            .map_err(RedirectStorageError::from_api_err)?;
+    if live_claims.get(&input.source_path) == Some(&"commerce") {
+        return Err(RedirectStorageError::ConflictWithLiveCommerce);
+    }
+
     let total: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM manual_redirects")
         .fetch_one(&mut *tx)
         .await?;
@@ -352,6 +360,14 @@ pub async fn update_manual_redirect_cas(
             .await?;
     if duplicate.is_some() {
         return Err(RedirectStorageError::ConflictSourcePath);
+    }
+
+    let live_claims =
+        find_live_claim_kinds_for_paths_in_conn(&mut tx, std::slice::from_ref(&source_path))
+            .await
+            .map_err(RedirectStorageError::from_api_err)?;
+    if live_claims.get(&source_path) == Some(&"commerce") {
+        return Err(RedirectStorageError::ConflictWithLiveCommerce);
     }
 
     let input = ManualRedirectInput {

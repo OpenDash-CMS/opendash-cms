@@ -24,14 +24,13 @@ pub(super) fn render_cart_badge_node(
         raw_label
     };
     let raw_href = str_map_prop(&props, "href");
-    let href = prefix_url(
-        state,
-        if raw_href.starts_with('/') {
-            raw_href
-        } else {
-            "/cart"
-        },
-    );
+    let href = if raw_href.is_empty() || raw_href == "/cart" {
+        super::storefront_url(state, opendash_core::commerce::StorefrontSlugRole::Cart)
+    } else if raw_href.starts_with('/') {
+        prefix_url(state, raw_href)
+    } else {
+        super::storefront_url(state, opendash_core::commerce::StorefrontSlugRole::Cart)
+    };
     let show_icon = bool_map_prop(&props, "show_icon", true);
     let open_drawer = bool_map_prop(&props, "open_drawer", true);
     let show_subtotal = bool_map_prop(&props, "show_subtotal", false);
@@ -212,8 +211,9 @@ pub(super) fn render_mini_cart_node(
         ));
     }
 
-    let cart_href = prefix_url(state, "/cart");
-    let checkout_href = prefix_url(state, "/checkout");
+    let cart_href = super::storefront_url(state, opendash_core::commerce::StorefrontSlugRole::Cart);
+    let checkout_href =
+        super::storefront_url(state, opendash_core::commerce::StorefrontSlugRole::Checkout);
     let panel_body = format!(
         "<div class=\"font-semibold\">{} (<span data-od-mini-count>{count}</span>)</div>\
         <ul class=\"divide-y divide-od-border max-h-64 overflow-y-auto\" data-od-mini-items data-empty-text=\"{empty_lbl}\">{items_html}</ul>\

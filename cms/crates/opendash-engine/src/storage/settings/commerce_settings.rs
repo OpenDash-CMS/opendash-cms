@@ -15,7 +15,7 @@ struct OrderSequenceState {
     seq: i64,
 }
 
-async fn upsert_global_option_in_conn(
+pub(in crate::storage::settings) async fn upsert_global_option_in_conn(
     conn: &mut SqliteConnection,
     option_key: &str,
     value_json: &str,
@@ -98,13 +98,14 @@ pub async fn save_commerce_settings_in_tx(
     incoming: &CommerceSettingsV1,
 ) -> ApiResult<(CommerceSettingsV1, i64)> {
     let mut clean = incoming.clone();
-    clean.validate().map_err(ApiError::unprocessable)?;
-    let (_, current_version) = get_commerce_settings_in_conn(conn).await?;
+    let (current_settings, current_version) = get_commerce_settings_in_conn(conn).await?;
     if current_version != expected_version {
         return Err(ApiError::precondition_failed(
             "Phiên bản cấu hình Commerce đã thay đổi. Vui lòng tải lại.",
         ));
     }
+    clean.slugs = current_settings.slugs;
+    clean.validate().map_err(ApiError::unprocessable)?;
     let next_version = current_version + 1;
     let settings_json = serde_json::to_string(&clean)?;
     let version_json = serde_json::to_string(&next_version)?;

@@ -206,8 +206,12 @@ pub(in crate::storage) async fn build_reset_candidate_chain_for_locale_in_conn(
         }
         K::Singular => candidates.push(candidate(K::Index)),
         K::Archive => {
-            candidates.push(candidate(K::Archive));
-            candidates.push(candidate(K::Index));
+            let is_commerce_shop = target.content_type.as_deref() == Some("product")
+                && crate::storage::settings::is_commerce_enabled_in_conn(conn).await?;
+            if !is_commerce_shop {
+                candidates.push(candidate(K::Archive));
+                candidates.push(candidate(K::Index));
+            }
         }
         K::Taxonomy => {
             if let (Some(term_id), Some(taxonomy)) = (target.term_id, target.taxonomy.as_deref()) {

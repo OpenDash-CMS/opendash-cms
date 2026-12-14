@@ -119,6 +119,7 @@ pub enum CsvRowError {
     InvalidColumnCount,
     DuplicateSourceInCsv,
     ConflictExistingSource,
+    ConflictsWithLiveCommerce,
     CycleOrChainExceeded,
     QuotaExceeded,
 }
@@ -132,6 +133,7 @@ impl CsvRowError {
             Self::InvalidColumnCount => "redirects.csv_invalid_column_count",
             Self::DuplicateSourceInCsv => "redirects.csv_duplicate_in_batch",
             Self::ConflictExistingSource => "redirects.conflict_existing_source",
+            Self::ConflictsWithLiveCommerce => "redirects.conflict_live_commerce",
             Self::CycleOrChainExceeded => "redirects.cycle_or_chain_exceeded",
             Self::QuotaExceeded => "redirects.quota_exceeded",
         }
@@ -147,6 +149,9 @@ impl CsvRowError {
             Self::InvalidColumnCount => "Số lượng cột trên dòng CSV không hợp lệ.",
             Self::DuplicateSourceInCsv => "Đường dẫn nguồn bị lặp lại trong cùng tệp CSV.",
             Self::ConflictExistingSource => "Đường dẫn nguồn đã tồn tại trong bảng chuyển hướng.",
+            Self::ConflictsWithLiveCommerce => {
+                "Đường dẫn nguồn trùng với đường dẫn cửa hàng Ecommerce đang hoạt động."
+            }
             Self::CycleOrChainExceeded => {
                 "Quy tắc tạo vòng lặp chuyển hướng hoặc chuỗi dài hơn 3 bước."
             }

@@ -135,9 +135,14 @@ pub(super) async fn sitemap_document(
         } else {
             format!("/{locale}")
         };
+        let slugs = settings::get_commerce_permalinks(db)
+            .await
+            .map(|p| p.slugs)
+            .unwrap_or_default();
         Some(content_render::CommerceShellConfig {
             locale: locale.to_owned(),
             prefix,
+            slugs,
         })
     } else {
         None

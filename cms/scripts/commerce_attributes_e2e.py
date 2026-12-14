@@ -100,11 +100,11 @@ def verify(ctx, base, reader):
     resp = page.goto(base + "/shop?attr.color=red&attr.size=xl")
     assert resp.status == 200, resp.status
     assert page.locator('[name="attr.color"][value=red]').first.is_checked()
-    assert page.locator('a[href*="/products/sample-0"]').count() == 0
+    assert page.locator('a[href*="/product/sample-0"]').count() == 0
     page.locator('[name="attr.size"][value=xl]').first.uncheck()
     page.locator("[data-od-shop-page] form button[type=submit]").first.click()
     page.wait_for_url(lambda url: "attr.size" not in url, timeout=7000)
-    assert page.locator('a[href*="/products/sample-0"]').count()
+    assert page.locator('a[href*="/product/sample-0"]').count()
     page.go_back()
     assert "attr.size=xl" in page.url
     page.close()

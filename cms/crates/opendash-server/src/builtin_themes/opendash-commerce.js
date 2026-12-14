@@ -30,8 +30,10 @@
       shop_url: "/shop",
       cart_url: "/cart",
       checkout_url: "/checkout",
+      order_received_url: "/order-received",
       orders_lookup_url: "/orders/lookup",
       account_url: "/account",
+      account_orders_url: "/account/orders",
       labels: {}
     };
     if (!el) return base;
@@ -1169,7 +1171,7 @@
         setCartActiveHint(0);
         if (out && typeof out.redirect_url === "string") {
           var target = out.redirect_url.trim();
-          window.location.assign(safeUrlOr(target, "/order-received?order=" + encodeURIComponent(out.order_number || "")));
+          window.location.assign(safeUrlOr(target, safeUrlOr(shellCfg.order_received_url, "/order-received") + "?order=" + encodeURIComponent(out.order_number || "")));
         }
       } catch (err) {
         submitting = false;
@@ -1918,7 +1920,7 @@
     initGlobalCartControls();
     var current = new URLSearchParams(location.search);
     function catalogKey(key) {
-      return /^(?:attr\.[a-z0-9-]{1,64}|brand|collection|stars|sort|category|tag|q|in_stock|min_price|max_price)$/.test(key);
+      return /^(?:attr\.[a-z0-9-]{1,64}|brand|collection|stars|sort|category|tag|q|in_stock|on_sale|min_price|max_price)$/.test(key);
     }
     document.querySelectorAll("form[data-od-facets]").forEach(function (form) {
       var owned = new Set(Array.from(form.elements).map(function (el) { return el.name; }));

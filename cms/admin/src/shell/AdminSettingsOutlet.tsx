@@ -35,7 +35,7 @@ interface AdminSettingsOutletProps {
 export const AdminSettingsOutlet: React.FC<AdminSettingsOutletProps> = ({
   sub,
   initialTab,
-  commerceEnabled: _commerceEnabled,
+  commerceEnabled,
   requestEpoch,
   siteInstanceId,
   user,
@@ -86,6 +86,9 @@ export const AdminSettingsOutlet: React.FC<AdminSettingsOutletProps> = ({
         user={user}
         siteInstanceId={siteInstanceId}
         csrfToken={csrfToken}
+        commerceEnabled={commerceEnabled}
+        initialTab={initialTab}
+        onNavigateHash={onNavigateHash}
         onApiError={(error) => scopedTaxonomyApiError(error, __("Permalink settings failed."))}
         onDirtyChange={onPermalinkDirty}
       />

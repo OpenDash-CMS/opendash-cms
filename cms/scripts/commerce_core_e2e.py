@@ -137,7 +137,7 @@ def run_suite(binary: pathlib.Path, transactions=False) -> dict:
             assert p_res.value.status == 201, p_res.value.text()
             checks["admin_variable_product_publish"] = "PASS"
 
-            # 4. Guest Storefront Context: /shop -> /products/... -> pick M -> Add to cart -> /cart coupon -> /checkout VietQR -> /order-received -> /orders/lookup.
+            # 4. Guest Storefront Context: /shop -> /product/... -> pick M -> Add to cart -> /cart coupon -> /checkout VietQR -> /order-received -> /orders/lookup.
             guest_ctx = browser.new_context(viewport={"width": 1280, "height": 900})
             guest = guest_ctx.new_page()
             guest.set_default_timeout(20000)
@@ -147,7 +147,7 @@ def run_suite(binary: pathlib.Path, transactions=False) -> dict:
             guest.goto(f"{base}/shop", wait_until="domcontentloaded")
             expect(guest.locator("body")).to_contain_text("Áo Thun OpenDash")
             guest.get_by_role("link", name="Áo Thun OpenDash").first.click()
-            guest.wait_for_url(re.compile(r"/products/.*"))
+            guest.wait_for_url(re.compile(r"/product/.*"))
             guest.locator("[data-od-gallery-zoom]").click()
             lb = guest.locator("dialog[data-od-gallery-lightbox]")
             expect(lb).to_be_visible()

@@ -50,6 +50,7 @@ pub(crate) struct PublicRenderServices {
     pub cart_used: Arc<std::sync::atomic::AtomicBool>,
     pub commerce_enabled: bool,
     pub default_locale: String,
+    pub storefront_slugs: opendash_core::commerce::StorefrontSlugsV1,
 }
 
 impl PublicRenderServices {
@@ -68,6 +69,7 @@ impl PublicRenderServices {
         Some(crate::content_render::CommerceShellConfig {
             locale: resolved_locale.to_owned(),
             prefix,
+            slugs: self.storefront_slugs.clone(),
         })
     }
 }

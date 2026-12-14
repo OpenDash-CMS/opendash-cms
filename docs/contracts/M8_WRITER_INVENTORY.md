@@ -189,6 +189,9 @@ Sitemap writer-reservation BUSY/LOCKED, pool pressure and cancellation yield wit
   - Admin (`PATCH`/`DELETE /api/admin/commerce/reviews/{id}`), REST v1 (`PATCH /api/v1/commerce/reviews/{id}` with `ContentPublish` + `"commerce"` audit), and MCP `moderate_commerce_review` (`ContentPublish`) enforce `If-Match: "vN"` / `expected_version` CAS inside `BEGIN IMMEDIATE` and bump `SiteCacheEpoch`.
   - Customer deletion (`DELETE /api/admin/customers/{id}`) sets `commerce_product_reviews.customer_id = NULL` and scrubs `author_email = NULL` while keeping anonymized approved/moderated reviews; `purge_commerce_data` removes `commerce_product_reviews` once Commerce is disabled.
 
+- Tooling/Settings Permalinks (`routes::commerce::admin_permalinks` -> `storage::settings::commerce_permalinks`, `storage::permalinks::types::commerce_claims`):
+  - `PUT /api/admin/settings/commerce-permalinks` requires `AdmittedMutation`, `require_admin_with_csrf`, `forbid_bearer_token`, Safe Mode guard, and `If-Match: "vN"` against `_commerce_settings_version`; inside `begin_admin_write(false)`, checks two-way collisions across active locales, deletes superseded historical auto-redirects (`permalink_route_redirects`, `entry_redirects`), rewrites exact `site_menu_items.external_url` matches atomically in one SQL `CASE` update (bumping `site_menus.version`), and bumps `SiteCacheEpoch`. `save_commerce_settings_in_tx` preserves persisted `slugs`.
+
 ## Official Update Center (`UpdatesV1`, no new SQL migrations)
 
 - **Official Update Center (`routes::updates::actions`, `updates::{apply, rollback, scheduler, transport, service}`, `storage::updates`, `storage::package_installations::{official_updates, lifecycle}`):**

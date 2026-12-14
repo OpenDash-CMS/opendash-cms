@@ -42585,6 +42585,158 @@ msgstr "Liên hệ & tùy chọn trang"
 msgid "Legacy store layout. This read-only file takes precedence over HTML. Back up the theme and remove the JSON from a working copy to test the HTML or default page."
 msgstr "Bố cục cửa hàng cũ. Tệp chỉ đọc này được ưu tiên trước HTML. Hãy sao lưu theme rồi xóa tệp JSON trong bản sao để thử HTML hoặc trang mặc định."
 
+#: admin:commerce.permalinks
+msgid "Could not load Commerce storefront permalink settings."
+msgstr "Không thể tải cấu hình đường dẫn tĩnh cửa hàng Commerce."
+
+#: admin:commerce.permalinks
+msgid "Could not save Commerce storefront permalink settings."
+msgstr "Không thể lưu cấu hình đường dẫn tĩnh cửa hàng Commerce."
+
+#: admin:commerce.permalinks
+msgid "Commerce storefront URLs saved. Matching navigation menu items were updated automatically."
+msgstr "Đã lưu đường dẫn cửa hàng Commerce. Các liên kết menu điều hướng trùng khớp đã được tự động cập nhật."
+
+#: admin:commerce.permalinks
+msgid "Main storefront catalog page, e.g. cua-hang"
+msgstr "Trang danh mục cửa hàng chính, ví dụ: cua-hang"
+
+#: admin:commerce.permalinks
+msgid "Shopping cart page, e.g. gio-hang"
+msgstr "Trang giỏ hàng, ví dụ: gio-hang"
+
+#: admin:commerce.permalinks
+msgid "Checkout form page, e.g. thanh-toan"
+msgstr "Trang thanh toán, ví dụ: thanh-toan"
+
+#: admin:commerce.permalinks
+msgid "Order received"
+msgstr "Xác nhận đơn hàng"
+
+#: admin:commerce.permalinks
+msgid "Order confirmation route after checkout"
+msgstr "Đường dẫn xác nhận đơn hàng sau khi thanh toán"
+
+#: admin:commerce.permalinks
+msgid "Order lookup"
+msgstr "Tra cứu đơn hàng"
+
+#: admin:commerce.permalinks
+msgid "Guest order tracking route, e.g. orders/lookup or tra-cuu-don"
+msgstr "Đường dẫn tra cứu đơn hàng cho khách, ví dụ: orders/lookup hoặc tra-cuu-don"
+
+#: admin:commerce.permalinks
+msgid "Account dashboard; order history automatically uses /{account}/orders"
+msgstr "Bảng điều khiển tài khoản; trang lịch sử đơn hàng tự động dùng /{account}/orders"
+
+#: admin:commerce.permalinks
+msgid "Digital downloads"
+msgstr "Tải sản phẩm số"
+
+#: admin:commerce.permalinks
+msgid "Download claim link used in fulfillment emails"
+msgstr "Đường dẫn nhận tệp tải về được gửi trong email xác nhận đơn"
+
+#: admin:commerce.permalinks
+msgid "Account orders"
+msgstr "Đơn hàng tài khoản"
+
+#: admin:commerce.permalinks
+msgid "Commerce is currently disabled. Changes here are saved for when you enable Commerce in Settings -> Commerce."
+msgstr "Commerce hiện đang tắt. Các thay đổi tại đây vẫn được lưu để áp dụng khi bạn bật Commerce trong Cài đặt -> Thương mại."
+
+#: admin:commerce.permalinks
+msgid "Loading storefront permalink settings…"
+msgstr "Đang tải cấu hình đường dẫn tĩnh cửa hàng…"
+
+#: admin:commerce.permalinks
+msgid "Server settings are newer than the version you started editing. Your draft is retained and Save is temporarily disabled to prevent overwriting."
+msgstr "Cấu hình trên máy chủ mới hơn phiên bản bạn bắt đầu chỉnh sửa. Bản nháp của bạn vẫn được giữ lại và nút Lưu tạm khóa để tránh ghi đè."
+
+#: admin:commerce.permalinks
+msgid "Customize storefront routes using 1 or 2 lowercase kebab-case segments (e.g. shop or orders/lookup). Leading slashes and trailing slashes are normalized automatically; in multilingual mode, active secondary locales prefix these routes cleanly."
+msgstr "Tùy chỉnh đường dẫn cửa hàng bằng 1 hoặc 2 phân đoạn chữ thường dạng kebab-case (ví dụ: shop hoặc orders/lookup). Dấu gạch chéo ở đầu và cuối sẽ tự động được chuẩn hóa; ở chế độ đa ngôn ngữ, các ngôn ngữ phụ đang bật sẽ tự động gắn tiền tố cho các tuyến này."
+
+#: admin:commerce.permalinks
+msgid "Storefront URL preview"
+msgstr "Xem trước đường dẫn cửa hàng"
+
+#: admin:commerce.permalinks
+msgid "Changing storefront URLs updates matching menu items automatically, while old bookmarked URLs will stop resolving unless you add rules in"
+msgstr "Thay đổi đường dẫn cửa hàng sẽ tự động cập nhật các mục menu trùng khớp, trong khi các đường dẫn cũ đã lưu dấu trang sẽ ngừng hoạt động trừ khi bạn thêm quy tắc tại"
+
+#: admin:commerce.permalinks
+msgid "Save store permalinks"
+msgstr "Lưu đường dẫn cửa hàng"
+
+#: admin:commerce.permalinks
+msgid "Discard unsaved Commerce permalink changes?"
+msgstr "Hủy các thay đổi đường dẫn Commerce chưa lưu?"
+
+#: admin:commerce.permalinks
+msgid "Restore defaults"
+msgstr "Khôi phục mặc định"
+
+#: admin:commerce.permalinks
+msgid "Ecommerce"
+msgstr "Thương mại điện tử"
+
+#: admin:studio.menu
+msgid "Store"
+msgstr "Cửa hàng"
+
+#: admin:studio.menu
+msgid "My Account"
+msgstr "Tài khoản của tôi"
+
+#: admin:studio.menu
+msgid "Order Lookup"
+msgstr "Tra cứu đơn hàng"
+
+#: admin:studio.menu
+msgid "Loading storefront links…"
+msgstr "Đang tải liên kết cửa hàng…"
+
+#: core:block_schema
+msgid "Main Shop Catalog (URL Filters)"
+msgstr "Danh mục cửa hàng chính (Lọc URL)"
+
+#: server:redirects
+msgid "Source path collides with an active Commerce storefront route."
+msgstr "Đường dẫn nguồn trùng với đường dẫn cửa hàng Ecommerce đang hoạt động."
+
+#: core:commerce
+msgid "Storefront path must not be empty or '/'."
+msgstr "Đường dẫn storefront không được để trống hoặc trỏ về '/'."
+
+#: core:commerce
+msgid "Storefront path exceeds the 96-character limit."
+msgstr "Đường dẫn storefront vượt quá giới hạn 96 ký tự."
+
+#: core:commerce
+msgid "Storefront path supports 1 to 2 segments separated by '/'."
+msgstr "Đường dẫn storefront chỉ hỗ trợ 1 đến 2 phân đoạn cách nhau bởi '/'."
+
+#: core:commerce
+msgid "Each storefront path segment may only use lowercase a-z, 0-9, and '-'."
+msgstr "Mỗi phân đoạn đường dẫn chỉ chấp nhận chữ thường a-z, số 0-9 và dấu '-'."
+
+#: core:commerce
+msgid "Storefront path collides with a protected system prefix."
+msgstr "Đường dẫn storefront trùng với tiền tố hệ thống được bảo vệ."
+
+#: core:commerce
+msgid "Storefront paths must be unique across roles."
+msgstr "Các đường dẫn storefront không được trùng nhau."
+
+#: engine:commerce
+msgid "Commerce storefront permalink version changed. Please reload."
+msgstr "Phiên bản đường dẫn Commerce đã thay đổi. Vui lòng tải lại."
+
+#: engine:theme
+msgid "Active theme changed while rendering shop template."
+msgstr "Giao diện đang bật đã thay đổi trong lúc dựng trang cửa hàng."
+
 #: admin:builder.accordion
 msgid "Category Repeater"
 msgstr "Danh sách lặp của danh mục"

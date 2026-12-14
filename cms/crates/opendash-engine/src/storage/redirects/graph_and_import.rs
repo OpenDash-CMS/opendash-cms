@@ -257,6 +257,10 @@ pub async fn import_manual_redirects_csv(
     let effective_origin = effective_origin_owned.as_deref();
 
     let mut graph = load_graph_state_in_conn(&mut tx, None, effective_origin).await?;
+    let commerce_paths =
+        crate::storage::permalinks::load_active_commerce_storefront_paths_in_conn(&mut tx)
+            .await
+            .map_err(RedirectStorageError::from_api_err)?;
     let mut seen_in_batch: HashSet<String> = HashSet::with_capacity(total_rows);
     let mut create_count = 0usize;
     let mut update_count = 0usize;
@@ -306,6 +310,16 @@ pub async fn import_manual_redirects_csv(
                 &row.input,
                 row.row_number,
                 CsvRowError::DuplicateSourceInCsv,
+            ));
+            continue;
+        }
+
+        if commerce_paths.contains_key(&row.input.source_path) {
+            error_count += 1;
+            all_rows.push(make_error_row(
+                &row.input,
+                row.row_number,
+                CsvRowError::ConflictsWithLiveCommerce,
             ));
             continue;
         }

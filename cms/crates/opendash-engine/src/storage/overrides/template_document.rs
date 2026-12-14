@@ -93,6 +93,12 @@ pub(in crate::storage) async fn base_theme_document_in_conn(
         active.map(|a| &a.parts),
         active.map(|a| &a.page_layouts),
     ) else {
+        if active.is_some()
+            && is_commerce_shop_target(target)
+            && crate::storage::settings::is_commerce_enabled_in_conn(conn).await?
+        {
+            return Ok(Some(default_commerce_shop_document()));
+        }
         return Ok(None);
     };
     let schemas = crate::storage::page::load_unified_block_catalog_in_conn(conn).await?;
@@ -147,17 +153,23 @@ pub(in crate::storage) async fn template_document_in_tx(
         active.as_ref().map(|a| &a.parts),
         active.as_ref().map(|a| &a.page_layouts),
     );
+    let virtual_shop = source.is_none()
+        && active.is_some()
+        && is_commerce_shop_target(target)
+        && crate::storage::settings::is_commerce_enabled_in_conn(&mut **tx).await?;
+    let effective_source_html = source.or_else(|| virtual_shop.then(|| commerce_shop_shell_html()));
     let raw = get_raw_override_on_connection(&mut **tx, &key).await?;
     let incompatible = raw
         .as_ref()
         .is_some_and(|r| row_to_record(r.clone()).is_err());
     let identity = raw.clone().map(row_for_replacement).transpose()?;
-    let row =
-        if active.is_some() && (source.is_some() || target.kind == TemplateCandidateKind::Part) {
-            raw.and_then(|r| row_to_record(r).ok())
-        } else {
-            None
-        };
+    let row = if active.is_some()
+        && (source.is_some() || virtual_shop || target.kind == TemplateCandidateKind::Part)
+    {
+        raw.and_then(|r| row_to_record(r).ok())
+    } else {
+        None
+    };
     let kind = if incompatible {
         "incompatible_override"
     } else if row.is_some() {
@@ -170,7 +182,7 @@ pub(in crate::storage) async fn template_document_in_tx(
     let token = source_token(
         &key,
         layout_region(target),
-        source,
+        effective_source_html,
         active.as_ref(),
         kind,
         identity.as_ref(),
@@ -223,15 +235,28 @@ pub(in crate::storage) async fn template_document_in_tx(
                 }
             }
         }
+    } else if virtual_shop {
+        Some(default_commerce_shop_document())
     } else {
         diagnostics.push("No declared full theme root; core fallback is read-only.".into());
         None
     };
     let own_source_token = token.clone();
-    let dependencies =
-        dependency_fingerprint(tx, active.as_ref(), document.as_ref(), source, target).await?;
+    let dependencies = dependency_fingerprint(
+        tx,
+        active.as_ref(),
+        document.as_ref(),
+        effective_source_html,
+        target,
+    )
+    .await?;
     let token = hex_digest(serde_json::to_string(&(3, token, dependencies))?.as_bytes());
-    let references = template_references(target, source, document.as_ref(), active.as_ref())?;
+    let references = template_references(
+        target,
+        effective_source_html,
+        document.as_ref(),
+        active.as_ref(),
+    )?;
     let mut effective_source = if let Some(r) = &row {
         TemplateResolution::DbOverride(r.clone()).effective_source()
     } else if source.is_some() {
@@ -244,7 +269,7 @@ pub(in crate::storage) async fn template_document_in_tx(
         TemplateResolution::CoreFallback.effective_source()
     };
     let mut inherited_target_key = None;
-    if source.is_none() && target.kind != TemplateCandidateKind::Part {
+    if source.is_none() && !virtual_shop && target.kind != TemplateCandidateKind::Part {
         let chain = build_reset_candidate_chain_in_conn(&mut **tx, target).await?;
         let resolution = resolve_template_2axis_on_connection(
             &mut **tx,
@@ -267,7 +292,7 @@ pub(in crate::storage) async fn template_document_in_tx(
     Ok(TemplateDocumentResponse {
         target: target.clone(),
         canonical_target_key: key.clone(),
-        resolved_root_key: source.map(|_| key),
+        resolved_root_key: effective_source_html.map(|_| key),
         region_key: layout_region(target).map(str::to_owned),
         editable: document.is_some(),
         document,

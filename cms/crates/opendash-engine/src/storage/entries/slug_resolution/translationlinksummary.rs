@@ -432,6 +432,12 @@ pub(crate) async fn resolve_auto_unique_slug_for_locale_in_tx(
     let check_public_path = !has_custom_path && is_public_type && !uses_post_id;
     let check_root_reserved =
         type_key == "page" || (type_key == "post" && post_structure == "/%postname%");
+    let active_commerce_paths = if check_public_path {
+        crate::storage::permalinks::load_active_commerce_storefront_paths_in_conn(&mut *conn)
+            .await?
+    } else {
+        BTreeMap::new()
+    };
 
     for n in 1..=100usize {
         let candidate = if n == 1 {
@@ -490,7 +496,7 @@ pub(crate) async fn resolve_auto_unique_slug_for_locale_in_tx(
             .bind(&candidate_path)
             .fetch_one(&mut *conn)
             .await?;
-            if path_taken != 0 {
+            if path_taken != 0 || active_commerce_paths.contains_key(&effective_path) {
                 continue;
             }
         }

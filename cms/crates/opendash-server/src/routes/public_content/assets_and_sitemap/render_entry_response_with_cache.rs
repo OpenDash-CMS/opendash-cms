@@ -227,11 +227,21 @@ pub(crate) async fn render_entry_response_with_cache(
             .flatten();
             (related, reviews)
         };
+        let shop_href = services
+            .and_then(|s| s.commerce_shell_config(&entry_locale))
+            .map(|cfg| {
+                cfg.slugs.url_for(
+                    &cfg.prefix,
+                    opendash_core::commerce::StorefrontSlugRole::Shop,
+                )
+            })
+            .unwrap_or_else(|| "/shop".to_owned());
         crate::page::blocks_commerce::render_default_single_product_section(
             &view,
             &related_products,
             reviews_opt.as_ref(),
             &entry_locale,
+            &shop_href,
         )
     } else {
         String::new()

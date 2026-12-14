@@ -204,6 +204,14 @@ pub(super) async fn preview_theme_route(
     } else {
         String::new()
     };
+    let storefront_slugs = if commerce_enabled {
+        crate::storage::settings::get_commerce_permalinks(&state.db)
+            .await
+            .map(|p| p.slugs)
+            .unwrap_or_default()
+    } else {
+        opendash_core::commerce::StorefrontSlugsV1::default()
+    };
     let services = crate::routes::public_content::PublicRenderServices {
         hooks: state.hooks.clone(),
         render_cache: state.render_cache.clone(),
@@ -218,6 +226,7 @@ pub(super) async fn preview_theme_route(
         cart_used: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
         commerce_enabled,
         default_locale,
+        storefront_slugs,
     };
     let Ok(uri) = route.parse::<axum::http::Uri>() else {
         return err_text("Invalid preview route URI.".into());

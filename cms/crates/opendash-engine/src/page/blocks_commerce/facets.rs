@@ -2,7 +2,11 @@ use super::super::escape_html as esc;
 use super::{BlockNode, BuilderRenderContext, prefix_url};
 
 pub(super) fn render(state: &BuilderRenderContext, node: &BlockNode, vi: bool) -> String {
-    let shop = esc(&prefix_url(state, "/shop"));
+    let shop = esc(&super::storefront_url(
+        state,
+        opendash_core::commerce::StorefrontSlugRole::Shop,
+    ));
+    let rt = state.commerce.main_catalog_runtime.as_ref();
     let text = node
         .props
         .get("label")
@@ -14,46 +18,96 @@ pub(super) fn render(state: &BuilderRenderContext, node: &BlockNode, vi: bool) -
         } else {
             "Clear filters"
         }));
-        return format!("<nav data-od-active-filters><a href=\"{shop}\">{reset}</a></nav>");
+        let chips = rt
+            .filter(|r| r.has_active_filters())
+            .map(|r| {
+                r.active_chip_links(&super::storefront_url(
+                    state,
+                    opendash_core::commerce::StorefrontSlugRole::Shop,
+                ))
+                .into_iter()
+                .map(|(lbl, url)| {
+                    format!(
+                        "<a class=\"od-active-filter-chip\" href=\"{}\">&times; {}</a>",
+                        esc(&url),
+                        esc(&lbl)
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(" ")
+            })
+            .unwrap_or_default();
+        return format!(
+            "<nav class=\"od-active-filters flex flex-wrap items-center gap-2 text-xs\" data-od-active-filters><a class=\"underline\" href=\"{shop}\">{reset}</a>{chips}</nav>"
+        );
     }
-    let mut html = format!("<form data-od-facets action=\"{shop}\" method=\"get\">");
+    let mut html = format!(
+        "<form class=\"od-commerce-facets\" data-od-facets action=\"{shop}\" method=\"get\">"
+    );
     if node.block_id == "core/product-sort" {
-        html.push_str("<select name=\"sort\" aria-label=\"Sort\">");
+        let active_sort = rt.and_then(|r| r.sort.as_deref()).unwrap_or("");
+        html.push_str("<select name=\"sort\" aria-label=\"Sort\" class=\"border border-od-border rounded-lg px-3 py-2 text-sm bg-od-surface\">");
         for (key, en, vn) in [
             ("newest", "Newest", "Mới nhất"),
+            ("best_selling", "Best selling", "Bán chạy"),
             ("price_asc", "Price ↑", "Giá tăng"),
             ("price_desc", "Price ↓", "Giá giảm"),
-            ("best_selling", "Best selling", "Bán chạy"),
+            ("rating_desc", "Highest rated", "Đánh giá cao"),
+            ("title_asc", "Title A–Z", "Tên A–Z"),
         ] {
+            let sel = if active_sort == key { " selected" } else { "" };
             html.push_str(&format!(
-                "<option value=\"{key}\">{}</option>",
+                "<option value=\"{key}\"{sel}>{}</option>",
                 if vi { vn } else { en }
             ));
         }
         html.push_str("</select>");
     } else {
         html.push_str(if vi {
-            "<details open><summary>Bộ lọc</summary>"
+            "<details open class=\"space-y-3\"><summary class=\"font-semibold cursor-pointer\">Bộ lọc</summary>"
         } else {
-            "<details open><summary>Filters</summary>"
+            "<details open class=\"space-y-3\"><summary class=\"font-semibold cursor-pointer\">Filters</summary>"
         });
+        if !state.commerce.filter_categories.is_empty() {
+            let active_cat = rt.and_then(|r| r.category.as_deref()).unwrap_or("");
+            let cat_lbl = if vi { "Danh mục" } else { "Category" };
+            html.push_str(&format!(
+                "<fieldset class=\"mt-3\"><legend class=\"text-xs font-semibold uppercase tracking-wide text-od-muted mb-1\">{cat_lbl}</legend><select name=\"category\" class=\"w-full border border-od-border rounded-lg px-2.5 py-1.5 text-sm bg-od-surface\"><option value=\"\">—</option>"
+            ));
+            for cat in &state.commerce.filter_categories {
+                let sel = if active_cat == cat.slug {
+                    " selected"
+                } else {
+                    ""
+                };
+                html.push_str(&format!(
+                    "<option value=\"{}\"{sel}>{}</option>",
+                    esc(&cat.slug),
+                    esc(&cat.name)
+                ));
+            }
+            html.push_str("</select></fieldset>");
+        }
         for group in &state.commerce.facets {
             let key = esc(group["key"].as_str().unwrap_or_default());
             let title = esc(group["label"].as_str().unwrap_or_default());
             let single = group["single"].as_bool() == Some(true);
-            html.push_str(&format!("<fieldset><legend>{title}</legend>"));
+            html.push_str(&format!("<fieldset class=\"mt-3\"><legend class=\"text-xs font-semibold uppercase tracking-wide text-od-muted mb-1\">{title}</legend>"));
             if single {
                 html.push_str(&format!(
-                    "<select name=\"{key}\"><option value=\"\">—</option>"
+                    "<select name=\"{key}\" class=\"w-full border border-od-border rounded-lg px-2.5 py-1.5 text-sm bg-od-surface\"><option value=\"\">—</option>"
                 ));
             }
             for item in group["options"].as_array().into_iter().flatten() {
                 let value = esc(item["code"].as_str().unwrap_or_default());
                 let label = esc(item["label"].as_str().unwrap_or_default());
+                let is_sel = item["selected"].as_bool() == Some(true);
                 if single {
-                    html.push_str(&format!("<option value=\"{value}\">{label}</option>"));
+                    let sel = if is_sel { " selected" } else { "" };
+                    html.push_str(&format!("<option value=\"{value}\"{sel}>{label}</option>"));
                 } else {
-                    html.push_str(&format!("<label><input type=\"checkbox\" name=\"{key}\" value=\"{value}\">{label} ({})</label>",item["count"].as_i64().unwrap_or_default()));
+                    let chk = if is_sel { " checked" } else { "" };
+                    html.push_str(&format!("<label class=\"flex items-center gap-2 text-sm py-0.5\"><input type=\"checkbox\" name=\"{key}\" value=\"{value}\"{chk}>{label} ({})</label>",item["count"].as_i64().unwrap_or_default()));
                 }
             }
             if single {
@@ -61,11 +115,27 @@ pub(super) fn render(state: &BuilderRenderContext, node: &BlockNode, vi: bool) -
             }
             html.push_str("</fieldset>");
         }
-        html.push_str(
-            "<label>★ <input name=\"stars\" type=\"number\" min=\"1\" max=\"5\"></label></details>",
-        );
+        let sale_chk = if rt.is_some_and(|r| r.on_sale) {
+            " checked"
+        } else {
+            ""
+        };
+        let stock_chk = if rt.is_some_and(|r| r.in_stock) {
+            " checked"
+        } else {
+            ""
+        };
+        let sale_lbl = if vi { "Đang giảm giá" } else { "On sale" };
+        let stock_lbl = if vi { "Còn hàng" } else { "In stock" };
+        let stars_val = rt
+            .and_then(|r| r.selection.stars)
+            .map(|s| s.to_string())
+            .unwrap_or_default();
+        html.push_str(&format!(
+            "<div class=\"mt-3 space-y-1.5\"><label class=\"flex items-center gap-2 text-sm\"><input type=\"checkbox\" name=\"on_sale\" value=\"1\"{sale_chk}>{sale_lbl}</label><label class=\"flex items-center gap-2 text-sm\"><input type=\"checkbox\" name=\"in_stock\" value=\"1\"{stock_chk}>{stock_lbl}</label><label class=\"flex items-center gap-2 text-sm\">★ <input name=\"stars\" type=\"number\" min=\"1\" max=\"5\" value=\"{stars_val}\" class=\"w-20 border border-od-border rounded px-2 py-1 text-sm bg-od-surface\"></label></div></details>"
+        ));
     }
     let submit = esc(text.unwrap_or(if vi { "Áp dụng" } else { "Apply" }));
-    html.push_str(&format!("<button type=\"submit\">{submit}</button></form>"));
+    html.push_str(&format!("<button type=\"submit\" class=\"mt-3 px-3.5 py-2 rounded-lg bg-od-primary text-od-primary-text text-sm font-medium\">{submit}</button></form>"));
     html
 }

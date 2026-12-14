@@ -15,6 +15,8 @@ pub(super) use sqlx::{SqliteConnection, SqlitePool};
 
 pub(super) use crate::error::{ApiError, ApiResult};
 
+mod commerce_claims;
+pub use commerce_claims::*;
 mod max_claims;
 pub use max_claims::*;
 mod sync_claims_with_options_and_swap_and_limit;

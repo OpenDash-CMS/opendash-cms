@@ -146,25 +146,7 @@ pub(crate) async fn sync_claims_with_options_and_swap_and_limit(
             )?;
         }
     }
-    for (i, lhs) in patterns.iter().enumerate() {
-        for rhs in patterns.iter().skip(i + 1) {
-            if patterns_collide(lhs, rhs) {
-                collector.record(
-                    lhs.describe(),
-                    format!("{}:{}", lhs.kind, lhs.family),
-                    format!("{}:{}", rhs.kind, rhs.family),
-                    format!(
-                        "permalink_pattern_collision:{}:{} and {}:{} at {}",
-                        lhs.kind,
-                        lhs.family,
-                        rhs.kind,
-                        rhs.family,
-                        lhs.describe(),
-                    ),
-                )?;
-            }
-        }
-    }
+    check_dynamic_pattern_collisions(&patterns, &mut collector)?;
 
     // When %category% leads post_structure (segment 0), guard against reserved roots,
     // /posts (default archive), active secondary locale roots (on default_locale),
@@ -519,6 +501,18 @@ pub(crate) async fn sync_claims_with_options_and_swap_and_limit(
             }
         }
     }
+
+    validate_sync_claims_against_commerce_in_conn(
+        conn,
+        &default_locale,
+        &enabled_locales,
+        &secondary_roots,
+        &settings.post_structure,
+        &patterns,
+        &proposed,
+        &mut collector,
+    )
+    .await?;
 
     let unpublished_rows: Vec<i64> =
         sqlx::query_scalar("SELECT id FROM content_entries WHERE has_been_published = 0")

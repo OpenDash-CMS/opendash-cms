@@ -328,6 +328,16 @@ pub async fn transition_order_payment(
     }
 
     let detail = load_order_detail_in_conn(&mut tx, order_id).await?;
+    let downloads_claim_url = if !issued_grants.is_empty() {
+        crate::storage::settings::resolve_order_storefront_url_in_conn(
+            &mut tx,
+            &detail.order.locale,
+            opendash_core::commerce::StorefrontSlugRole::DownloadsClaim,
+        )
+        .await?
+    } else {
+        String::new()
+    };
     tx.commit().await?;
 
     let hook_event = (to == PaymentStatus::Paid).then_some("commerce/order_paid");
@@ -343,7 +353,7 @@ pub async fn transition_order_payment(
                 body.push_str("\n\nLiên kết tải sản phẩm số:");
                 for (gid, title, tok) in &issued_grants {
                     body.push_str(&format!(
-                        "\n- {title}: {origin_base}/downloads/claim?grant={gid}&token={tok}"
+                        "\n- {title}: {origin_base}{downloads_claim_url}?grant={gid}&token={tok}"
                     ));
                 }
             }

@@ -1,3 +1,4 @@
+mod commerce_permalinks;
 mod commerce_settings;
 mod extension_settings;
 mod general;
@@ -8,6 +9,7 @@ mod reading;
 mod runtime_policies;
 mod theme_options;
 
+pub use commerce_permalinks::*;
 pub use commerce_settings::*;
 pub use extension_settings::*;
 pub use general::*;

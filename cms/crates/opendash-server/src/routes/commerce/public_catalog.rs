@@ -102,11 +102,15 @@ pub async fn list_public_catalog_products_handler(
         ..ProductCatalogQuery::default()
     };
     let page = crate::storage::commerce::query_public_products(&state.db, &catalog_q).await?;
-    let shop_url = if resolved_locale == default_locale {
-        "/shop".to_owned()
+    let (comm_settings, _) = crate::storage::settings::get_commerce_settings(&state.db).await?;
+    let prefix = if resolved_locale == default_locale {
+        String::new()
     } else {
-        format!("/{resolved_locale}/shop")
+        format!("/{resolved_locale}")
     };
+    let shop_url = comm_settings
+        .slugs
+        .url_for(&prefix, opendash_core::commerce::StorefrontSlugRole::Shop);
     Ok((
         StatusCode::OK,
         [(header::CACHE_CONTROL, HeaderValue::from_static("no-store"))],

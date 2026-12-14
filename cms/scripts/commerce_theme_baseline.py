@@ -149,7 +149,7 @@ def run(pw, site, binary, base, context=False, attributes=False, transactions=Fa
         from commerce_transactions_e2e import install
         install(ctx, base, binary, site, browser=browser)
     page = ctx.new_page()
-    for url in ["/", "/shop", "/products/sample-0"]:
+    for url in ["/", "/shop", "/product/sample-0"]:
         times = []
         for i in range(6):
             resp = page.goto(base + url)
@@ -179,7 +179,7 @@ def run(pw, site, binary, base, context=False, attributes=False, transactions=Fa
         from html import unescape
 
         html = unescape(markup)
-        return set(re.findall(r"/products/sample-\d+", html))
+        return set(re.findall(r"/product/sample-\d+", html))
 
     assert links(first) and links(second) and links(first).isdisjoint(links(second))
     assert products("in_stock=true")["total"] == 25
@@ -262,7 +262,7 @@ def run(pw, site, binary, base, context=False, attributes=False, transactions=Fa
     print(
         "PASS schema parity, preview, public markup, stock, pagination, empty category"
     )
-    page.goto(base + "/products/sample-1")
+    page.goto(base + "/product/sample-1")
     with page.expect_response(lambda r: r.url.endswith("/cart/items")) as add:
         page.locator("[data-od-add-to-cart]").first.click()
     assert add.value.status == 200

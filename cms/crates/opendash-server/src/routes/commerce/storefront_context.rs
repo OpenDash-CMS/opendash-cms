@@ -41,47 +41,53 @@ impl StorefrontRoute {
         }
     }
 
-    pub fn canonical_subpath(self) -> &'static str {
-        match self {
-            Self::Shop => "/shop",
-            Self::Cart => "/cart",
-            Self::Checkout => "/checkout",
-            Self::OrderReceived => "/order-received",
-            Self::OrderLookup => "/orders/lookup",
-            Self::Account => "/account",
-            Self::AccountOrders => "/account/orders",
-            Self::DownloadClaim => "/downloads/claim",
-        }
+    pub fn canonical_subpath(self, slugs: &opendash_core::commerce::StorefrontSlugsV1) -> String {
+        let role = match self {
+            Self::Shop => opendash_core::commerce::StorefrontSlugRole::Shop,
+            Self::Cart => opendash_core::commerce::StorefrontSlugRole::Cart,
+            Self::Checkout => opendash_core::commerce::StorefrontSlugRole::Checkout,
+            Self::OrderReceived => opendash_core::commerce::StorefrontSlugRole::OrderReceived,
+            Self::OrderLookup => opendash_core::commerce::StorefrontSlugRole::OrdersLookup,
+            Self::Account => opendash_core::commerce::StorefrontSlugRole::Account,
+            Self::AccountOrders => opendash_core::commerce::StorefrontSlugRole::AccountOrders,
+            Self::DownloadClaim => opendash_core::commerce::StorefrontSlugRole::DownloadsClaim,
+        };
+        slugs.subpath_for(role)
     }
 }
 
-fn match_subpath(subpath: &str) -> Option<StorefrontRoute> {
-    match subpath {
-        "/shop" => Some(StorefrontRoute::Shop),
-        "/cart" => Some(StorefrontRoute::Cart),
-        "/checkout" => Some(StorefrontRoute::Checkout),
-        "/order-received" => Some(StorefrontRoute::OrderReceived),
-        "/orders/lookup" => Some(StorefrontRoute::OrderLookup),
-        "/account" => Some(StorefrontRoute::Account),
-        "/account/orders" => Some(StorefrontRoute::AccountOrders),
-        "/downloads/claim" => Some(StorefrontRoute::DownloadClaim),
-        _ => None,
-    }
+fn match_subpath(
+    subpath: &str,
+    slugs: &opendash_core::commerce::StorefrontSlugsV1,
+) -> Option<StorefrontRoute> {
+    use opendash_core::commerce::StorefrontSlugRole as R;
+    slugs.match_subpath(subpath).map(|role| match role {
+        R::Shop => StorefrontRoute::Shop,
+        R::Cart => StorefrontRoute::Cart,
+        R::Checkout => StorefrontRoute::Checkout,
+        R::OrderReceived => StorefrontRoute::OrderReceived,
+        R::OrdersLookup => StorefrontRoute::OrderLookup,
+        R::Account => StorefrontRoute::Account,
+        R::AccountOrders => StorefrontRoute::AccountOrders,
+        R::DownloadsClaim => StorefrontRoute::DownloadClaim,
+    })
 }
 
 pub async fn resolve_storefront_route(
     db: &SqlitePool,
     lookup_path: &str,
 ) -> ApiResult<Option<(StorefrontRoute, Option<String>, String)>> {
-    if let Some(route) = match_subpath(lookup_path) {
-        return Ok(Some((route, None, route.canonical_subpath().to_owned())));
+    let (settings, _) = crate::storage::settings::get_commerce_settings(db).await?;
+    let slugs = &settings.slugs;
+    if let Some(route) = match_subpath(lookup_path, slugs) {
+        return Ok(Some((route, None, route.canonical_subpath(slugs))));
     }
     let trimmed = lookup_path.trim_start_matches('/');
     let Some((first_seg, rest)) = trimmed.split_once('/') else {
         return Ok(None);
     };
     let rest_path = format!("/{rest}");
-    let Some(route) = match_subpath(&rest_path) else {
+    let Some(route) = match_subpath(&rest_path, slugs) else {
         return Ok(None);
     };
     let Some(locale) =
@@ -89,7 +95,7 @@ pub async fn resolve_storefront_route(
     else {
         return Ok(None);
     };
-    let canonical = format!("/{locale}{}", route.canonical_subpath());
+    let canonical = format!("/{locale}{}", route.canonical_subpath(slugs));
     Ok(Some((route, Some(locale), canonical)))
 }
 

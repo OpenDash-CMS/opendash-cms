@@ -21,6 +21,7 @@ pub enum RedirectStorageError {
     NotFound,
     PreconditionFailed,
     ConflictSourcePath,
+    ConflictWithLiveCommerce,
     CycleOrChainExceeded,
     QuotaExceeded,
     InvalidBulkDeleteIds,
