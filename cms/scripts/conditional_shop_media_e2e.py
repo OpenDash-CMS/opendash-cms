@@ -36,7 +36,7 @@ def package(images):
                 'templates': [{'kind': k, 'file': k + '.html'} for k in ('index', 'page')],
                 'parts': parts, 'part_formats': dict.fromkeys(parts, 'blocks')}
     page = ('{% if ' + GUARD + ' %}{{ od_part("cover") }}'
-            '{% if commerce.page == 999 %}{{ od_part("restricted") }}{% endif %}{% endif %}'
+            '{% if commerce.page == 999 %}{{ od_part("restricted") }}{% endif %}{{ od_part("shared") }}{% endif %}'
             '{{ od_content() }}{% if ' + GUARD + ' %}{{ od_part("promo") }}{% endif %}')
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as out:
@@ -175,9 +175,14 @@ def exercise(args, root, admin, guest):
         check('reactivated and reloaded', live)
         restored = restore(admin, base, csrf)
         assert (restored / 'READY.json').is_file()
+        toggle(False)
 
     for label, folder in [('restart', root), ('restore', restored)]:
         with server(args.binary, folder, args.artifacts / (label + '.log')) as base:
+            if label == 'restart':
+                check('restart while Commerce is disabled')
+                csrf = admin_login(admin, base, 'admin', password)
+                toggle(True)
             check(label + ' before first Shop visit', live)
             render()
 
