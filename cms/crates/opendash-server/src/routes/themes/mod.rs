@@ -15,6 +15,7 @@ pub use types::*;
 mod tests;
 
 pub(crate) mod binary_payload;
+mod commerce_create;
 pub mod file_editor;
 pub(crate) mod file_editor_fs;
 pub(crate) mod file_editor_helpers;

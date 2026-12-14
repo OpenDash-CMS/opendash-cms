@@ -71,6 +71,19 @@ pub async fn list_files(
     } else {
         None
     };
+    let commerce_create = match (&disk_files, &resolved.folder_slug) {
+        (Some(files), Some(folder)) if resolved.is_active && resolved.editable => {
+            let digest = compute_canonical_file_map_digest(files).0;
+            crate::storage::theme::commerce_create_context(
+                &state.db,
+                &resolved.theme_id,
+                folder,
+                &digest,
+            )
+            .await?
+        }
+        _ => None,
+    };
     let override_map =
         load_theme_studio_overrides(&state.db, &resolved.theme_id, disk_files.as_ref()).await?;
     apply_override_shadow_flags(&mut files, &override_map);
@@ -83,6 +96,7 @@ pub async fn list_files(
             "editable": resolved.editable,
             "readonly_reason": resolved.readonly_reason,
             "active_studio_overrides": override_map.active_overrides,
+            "commerce_create":commerce_create,
             "files": files,
         })),
     )

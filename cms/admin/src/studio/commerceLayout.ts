@@ -114,3 +114,19 @@ export function editLayout(route: Route, current: Layout, id: string, op: Operat
   validateLayout(route, next);
   return { doc: next, selected };
 }
+
+export function coreLayout(route:Route):Layout {
+  const nodes=components[route].map(id=>({id,block_id:'core/'+id}));
+  const blocks=route==='checkout'?[{id:'checkout-form',block_id:form,children:nodes}]:nodes;
+  const doc={schema_version:1 as const,blocks};
+  validateLayout(route,doc);
+  return doc;
+}
+
+export function creationPath(route:Route,locale:string,local:boolean,files:{path:string}[],languages:string[]){
+  const code=locale.toLowerCase();
+  if(!/^[a-z0-9_-]{1,32}$/.test(code)||!languages.includes(code))return;
+  const {localized,effective}=layoutPaths(route,locale,files);
+  if(localized || (local ? languages.length<2 : !!effective))return;
+  return 'templates/commerce/'+(local?code+'/':'')+route+'.json';
+}

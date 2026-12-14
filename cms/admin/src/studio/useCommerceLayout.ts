@@ -7,7 +7,7 @@ import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
 import { editorDraftStore as store } from '../features/editor/EditorDraftStore.ts';
 import { __ } from '../i18n/index.tsx';
 import type { AuthUser } from '../types.ts';
-import { editLayout, form, InvalidLayout, layoutPaths, parseLayout, validateLayout, type Layout, type Operation, type Route } from './commerceLayout.ts';
+import { coreLayout, creationPath, editLayout, form, InvalidLayout, layoutPaths, parseLayout, validateLayout, type Layout, type Operation, type Route } from './commerceLayout.ts';
 
 interface Scope {
   siteInstanceId: string;
@@ -24,6 +24,7 @@ interface Scope {
 interface Source { list: ThemeEditorListResponse; enabled: boolean }
 interface Step { doc: Layout; selected: string }
 interface FileState {
+  creating?:{snapshot:string;local:boolean;html:boolean};
   route: Route;
   path: string;
   original: string;
@@ -89,8 +90,18 @@ export function useCommerceLayout(scope: Scope) {
     owner, theme, csrfToken, run, busy, source, inspect, allowed, setSource, setNotice,
     onSaved: scope.onSavedSettingsOrTheme,
   });
-  const dirty = styles.dirty || !!file && file.baseline !== JSON.stringify(file.step.doc);
-  const canSave = !!(file && dirty && file.writable && source && allowed(source, file.path) && !blocked && !busy && available);
+  function target(s:Source, route:Route, local:boolean){
+    const settings=s.list.commerce_create;
+    if(s.enabled && s.list.editable && s.list.is_active && settings){
+      return creationPath(route,locale,local,s.list.files,settings.locales);
+    }
+  }
+  function writable(s:Source, f:FileState){
+    return f.creating ? target(s,f.route,f.creating.local)===f.path && s.list.commerce_create?.snapshot===f.creating.snapshot
+      : allowed(s,f.path);
+  }
+  const dirty = !!file?.creating || styles.dirty || !!file && file.baseline !== JSON.stringify(file.step.doc);
+  const canSave = !!(file && dirty && file.writable && source && writable(source, file) && !blocked && !busy && available);
 
   useLayoutEffect(() => {
     if (previous.current.resetToken !== resetToken || (owner && previous.current.owner && previous.current.owner !== owner)) {
@@ -167,6 +178,25 @@ export function useCommerceLayout(scope: Scope) {
     else show();
   }
 
+  function create(route:Route, local:boolean) {
+    if(!theme || !source || !owner || pending.current || !source.list.commerce_create)return;
+    const path=target(source,route,local);
+    if(!path)return;
+    const {snapshot}=source.list.commerce_create;
+    const html=source.list.files.some(f=>f.path==='commerce/'+route+'.html'||f.path==='templates/commerce/'+route+'.html');
+    const key='create:'+path;
+    const recovery=store.restoreCommerce(owner,theme,locale,key,store.getSessionEpoch());
+    const doc=recovery?parseLayout(route,recovery.draft):coreLayout(route);
+    const original=JSON.stringify(coreLayout(route));
+    const stale=!!recovery && recovery.etag!==snapshot;
+    const etag=recovery?.etag??snapshot;
+    setBlocked(stale);
+    setError(stale?__('This file changed elsewhere. Copy your draft before reloading.'):'');
+    setNotice(recovery?__('Recovered your unsaved layout.'):'');
+    setFile({route,path,creating:{local,snapshot:etag,html},original,etag,baseline:'',writable:true,
+      step:{doc,selected:first(doc)},past:[],future:[]});
+    store.retainCommerce({owner,theme,locale,path:key,original,etag,draft:JSON.stringify(doc)},store.getSessionEpoch());
+  }
   function select(route: Route, path: string) {
     if (!theme || !owner || !source || layoutPaths(route, locale, source.list.files).effective !== path) return;
     void run(async (valid, epoch) => {
@@ -189,10 +219,10 @@ export function useCommerceLayout(scope: Scope) {
   }
 
   function update(next: FileState) {
-    if (!theme || !owner || !available || pending.current || blocked || !next.writable || !source || !allowed(source, next.path)) return;
+    if (!theme || !owner || !available || pending.current || blocked || !next.writable || !source || !writable(source, next)) return;
     const draft = JSON.stringify(next.step.doc);
     if (draft === next.baseline) store.clearLayout();
-    else store.retainCommerce({ owner, theme, locale, path: next.path, original: next.original, etag: next.etag, draft }, store.getSessionEpoch());
+    else store.retainCommerce({ owner, theme, locale, path: next.creating?'create:'+next.path:next.path, original: next.original, etag: next.etag, draft }, store.getSessionEpoch());
     setFile(next);
     setError('');
     setNotice('');
@@ -217,16 +247,20 @@ export function useCommerceLayout(scope: Scope) {
     void run(async valid => {
       const { route, path, etag, step } = file;
       if (!await confirm(__('Save this theme file? Changes can appear on the live store immediately.') + ' ' + path) || !valid()) return;
+      if(file.creating?.html && (!await confirm(__('A custom HTML template exists. JSON takes priority. Keep the HTML file and use the new layout?'))||!valid()))return;
       validateLayout(route, step.doc);
       const content = JSON.stringify(step.doc, null, 2) + '\n';
       const before = await inspect(theme);
       if (!valid()) return;
       setSource(before);
-      if (!allowed(before, path) || layoutPaths(route, locale, before.list.files).effective !== path) {
+      if (!writable(before,file) || (!file.creating && layoutPaths(route, locale, before.list.files).effective !== path)) {
         setBlocked(true);
         throw new Error(__('Source changed. Reload the layout list.'));
       }
-      const saved = await saveThemeFile(theme, path, content, csrfToken, { ifMatch: etag });
+      if(file.creating)setBlocked(true);
+      const saved = await saveThemeFile(theme, path, content, csrfToken, file.creating?{
+        ifNoneMatch:'*',commerceCreate:[file.creating.snapshot,locale.toLowerCase(),file.creating.html?'1':'0'].join('.')
+      }:{ ifMatch: etag });
       if (!valid()) return;
       setBlocked(true);
       setNotice(__('File written. Checking the active layout…'));
@@ -241,16 +275,17 @@ export function useCommerceLayout(scope: Scope) {
       }
       const effective = layoutPaths(route, locale, after.list.files).effective;
       const current = saved.is_active && after.list.is_active && after.enabled && effective === path;
+      if(file.creating && (!saved.created || !current))throw Error(__('File written. Check the current layout before editing.'));
       setBlocked(!current);
       setNotice([__('Saved {{path}}.', { path }), current ? '' : __('This file may not be in use.') + ' ' + (effective ?? ''),
         ...(saved.display_warnings ?? saved.warnings)].filter(Boolean).join(' '));
-      setFile({ ...file, original: content, baseline: JSON.stringify(step.doc), etag: read.etag, past: [], future: [], writable: read.editable });
+      setFile({ ...file, creating:undefined, original: content, baseline: JSON.stringify(step.doc), etag: read.etag, past: [], future: [], writable: read.editable });
       store.clearLayout();
       scope.onSavedSettingsOrTheme?.();
     });
   }
 
-  return { styles, available, open, show, source, file, busy, error, notice, dirty, canSave, select, edit, history, leave, save,
-    readOnly: !!(blocked || !file?.writable || !source || !allowed(source, file.path)),
+  return { styles, available, open, show, create, target, source, file, busy, error, notice, dirty, canSave, select, edit, history, leave, save,
+    readOnly: !!(blocked || !file?.writable || !source || !writable(source, file)),
     pick: (id: string) => { if (file && !busy) setFile({ ...file, step: { ...file.step, selected: id } }); } };
 }
