@@ -37,5 +37,6 @@ pub use override_awareness::*;
 pub use preview_loader::*;
 pub use render_source::*;
 pub(in crate::storage) mod source_media;
+mod source_media_calls;
 mod source_media_graph;
 pub use source_media::refresh_theme_source_media;
