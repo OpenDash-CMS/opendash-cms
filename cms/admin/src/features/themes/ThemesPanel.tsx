@@ -1,3 +1,5 @@
+import {ThemeWizard} from './ThemeWizard.tsx';
+import {ThemeQuality} from './ThemeQuality.tsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
 import {
@@ -61,6 +63,7 @@ export const ThemesPanel: React.FC<Props> = ({
   const { __, _x } = useI18n();
   const [data, setData] = useState<ThemesSummary | null>(null);
   const [activeTab, setActiveTab] = useState<ThemesWorkspaceTab>(() => normalizeThemesTab(initialTab));
+  const [installed,setInstalled]=useState<string|null>(null);
   const [installAndActivate, setInstallAndActivate] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -111,7 +114,7 @@ export const ThemesPanel: React.FC<Props> = ({
   useEffect(() => {
     setNotice('');
     setError('');
-    setSelectedFile(null);
+    setSelectedFile(null);setInstalled(null);setInstallAndActivate(false);
   }, [mode]);
 
   const handleUploadSubmit = async (event: React.FormEvent) => {
@@ -125,11 +128,12 @@ export const ThemesPanel: React.FC<Props> = ({
     try {
       const item = await installTheme(file, csrfToken);
       if (isV1ThemeInstall(item)) {
+        setInstalled(item.revision_id);
         setSelectedRevisionId(item.revision_id);
         setNotice(__('Installed {{theme}} {{version}}.', { theme: item.theme_id, version: item.version }));
         if (installAndActivate) {
           try {
-            const latest = await getThemes();
+            const latest = data ?? await getThemes();
             const selection = await activateThemeRevision(item.revision_id, latest.selection.version, csrfToken);
             setOptionWarnings(selection.option_warnings ?? []);
             setSelectedRevisionId(null);
@@ -151,6 +155,7 @@ export const ThemesPanel: React.FC<Props> = ({
         );
       }
     } catch (cause) {
+      await refresh();
       setError(cause instanceof Error ? cause.message : __('Could not install the theme.'));
       onErrorRef.current(cause, __('Could not install the theme.'));
     } finally {
@@ -239,7 +244,7 @@ export const ThemesPanel: React.FC<Props> = ({
       {mode === 'install' && (
         <AdminSubPanel divider={false} className="space-y-4">
           <div>
-            <span className="block text-sm font-semibold text-zinc-900">{__('Install theme from ZIP')}</span>
+            <span className="block text-sm font-semibold text-zinc-900">1 · {__('Install theme from ZIP')}</span>
             <span className="mt-0.5 block text-xs text-zinc-600">
               {__('Upload a theme ZIP package. Your website content and saved options are preserved.')}
             </span>
@@ -256,7 +261,7 @@ export const ThemesPanel: React.FC<Props> = ({
                 buttonLabel={__('Choose theme ZIP')}
                 selectedFileName={selectedFile?.name ?? null}
                 ariaLabel={__('Install theme from ZIP')}
-                onChange={event => setSelectedFile(event.target.files?.[0] ?? null)}
+                onChange={event => {setSelectedFile(event.target.files?.[0] ?? null);setInstalled(null);setSelectedRevisionId(null);setNotice('');setError('')}}
               />
             </label>
             <label className="flex items-center gap-2 text-sm text-zinc-800">
@@ -267,7 +272,7 @@ export const ThemesPanel: React.FC<Props> = ({
                 disabled={busy}
                 onChange={event => setInstallAndActivate(event.target.checked)}
               />
-              {__('Activate after installation')}
+              {__('Activate after installation')} · {__('Changes the public website immediately.')}
             </label>
             <div>
               <AdminButton
@@ -285,6 +290,17 @@ export const ThemesPanel: React.FC<Props> = ({
         </AdminSubPanel>
       )}
 
+      {mode==='install' && csrfToken && data && !busy && data.revisions.filter(r=>r.revision_id===installed).map(r=>
+        <AdminSubPanel key={r.revision_id+data.selection.version} className="space-y-3">
+          <strong>2 · {__('Activation')} · {r.theme_id} · {r.version}</strong>
+          <p className="break-all text-sm">{r.revision_id} · {__('Active theme:')} {data.selection.revision_id??__('No theme')}</p>
+          <ThemeQuality theme={r} token={csrfToken}/>
+          {data.selection.revision_id===r.revision_id ? <>
+            <p className="text-sm">3 · {__('The theme is active. You can finish here or preview optional sample content.')}</p>
+            <ThemeWizard theme={r} token={csrfToken} version={data.selection.version} refresh={()=>{void refresh();onBlueprintApplied?.()}}/>
+          </> : <p>{__('You can keep this theme installed without activating it. Activation changes the public website.')}</p>}
+          <AdminButton onClick={()=>{setInstalled(null);setSelectedRevisionId(null);setNotice('')}}>{__('Finish')}</AdminButton>
+        </AdminSubPanel>)}
       {notice && (
         <AdminAlert tone="success">
           <span>{notice}</span>
@@ -292,10 +308,10 @@ export const ThemesPanel: React.FC<Props> = ({
             <>
               {' '}
               <a
-                href="#/appearance/themes?tab=import"
+                href="#/appearance/themes"
                 className="font-semibold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
               >
-                {__('Manage themes or import a demo blueprint')}
+                {__('Installed themes')}
               </a>
             </>
           )}

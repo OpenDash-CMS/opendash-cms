@@ -73,8 +73,8 @@ async fn openapi_spec(
         paths.extend(m);
     }
     if let Value::Object(m) = json!({
-        "/api/v1/themes/{slug}/starter": { "post": { "summary": "Preview optional starter data, then apply with a single-use preview_token. Requires content:read and payload scopes.", "x-scope": "design:write" } },
-        "/api/v1/themes/{slug}/audit": { "post": { "summary": "Read-only theme audit. Optional revision_id and blueprint. Requires content:read.", "x-scope": "site:read" } },
+        "/api/v1/themes/{slug}/starter": { "post": { "summary": "Preview optional starter data with optional expected_selection (revision_id, digest, version), then apply with a single-use preview_token. Requires content:read and payload scopes.", "x-scope": "design:write" } },
+        "/api/v1/themes/{slug}/audit": { "post": { "x-inventory-page-version":2,"summary": "Read-only theme audit. Optional inventory_page is {} or {cursor}. Optional revision_id and blueprint. Requires content:read.", "x-scope": "site:read" } },
         "/api/v1/themes/{slug}/validate": { "post": { "summary": "Validate folder theme with diagnostics", "x-scope": "site:read" } },
         "/api/v1/themes/{slug}/reload": { "post": { "summary": "Reload folder theme metadata", "x-scope": "theme_code:write" } },
         "/api/v1/themes/{slug}": { "delete": { "summary": "Delete non-active folder theme", "x-scope": "theme_code:write" } },

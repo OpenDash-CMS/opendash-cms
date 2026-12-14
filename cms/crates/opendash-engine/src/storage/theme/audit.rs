@@ -60,6 +60,9 @@ impl Report {
         self.checks.get_mut(k).unwrap()["status"] = "pass".into();
     }
     fn budget(&mut self, k: &'static str, n: usize) -> bool {
+        if self.inventory.expired() {
+            return false;
+        }
         if self.docs >= MAX_DOCS || n > MAX_BYTES.saturating_sub(self.bytes) {
             self.truncated = true;
             self.inventory.interrupted = true;
@@ -108,7 +111,7 @@ impl Report {
         };
         self.findings.push(json!({"severity":severity,"check":k,"target":target,"path":path,"code":code,"message":msg}));
     }
-    fn finish(mut self) -> Value {
+    fn finish(mut self) -> ApiResult<Value> {
         self.findings.sort_by_cached_key(|f| {
             ["target", "path", "code"].map(|k| f[k].as_str().unwrap_or("").to_owned())
         });
@@ -120,7 +123,7 @@ impl Report {
         } else {
             "pass"
         };
-        self.inventory.finish(json!({"schema_version":1,"theme":self.identity,"status":status,"checks":self.checks,"truncated":self.truncated,
+        self.inventory.response(json!({"schema_version":1,"theme":self.identity,"status":status,"checks":self.checks,"truncated":self.truncated,
         "counts":{"errors":self.errors,"warnings":self.warnings,"documents":self.docs},"diagnostics":self.findings}))
     }
     fn blueprint_error(&mut self, err: BlueprintApplyError) -> ApiResult<()> {
@@ -186,7 +189,11 @@ pub async fn audit_theme(
     slug: &str,
     wanted: Option<&str>,
     input: Option<&Value>,
+    page_request: Option<&Value>,
 ) -> ApiResult<Value> {
+    let page = page_request
+        .map(super::audit_pages::Page::new)
+        .transpose()?;
     let _gate = crate::package_fs::gate().read().await;
     let mut tx = db.begin().await?;
     let (rev, active) = select(&mut tx, slug, wanted).await?;
@@ -196,6 +203,14 @@ pub async fn audit_theme(
         active,
         if folder.is_some() { "folder" } else { "zip" },
     );
+    report.inventory.page = page;
+    if report.inventory.page.is_some() {
+        let version =
+            sqlx::query_scalar::<_, i64>("SELECT version FROM runtime_theme_selection WHERE id=1")
+                .fetch_optional(&mut *tx)
+                .await?;
+        report.inventory.bind(&json!([version, input]).to_string());
+    }
     report.start("source");
     if !crate::storage::media::valid_media_id(&rev.revision_digest) {
         return Err(ApiError::conflict("Invalid registered digest"));
@@ -218,7 +233,7 @@ pub async fn audit_theme(
             "Package files unavailable",
             false,
         );
-        return Ok(report.finish());
+        return report.finish();
     };
     if folder.is_none() {
         files.remove(COMPLETE_MARKER);
@@ -243,7 +258,7 @@ pub async fn audit_theme(
             "Source exceeds audit budget",
             true,
         );
-        return Ok(report.finish());
+        return report.finish();
     }
     let Ok(pkg) = crate::theme::validate_theme_files_detailed(files) else {
         report.issue(
@@ -254,7 +269,7 @@ pub async fn audit_theme(
             "Theme package failed validation",
             false,
         );
-        return Ok(report.finish());
+        return report.finish();
     };
     if pkg.manifest.theme_id != slug {
         return Err(ApiError::conflict("Package identity changed"));
@@ -278,7 +293,7 @@ pub async fn audit_theme(
         active,
     };
     let mut regions = BTreeSet::new();
-    for (key, raw) in theme
+    let sources = theme
         .templates
         .iter()
         .map(|(k, v)| (k.clone(), v))
@@ -288,8 +303,12 @@ pub async fn audit_theme(
                 .iter()
                 .map(|(k, v)| (format!("page_layout:{k}"), v)),
         )
-        .chain(theme.parts.iter().map(|(k, v)| (format!("part:{k}"), v)))
-    {
+        .chain(theme.parts.iter().map(|(k, v)| (format!("part:{k}"), v)));
+    let mut sources: Vec<_> = sources.collect();
+    if page_request.is_some() {
+        sources.sort_by(|a, b| a.0.cmp(&b.0));
+    }
+    for (key, raw) in sources {
         if !report.budget("source", 0) {
             break;
         }
@@ -336,6 +355,7 @@ pub async fn audit_theme(
             .bind(id)
             .fetch_one(&mut *tx)
             .await?;
+        report.inventory.bind(&raw);
         let Ok(doc) = overrides::decode_layout_payload(&raw, overrides::layout_region(&t)) else {
             report.issue(
                 "overrides",
@@ -389,6 +409,7 @@ pub async fn audit_theme(
             .bind(id)
             .fetch_one(&mut *tx)
             .await?;
+            report.inventory.bind(&raw);
             let target = format!("entry:{id}");
             report.inventory.begin("documents", &target);
             let decoded = if from_body {
@@ -438,7 +459,7 @@ pub async fn audit_theme(
     if now.revision_digest != rev.revision_digest || live != active {
         return Err(ApiError::conflict("Theme changed during audit"));
     }
-    Ok(report.finish())
+    report.finish()
 }
 
 #[cfg(test)]
@@ -462,7 +483,7 @@ mod tests {
             )
         }
         r.issue("source", "index", "", "theme.invalid", "Invalid", false);
-        let result = r.finish();
+        let result = r.finish().unwrap();
         assert_eq!(result["status"], "fail");
         assert_eq!(result["truncated"], true);
         assert_eq!(result["counts"]["errors"], 1);

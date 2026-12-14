@@ -169,7 +169,19 @@ pub(crate) async fn execute_single_theme_file_write(
         } else {
             !target.exists()
         };
+        let reservation = super::commerce_create::guard(
+            precondition_headers,
+            &state.db,
+            &resolved.theme_id,
+            slug,
+            dir,
+            rel_path,
+        )
+        .await?;
         write_primary_and_l10n_sidecars(dir, rel_path, bytes, &l10n_plan)?;
+        if let Some(tx) = reservation {
+            tx.rollback().await.map_err(ApiError::from)?;
+        }
         let sync_pkg = load_syncable_disk_pkg(dir)?;
         let pkg_ref = sync_pkg.as_ref().map(|(p, d, c)| (p, d, c.as_str()));
         let action = if created {

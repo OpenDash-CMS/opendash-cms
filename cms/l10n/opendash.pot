@@ -42135,3 +42135,227 @@ msgstr ""
 #: server:error:plugin.icon_duplicate
 msgid "Duplicate plugin icon name."
 msgstr ""
+
+#: admin:theme.readiness
+msgid "Could not check this theme."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "The starter request exceeds 24 MiB."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Could not import starter content."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Check theme"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Incomplete or changed audit. Reload the theme list and try again."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Passed"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Review needed"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Not run"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Theme files"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Documents"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Blueprint"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Browser"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Installation"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Reinstall"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "This check reads saved data. It does not install the theme or test it in a browser."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Checking theme…"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Partial results"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Active theme"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Inactive theme. Site documents are not checked."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Errors"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Warnings"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Some details were omitted."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "References"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Named"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Protected"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Opaque"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Inventory page"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Continue"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Check again"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Add sample content"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Preview expired. Check the file again."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Invalid starter preview."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Import result unknown. Check existing content before starting again."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Content or theme changed. Check for existing items and preview again."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Choose a valid UTF-8 Blueprint V1 JSON file."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Sample content added. Check the theme and review the new pages."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Optional. Choose a separate Blueprint V1 JSON file. Preview creates no content. Existing items cannot be overwritten."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Select sample data"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Items to create"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Applying this data can publish pages and change the home page immediately."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Confirm import"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Preview sample content"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Changes the public website immediately."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Activation"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "The theme is active. You can finish here or preview optional sample content."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "You can keep this theme installed without activating it. Activation changes the public website."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Finish"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Only this language will use the new layout."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "All languages without a localized layout will use this file."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "The new layout will take priority over custom HTML. The original HTML will be kept."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Open an existing file or start from the default layout. Nothing changes until you save."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Creating layouts requires an active, writable folder theme."
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Create from default layout"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "Create for this language"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "A custom HTML template exists. JSON takes priority. Keep the HTML file and use the new layout?"
+msgstr ""
+
+#: admin:theme.readiness
+msgid "File written. Check the current layout before editing."
+msgstr ""

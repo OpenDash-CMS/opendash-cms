@@ -14,6 +14,8 @@ const REPORT_BYTES: usize = 512 * 1024;
 
 #[derive(Default)]
 pub(super) struct Inventory {
+    pub(super) page: Option<super::audit_pages::Page>,
+    flags: std::collections::VecDeque<bool>,
     targets: Vec<Value>,
     blocks: Vec<Value>,
     references: Vec<Value>,
@@ -46,11 +48,39 @@ fn reference_kind(field: &FieldSpec, v: &Value) -> Option<&'static str> {
     }
 }
 
+fn annotate(nodes: &[BlockNode], flags: &mut std::collections::VecDeque<bool>) -> bool {
+    let mut protected = false;
+    for node in nodes {
+        let at = flags.len();
+        flags.push_back(false);
+        let child = annotate(&node.children, flags);
+        flags[at] = child;
+        protected |= child || node.meta.as_ref().is_some_and(|m| m.edit_policy.is_some());
+    }
+    protected
+}
 impl Inventory {
+    pub(super) fn flush(&mut self) {
+        if let Some(page) = &mut self.page
+            && let Some(t) = self.targets.pop()
+        {
+            page.emit(0, &t)
+        }
+    }
+    pub(super) fn expired(&self) -> bool {
+        self.page.as_ref().is_some_and(|p| p.expired())
+    }
+    pub(super) fn bind(&mut self, raw: &str) {
+        if let Some(page) = &mut self.page {
+            page.bind(raw.as_bytes())
+        }
+    }
+
     // Start before parsing so even a failed decode has exactly one target.
     pub(super) fn begin(&mut self, check: &str, target: &str) {
+        self.flush();
         self.scanned[0] += 1;
-        if self.scanned[0] <= TARGETS {
+        if self.page.is_some() || self.scanned[0] <= TARGETS {
             self.targets
                 .push(json!({"check":check,"target":target,"kind":"invalid",
                 "canonical_target_key":null,"region_key":null,"outside_region":null,
@@ -65,7 +95,7 @@ impl Inventory {
         region: Option<&str>,
         outside: Option<bool>,
     ) {
-        if self.scanned[0] <= TARGETS {
+        if self.page.is_some() || self.scanned[0] <= TARGETS {
             let row = self.targets.last_mut().unwrap();
             row["kind"] = json!(kind);
             row["canonical_target_key"] = json!(key);
@@ -76,11 +106,22 @@ impl Inventory {
     }
 
     pub(super) fn document(&mut self, doc: &BuilderDocument, catalog: &Catalog) {
+        if self.page.is_some() {
+            annotate(&doc.blocks, &mut self.flags);
+            self.targets.last_mut().unwrap()["block_count"] = self.flags.len().into();
+            self.page
+                .as_mut()
+                .unwrap()
+                .emit(0, self.targets.last().unwrap());
+        }
         let start = self.scanned[1];
         for (i, node) in doc.blocks.iter().enumerate() {
             self.visit(node, catalog, &format!("blocks[{i}]"), None);
         }
-        if self.scanned[0] <= TARGETS {
+        if self.page.is_some() {
+            self.targets.clear();
+            self.blocks.clear();
+        } else if self.scanned[0] <= TARGETS {
             self.targets.last_mut().unwrap()["block_count"] = json!(self.scanned[1] - start);
         }
     }
@@ -94,6 +135,9 @@ impl Inventory {
         path: &str,
         inherited: Option<NodeEditPolicy>,
     ) -> bool {
+        if self.expired() {
+            return false;
+        }
         let local = node.meta.as_ref().and_then(|m| m.edit_policy);
         let effective = if inherited == Some(NodeEditPolicy::Locked) {
             inherited
@@ -107,7 +151,7 @@ impl Inventory {
         });
         let index = self.scanned[1];
         self.scanned[1] += 1;
-        if index < BLOCKS && self.scanned[0] <= TARGETS {
+        if self.page.is_some() || (index < BLOCKS && self.scanned[0] <= TARGETS) {
             let t = self.targets.last().unwrap();
             let named = node
                 .meta
@@ -118,12 +162,18 @@ impl Inventory {
                         && n.chars().count() <= 80
                         && !n.chars().any(char::is_control)
                 });
+            if self.page.is_some() {
+                self.blocks.clear()
+            }
             self.blocks.push(json!({
                 "check":t["check"],"target":t["target"],"path":path,
                 "block_type":reg.map(|_|id),"named":named,"opaque":id=="core/html" || active.is_none(),
                 "local_policy":policy(local),"inherited_policy":policy(inherited),
-                "effective_policy":policy(effective),"protected_descendant":false
+                "effective_policy":policy(effective),"protected_descendant":self.flags.pop_front().unwrap_or(false)
             }));
+            if let Some(page) = &mut self.page {
+                page.emit(1, &self.blocks[0])
+            }
         }
         if let Some(r) = active {
             for spec in &r.descriptor.schema.fields {
@@ -144,7 +194,9 @@ impl Inventory {
         for (i, child) in node.children.iter().enumerate() {
             protected |= self.visit(child, catalog, &format!("{path}.children[{i}]"), effective);
         }
-        if let Some(row) = self.blocks.get_mut(index) {
+        if self.page.is_none()
+            && let Some(row) = self.blocks.get_mut(index)
+        {
             row["protected_descendant"] = json!(protected);
         }
         protected || local.is_some()
@@ -165,6 +217,9 @@ impl Inventory {
             std::slice::from_ref(value)
         };
         for (i, v) in items.iter().enumerate() {
+            if self.expired() {
+                return;
+            }
             let at = if many {
                 format!("{path}[{i}]")
             } else {
@@ -178,7 +233,10 @@ impl Inventory {
                 }
             } else if let Some(kind) = reference_kind(spec, v) {
                 self.scanned[2] += 1;
-                if self.scanned[2] <= REFERENCES
+                if let Some(page) = &mut self.page {
+                    let b = &self.blocks[0];
+                    page.emit(2,&json!({"check":b["check"],"target":b["target"],"block_path":b["path"],"path":at,"kind":kind}));
+                } else if self.scanned[2] <= REFERENCES
                     && let Some(b) = self.blocks.get(block)
                 {
                     self.references
@@ -186,6 +244,15 @@ impl Inventory {
                         "block_path":b["path"],"path":at,"kind":kind}));
                 }
             }
+        }
+    }
+
+    pub(super) fn response(mut self, report: Value) -> crate::error::ApiResult<Value> {
+        self.flush();
+        if let Some(page) = self.page.take() {
+            page.finish(report, self.scanned, self.interrupted)
+        } else {
+            Ok(self.finish(report))
         }
     }
 

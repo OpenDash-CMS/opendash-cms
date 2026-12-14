@@ -97,6 +97,10 @@ export function StudioCommerceLayouts({ model, locale }: { model: Model; locale:
       {(model.notice || busy) && <p data-testid="layout-status" role="status">{model.notice || __('Loading…')}</p>}
       {source && <>
         <p className="m-0 break-all font-mono text-xs">{source.list.theme_id} · {locale} {file?.path}</p>
+        {file?.creating && <AdminAlert tone="warning">
+          {file.creating.local ? __('Only this language will use the new layout.') : __('All languages without a localized layout will use this file.')}
+          {file.creating.html && ' '+__('The new layout will take priority over custom HTML. The original HTML will be kept.')}
+        </AdminAlert>}
         {file && layoutPaths(file.route, locale, source.list.files).shared === file.path &&
           <p>{__('Edit an existing theme file. Shared layouts apply to every language without its own file.')}</p>}
         {!source.enabled && <AdminAlert tone="warning">{__('Commerce is disabled.')}</AdminAlert>}
@@ -106,7 +110,8 @@ export function StudioCommerceLayouts({ model, locale }: { model: Model; locale:
           <AdminButton data-testid="styles-open" disabled={busy || !model.styles.available}
             onClick={() => model.styles.load()}>{__('Store styles')}</AdminButton>
           {!model.styles.available && <p>{__('Store styles require an active folder theme with an editable theme.json and enabled Commerce.')}</p>}
-          <p>{__('Edit an existing theme file. Shared layouts apply to every language without its own file.')}</p>
+          <p>{__('Open an existing file or start from the default layout. Nothing changes until you save.')}</p>
+          {source.enabled && !source.list.commerce_create && <p>{__('Creating layouts requires an active, writable folder theme.')}</p>}
           <ul className="m-0 list-none divide-y divide-zinc-200 p-0">
             {routes.map(route => {
               const { effective, localized } = layoutPaths(route, locale, source.list.files);
@@ -116,6 +121,10 @@ export function StudioCommerceLayouts({ model, locale }: { model: Model; locale:
                 </div>
                 {effective && <AdminButton size="sm" data-testid={'layout-open-' + route} disabled={busy}
                   onClick={() => model.select(route, effective)}>{localized ? __('Open localized layout') : __('Open shared layout')}</AdminButton>}
+                {model.target(source,route,false) && <AdminButton size="sm" disabled={busy}
+                  data-testid={'layout-create-'+route} onClick={()=>model.create(route,false)}>{__('Create from default layout')}</AdminButton>}
+                {model.target(source,route,true) && <AdminButton size="sm" disabled={busy}
+                  data-testid={'layout-local-'+route} onClick={()=>model.create(route,true)}>{__('Create for this language')} · {locale}</AdminButton>}
               </li>;
             })}
           </ul>
