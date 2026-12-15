@@ -1,4 +1,5 @@
 // Synthetic values only. Resolve reference IDs against the disposable test site before persistence.
+const file1 = 'a'.repeat(64), file2 = 'b'.repeat(64);
 const options = [{value:'a',label:'Alpha'}, {value:'b',label:'Beta'}];
 const choices = { options };
 const source = { options_source:'content_types' };
@@ -26,7 +27,7 @@ const cases = [
   sample('kind','select','a',choices), sample('size','radio_buttons','b',choices),
   sample('checks','checkbox',['a'],choices,[]),
   sample('nested','group',Object.fromEntries(nested.map(x=>[x.field.key,x.next])),{fields:nested.map(x=>x.field)},{}),
-  sample('photo','media','file1'), sample('photos','gallery',['file2','file1'],{},['file1','file2']),
+  sample('photo','media',file1), sample('photos','gallery',[file2,file1],{},[file1,file2]),
   sample('symbol','icon','home'), sample('post','entry_ref',1,entry),
   sample('posts','entry_ref',[2,1],{...entry,...many},[1,2]),
   sample('category','term_ref',1,term), sample('categories','term_ref',[2],{...term,...many},[]),

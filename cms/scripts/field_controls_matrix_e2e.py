@@ -3,6 +3,9 @@ import argparse
 import json
 from pathlib import Path
 import socket
+import secrets
+import tempfile
+from e2e_helpers import launch_server, stop_server
 import subprocess
 from time import monotonic, sleep
 from urllib.request import urlopen
@@ -10,6 +13,33 @@ from urllib.request import urlopen
 from playwright.sync_api import sync_playwright, expect
 
 ADMIN = Path(__file__).resolve().parents[1] / 'admin'
+
+
+def compare_host(pw, binary):
+    """Check the real Studio capability list without using any existing site or credentials."""
+    expected = json.loads(subprocess.check_output(['node', '--input-type=module', '-e',
+        "import {matrix} from './scripts/field-control-matrix.mjs'; console.log(JSON.stringify(matrix.map(c=>c.type)))"], cwd=ADMIN))
+    with tempfile.TemporaryDirectory(prefix='opendash-controls-') as tmp:
+        site = Path(tmp).resolve()
+        server, base = launch_server(binary, site)
+        try:
+            ctx = pw.request.new_context()
+            try:
+                setup = ctx.post(base + '/auth/setup', headers={'Origin': base},
+                    data={'username':'admin', 'password':secrets.token_urlsafe(32)+'Aa1!'})
+                assert setup.status == 201, setup.status
+                command = [binary, '--site', site, 'token', 'create', '--name', 'matrix', '--user', 'admin',
+                           '--preset', 'custom', '--scopes', 'site:read', '--expires-days', '1', '--json']
+                token = json.loads(subprocess.check_output(command))['token']
+                listing = ctx.get(base + '/api/v1/field-types', headers={'Authorization': 'Bearer ' + token})
+                assert listing.status == 200, listing.status
+                types = [t['id'] for t in listing.json()['items'] if 'studio_block' in t['contexts']]
+                assert sorted(types) == sorted(set(expected)), (types, sorted(set(expected)))
+                print(f'PASS {len(types)} Studio types against live field discovery')
+            finally:
+                ctx.dispose()
+        finally:
+            stop_server(server)
 
 
 def catalog():
@@ -174,7 +204,9 @@ def check(page, base, artifacts):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--artifact-dir', type=Path, required=True)
-    artifacts = parser.parse_args().artifact_dir.resolve()
+    parser.add_argument('--binary', type=Path, required=True)
+    args = parser.parse_args()
+    artifacts = args.artifact_dir.resolve()
     artifacts.mkdir(exist_ok=True,parents=True)
     with socket.socket() as sock:
         sock.bind(('127.0.0.1',0))
@@ -192,6 +224,7 @@ def main():
                     raise
                 sleep(.25)
         with sync_playwright() as pw:
+            compare_host(pw, args.binary.resolve())
             browser = pw.chromium.launch(channel='chrome',headless=True)
             page = browser.new_page()
             try:
