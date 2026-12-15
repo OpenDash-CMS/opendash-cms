@@ -106,6 +106,26 @@ def check(page, base, artifacts):
             }'''),width
     scroll.evaluate('el=>{el.style.width="307px";el.scrollTop=0}')
     gallery.screenshot(path=str(artifacts/'gallery.png'))
+    # The coarse-pointer remove target must not cover the drag origin on small tiles.
+    touch = page.context.browser.new_page(has_touch=True, viewport={'width': 390, 'height': 840})
+    try:
+        touch.route(base + '/api/**', route_api)
+        touch.goto(base + '/scripts/field-control-harness.html')
+        touch.locator('#scroll').evaluate('el=>el.style.width="240px"')
+        handles = touch.get_by_test_id('field-gallery-photos').locator('[data-sort]')
+        handles.first.scroll_into_view_if_needed()
+        cdp = touch.context.new_cdp_session(touch)
+        for event, index in [('touchStart', 0), ('touchMove', 4), ('touchEnd', None)]:
+            points = []
+            if index is not None:
+                rect = handles.nth(index).bounding_box()
+                points.append(dict(id=1, x=round(rect['x'] + rect['width']/2),
+                                   y=round(rect['y'] + rect['height']/2)))
+            cdp.send('Input.dispatchTouchEvent', dict(type=event, touchPoints=points))
+        assert json.loads(touch.locator('output').text_content())['photos'] == [
+            'two', 'three', 'four', 'five', 'one', 'six', 'seven']
+    finally:
+        touch.close()
     picker = gallery.get_by_role('button',name='Edit gallery')
     picker.click()
     expect(test('media-picker-dialog')).to_be_visible()

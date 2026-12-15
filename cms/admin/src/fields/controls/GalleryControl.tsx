@@ -101,8 +101,10 @@ export const GalleryControl: React.FC<{
                 </button>
                 <button type="button" disabled={disabled} aria-label={__('Remove')} title={__('Remove')}
                   onClick={() => remove(idx)}
-                  className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-white/95 text-zinc-700 shadow-sm hover:text-rose-700 disabled:opacity-50">
-                  <CoreIconSvg name="x" size={15} />
+                  className="absolute right-0 top-0 size-8 rounded-full text-zinc-700 hover:text-rose-700 disabled:opacity-50">
+                  <span className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-white/95 shadow-sm">
+                    <CoreIconSvg name="x" size={15} />
+                  </span>
                 </button>
               </li>
             ))}
