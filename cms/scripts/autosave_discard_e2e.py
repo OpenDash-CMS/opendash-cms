@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Chrome regression for failed discard, retained recovery, and a real retry."""
+"""Check the Studio status toast, failed discard, retained recovery, and a real retry."""
 import argparse
 import secrets
 import tempfile
@@ -33,6 +33,22 @@ def check_surface(ctx, base, csrf, surface):
         button = page.get_by_test_id('autosave-banner-discard')
         notice = page.locator('#autosave-discarded')
         expect(button).to_be_visible(timeout=20000)
+        if surface == 'studio':
+            status = page.locator('#studio-status-toast')
+            expect(status).to_be_in_viewport()
+            expect(status).to_have_attribute('role', 'status')
+            expect(status).to_contain_text('Editing studio.')
+            expect(page.locator('aside').get_by_text('Editing studio.', exact=True)).to_have_count(0)
+            assert status.evaluate("""el => {
+                const box = el.getBoundingClientRect();
+                return getComputedStyle(el).position === 'fixed' &&
+                    innerHeight - box.bottom <= 32 && innerWidth - box.right <= 32;
+            }""")
+            expect(status).to_have_count(0, timeout=5500)
+            page.reload()
+            status.get_by_role('button', name='Dismiss notification').click(timeout=20000)
+            expect(status).to_have_count(0, timeout=1000)
+            print('PASS Studio editing toast placement, automatic and manual dismissal', flush=True)
 
         def reject(request):
             if request.request.method == 'DELETE':
@@ -51,6 +67,7 @@ def check_surface(ctx, base, csrf, surface):
             expect(failure).to_be_visible()
             expect(failure).to_be_in_viewport()
             expect(failure).to_have_attribute('role', 'alert')
+            expect(status).to_have_count(0)
         expect(button).to_be_enabled()
         expect(page.get_by_test_id('autosave-banner-restore')).to_be_visible()
         expect(notice).to_have_count(0)

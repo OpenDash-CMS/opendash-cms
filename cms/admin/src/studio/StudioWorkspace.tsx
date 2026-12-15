@@ -14,7 +14,8 @@ import { StudioMenuSaveContext, useStudioMenuSave } from './useStudioMenuSave.ts
 import { useStudioBrowseLinks } from './useStudioBrowseLinks.ts';
 import { StudioThemeColorsProvider } from './StudioThemeColors.tsx';
 import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
-import { AdminAlert } from '../components/AdminPrimitives.tsx';
+import { createPortal } from 'react-dom';
+import { ToastBanner } from '../components/ToastBanner.tsx';
 import { useI18n } from '../i18n/index.tsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as api from '../api/index.ts';
@@ -126,8 +127,15 @@ export const StudioWorkspace: React.FC<Props> = ({
   const [publicSource, setPublicSource] = useState<string | null>(null);
   const [sampleType, setSampleType] = useState<string | null>(null);
   const [publicSampleUrl, setPublicSampleUrl] = useState<string | null>(null);
-  const [notice, setNotice] = useState('');
-  const [error, setError] = useState(false);
+  const [feedback, setFeedback] = useState({ notice: '', error: false });
+  const { notice, error } = feedback;
+  const setStatus = React.useCallback((text: string, failed = false) => {
+    setFeedback({ notice: text, error: failed });
+  }, []);
+  const dismissStatus = React.useCallback(() => {
+    // A timer from an earlier toast must never clear a newer status or a blocking error.
+    setFeedback(current => current === feedback && !current.error ? { notice: '', error: false } : current);
+  }, [feedback]);
   const [conflict, setConflict] = useState(false);
   const [patterns, setPatterns] = useState<PatternRecord[]>([]);
   const [patternsLoaded, setPatternsLoaded] = useState(false);
@@ -161,7 +169,7 @@ export const StudioWorkspace: React.FC<Props> = ({
   const [selectedTargetKey, setSelectedTargetKey] = useState<string | null>(route.studioTemplateKey ?? null);
   const [manualPreviewTargetKey, setManualPreviewTargetKey] = useState<string | null>(null);
   const [lastTemplateBrowseHash, setLastTemplateBrowseHash] = useState<string>('#/studio/templates');
-  useEffect(() => { setBuilderView('tree'); setNotice(''); setError(false); }, [selectedTargetKey, panel]);
+  useEffect(() => { setBuilderView('tree'); setStatus(''); }, [selectedTargetKey, panel, setStatus]);
   useEffect(() => { setPublicSource(null); setPublicSampleUrl(null); setSampleType(null); }, [activeThemeId, selectedTargetKey, effectivePreviewLocale]);
   const [previewEntry, setPreviewEntry] = useState<builderApi.TemplatePreviewEntry | null>(null);
   const [previewTerm, setPreviewTerm] = useState<builderApi.TemplatePreviewTerm | null>(null);
@@ -264,10 +272,6 @@ export const StudioWorkspace: React.FC<Props> = ({
     authority: JSON.stringify([authority, siteInstanceId, authGeneration]), loadSeqRef, entryTypeKey, entryId, entryLocale, entryVersion, entryPublicationStatus,
     enabled: active && isMode2 && !loading && !entryTrashedBlocked && !conflict && !isPatternEntry,
   });
-  const setStatus = (text: string, failed = false) => {
-    setNotice(text);
-    setError(failed);
-  };
   const clearAllDrafts = () => {
     setBuilderView('tree');
     setAddTargetParentId(null);
@@ -999,7 +1003,14 @@ export const StudioWorkspace: React.FC<Props> = ({
   return (
     <IncompleteFields.Provider value={incomplete}>
     <FieldUiSession.Provider value={fieldUi}>
-      {discard.toast}
+      {active && user && csrfToken && (discard.toast ?? (
+        notice && !loading && !error && !conflict && !localeDraftBlocked && !entryTrashedBlocked &&
+        createPortal(
+          <ToastBanner id="studio-status-toast" tone="success" floating autoHideMs={3500}
+            message={notice} onDismiss={dismissStatus} />,
+          document.body,
+        )
+      ))}
     <StudioMenuSaveContext.Provider value={menuSave}>
     <StudioThemeColorsProvider snapshot={optionsState.themeSnapshot} values={optionsState.themeDraft} designTokens={designTokens.effectiveDraft}>
     <div className="flex h-full min-h-0 w-full flex-col bg-zinc-100 text-zinc-900" data-testid="studio-workspace">
@@ -1059,7 +1070,10 @@ export const StudioWorkspace: React.FC<Props> = ({
               onCompareAutosave={() =>
                 mode2Revisions.handleOpenHistory({ from: 'current', to: 'autosave' })
               }
-              onDiscardAutosave={mode2Revisions.handleDiscardServerAutosave}
+              onDiscardAutosave={() => {
+                dismissStatus();
+                return mode2Revisions.handleDiscardServerAutosave();
+              }}
               onCloseHistory={mode2Revisions.handleCloseHistory}
               onBeforeRestore={mode2Revisions.abortAndClearInflight}
               onRestored={mode2Revisions.handleRevisionRestored}
@@ -1109,7 +1123,6 @@ export const StudioWorkspace: React.FC<Props> = ({
               </select>
             </div>
           )}
-          {notice && !error && !conflict && !localeDraftBlocked && !entryTrashedBlocked && <AdminAlert tone="success">{notice}</AdminAlert>}
           {(error || conflict || localeDraftBlocked || entryTrashedBlocked) && (
             <div
               role="alert"

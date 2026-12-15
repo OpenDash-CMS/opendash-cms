@@ -310,6 +310,8 @@ Một phép phân giải trả về giá trị hiển thị, nguồn, khả năn
 
 ### Slice S09: FC09 · P1 · Nhóm và danh sách lặp
 
+Theo yêu cầu Owner, thay hộp xanh trong sidebar Studio (kể cả “Editing …”) bằng toast góc dưới, đóng thủ công hoặc tự ẩn sau 3,5 giây. Không đẩy cây block xuống, không chồng lên toast bỏ bản tự lưu. Giữ lỗi và cảnh báo xung đột tại chỗ.
+
 Sửa lỗi hồi quy khi bỏ bản tự lưu trước khi chỉnh các nhóm. Trong Studio, lỗi 500 hoặc mất kết nối xuất hiện cạnh thao tác khôi phục của đúng bản tự lưu, kể cả bản từ Editor. Khi thử lại thành công hoặc chuyển bản, xóa lỗi cũ. Giữ xử lý 401, 404 và xung đột. Kiểm tra thông báo thực sự nhìn thấy được trên màn hình cùng trạng thái sau khi thử lại.
 
 - **Dependencies:** FC02, FC05–FC08.
