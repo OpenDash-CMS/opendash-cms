@@ -323,7 +323,8 @@ export function useStudioMode2Revisions(options: UseStudioMode2RevisionsOptions)
         return false;
       }
       onApiError(cause, __("Could not discard the autosaved draft."));
-      return !(cause instanceof api.ApiClientError && cause.status === 401);
+      // Keep the recovery actions and the current document available for retry.
+      return false;
     }
   }, [
     csrfToken,
