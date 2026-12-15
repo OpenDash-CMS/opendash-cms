@@ -177,9 +177,9 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
         <div className="flex min-w-0 items-center gap-2">
           {onDragStart && <span className="cursor-grab select-none text-zinc-400" aria-hidden="true">⋮⋮</span>}
           <AdminButton type="button" variant="ghost" size="sm" aria-expanded={expanded} onClick={toggleExpanded}
-            className="h-auto flex-wrap justify-start gap-2 px-1.5 py-1 text-left text-xs font-semibold text-zinc-900 hover:text-od-accent">
+            className="h-auto min-w-0 flex-wrap justify-start whitespace-normal [overflow-wrap:anywhere] gap-2 px-1.5 py-1 text-left text-xs font-semibold text-zinc-900 hover:text-od-accent">
             <span>{field.label || __("Untitled field")}</span>
-            <code className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] font-normal text-zinc-600">{field.key}</code>
+            <code className="min-w-0 whitespace-normal rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] font-normal text-zinc-600">{field.key}</code>
             <span className="rounded bg-od-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-od-accent">{fieldTypeLabel ? __(fieldTypeLabel) : field.type}</span>
             {field.required && <span className="text-rose-600">*</span>}
           </AdminButton>

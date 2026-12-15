@@ -1,6 +1,6 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useId, useState } from 'react';
-import { MediaCardControl } from '../../builder/StudioFieldControls.tsx';
+import { MediaCardControl } from '../widgets/index.ts';
 import { MediaPicker } from '../../features/media/MediaPicker.tsx';
 import type { MediaKind } from '../../api/media.ts';
 import { useFieldVariant } from '../fieldControlTheme.ts';

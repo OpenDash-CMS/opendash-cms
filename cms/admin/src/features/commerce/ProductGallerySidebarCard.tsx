@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
-import { mediaThumbnailUrl } from '../../api/media.ts';
+import { GalleryGrid } from '../../fields/controls/GalleryControl.tsx';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { MediaPicker } from '../media/MediaPicker.tsx';
 
@@ -23,6 +23,11 @@ export const ProductGallerySidebarCard: React.FC<ProductGallerySidebarCardProps>
   onChange,
   onApiError,
 }) => {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    setPickerOpen(false);
+    requestAnimationFrame(() => trigger.current?.focus());
+  };
   const [pickerOpen, setPickerOpen] = useState(false);
 
   return (
@@ -47,35 +52,11 @@ export const ProductGallerySidebarCard: React.FC<ProductGallerySidebarCardProps>
 
       {!collapsed && (
         <div className="mt-3 space-y-2.5">
-          {galleryMediaIds.length > 0 && (
-            <div className="grid grid-cols-3 gap-2">
-              {galleryMediaIds.map((id, idx) => (
-                <div
-                  key={`${id}:${idx}`}
-                  className="group relative aspect-square overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50"
-                >
-                  <img
-                    src={mediaThumbnailUrl(id)}
-                    alt={__('Product media')}
-                    className="h-full w-full object-cover"
-                  />
-                  {!disabled && (
-                    <AdminButton
-                      variant="ghost"
-                      size="sm"
-                      aria-label={__('Remove gallery image')}
-                      onClick={() => onChange(galleryMediaIds.filter((_, i) => i !== idx))}
-                      className="absolute top-1 right-1 !h-5 !w-5 !rounded border border-zinc-200 bg-white/95 !p-0 text-xs text-zinc-700 opacity-90 transition-opacity hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
-                    >
-                      ×
-                    </AdminButton>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
+          <GalleryGrid ids={galleryMediaIds} disabled={disabled || !csrfToken} onChange={onChange}
+            trigger={trigger} removeLabel={__('Remove gallery image')} />
 
           <AdminButton
+            ref={trigger}
             variant="secondary"
             size="sm"
             disabled={disabled || !csrfToken}
@@ -95,9 +76,9 @@ export const ProductGallerySidebarCard: React.FC<ProductGallerySidebarCardProps>
           csrfToken={csrfToken}
           onApply={ids => {
             onChange(ids);
-            setPickerOpen(false);
+            close();
           }}
-          onClose={() => setPickerOpen(false)}
+          onClose={close}
           onError={onApiError}
         />
       )}

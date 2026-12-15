@@ -3,7 +3,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   ResponsiveDot,
   ToggleSwitchControl,
-} from '../../builder/StudioFieldControls.tsx';
+} from '../widgets/index.ts';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import {

@@ -1,7 +1,7 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { type BuilderIconItem, getBuilderIcons } from '../../api/builder.ts';
-import { ColorSwatchControl } from '../../builder/StudioFieldControls.tsx';
+import { ColorSwatchControl } from '../widgets/index.ts';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { FIELD_CONTROL_GRID_CLASS, fieldInputClass, useFieldVariant } from '../fieldControlTheme.ts';

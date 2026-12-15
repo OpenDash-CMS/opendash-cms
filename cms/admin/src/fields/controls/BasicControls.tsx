@@ -6,7 +6,7 @@ import { usePendingInput } from '../usePendingInput.ts';
 import { validFieldEmail, validFieldUrl } from '../typedValues.ts';
 import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useId } from 'react';
-import { RangeNumberControl, ResponsiveDot } from '../../builder/StudioFieldControls.tsx';
+import { RangeNumberControl, ResponsiveDot } from '../widgets/index.ts';
 import { useI18n } from '../../i18n/index.tsx';
 import {
   FIELD_CONTROL_GRID_CLASS,

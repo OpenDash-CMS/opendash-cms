@@ -4,6 +4,7 @@ import type { FieldSurfaceVariant, FieldType } from './types.ts';
 
 export type { FieldSurfaceVariant };
 
+export const FieldThemeColors = createContext<Array<{ value: string; title: string }>>([]);
 export const FieldVariantContext = createContext<FieldSurfaceVariant>('admin');
 
 export function useFieldVariant(): FieldSurfaceVariant {

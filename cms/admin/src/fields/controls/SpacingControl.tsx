@@ -1,13 +1,12 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
 import React from 'react';
-import { SpacingBoxControl } from '../../builder/StudioFieldControls.tsx';
-import type { BoxSpacing } from '../../builder/document.ts';
+import { SpacingBoxControl } from '../widgets/index.ts';
 import { useFieldVariant } from '../fieldControlTheme.ts';
 import type { FieldSpec, ResponsiveDotInfo, SpacingValue } from '../types.ts';
-function toBoxSpacing(raw: unknown): BoxSpacing | undefined {
+function toBoxSpacing(raw: unknown): SpacingValue | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const obj = raw as Record<string, unknown>;
-  const out: BoxSpacing = {};
+  const out: SpacingValue = {};
   if (typeof obj.top === 'number' && Number.isFinite(obj.top)) out.top = obj.top;
   if (typeof obj.right === 'number' && Number.isFinite(obj.right)) out.right = obj.right;
   if (typeof obj.bottom === 'number' && Number.isFinite(obj.bottom)) out.bottom = obj.bottom;
@@ -15,7 +14,7 @@ function toBoxSpacing(raw: unknown): BoxSpacing | undefined {
   return out;
 }
 
-function fromBoxSpacing(box: SpacingValue | BoxSpacing): SpacingValue {
+function fromBoxSpacing(box: SpacingValue): SpacingValue {
   const out: SpacingValue = {};
   if (typeof box.top === 'number' && Number.isFinite(box.top)) out.top = box.top === 0 ? 0 : box.top;
   if (typeof box.right === 'number' && Number.isFinite(box.right)) out.right = box.right === 0 ? 0 : box.right;

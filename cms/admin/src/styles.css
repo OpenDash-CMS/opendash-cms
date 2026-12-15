@@ -236,7 +236,7 @@
     overscroll-behavior: contain;
     background: rgba(9, 9, 11, 0.5);
   }
-  @container controls (min-width: 560px) {
+  @container field (min-width: 560px) {
     .od-label-left {
       display: grid;
       grid-template-columns: minmax(9rem, 28%) minmax(0, 1fr);
@@ -278,7 +278,7 @@
     [data-layout="table"] > .od-repeat-row > .od-repeat-head { grid-column: 2; grid-row: 1; align-content: start; }
     [data-layout="table"] > .od-repeat-row > :nth-child(2) { grid-column: 1; grid-row: 1; }
   }
-  .od-field-surface { container: controls / inline-size; min-width: 0; }
+  .od-field-surface, .od-field-grid-scope { container: controls / inline-size; min-width: 0; }
   .od-field-shell {
     container: field / inline-size;
     min-width: 0;

@@ -1,5 +1,5 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
-import React, { useId, useState } from 'react';
+import React, { useId } from 'react';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { FIELD_CONTROL_GRID_CLASS, fieldInputClass, useFieldVariant } from '../fieldControlTheme.ts';
@@ -33,12 +33,11 @@ export const SecretControl: React.FC<{
   const { __, _x } = useI18n();
   const id = useId();
   const variant = useFieldVariant();
-  const [replacing, setReplacing] = useState(false);
 
   const savedConfigured = isConfiguredSentinel(savedValue) || isConfiguredSentinel(value);
   const markedClear = isClearMarker(value);
   const draftPlain = typeof value === 'string' ? value : '';
-  const effectiveReplacing = replacing || (!savedConfigured && !markedClear);
+  const effectiveReplacing = typeof value === 'string' || (!savedConfigured && !markedClear);
 
   return (
     <div className={FIELD_CONTROL_GRID_CLASS} data-testid={`field-secret-${field.key}`}>
@@ -52,7 +51,6 @@ export const SecretControl: React.FC<{
               variant="secondary"
               disabled={disabled}
               onClick={() => {
-                setReplacing(false);
                 onChange(savedValue ?? null);
               }}
             >
@@ -62,13 +60,12 @@ export const SecretControl: React.FC<{
         ) : savedConfigured && !effectiveReplacing ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-2 text-xs">
             <span className="font-mono text-zinc-700">{__("Configured (write-only)")}</span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <AdminButton
                 size="sm"
                 variant="secondary"
                 disabled={disabled}
                 onClick={() => {
-                  setReplacing(true);
                   onChange('');
                 }}
               >
@@ -80,7 +77,6 @@ export const SecretControl: React.FC<{
                   variant="danger"
                   disabled={disabled}
                   onClick={() => {
-                    setReplacing(false);
                     onChange({ clear: true });
                   }}
                 >
@@ -107,7 +103,6 @@ export const SecretControl: React.FC<{
                 variant="ghost"
                 disabled={disabled}
                 onClick={() => {
-                  setReplacing(false);
                   onChange(savedValue ?? null);
                 }}
               >
