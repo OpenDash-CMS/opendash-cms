@@ -8,10 +8,9 @@ import zipfile
 
 from playwright.sync_api import expect
 from commerce_phase3_e2e_steps import _admin_post
-from commerce_transactions_e2e import ROUTES, document, legacy_fixture
+from commerce_transactions_e2e import public_checkout
 from e2e_helpers import admin_login, api_json, launch_server, stop_server
 from remote_website_builder_e2e import mcp_call, mint_preset_token
-from commerce_compatibility_e2e import public_checkout
 from studio_template_regions_e2e import activate
 
 KEYS = ("primary", "primary-text", "surface", "text", "button", "card")
@@ -193,30 +192,23 @@ def verify_installed_tokens(browser, binary, site, base, password, bp):
                                    min_subtotal_minor=0, min_weight_grams=0,
                                    max_weight_grams=None, active=True)])]
     }, csrf)
-    files = [dict(path=f"templates/commerce/{r}.json", content=json.dumps(document(r, False))) for r in ROUTES]
     results = []
-    for composed in (False, True):
-        for theme, palette in PALETTES.items():
-            if not composed:
-                tool("fork_theme", source_slug="opendash-storefront", new_slug=theme, name=theme)
-            else:
-                legacy_fixture(site, theme, files)
-                tool("reload_theme", slug=theme)
-            activate(admin, base, csrf, {"theme_id": theme})
-            if not composed:
-                if theme == "style-ocean":
-                    isolated = browser.new_context()
-                    admin_login(isolated, base, "admin", password, cms_locale="en")
-                    check_themes_tab_links(isolated, base)
-                    isolated.close()
-                installed_tokens(admin, base, csrf, theme, palette)
-            readback(admin, base, theme, palette)
-            check_card(browser, base, palette)
-            def probe(page):
-                assert bool(page.locator("[data-od-component]").count()) == composed
-                measure(page, palette)
-            results.append(public_checkout(browser, admin, base, composed, probe, shipping=30000))
-            print("PASS", theme, "composed" if composed else "default", results[-1])
+    for theme, palette in PALETTES.items():
+        tool("fork_theme", source_slug="opendash-storefront", new_slug=theme, name=theme)
+        activate(admin, base, csrf, {"theme_id": theme})
+        if theme == "style-ocean":
+            isolated = browser.new_context()
+            admin_login(isolated, base, "admin", password, cms_locale="en")
+            check_themes_tab_links(isolated, base)
+            isolated.close()
+        installed_tokens(admin, base, csrf, theme, palette)
+        readback(admin, base, theme, palette)
+        check_card(browser, base, palette)
+        def probe(page):
+            assert page.locator("[data-od-component]").count() == 0
+            measure(page, palette)
+        results.append(public_checkout(browser, admin, base, False, probe, shipping=30000))
+        print("PASS", theme, "default", results[-1])
     assert all(r == results[0] for r in results)
     theme = "style-ocean"
     activate(admin, base, csrf, {"theme_id": theme})

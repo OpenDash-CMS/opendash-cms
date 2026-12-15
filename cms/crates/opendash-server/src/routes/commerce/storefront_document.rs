@@ -1,4 +1,5 @@
 use super::*;
+use crate::routes::commerce::storefront_context::sha256_hex;
 use crate::{storage::template_queries::TemplateQueryBridge, template_sec::TemplateQueryExecutor};
 
 #[allow(clippy::too_many_arguments)]
@@ -11,7 +12,6 @@ pub(crate) async fn build_commerce_query_bridge(
     theme_opts: &BTreeMap<String, Value>,
     site_opts: &BTreeMap<String, Value>,
     services: Option<&PublicRenderServices>,
-    anonymous_scope: bool,
 ) -> std::sync::Arc<dyn TemplateQueryExecutor> {
     let html_policy = {
         let mut conn = db.acquire().await.ok();
@@ -35,17 +35,9 @@ pub(crate) async fn build_commerce_query_bridge(
         site_opts,
         html_policy,
     )
-    .with_customer(if anonymous_scope {
-        None
-    } else {
-        services.and_then(|s| s.current_customer.clone())
-    })
+    .with_customer(services.and_then(|s| s.current_customer.clone()))
     .with_commerce_cart(
-        if anonymous_scope {
-            None
-        } else {
-            services.and_then(|s| s.cart_token_hash.clone())
-        },
+        services.and_then(|s| s.cart_token_hash.clone()),
         services.map(|s| s.cart_used.clone()).unwrap_or_default(),
     )
 }
@@ -117,7 +109,6 @@ pub(crate) async fn wrap_commerce_fragment_to_response(
             theme_opts,
             site_opts,
             services,
-            false,
         )
         .await;
         crate::routes::commerce::storefront_render::render_commerce_root_template(

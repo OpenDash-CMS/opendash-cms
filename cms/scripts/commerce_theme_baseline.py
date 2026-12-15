@@ -144,7 +144,7 @@ def run(pw, site, binary, base, context=False, attributes=False, transactions=Fa
 
         verify(ctx, base, token)
     if transactions:
-        from commerce_compatibility_e2e import verify_defaults
+        from commerce_transactions_e2e import verify_defaults
         verify_defaults(browser, base)
         from commerce_transactions_e2e import install
         install(ctx, base, binary, site, browser=browser)
@@ -288,8 +288,13 @@ def run(pw, site, binary, base, context=False, attributes=False, transactions=Fa
         and order["order_number"] in page.locator("body").inner_text()
     )
     if transactions:
-        from commerce_compatibility_e2e import verify
-        verify(browser, a, base, csrf, password)
+        from playwright.sync_api import expect
+        from commerce_transactions_e2e import public_checkout
+        p = a.new_page()
+        p.goto(base + "/admin/#/studio/templates", wait_until="networkidle")
+        expect(p.get_by_test_id("studio-commerce-layouts")).to_have_count(0)
+        p.close()
+        public_checkout(browser, a, base, composed=False)
         from studio_commerce_styles_e2e import verify_installed_tokens
         verify_installed_tokens(browser, binary, site, base, password, bp)
     if context:

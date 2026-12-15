@@ -252,5 +252,3 @@ pub fn mount_commerce_routes(router: Router<AppState>) -> Router<AppState> {
                 .post(crate::routes::commerce::public_reviews::post_product_review_handler),
         )
 }
-
-mod transaction_layout;

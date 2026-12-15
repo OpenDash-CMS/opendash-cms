@@ -150,31 +150,12 @@ pub fn parse_theme_plugin_template_path(path: &str) -> Option<(&str, &str)> {
     Some((plugin_id, rel))
 }
 
-/// Only file writers reserve these paths. Package validation and the legacy loader still read them.
-pub fn is_legacy_commerce_layout(path: &str) -> bool {
-    path.starts_with("templates/commerce/") && path.ends_with(".json")
-}
-
-pub fn validate_theme_write_path(path: &str) -> Result<(), ThemeValidationError> {
-    if !is_legacy_commerce_layout(path) {
-        return Ok(());
-    }
-    let message =
-        "Legacy store layouts are read-only. Use an HTML override or CSS in a working copy.";
-    Err(ThemeValidationError::from_diag(
-        message,
-        TemplateDiagnostic::new(path, "commerce_layout_read_only", message),
-        V2ZipError::SourceDiagnostic(message.to_string()),
-    ))
-}
-
 pub fn is_loader_template_path(path: &str) -> bool {
-    is_legacy_commerce_layout(path)
-        || (path.ends_with(".html")
-            && matches!(
-                path.split('/').next().unwrap_or(""),
-                "partials" | "layouts" | "macros"
-            ))
+    (path.ends_with(".html")
+        && matches!(
+            path.split('/').next().unwrap_or(""),
+            "partials" | "layouts" | "macros"
+        ))
         || (path.ends_with(".html")
             && (path.starts_with("commerce/") || path.starts_with("templates/commerce/"))
             && opendash_core::backup::validate_safe_relative_key(path).is_ok())
@@ -197,21 +178,6 @@ pub(crate) fn collect_loader_templates(
                 "HTML template must be valid UTF-8.",
             ));
         };
-        if let Some(key) = path
-            .strip_prefix("templates/commerce/")
-            .and_then(|s| s.strip_suffix(".json"))
-        {
-            let slug = key.split_once('/').map_or(key, |(_, k)| k);
-            if let Err(msg) = opendash_core::builder::commerce_layout::parse(slug, bytes) {
-                return Err(ThemeValidationError::from_diag(
-                    msg.clone(),
-                    TemplateDiagnostic::new(path, "commerce_layout", &msg),
-                    V2ZipError::SourceDiagnostic(msg),
-                ));
-            }
-            out.insert(path.clone(), src.to_owned());
-            continue;
-        }
         if let Err(mj_err) =
             minijinja::machinery::parse(src, path, minijinja::syntax::SyntaxConfig::default())
         {

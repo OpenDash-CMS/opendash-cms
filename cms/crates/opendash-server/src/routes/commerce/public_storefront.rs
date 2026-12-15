@@ -19,7 +19,6 @@ use crate::{
 
 use super::storefront_context::{
     StorefrontRoute, StorefrontUrlSet, build_commerce_route_data, resolve_storefront_route,
-    sha256_hex,
 };
 
 pub async fn is_active_commerce_storefront_path(
@@ -249,18 +248,6 @@ pub(crate) async fn try_render_commerce_fallback(
     }
 
     let slug = route.slug();
-    let layout = active.as_ref().and_then(|a| {
-        a.loader_templates
-            .get(&format!(
-                "templates/commerce/{}/{slug}.json",
-                resolved_locale.to_ascii_lowercase()
-            ))
-            .or_else(|| {
-                a.loader_templates
-                    .get(&format!("templates/commerce/{slug}.json"))
-            })
-    });
-    let transaction = layout.is_some();
     let qb = build_commerce_query_bridge(
         db,
         &resolved_locale,
@@ -270,7 +257,6 @@ pub(crate) async fn try_render_commerce_fallback(
         &opts,
         &site_opts,
         Some(services),
-        transaction,
     )
     .await;
 
@@ -287,10 +273,6 @@ pub(crate) async fn try_render_commerce_fallback(
         ..Default::default()
     };
 
-    let source = layout.and_then(|raw| super::transaction_layout::compose(slug, raw));
-    if transaction && source.is_none() {
-        eprintln!("Invalid commerce layout for {slug}, using built-in");
-    }
     let tpl_key = format!("commerce/{slug}.html");
     let theme_override_src = active.as_ref().and_then(|a| {
         a.loader_templates
@@ -298,45 +280,26 @@ pub(crate) async fn try_render_commerce_fallback(
             .or_else(|| a.loader_templates.get(&tpl_key))
             .map(String::as_str)
     });
-    let theme_override_src = if transaction {
-        source.as_deref()
-    } else {
-        theme_override_src
-    };
     let tpl_src = theme_override_src
         .or_else(|| crate::builtin_themes::commerce::builtin_commerce_template(slug))
         .ok_or_else(|| ApiError::internal("Thiếu template commerce nhúng sẵn."))?;
     let (loader_map, digest) =
         commerce_loader_and_digest(tpl_src, theme_override_src, active.as_ref());
 
-    let mut render = |tpl_src: &str, digest: &str| {
-        crate::template_sec::render_plugin_template_with_cache(
-            "commerce",
-            &tpl_key,
-            tpl_src,
-            digest,
-            &loader_map,
-            &ThemeUrlPolicy::default(),
-            &theme_context,
-            None,
-            &fmt_cfg,
-            &mut budget.render_budget,
-            Some(&qb),
-        )
-    };
-    let mut fragment = render(tpl_src, &digest)
-        .or_else(|err| {
-            if !transaction {
-                return Err(err);
-            }
-            let Some(default) = crate::builtin_themes::commerce::builtin_commerce_template(slug)
-            else {
-                return Err(err);
-            };
-            eprintln!("Commerce layout render failed for {slug}, using built-in");
-            render(default, &sha256_hex(default))
-        })
-        .map_err(|e| ApiError::internal(format!("Lỗi render trang Commerce '{slug}': {e}")))?;
+    let mut fragment = crate::template_sec::render_plugin_template_with_cache(
+        "commerce",
+        &tpl_key,
+        tpl_src,
+        &digest,
+        &loader_map,
+        &ThemeUrlPolicy::default(),
+        &theme_context,
+        None,
+        &fmt_cfg,
+        &mut budget.render_budget,
+        Some(&qb),
+    )
+    .map_err(|e| ApiError::internal(format!("Lỗi render trang Commerce '{slug}': {e}")))?;
 
     if let Some((tok, svg)) = vietqr_replacement {
         fragment = fragment.replace(&tok, &svg);
@@ -355,15 +318,7 @@ pub(crate) async fn try_render_commerce_fallback(
     } else if let Some(act) = active.as_ref()
         && (act.templates.contains_key("page") || act.templates.contains_key("index"))
     {
-        let slot = if transaction {
-            if let Some(map) = theme_context.as_object_mut() {
-                map.remove("commerce");
-            }
-            sha256_hex(&crate::template_sec::generate_children_nonce().map_err(ApiError::internal)?)
-        } else {
-            String::new()
-        };
-        let wrapped = super::storefront_render::render_commerce_root_template(
+        super::storefront_render::render_commerce_root_template(
             db,
             act,
             &site_ctx,
@@ -374,23 +329,12 @@ pub(crate) async fn try_render_commerce_fallback(
             None,
             &theme_context,
             &resolved_locale,
-            if transaction { &slot } else { &fragment },
+            &fragment,
             &canonical_path,
             qb,
             &mut budget,
         )
-        .await;
-        if transaction {
-            match wrapped
-                .ok()
-                .and_then(|shell| super::transaction_layout::insert(shell, &slot, &fragment))
-            {
-                Some(page) => page,
-                None => content_render::fallback_document("commerce", &fragment, None)?,
-            }
-        } else {
-            wrapped?
-        }
+        .await?
     } else {
         content_render::fallback_document("commerce", &fragment, None)?
     };
