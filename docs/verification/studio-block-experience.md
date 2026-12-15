@@ -5,34 +5,56 @@
 - **Tệp ánh xạ consumer:** [`cms/scripts/fixtures/studio-block-consumers.json`](../../cms/scripts/fixtures/studio-block-consumers.json)
 - **Script kiểm tra:** [`cms/scripts/check-studio-blocks.py`](../../cms/scripts/check-studio-blocks.py)
 
-## Tóm tắt trạng thái BX01–BX12 (cập nhật theo từng mốc kiểm chứng)
+## Tóm tắt trạng thái BX01–BX12 (đã nghiệm thu nhánh tính năng)
+
+> **Mốc kiểm chứng chính:** `069df471` (Admin/Binary `UnifiedFieldForm`), `1ffcd508` (Playwright E2E `studio_block_experience`), Rust baseline `94026a70` (không thay đổi mã Rust sau mốc này).
 
 | Hạng mục | Phạm vi chính | Mức hiện tại | Ghi chú |
 |---|---|---|---|
-| BX01 | Grid `core/row` / `core/column` / `core/stack`, không wrapper margin co cột, `stack_below=none` + `reverse_mobile`, cách ly scoped CSS | Automated unit/Rust | Kiểm chứng E2E trình duyệt chạy ở đợt cuối S12 |
-| BX02 | Responsive `--od-stack-gap`, per-side padding Section bảo toàn nhịp dọc và gutter | Automated unit/Rust | Kiểm chứng E2E trình duyệt chạy ở đợt cuối S12 |
-| BX03 | Section `Auto`/`Minimum`/`Full screen`, contextual field hiding, legacy `row.h_align` reset, `section.tag` | Automated TS unit | Kiểm chứng E2E trình duyệt chạy ở đợt cuối S12 |
-| BX04 | Nhóm `Spacing` thu gọn mặc định, partial-side edit, phân biệt `0` và `Unset` | Automated TS unit | Kiểm chứng E2E trình duyệt chạy ở đợt cuối S12 |
-| BX05 | Chuẩn hóa thứ tự Inspector 6 block Layout | Automated TS unit | Kiểm chứng E2E trình duyệt chạy ở đợt cuối S12 |
-| BX06 | 13 nhóm danh mục theo mục đích, phủ duy nhất 99 ID Core | Automated TS unit | Kiểm chứng E2E & đo cuộn Q08 chạy ở đợt cuối S12 |
-| BX07 | Giao diện Add block gọn, tìm kiếm sticky, cache mô phỏng 1 lượt/ứng viên | Automated TS unit | Kiểm chứng `D_old` vs `D_new` chạy ở đợt cuối S12 |
-| BX08 | Bộ chọn sơ đồ 8 mẫu `core/row` (`equal` vs `grid_12`) và 1-step Undo | Automated TS unit | Kiểm chứng E2E trình duyệt chạy ở đợt cuối S12 |
-| BX09 | 6 icon Layout phân biệt (`CORE_ICONS`), tìm kiếm tiếng Việt/tỷ lệ, Q06 Gần đây theo phiên | Automated TS unit | Kiểm chứng E2E trình duyệt chạy ở đợt cuối S12 |
-| BX10 | Kiểm kê 99 Core ID, tách marker/input, nested fields, defaults, conditions, consumers | PASS (`check-studio-blocks.py`) | Đối chiếu `--live-url` chạy trong S12 |
-| BX11 | Fixture CSS theme tổng hợp, quy chuẩn Skills & xử lý theme nội bộ riêng | Partial (`studio-block-theme.css` + Skills) | Kiểm chứng E2E CSS tốt/xấu chạy ở S12; đối chiếu site thật sau khi merge `main` |
-| BX12 | Bộ Playwright E2E chống tái phát và đợt nghiệm thu tổng hợp | NOT RUN (S12 pending) | Chạy 1 đợt cuối sau S12 |
+| BX01 | Grid `core/row` / `core/column` / `core/stack`, không wrapper margin co cột, `stack_below=none` + `reverse_mobile`, cách ly scoped CSS | PASS (Rust + E2E) | Khẳng định qua 7 viewport (390–1440px) trong `studio_block_experience_e2e.py` |
+| BX02 | Responsive `--od-stack-gap`, per-side padding Section bảo toàn nhịp dọc và gutter | PASS (Rust + E2E) | Khẳng định `gap=28/16/8`, `top=12px`, `bottom=96/64px` & gutter Section ngoài |
+| BX03 | Section `Auto`/`Minimum`/`Full screen`, contextual field hiding, legacy `row.h_align` reset, `section.tag` | PASS (TS + E2E) | Kiểm chứng state machine, không dirty giả trước `Apply`, 1-click Reset |
+| BX04 | Nhóm `Spacing` thu gọn mặc định (`<=44px`), partial-side edit, phân biệt `0` và `Unset`, sửa đệ quy `UnifiedFieldForm` | PASS (TS + E2E) | SSR regression + Playwright 280/320/375px & reload persistence không đè cạnh khác |
+| BX05 | Chuẩn hóa thứ tự Inspector 6 block Layout | PASS (TS + E2E) | Nhóm phụ thu gọn mặc định, bảo toàn accordion tổng hợp |
+| BX06 | 13 nhóm danh mục theo mục đích, phủ duy nhất 99 ID Core | PASS (TS + Python + E2E) | 99/99 ID duy nhất, không trùng/lệch nhóm |
+| BX07 | Giao diện Add block gọn, tìm kiếm sticky, cache mô phỏng 1 lượt/ứng viên, chặn vượt 512 node | PASS (TS + E2E) | `D_old=8788` → `D_new=404` (-95.4%), kiểm chứng `col_1` allowed / `col_2` disabled ở 510/512 node |
+| BX08 | Bộ chọn sơ đồ 8 mẫu `core/row` (`equal` vs `grid_12`) và 1-step Undo | PASS (TS + E2E) | 8 SVG presets, Escape đóng sạch, `grid_7_5` preview + 1-step Undo nguyên tử |
+| BX09 | 6 icon Layout phân biệt (`CORE_ICONS`), tìm kiếm tiếng Việt/tỷ lệ, Q06 Gần đây theo phiên | PASS (TS + E2E) | `blockCatalogSearch` (6 icon) + Playwright `"hàng"`, `"khoảng cách"`, `"sản phẩm"`, `"7 / 5"` + Gần đây theo phiên |
+| BX10 | Kiểm kê 99 Core ID, tách marker/input, nested fields, defaults, conditions, consumers | PASS (`--check` + `--live-url`) | `core_count=99`, `field_consumer_count=660`, `non_core=0`, `drift=0` |
+| BX11 | Fixture CSS theme tổng hợp, quy chuẩn Skills | Partial PASS (Fixture E2E + Skills) | Fixture `.od-fixture-bad-theme`/`.od-fixture-good-theme` PASS trong E2E; kiểm chứng Studio Preview trực tiếp trên theme sản phẩm riêng sau khi merge `main` hiện là `NOT RUN` |
+| BX12 | Bộ Playwright E2E chống tái phát và đợt nghiệm thu | PASS (4 bộ V1 active) | Xem chi tiết lệnh & kết quả bên dưới |
 
 ## Fixture CSS theme tổng hợp (BX11)
 
 - Tệp fixture công khai: [`cms/scripts/fixtures/studio-block-theme.css`](../../cms/scripts/fixtures/studio-block-theme.css)
 - Bao gồm hai miền lớp giả lập hoàn toàn tách biệt:
-  - `.od-fixture-bad-theme`: selector rộng ghi đè `.od-row`, `.od-section`, `.od-stack` toàn trang để kiểm tra khả năng phát hiện xung đột trong E2E.
-  - `.od-fixture-good-theme`: selector giới hạn chặt theo wrapper vùng riêng của theme (`.od-theme-band--catalog > ...`), bảo toàn tỷ lệ cột, nhịp dọc và khoảng cách của Core Block được khách hàng chèn thêm sau bàn giao.
+  - `.od-fixture-bad-theme`: selector rộng ghi đè `.od-row`, `.od-section`, `.od-stack` toàn trang để kiểm tra khả năng phát hiện xung đột trong E2E (được kiểm chứng phá hỏng tỷ lệ `7/5` khi bật rule rộng).
+  - `.od-fixture-good-theme`: selector giới hạn chặt theo wrapper vùng riêng của theme (`.od-theme-band--catalog > ...`), bảo toàn tỷ lệ cột (`3-col` bằng nhau), nhịp dọc và khoảng cách của Core Block được khách hàng chèn thêm sau bàn giao.
 
-## Đo lường & Đối chiếu Q08 (cập nhật ở S12)
+## Đo lường & Kết quả kiểm chứng (BX10 & BX12)
 
-- `GET /api/admin/builder/blocks` vs `core-catalog.json`: `NOT RUN` (chạy trong E2E S12 qua `--live-url`).
-- Đo chiều dài cuộn Add block (`D = max(0, scrollHeight - clientHeight)` ở `320 × 728`, Product template, locale `vi`, lịch sử trống): `NOT RUN` (`D_old` và `D_new` sẽ ghi nhận ở S12).
+- **Đối chiếu `GET /api/admin/builder/blocks` vs `core-catalog.json` (`--live-url`):** `PASS` (`Live catalog check: core=99, non_core=0, drift=0`).
+- **Đo chiều dài cuộn Add block (`D = max(0, scrollHeight - clientHeight)` ở `320 × 728`, Product template, locale `vi`, lịch sử trống):**
+  - Baseline (`main`): `scrollHeight=9516`, `clientHeight=728`, `clientWidth=319` → **`D_old = 8788`**.
+  - Nhánh `feat/studio-block-experience` (`069df471`): `scrollHeight=1132`, `clientHeight=728`, `clientWidth=319`, `productsExpanded="true"` → **`D_new = 404`** (giảm **95.4%**, đạt xa ngưỡng mục tiêu `<= 0.4 * D_old = 3515.2`).
+- **Admin TypeScript & Unit (`069df471`):**
+  - `npm --prefix cms/admin run typecheck` → `0` lỗi.
+  - `npm --prefix cms/admin run test:fields` → `24/24` pass (`8` suites).
+  - `npm --prefix cms/admin run test:studio-ux` → `23/23` pass.
+  - `npm --prefix cms/admin run test:studio-components` → `15/15` pass (gồm SSR regression cho `UnifiedFieldForm`).
+  - `npm --prefix cms/admin run build` → `528` modules.
+- **Rust Tests (mốc `94026a70`, không thay đổi Rust sau mốc này):**
+  - `python3 cms/scripts/run-tests.py --changed` → `865 passed / 0 failed` (`213 skipped` theo bộ lọc `--changed` giữa `opendash-engine`, `opendash-server`).
+- **Chrome Playwright E2E (`1ffcd508` + binary `069df471`):**
+  - `studio_block_experience` → **PASS** (`Live catalog check: core=99, non_core=0, drift=0`).
+  - `builder_ergonomics` → **PASS** (`5/5` checks).
+  - `field_controls_matrix -- --artifact-dir` → **PASS** (`11/11` checks).
+  - `universal_builder_blocks` → **PASS** (`8/8` checks).
+  - Ghi nhận drift có sẵn từ `main` trên các bộ E2E cũ (không do nhánh BX gây ra):
+    - `section_container_tokens`: FAIL tại dòng `285` (`PUT /api/v1/design-tokens` HTTP `412` vì script đọc HTTP header `ETag` fallback `"v1"` trong khi JSON trả `version=2` sau bước kích hoạt theme; toàn bộ kiểm tra layout/gutter/overflow trước dòng `285` đã PASS).
+    - `studio_ux_polish`: FAIL tại dòng `54` (`KeyError: 'selection'` vì script gọi API pre-V1 `themes["selection"]` đã ngừng hỗ trợ trên `main`).
+    - `block_field_sets_wave1`: FAIL tại dòng `331` (`get_by_role("tab")` chờ tab trong `studio_block`, vốn đã tắt trên `main` từ đợt Field Controls trước BX).
+- **Kiểm chứng Studio Preview trực tiếp trên theme nội bộ sau khi merge `main`:** `NOT RUN` (chỉ thực hiện sau khi Owner duyệt merge PR và build lại `main`).
 
 ## Bảng kiểm kê 99 Core Blocks (BX10)
 
