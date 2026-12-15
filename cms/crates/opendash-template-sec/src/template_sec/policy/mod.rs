@@ -1,4 +1,4 @@
-//! Template Engine MiniJinja 3.0.5 (Trusted & strict Untrusted), AST allowlist, and contextual HTML/URL/CSS validator.
+//! Template Engine MiniJinja 3.0.5, AST allowlist, and contextual HTML/URL/CSS validator.
 
 use super::*;
 
@@ -6,7 +6,7 @@ pub(crate) use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) use std::sync::{Arc, OnceLock, RwLock};
 
-pub(crate) use argon2::password_hash::rand_core::{OsRng, RngCore};
+pub(crate) use super::fill_random_bytes;
 
 pub(crate) use minijinja::{
     AutoEscape, Environment, UndefinedBehavior, Value,
@@ -33,8 +33,6 @@ mod trusted_block_env;
 pub use trusted_block_env::*;
 mod trusted_loader;
 pub use trusted_loader::*;
-mod extension_form_checks;
-pub(crate) use extension_form_checks::*;
 mod block_render;
 pub use block_render::*;
 

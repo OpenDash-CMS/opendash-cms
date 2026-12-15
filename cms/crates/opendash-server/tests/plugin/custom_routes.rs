@@ -460,57 +460,7 @@ async fn s03_scoped_custom_routes_public_session_admin_webhook_ssrf_and_ratelimi
         "route-plugin",
     )
     .await;
-    // 2. Install untrusted route plugin (render_trusted_html: false)
-    let untrusted_manifest = json!({
-        "id": "untrusted-route",
-        "version": "1.0.0",
-        "api_version": 1,
-        "manifest_schema": 4,
-        "min_host_version": "0.4.0",
-        "name": "Untrusted Route Plugin",
-        "entrypoint": "plugin.js",
-        "permissions": {
-            "render_trusted_html": false
-        },
-        "routes": [
-            { "id": "xss", "method": "GET", "path": "/xss", "access": "public" },
-            { "id": "safe", "method": "GET", "path": "/safe", "access": "public" }
-        ]
-    });
-    let untrusted_js = r#"
-        od.addRoute("xss", () => ({
-            content_type: "text/html",
-            body: '<script>alert(1)</script><a href="javascript:alert(1)">bad</a>'
-        }));
-        od.addRoute("safe", () => ({
-            content_type: "text/html",
-            body: '<p class="safe-route">safe-ok</p>'
-        }));
-    "#;
-    let install_p2 = client
-        .post(format!("{base_url}/api/admin/plugins"))
-        .header("Cookie", &admin_cookie)
-        .header("Origin", &base_url)
-        .header("X-CSRF-Token", &admin_csrf)
-        .header("Content-Type", "application/zip")
-        .body(build_zip(&[
-            ("manifest.json", untrusted_manifest.to_string().as_bytes()),
-            ("plugin.js", untrusted_js.as_bytes()),
-        ]))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(install_p2.status(), StatusCode::CREATED);
-    current::enable(
-        &client,
-        &base_url,
-        &admin_cookie,
-        &admin_csrf,
-        "untrusted-route",
-    )
-    .await;
-
-    // 3. Install & activate Theme with a custom route (/p/route-theme/banner) and explicit render_trusted_html: false opt-out
+    // 2. Install & activate Theme with a custom route (/p/route-theme/banner)
     let theme_manifest = json!({
         "manifest_version": 1,
         "theme_id": "route-theme",
@@ -519,12 +469,8 @@ async fn s03_scoped_custom_routes_public_session_admin_webhook_ssrf_and_ratelimi
         "templates": [{ "kind": "index", "file": "index.html" }],
         "functions": {
             "api_version": 1,
-            "permissions": {
-                "render_trusted_html": false
-            },
             "routes": [
-                { "id": "banner", "method": "GET", "path": "/banner", "access": "public" },
-                { "id": "theme-xss", "method": "GET", "path": "/xss", "access": "public" }
+                { "id": "banner", "method": "GET", "path": "/banner", "access": "public" }
             ]
         }
     });
@@ -532,11 +478,6 @@ async fn s03_scoped_custom_routes_public_session_admin_webhook_ssrf_and_ratelimi
         od.addRoute("banner", () => ({
             content_type: "text/plain",
             body: "theme-custom-route-ok"
-        }));
-        od.addRoute("theme-xss", () => ({
-            content_type: "text/html",
-            title: "Theme XSS Opt-Out",
-            body: '<a {{ href="javascript:alert(1)" }}>Click</a>'
         }));
     "#;
     let install_t = client
@@ -628,7 +569,7 @@ async fn s03_scoped_custom_routes_public_session_admin_webhook_ssrf_and_ratelimi
         "HEAD_END_MARKER leaked into /p/ HTML response: {item_html}"
     );
 
-    // Theme route works, and explicit render_trusted_html: false opt-out enforces strict untrusted policy (including Jinja attribute smuggling)
+    // Theme route works
     let theme_route = client
         .get(format!("{base_url}/p/route-theme/banner"))
         .send()
@@ -636,32 +577,6 @@ async fn s03_scoped_custom_routes_public_session_admin_webhook_ssrf_and_ratelimi
         .unwrap();
     assert_eq!(theme_route.status(), StatusCode::OK);
     assert_eq!(theme_route.text().await.unwrap(), "theme-custom-route-ok");
-
-    let theme_xss = client
-        .get(format!("{base_url}/p/route-theme/xss"))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(
-        theme_xss.status(),
-        StatusCode::BAD_GATEWAY,
-        "Theme with render_trusted_html: false must reject unsafe HTML"
-    );
-
-    // Untrusted plugin HTML XSS rejected, safe HTML accepted
-    let xss_resp = client
-        .get(format!("{base_url}/p/untrusted-route/xss"))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(xss_resp.status(), StatusCode::BAD_GATEWAY);
-    let safe_resp = client
-        .get(format!("{base_url}/p/untrusted-route/safe"))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(safe_resp.status(), StatusCode::OK);
-    assert!(safe_resp.text().await.unwrap().contains("safe-ok"));
 
     // Session route refused on /p/
     let priv_on_p = client

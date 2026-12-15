@@ -1,32 +1,3 @@
-pub(crate) const FORBIDDEN_TAGS: &[&str] = &[
-    "script",
-    "iframe",
-    "frame",
-    "frameset",
-    "object",
-    "embed",
-    "applet",
-    "base",
-    "form",
-    "input",
-    "textarea",
-    "select",
-    "option",
-    "optgroup",
-    "fieldset",
-    "svg",
-    "math",
-    "foreignobject",
-    "noscript",
-    "template",
-    "portal",
-    "title",
-    "xmp",
-    "noembed",
-    "noframes",
-    "plaintext",
-];
-
 pub(crate) const MAX_FILTER_STRING_BYTES: usize = 128 * 1024;
 
 pub(crate) const MAX_FILTER_SEQ_ITEMS: usize = 500;

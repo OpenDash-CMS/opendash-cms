@@ -1,7 +1,6 @@
 mod block_validator;
 mod cache;
 mod composition;
-mod css;
 pub mod css_trust;
 mod filters;
 mod image_nonces;
@@ -9,14 +8,20 @@ mod nonces;
 mod policy;
 mod theme_validator;
 
+static TEMPLATE_RNG: std::sync::OnceLock<ring::rand::SystemRandom> = std::sync::OnceLock::new();
+
+pub(crate) fn fill_random_bytes(buf: &mut [u8], err: &'static str) -> Result<(), &'static str> {
+    use ring::rand::SecureRandom;
+    TEMPLATE_RNG
+        .get_or_init(ring::rand::SystemRandom::new)
+        .fill(buf)
+        .map_err(|_| err)
+}
+
 pub use block_validator::*;
 pub use cache::*;
 pub use composition::*;
-pub use css::*;
-pub use css_trust::{
-    validate_safe_css, validate_safe_css_for_path, validate_safe_css_for_path_and_trust,
-    validate_trusted_css_breakout_only,
-};
+pub use css_trust::validate_trusted_css_breakout_only;
 pub use filters::*;
 pub use image_nonces::*;
 pub use nonces::*;

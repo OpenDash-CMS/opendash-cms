@@ -243,8 +243,7 @@ impl HookDispatcher {
             .ok()?;
 
         let raw_val = run_resp.data.unwrap_or(Value::Null);
-        let trusted = sub.render_trusted_html;
-        let sanitized = parse_and_sanitize_render_output(event, &raw_val, trusted)?;
+        let sanitized = parse_and_sanitize_render_output(event, &raw_val)?;
 
         if let Some(key) = cache_key {
             cache.insert(key, sanitized.clone());

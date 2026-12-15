@@ -2,9 +2,7 @@ use super::*;
 
 pub(crate) fn generate_richtext_nonce() -> Result<String, &'static str> {
     let mut random = [0_u8; 16];
-    OsRng
-        .try_fill_bytes(&mut random)
-        .map_err(|_| "Không tạo được nonce RichText.")?;
+    fill_random_bytes(&mut random, "Không tạo được nonce RichText.")?;
     let mut nonce = String::with_capacity(BLOCK_RICHTEXT_NONCE_PREFIX.len() + 32);
     nonce.push_str(BLOCK_RICHTEXT_NONCE_PREFIX);
     for byte in random {

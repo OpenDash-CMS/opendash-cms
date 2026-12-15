@@ -199,8 +199,7 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                             "customer_read": { "type": "boolean" },
                             "customer_write": { "type": "boolean" },
                             "commerce_read": { "type": "boolean" },
-                            "commerce_write": { "type": "boolean" },
-                            "render_trusted_html": { "type": "boolean", "default": true }
+                            "commerce_write": { "type": "boolean" }
                         }
                     },
                     "hooks": {

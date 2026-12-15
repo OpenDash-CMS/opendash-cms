@@ -77,7 +77,6 @@ pub(super) async fn handle_api_get_inner(
                 themes_dir,
                 exec.output,
                 RouteOutputOptions {
-                    render_trusted_html: exec.render_trusted_html,
                     allow_html_document: true,
                     allow_theme_layout: false,
                     plugin_template_owner: is_plugin.then_some(owner_id.as_str()),
@@ -215,7 +214,6 @@ pub(super) async fn execute_api_post_after_auth(
                 None,
                 exec.output,
                 RouteOutputOptions {
-                    render_trusted_html: exec.render_trusted_html,
                     allow_html_document: false,
                     allow_theme_layout: false,
                     plugin_template_owner: None,

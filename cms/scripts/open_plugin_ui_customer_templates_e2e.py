@@ -38,7 +38,6 @@ def mini_shop_manifest() -> str:
             "sqlite": ["db"],
             "customer_read": True,
             "customer_write": True,
-            "render_trusted_html": True,
         },
         "declarations": {
             "content_types": [{"key": "product", "label": "Product"}],

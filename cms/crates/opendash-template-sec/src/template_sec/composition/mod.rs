@@ -67,5 +67,3 @@ mod ast_validation;
 pub use ast_validation::*;
 mod html_attributes;
 pub use html_attributes::*;
-mod fragment_validation;
-pub use fragment_validation::*;

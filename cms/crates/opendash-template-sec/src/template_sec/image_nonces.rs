@@ -3,7 +3,6 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
-use argon2::password_hash::rand_core::{OsRng, RngCore};
 use minijinja::{
     Environment, Value,
     machinery::ast::{CallArg, Expr},
@@ -32,7 +31,8 @@ pub fn media_provenance_token() -> &'static str {
     static TOKEN: OnceLock<String> = OnceLock::new();
     TOKEN.get_or_init(|| {
         let mut bytes = [0_u8; 16];
-        OsRng.fill_bytes(&mut bytes);
+        super::fill_random_bytes(&mut bytes, "system CSPRNG unavailable")
+            .expect("system CSPRNG unavailable");
         let mut out = String::with_capacity(32);
         for byte in bytes {
             use std::fmt::Write;
@@ -223,9 +223,7 @@ impl ImageNonceTable {
 
 pub(crate) fn new_image_nonce() -> Result<String, &'static str> {
     let mut bytes = [0_u8; 16];
-    OsRng
-        .try_fill_bytes(&mut bytes)
-        .map_err(|_| "Could not generate image nonce.")?;
+    super::fill_random_bytes(&mut bytes, "Could not generate image nonce.")?;
     let mut nonce = IMAGE_NONCE_PREFIX.to_owned();
     for byte in bytes {
         use std::fmt::Write;

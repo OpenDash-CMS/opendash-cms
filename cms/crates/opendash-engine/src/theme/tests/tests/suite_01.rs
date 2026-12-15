@@ -403,11 +403,6 @@ fn rejects_v3_untrusted_template_and_pattern_content() {
             "unsafe template must fail after current-contract source construction"
         );
     }
-    assert!(
-        crate::template_sec::validate_untrusted_extension_html_fragment("<object>x</object>")
-            .is_err()
-    );
-
     let manifest_with_pattern = br#"{
       "manifest_version":1, "theme_id":"sample-theme", "name":"Sample", "version":"1.0.0",
       "patterns":[{"key":"hero", "title":"Hero", "category":"banner", "file":"patterns/hero.json"}]

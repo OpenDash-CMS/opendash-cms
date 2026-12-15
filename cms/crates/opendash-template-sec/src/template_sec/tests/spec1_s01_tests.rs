@@ -274,33 +274,6 @@ fn compiled_composition_reports_lazy_related_and_recent_usage_flags() {
 }
 
 #[test]
-fn untrusted_extension_html_rejects_jinja_smuggled_attributes() {
-    for bad in [
-        r#"<a {{ href="javascript:alert(1)" }}>Click</a>"#,
-        r#"<a {% href="javascript:alert(1)" %}>Click</a>"#,
-        r#"<button {{ formaction="javascript:alert(1)" }}>Submit</button>"#,
-        r#"<div {{ style="background:url(https://attacker.test/exfil)" }}>x</div>"#,
-        r#"<div {% style="expression(alert(1))" %}>x</div>"#,
-        r#"<a href="https://safe.example" href="javascript:alert(1)">dup</a>"#,
-        // WHATWG HTML5 unquoted-attribute / attribute-name quote differential payloads (F-01)
-        r#"<div data-x=a'><script>alert(1)</script>'></div>"#,
-        r#"<div data-x=a'><img/src="x"/onerror="alert(1)">'></div>"#,
-        r#"<div a"><script>alert(1)</script>"></div>"#,
-    ] {
-        assert!(
-            validate_untrusted_extension_html_fragment(bad).is_err(),
-            "expected untrusted template validator to reject: {bad}"
-        );
-    }
-    assert!(
-        validate_untrusted_extension_html_fragment(
-            r#"<div class="ok"><a href="https://safe.example">safe</a></div>"#
-        )
-        .is_ok()
-    );
-}
-
-#[test]
 fn f09_block_template_allows_term_ref_kind() {
     use opendash_core::block_schema::BlockSchema;
     use opendash_core::field_schema::{FieldSpec, FieldType};

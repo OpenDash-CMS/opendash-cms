@@ -329,8 +329,6 @@ impl PluginManager {
             }
         };
 
-        let render_trusted_html = manifest.permissions.render_trusted_html;
-
         let mut committed_receipt: Option<EntryCommitReceipt> = None;
         if execution_mode == HookExecutionMode::RoutePost {
             if !exec_out.staged_content_commands.is_empty()
@@ -446,7 +444,6 @@ impl PluginManager {
 
         Ok(ExtensionRouteExecOutput {
             output: exec_out.output,
-            render_trusted_html,
             correlation_id,
             committed: committed_receipt,
         })

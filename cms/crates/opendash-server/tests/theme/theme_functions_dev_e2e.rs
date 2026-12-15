@@ -846,10 +846,7 @@ async fn s04_dev_mode_live_edit_guards_sync_backup_and_examples_cli() {
         "name": "Dev Live Plugin",
         "entrypoint": "plugin.js",
         "filters": ["filter:render/footer"],
-        "render_cache": "global",
-        "permissions": {
-            "render_trusted_html": true
-        }
+        "render_cache": "global"
     });
     fs::write(
         dev_plugin_dir.join("manifest.json"),

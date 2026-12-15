@@ -52,10 +52,6 @@ pub struct ScopedFieldGrant {
     pub field_keys: Vec<String>,
 }
 
-pub(super) fn default_true() -> bool {
-    true
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct PluginPermissions {
@@ -111,8 +107,6 @@ pub struct PluginPermissions {
     pub jobs_enqueue: bool,
     #[serde(default)]
     pub custom_hooks_emit: Vec<String>,
-    #[serde(default = "default_true")]
-    pub render_trusted_html: bool,
 }
 
 impl Default for PluginPermissions {
@@ -144,7 +138,6 @@ impl Default for PluginPermissions {
             commerce_write: false,
             jobs_enqueue: false,
             custom_hooks_emit: Vec::new(),
-            render_trusted_html: true,
         }
     }
 }

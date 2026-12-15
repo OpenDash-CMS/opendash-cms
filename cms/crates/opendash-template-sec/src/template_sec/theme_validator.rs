@@ -60,13 +60,6 @@ pub(super) fn parse_od_icon_call_ext<'a>(
     Ok(Some((arg, class)))
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) struct HtmlDepths {
-    pub(super) svg: usize,
-    pub(super) math: usize,
-    pub(super) form: usize,
-}
-
 pub(super) fn extract_attr_chain<'a>(expr: &'a Expr<'a>) -> Option<(&'a str, Vec<&'a str>)> {
     let mut attrs = Vec::new();
     let mut cur = expr;

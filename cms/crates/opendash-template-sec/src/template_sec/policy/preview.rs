@@ -417,9 +417,7 @@ impl<'a> PreviewFragmentCompiler<'a> {
                     return Err("HTML part vượt quá giới hạn 8 MiB.");
                 }
                 let mut random = [0_u8; 16];
-                OsRng
-                    .try_fill_bytes(&mut random)
-                    .map_err(|_| "Không tạo được nonce preview.")?;
+                fill_random_bytes(&mut random, "Không tạo được nonce preview.")?;
                 let mut nonce = PREVIEW_PART_NONCE_PREFIX.to_owned();
                 for byte in random {
                     use std::fmt::Write;

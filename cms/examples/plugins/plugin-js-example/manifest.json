@@ -11,8 +11,7 @@
   "render_cache": "global",
   "permissions": {
     "sqlite": ["kv_read", "kv_write"],
-    "plugin_settings_read": true,
-    "render_trusted_html": true
+    "plugin_settings_read": true
   },
   "routes": [
     { "id": "status", "method": "GET", "path": "/status", "access": "public" },

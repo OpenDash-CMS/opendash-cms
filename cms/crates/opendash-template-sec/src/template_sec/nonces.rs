@@ -10,9 +10,7 @@ pub const MAX_BUILDER_LISTS_PER_REQUEST: usize = 8;
 
 pub fn generate_children_nonce() -> Result<String, &'static str> {
     let mut random = [0_u8; 16];
-    OsRng
-        .try_fill_bytes(&mut random)
-        .map_err(|_| "Could not generate children nonce.")?;
+    super::fill_random_bytes(&mut random, "Could not generate children nonce.")?;
     let mut nonce = String::with_capacity(BLOCK_CHILDREN_NONCE_PREFIX.len() + 32);
     nonce.push_str(BLOCK_CHILDREN_NONCE_PREFIX);
     for byte in random {
