@@ -321,7 +321,9 @@ def check_live_url(base_url: str, cookie: str | None) -> list[str]:
         expected_norm = strip_schema_metadata(catalog[bid]["schema"])
         actual_norm = strip_schema_metadata(live_core[bid])
         if expected_norm != actual_norm:
-            errors.append(f"Live schema drift on {bid}: expected != actual")
+            errors.append(
+                f"Live schema drift on {bid}: expected={json.dumps(expected_norm, sort_keys=True)} vs actual={json.dumps(actual_norm, sort_keys=True)}"
+            )
     print(f"Live catalog check: core={len(live_core)}, non_core={len(non_core)}, drift={len(errors)}")
     return errors
 
