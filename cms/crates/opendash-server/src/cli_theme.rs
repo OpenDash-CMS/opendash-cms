@@ -28,7 +28,7 @@ fn has_flag(args: &[OsString], flag: &str) -> bool {
 pub fn run(args: &[OsString]) -> i32 {
     if args.is_empty() || has_flag(args, "--help") || has_flag(args, "-h") {
         println!(
-            "Usage: opendash --site DIR theme demo export DIR [--target KEY ...] --json\n       opendash --site DIR theme demo preview DIR --json\n       opendash --site DIR theme demo apply DIR --expect DIGEST --json\n       opendash theme audit <id> [--revision ID] [--blueprint FILE] --json\n       opendash theme starter <id> FILE [--apply --preview-token TOKEN] --json\n       opendash theme reload <theme_id> [--url <url> --token <pat>] [--site-root <dir> --db-path <file>] [--json]"
+            "Usage: opendash theme demo capabilities --json\n       opendash --site DIR theme demo export DIR [--target KEY ...] [--term-description TAXONOMY ...] [--term-group TAXONOMY:LOCAL_KEY ...] --json\n       opendash --site DIR theme demo preview DIR --json\n       opendash --site DIR theme demo apply DIR --expect DIGEST --json\n       opendash theme audit <id> [--revision ID] [--blueprint FILE] --json\n       opendash theme starter <id> FILE [--apply --preview-token TOKEN] --json\n       opendash theme reload <theme_id> [--url <url> --token <pat>] [--site-root <dir> --db-path <file>] [--json]"
         );
         return 0;
     }

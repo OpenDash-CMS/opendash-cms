@@ -5,15 +5,23 @@ use crate::{
     paths::SitePaths,
     storage::{settings, theme},
 };
-use opendash_core::blueprint::demo::{Manifest, parse_blueprint};
+use opendash_core::blueprint::demo::{
+    Manifest, parse_blueprint, parse_blueprint_bytes,
+    terms::{MAX_TERM_SIDECAR_BYTES, TermSelection, parse_json_no_duplicate_keys},
+};
 use sha2::{Digest, Sha256};
 use sqlx::Acquire;
 use std::io::{Read, Write};
 
 pub(super) type Tx<'a> = sqlx::Transaction<'a, sqlx::Sqlite>;
 pub(super) type Result<T> = std::result::Result<T, BlueprintApplyError>;
+pub struct ExportRequest {
+    pub targets: Vec<String>,
+    pub term_descriptions: Vec<String>,
+    pub term_groups: Vec<String>,
+}
 pub enum Action {
-    Export(Vec<String>),
+    Export(ExportRequest),
     Preview,
     Apply(String),
 }
@@ -46,11 +54,21 @@ struct Input {
     inventory: BTreeMap<String, String>,
 }
 impl Input {
-    fn read(&mut self, name: &str) -> Result<Value> {
-        let bytes = read_file(&self.root.join(name), self.remaining, name)?;
+    fn read_raw(&mut self, name: &str, cap: usize) -> Result<Vec<u8>> {
+        let bytes = read_file(&self.root.join(name), self.remaining.min(cap), name)?;
         self.remaining -= bytes.len();
         self.inventory.insert(name.into(), hash(&bytes));
+        Ok(bytes)
+    }
+    fn read(&mut self, name: &str) -> Result<Value> {
+        let bytes = self.read_raw(name, self.remaining)?;
         serde_json::from_slice(&bytes).map_err(|_| bad(name))
+    }
+    fn read_strict(&mut self, name: &str, cap: usize) -> Result<(Vec<u8>, Value)> {
+        let bytes = self.read_raw(name, cap)?;
+        let value = parse_json_no_duplicate_keys(&bytes, name)
+            .map_err(BlueprintApplyError::Validation)?;
+        Ok((bytes, value))
     }
     fn create(&mut self, name: &str, value: &Value) -> Result<()> {
         let bytes = serde_json::to_vec_pretty(value).map_err(|_| bad(name))?;
@@ -102,18 +120,66 @@ async fn run(
         remaining: 8 * 1024 * 1024,
         inventory: BTreeMap::new(),
     };
-    let export = matches!(action, Action::Export(_));
+    let export_req = match action {
+        Action::Export(req) => Some(req),
+        _ => None,
+    };
+    let export = export_req.is_some();
     let has_layouts = input.root.join("layouts.json").symlink_metadata().is_ok();
-    if export && (has_layouts || input.root.join("demo.json").symlink_metadata().is_ok()) {
+    let has_terms = input.root.join("terms.json").symlink_metadata().is_ok();
+    if export
+        && (has_layouts
+            || has_terms
+            || input.root.join("demo.json").symlink_metadata().is_ok())
+    {
         return Err(bad("directory"));
     }
+    let export_selection = if let Some(req) = export_req {
+        Some(
+            TermSelection::parse(&req.term_descriptions, &req.term_groups)
+                .map_err(BlueprintApplyError::Validation)?,
+        )
+    } else {
+        None
+    };
+    let actual_manifest = if !export {
+        let (_, val) = input.read_strict("demo.json", input.remaining)?;
+        let m: Manifest = serde_json::from_value(val).map_err(|_| bad("demo.json"))?;
+        if !matches!(m.demo_version, 1 | 2) {
+            return Err(bad("demo.json"));
+        }
+        if m.demo_version == 1 && has_terms {
+            return Err(bad("terms.json"));
+        }
+        if m.demo_version == 2 && !has_terms {
+            return Err(bad("terms.json"));
+        }
+        Some(m)
+    } else {
+        None
+    };
+    let is_v2 = export_selection.as_ref().is_some_and(|s| !s.is_empty())
+        || actual_manifest.as_ref().is_some_and(|m| m.demo_version == 2);
+    if !export && actual_manifest.as_ref().is_some_and(|m| m.demo_version == 2) {
+        return Err(bad("demo.json"));
+    }
+    let raw_terms = if !export && is_v2 {
+        Some(input.read_raw("terms.json", MAX_TERM_SIDECAR_BYTES)?)
+    } else {
+        None
+    };
     let layouts = if has_layouts {
         Some(input.read("layouts.json")?)
     } else {
         None
     };
-    let bp =
-        parse_blueprint(input.read("blueprint.json")?).map_err(BlueprintApplyError::Validation)?;
+    let bp_bytes = input.read_raw("blueprint.json", input.remaining)?;
+    let bp = if is_v2 {
+        parse_blueprint_bytes(&bp_bytes).map_err(BlueprintApplyError::Validation)?
+    } else {
+        let val: Value = serde_json::from_slice(&bp_bytes).map_err(|_| bad("blueprint.json"))?;
+        parse_blueprint(val).map_err(BlueprintApplyError::Validation)?
+    };
     let site = crate::storage::auth::compute_site_instance_id(db)
         .await
         .ok_or_else(|| bad("site"))?;
@@ -150,7 +216,7 @@ async fn run(
         .await
         .map_err(|_| bad("commerce"))?;
     let manifest = Manifest {
-        demo_version: 1,
+        demo_version: if is_v2 { 2 } else { 1 },
         theme_id: tid.clone(),
         theme_version: active.manifest.version.clone(),
         theme_digest: rev.clone(),
@@ -160,12 +226,10 @@ async fn run(
     if manifest.requires_commerce && !commerce {
         return Err(bad("requires_commerce"));
     }
-    if !export {
-        let actual: Manifest =
-            serde_json::from_value(input.read("demo.json")?).map_err(|_| bad("demo.json"))?;
-        if actual != manifest {
-            return Err(bad("demo.json"));
-        }
+    if let Some(actual) = &actual_manifest
+        && actual != &manifest
+    {
+        return Err(bad("demo.json"));
     }
     entry_terms::check(&mut tx, &bp, &locale, true).await?;
     let keys = demo_fields::Keys::new(&bp, default)?;
@@ -175,6 +239,15 @@ async fn run(
         .load(&mut tx, &bp, &input.root, &mut input.inventory)
         .await?;
     images.check_gallery(&bp)?;
+    let terms_plan = match (export_selection.as_ref(), raw_terms.as_deref()) {
+        (Some(sel), _) if !sel.is_empty() => Some(
+            demo_terms::Plan::prepare_export(&mut tx, &bp, default, images, sel.clone()).await?,
+        ),
+        (None, Some(bytes)) => {
+            Some(demo_terms::Plan::prepare_import(&mut tx, &bp, default, images, bytes).await?)
+        }
+        _ => None,
+    };
     let mut forms = forms::load_existing_form_ids_in_conn(&mut tx).await?;
     for (i, f) in bp.contact_forms.iter().enumerate() {
         forms.entry(f.slug.clone()).or_insert(i as i64 + 1);
@@ -183,11 +256,7 @@ async fn run(
         ordered_writes::preview(&mut tx, &bp, &locale, &images.mapped, &forms, None, false).await?;
     let counts = json!({"media_inputs":bp.media.len(),"distinct_assets":images.identity.len(),"entries":bp.entries.len(),"terms":bp.terms.len(),"menus":bp.menus.len(),"forms":bp.contact_forms.len(),"products":bp.commerce.as_ref().map_or(0,|c|c.products.len()),"options":bp.theme.as_ref().and_then(|t|t.options.as_ref()).map_or(0,|m|m.len())});
     let mut report = json!({"ok":true,"counts":counts,"keys":keys.media,"batch_count":images.counts.len(),"warnings":[],"targets":[]});
-    let selected = if let Action::Export(v) = action {
-        Some(v.as_slice())
-    } else {
-        None
-    };
+    let selected = export_req.map(|req| req.targets.as_slice());
     let layouts = demo_layouts::Plan::prepare(
         &mut tx,
         &themes,
@@ -200,14 +269,30 @@ async fn run(
     .await?;
     report["targets"] = layouts.summary();
     report["counts"]["layouts"] = json!(layouts.len());
+    if let Some(tp) = &terms_plan {
+        tp.apply_report(&mut report);
+    }
     if export {
         tx.rollback().await?;
+        let mut created_files: Vec<&str> = Vec::new();
         if !layouts.empty() {
             input.create("layouts.json", &json!(layouts.data))?;
+            created_files.push("layouts.json");
+        }
+        if let Some(tp) = &terms_plan
+            && let Err(e) = input.create("terms.json", &json!(tp.sidecar))
+        {
+            for name in created_files {
+                let _ = std::fs::remove_file(input.root.join(name));
+            }
+            return Err(e);
+        }
+        if terms_plan.is_some() {
+            created_files.push("terms.json");
         }
         if let Err(e) = input.create("demo.json", &json!(manifest)) {
-            if !layouts.empty() {
-                let _ = std::fs::remove_file(input.root.join("layouts.json"));
+            for name in created_files {
+                let _ = std::fs::remove_file(input.root.join(name));
             }
             return Err(e);
         }

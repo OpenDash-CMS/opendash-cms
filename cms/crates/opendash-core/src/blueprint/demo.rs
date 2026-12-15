@@ -1,5 +1,6 @@
 //! Portable demo format. Only the offline reader can opt into the larger media budget.
 use super::*;
+pub mod terms;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -54,6 +55,11 @@ fn blocks(v: &Value, key: &str, path: &str) -> Result<()> {
     }
     Ok(())
 }
+pub fn parse_blueprint_bytes(bytes: &[u8]) -> Result<SiteBlueprintV1> {
+    let val = terms::parse_json_no_duplicate_keys(bytes, "blueprint.json")?;
+    parse_blueprint(val)
+}
+
 pub fn parse_blueprint(v: Value) -> Result<SiteBlueprintV1> {
     only(
         &v,
@@ -211,6 +217,79 @@ mod tests {
             let mut v = bad;
             v["blueprint_version"] = json!(1);
             assert!(parse_blueprint(v).is_err());
+        }
+    }
+
+    #[test]
+    fn v2_sidecar_contract_and_limits() {
+        use crate::field_schema::{FieldSpec, FieldType};
+        use terms::*;
+        let bp: SiteBlueprintV1 = serde_json::from_value(json!({
+            "blueprint_version": 1,
+            "terms": [
+                {"taxonomy":"category","locale":"en","slug":"news","name":"News"},
+                {"taxonomy":"product_cat","locale":"en","slug":"cups","name":"Cups"}
+            ]
+        }))
+        .unwrap();
+        let raw = br#"{
+          "version": 1,
+          "descriptions": ["category"],
+          "groups": [{
+            "taxonomy": "product_cat",
+            "local_key": "faqs",
+            "title": "FAQ",
+            "fields": [{"type":"text","key":"intro","label":"Introduction","acl":{"min_view_role":"editor","min_edit_role":"editor","public_exposure":"public"}}]
+          }],
+          "terms": [
+            {"taxonomy":"category","locale":"en","slug":"news","description":"News"},
+            {"taxonomy":"product_cat","locale":"en","slug":"cups","values":{"intro":"Choosing a cup"}}
+          ]
+        }"#;
+        let sidecar = parse_sidecar_bytes(raw).unwrap();
+        validate_sidecar_coverage(&sidecar, &bp, "en").unwrap();
+        validate_portable_term_group(&sidecar.groups[0], "terms.json.groups[0]").unwrap();
+
+        assert!(parse_sidecar_bytes(br#"{"version":1,"descriptions":["category"],"groups":[],"terms":[{"taxonomy":"category","locale":"en","slug":"news","description":"A","description":"B"}]}"#).is_err());
+        assert!(parse_sidecar_bytes(br#"{"version":1,"descriptions":[],"groups":[{"taxonomy":"product_cat","local_key":"faqs","title":"FAQ","fields":[{"type":"repeater","key":"items","label":"Items","fields":[{"type":"text","key":"q","label":"Q"}]}]}],"terms":[{"taxonomy":"product_cat","locale":"en","slug":"cups","values":{"items":[{"q":null}]}}]}"#).is_err());
+
+        let token = format!("sha256:{}", "0".repeat(64));
+        let ok_desc = "a".repeat(500);
+        assert!(normalize_term_description(&ok_desc).is_ok());
+        assert!(normalize_term_description(&format!("{ok_desc}a")).is_err());
+        assert!(normalize_term_description("a\nb").is_ok());
+        assert!(normalize_term_description("a\rb").is_err());
+
+        let vals: BTreeMap<String, Value> = BTreeMap::from([("intro".into(), json!(""))]);
+        let base_len = serde_json::to_vec(&json!({"values":vals,"schema_token":token})).unwrap().len();
+        let exact_15k = "x".repeat(MAX_ADMIN_TERM_PATCH_BYTES - base_len);
+        assert!(check_admin_term_patch_size(None, Some(&BTreeMap::from([("intro".into(), json!(exact_15k))])), &token, "terms[0]").is_ok());
+        assert!(check_admin_term_patch_size(None, Some(&BTreeMap::from([("intro".into(), json!(format!("{exact_15k}y")))])), &token, "terms[0]").is_err());
+
+        let mut big_group: DemoTermGroup = sidecar.groups[0].clone();
+        big_group.fields = (0..40)
+            .map(|i| FieldSpec {
+                max_chars: Some(20_000),
+                default: Some(json!("a".repeat(12_800))),
+                ..FieldSpec::new(FieldType::Textarea, format!("f_{i}"), format!("Field {i}"))
+            })
+            .collect();
+        let (canonical, _) = validate_portable_term_group(&big_group, "g").unwrap();
+        let extra = MAX_ADMIN_GROUP_PUT_BYTES - serde_json::to_vec(&canonical).unwrap().len();
+        big_group.fields[0].default = Some(json!("a".repeat(12_800 + extra)));
+        assert!(validate_portable_term_group(&big_group, "g").is_ok());
+        big_group.fields[0].default = Some(json!("a".repeat(12_800 + extra + 1)));
+        assert!(validate_portable_term_group(&big_group, "g").is_err());
+
+        for bad_field in [
+            json!({"type":"group","key":"wrap","label":"Wrap","fields":[{"type":"text","key":"secret_note","label":"Note","acl":{"min_view_role":"admin","public_exposure":"private"}}]}),
+            json!({"type":"text","key":"b","label":"B","conditions":[[{"field":"a","op":"empty"}]]}),
+            json!({"type":"link","key":"cta","label":"CTA","default":{"url":"https://example.com","label":"Go"}}),
+            json!({"type":"select","key":"dyn","label":"Dyn","options_source":"menus"}),
+        ] {
+            let mut g = sidecar.groups[0].clone();
+            g.fields = vec![serde_json::from_value(bad_field).unwrap()];
+            assert!(validate_portable_term_group(&g, "g").is_err());
         }
     }
 }
