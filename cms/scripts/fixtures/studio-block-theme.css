@@ -1,0 +1,39 @@
+/* Synthetic BX11 verification fixture: zero private theme, site, or host data. */
+
+/* --------------------------------------------------------------------------
+ * BAD THEME PATTERN (Regression Guard):
+ * Overbroad rules target every .od-section / .od-row / .od-stack page-wide
+ * and override user-configured Core column ratios, Stack gaps, and spacing.
+ * -------------------------------------------------------------------------- */
+.od-fixture-bad-theme .od-row {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+.od-fixture-bad-theme .od-section {
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+}
+
+.od-fixture-bad-theme .od-stack {
+  gap: 4px !important;
+}
+
+/* --------------------------------------------------------------------------
+ * GOOD THEME PATTERN (Region-Scoped):
+ * Theme styling scopes layout/rhythm rules strictly to theme-owned region
+ * wrappers so user-inserted Core Row 3-col, 7/5, Stack, and Section blocks
+ * preserve every Core Block field setting across desktop, tablet, mobile.
+ * -------------------------------------------------------------------------- */
+.od-fixture-good-theme .od-theme-band--catalog > .od-theme-band-header {
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+}
+
+.od-fixture-good-theme .od-theme-band--spotlight > .od-theme-spotlight-card {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+}

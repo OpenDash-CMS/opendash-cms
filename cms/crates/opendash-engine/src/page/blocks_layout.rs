@@ -8,8 +8,8 @@ use serde_json::Value;
 
 use super::blocks_layout_grid::{
     column_order_classes, column_row_span_classes, column_span_classes,
-    gap_classes_and_fallback_px, gap_classes_and_fallback_with_var, resolve_row_layout_mode,
-    resolve_row_stack_below, responsive_i64_cascade_flags, row_grid_classes,
+    gap_classes_and_fallback_with_var, resolve_row_layout_mode, resolve_row_stack_below,
+    responsive_i64_cascade_flags, row_grid_classes,
 };
 use super::blocks_layout_surface::{
     container_surface_classes, stack_max_width_class, z_index_class,
@@ -106,6 +106,15 @@ pub(super) fn responsive_i64_cascade(
     (is_resp, d, t, m, has_m)
 }
 
+pub(super) fn spacing_attr(pad_fb: bool, mar_fb: bool) -> &'static str {
+    match (pad_fb, mar_fb) {
+        (true, true) => " data-od-spacing=\"padding margin\"",
+        (true, false) => " data-od-spacing=\"padding\"",
+        (false, true) => " data-od-spacing=\"margin\"",
+        (false, false) => "",
+    }
+}
+
 pub(super) fn spacing_classes_or_attr(
     fields: &[FieldSpec],
     props: &BTreeMap<String, Value>,
@@ -179,26 +188,15 @@ pub(super) fn render_row(
     grid_cls.extend(gap_cls);
     let (pad_tw, pad_fb) = spacing_classes_or_attr(fields, &node.props, "padding");
     let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
-    grid_cls.extend(pad_tw);
-    let pad_attr = if pad_fb {
-        " data-od-spacing=\"padding\""
-    } else {
-        ""
-    };
-    if mar_fb {
-        format!(
-            "<div class=\"od-row builder-row\" data-od-spacing=\"margin\"><div class=\"{}\"{pad_attr}{style_attr}>{child_nonce}</div></div>",
-            grid_cls.join(" "),
-        )
-    } else {
-        let mut all_cls = vec!["od-row".to_owned(), "builder-row".to_owned()];
-        all_cls.extend(grid_cls);
-        all_cls.extend(mar_tw);
-        format!(
-            "<div class=\"{}\"{pad_attr}{style_attr}>{child_nonce}</div>",
-            all_cls.join(" "),
-        )
-    }
+    let mut all_cls = vec!["od-row".to_owned(), "builder-row".to_owned()];
+    all_cls.extend(grid_cls);
+    all_cls.extend(pad_tw);
+    all_cls.extend(mar_tw);
+    let sp_attr = spacing_attr(pad_fb, mar_fb);
+    format!(
+        "<div class=\"{}\"{sp_attr}{style_attr}>{child_nonce}</div>",
+        all_cls.join(" "),
+    )
 }
 
 pub(super) fn render_column(
@@ -280,30 +278,13 @@ pub(super) fn render_column(
     let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
     cls.extend(pad_tw);
     cls.extend(container_surface_classes(&node.props, "none", true));
-    if mar_fb {
-        cls.push("min-w-0".to_owned());
-        let pad_attr = if pad_fb {
-            " data-od-spacing=\"padding\""
-        } else {
-            ""
-        };
-        format!(
-            "<div data-od-spacing=\"margin\"><div class=\"{}\"{pad_attr}{style_attr}>{child_nonce}</div></div>",
-            cls.join(" "),
-        )
-    } else {
-        cls.extend(mar_tw);
-        cls.push("min-w-0".to_owned());
-        let pad_attr = if pad_fb {
-            " data-od-spacing=\"padding\""
-        } else {
-            ""
-        };
-        format!(
-            "<div class=\"{}\"{pad_attr}{style_attr}>{child_nonce}</div>",
-            cls.join(" "),
-        )
-    }
+    cls.extend(mar_tw);
+    cls.push("min-w-0".to_owned());
+    let sp_attr = spacing_attr(pad_fb, mar_fb);
+    format!(
+        "<div class=\"{}\"{sp_attr}{style_attr}>{child_nonce}</div>",
+        cls.join(" "),
+    )
 }
 
 pub(super) fn render_stack(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> String {
@@ -339,7 +320,8 @@ pub(super) fn render_stack(node: &BlockNode, fields: &[FieldSpec], child_nonce: 
         }
         .to_owned(),
     );
-    let (gap_cls, gap_fb) = gap_classes_and_fallback_px(&node.props, "gap", 16);
+    let (gap_cls, style_attr) =
+        gap_classes_and_fallback_with_var(&node.props, "gap", 16, "--od-stack-gap");
     cls.extend(gap_cls);
     cls.extend(container_surface_classes(&node.props, "theme", false));
     if let Some(mw) = stack_max_width_class(str_prop(&node.props, "max_width", "none")) {
@@ -354,31 +336,12 @@ pub(super) fn render_stack(node: &BlockNode, fields: &[FieldSpec], child_nonce: 
     let (pad_tw, pad_fb) = spacing_classes_or_attr(fields, &node.props, "padding");
     let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
     cls.extend(pad_tw);
-    let style_attr = gap_fb
-        .map(|px| format!(" style=\"gap:{px}px;\""))
-        .unwrap_or_default();
-    if mar_fb {
-        let pad_attr = if pad_fb {
-            " data-od-spacing=\"padding\""
-        } else {
-            ""
-        };
-        format!(
-            "<div data-od-spacing=\"margin\"><div class=\"{}\"{pad_attr}{style_attr}>{child_nonce}</div></div>",
-            cls.join(" "),
-        )
-    } else {
-        cls.extend(mar_tw);
-        let pad_attr = if pad_fb {
-            " data-od-spacing=\"padding\""
-        } else {
-            ""
-        };
-        format!(
-            "<div class=\"{}\"{pad_attr}{style_attr}>{child_nonce}</div>",
-            cls.join(" "),
-        )
-    }
+    cls.extend(mar_tw);
+    let sp_attr = spacing_attr(pad_fb, mar_fb);
+    format!(
+        "<div class=\"{}\"{sp_attr}{style_attr}>{child_nonce}</div>",
+        cls.join(" "),
+    )
 }
 
 #[allow(clippy::too_many_arguments)]

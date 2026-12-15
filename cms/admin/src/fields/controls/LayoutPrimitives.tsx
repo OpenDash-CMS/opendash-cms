@@ -112,9 +112,10 @@ export const FieldAccordionGroup: React.FC<{
   header: FieldSpec;
   open: boolean;
   hasError?: boolean;
+  summary?: string;
   onToggle: () => void;
   children: React.ReactNode;
-}> = ({ header, open, hasError, onToggle, children }) => {
+}> = ({ header, open, hasError, summary, onToggle, children }) => {
   return (
     <section
       className="rounded-lg border border-zinc-200 bg-white"
@@ -125,11 +126,14 @@ export const FieldAccordionGroup: React.FC<{
         aria-expanded={open}
         aria-disabled={hasError || undefined}
         onClick={hasError ? undefined : onToggle}
-        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-semibold text-zinc-900 hover:bg-zinc-50"
+        className="flex min-h-9 w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-semibold text-zinc-900 hover:bg-zinc-50"
       >
-        <span>{metadataLabel(header, 'label', header.label)}</span>
-        <span aria-hidden="true" className="font-mono text-zinc-500">
-          {open ? '▾' : '▸'}
+        <span className="truncate">{metadataLabel(header, 'label', header.label)}</span>
+        <span className="flex shrink-0 items-center gap-2">
+          {summary && <span className="max-w-[140px] truncate text-[11px] font-normal text-zinc-500">{summary}</span>}
+          <span aria-hidden="true" className="font-mono text-zinc-500">
+            {open ? '▾' : '▸'}
+          </span>
         </span>
       </button>
       {header.instructions && open && (

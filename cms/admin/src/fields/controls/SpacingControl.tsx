@@ -2,34 +2,17 @@ import { metadataLabel } from '../../i18n/metadata.ts';
 import React from 'react';
 import { SpacingBoxControl } from '../widgets/index.ts';
 import { useFieldVariant } from '../fieldControlTheme.ts';
+import { parseSpacingBox } from '../spacingEdges.ts';
 import type { FieldSpec, ResponsiveDotInfo, SpacingValue } from '../types.ts';
-function toBoxSpacing(raw: unknown): SpacingValue | undefined {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
-  const obj = raw as Record<string, unknown>;
-  const out: SpacingValue = {};
-  if (typeof obj.top === 'number' && Number.isFinite(obj.top)) out.top = obj.top;
-  if (typeof obj.right === 'number' && Number.isFinite(obj.right)) out.right = obj.right;
-  if (typeof obj.bottom === 'number' && Number.isFinite(obj.bottom)) out.bottom = obj.bottom;
-  if (typeof obj.left === 'number' && Number.isFinite(obj.left)) out.left = obj.left;
-  return out;
-}
-
-function fromBoxSpacing(box: SpacingValue): SpacingValue {
-  const out: SpacingValue = {};
-  if (typeof box.top === 'number' && Number.isFinite(box.top)) out.top = box.top === 0 ? 0 : box.top;
-  if (typeof box.right === 'number' && Number.isFinite(box.right)) out.right = box.right === 0 ? 0 : box.right;
-  if (typeof box.bottom === 'number' && Number.isFinite(box.bottom)) out.bottom = box.bottom === 0 ? 0 : box.bottom;
-  if (typeof box.left === 'number' && Number.isFinite(box.left)) out.left = box.left === 0 ? 0 : box.left;
-  return out;
-}
 
 export const SpacingControl: React.FC<{
   field: FieldSpec;
   value: unknown;
+  fallbackValue?: SpacingValue;
   disabled?: boolean;
   responsiveInfo?: ResponsiveDotInfo;
-  onChange: (next: SpacingValue) => void;
-}> = ({ field, value, disabled = false, responsiveInfo, onChange }) => {
+  onChange: (next: SpacingValue | undefined) => void;
+}> = ({ field, value, fallbackValue, disabled = false, responsiveInfo, onChange }) => {
   const variant = useFieldVariant();
   const prop = field.property === 'margin' ? 'margin' : 'padding';
   const propPrefix = prop === 'margin' ? 'm' : 'p';
@@ -41,7 +24,8 @@ export const SpacingControl: React.FC<{
     <SpacingBoxControl
       label={metadataLabel(field, 'label', field.label)}
       propPrefix={propPrefix}
-      value={toBoxSpacing(value)}
+      value={parseSpacingBox(value)}
+      fallbackValue={fallbackValue}
       min={minVal}
       max={maxVal}
       unit={unit}
@@ -49,7 +33,7 @@ export const SpacingControl: React.FC<{
       disabled={disabled}
       variant={variant}
       responsiveInfo={responsiveInfo}
-      onChange={nextBox => onChange(fromBoxSpacing(nextBox))}
+      onChange={nextBox => onChange(nextBox ? parseSpacingBox(nextBox) : undefined)}
       testIdPrefix={`field-spacing-${field.key}`}
     />
   );

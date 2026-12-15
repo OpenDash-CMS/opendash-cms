@@ -42841,3 +42841,84 @@ msgstr "Cần chọn preset quyền API hoặc danh sách scopes không rỗng."
 
 msgid "Missing calendar media thumbnail"
 msgstr "Thiếu ảnh thu nhỏ media trong cấu trúc theo lịch"
+
+msgid "Minimum"
+msgstr "Tối thiểu"
+
+msgid "Full screen"
+msgstr "Toàn màn hình"
+
+msgid "Minimum height (px)"
+msgstr "Chiều cao tối thiểu (px)"
+
+msgid "Enter a height greater than 0 px."
+msgstr "Nhập chiều cao lớn hơn 0 px."
+
+msgid "Inherited from {{value1}}"
+msgstr "Kế thừa từ {{value1}}"
+
+msgid "Legacy horizontal alignment: {{value}}"
+msgstr "Căn ngang cũ: {{value}}"
+
+msgid "Only <section> is permitted for nested or restricted sections."
+msgstr "Chỉ cho phép thẻ <section> cho phần lồng bên trong hoặc vùng bị giới hạn."
+
+msgid "Tag options are restricted by the current template policy."
+msgstr "Tùy chọn thẻ HTML bị giới hạn bởi chính sách mẫu hiện tại."
+
+msgid "Unset"
+msgstr "Chưa đặt"
+
+msgid "Mixed"
+msgstr "Nhiều giá trị"
+
+msgid "Border & Effects"
+msgstr "Viền & Hiệu ứng"
+
+msgid "HTML Tag & Sticky"
+msgstr "Thẻ HTML & Cố định"
+
+msgid "Mobile & Order"
+msgstr "Di động & Thứ tự"
+
+msgid "Grid Position"
+msgstr "Vị trí lưới"
+
+msgid "Surface & Radius"
+msgstr "Nền & Bo góc"
+
+msgid "Sticky & Layer"
+msgstr "Cố định & Lớp hiển thị"
+
+msgid "Surface & Box"
+msgstr "Nền & Khung"
+
+msgid "Basic Content"
+msgstr "Nội dung cơ bản"
+
+msgid "Dynamic Content"
+msgstr "Nội dung động"
+
+msgid "Cart & Checkout"
+msgstr "Giỏ hàng & Thanh toán"
+
+msgid "Theme Blocks"
+msgstr "Block của Giao diện"
+
+msgid "Plugin Blocks"
+msgstr "Block của Plugin"
+
+msgid "Back"
+msgstr "Quay lại"
+
+msgid "Insert default"
+msgstr "Chèn mặc định"
+
+msgid "All blocks are blocked at this location."
+msgstr "Tất cả các block đều bị chặn tại vị trí này."
+
+msgid "Equal columns"
+msgstr "Số cột bằng nhau"
+
+msgid "Recent"
+msgstr "Gần đây"

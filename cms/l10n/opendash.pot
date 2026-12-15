@@ -42800,3 +42800,84 @@ msgstr ""
 
 msgid "Missing calendar media thumbnail"
 msgstr ""
+
+msgid "Minimum"
+msgstr ""
+
+msgid "Full screen"
+msgstr ""
+
+msgid "Minimum height (px)"
+msgstr ""
+
+msgid "Enter a height greater than 0 px."
+msgstr ""
+
+msgid "Inherited from {{value1}}"
+msgstr ""
+
+msgid "Legacy horizontal alignment: {{value}}"
+msgstr ""
+
+msgid "Only <section> is permitted for nested or restricted sections."
+msgstr ""
+
+msgid "Tag options are restricted by the current template policy."
+msgstr ""
+
+msgid "Unset"
+msgstr ""
+
+msgid "Mixed"
+msgstr ""
+
+msgid "Border & Effects"
+msgstr ""
+
+msgid "HTML Tag & Sticky"
+msgstr ""
+
+msgid "Mobile & Order"
+msgstr ""
+
+msgid "Grid Position"
+msgstr ""
+
+msgid "Surface & Radius"
+msgstr ""
+
+msgid "Sticky & Layer"
+msgstr ""
+
+msgid "Surface & Box"
+msgstr ""
+
+msgid "Basic Content"
+msgstr ""
+
+msgid "Dynamic Content"
+msgstr ""
+
+msgid "Cart & Checkout"
+msgstr ""
+
+msgid "Theme Blocks"
+msgstr ""
+
+msgid "Plugin Blocks"
+msgstr ""
+
+msgid "Back"
+msgstr ""
+
+msgid "Insert default"
+msgstr ""
+
+msgid "All blocks are blocked at this location."
+msgstr ""
+
+msgid "Equal columns"
+msgstr ""
+
+msgid "Recent"
+msgstr ""

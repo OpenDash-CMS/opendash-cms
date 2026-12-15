@@ -9,7 +9,7 @@ use serde_json::Value;
 use super::blocks_layout::{bool_prop, spacing_classes_or_attr, str_prop};
 use super::blocks_layout_surface::{
     bg_gradient_class, has_spacing_axis, reveal_attr_and_mark_js, section_border_classes,
-    section_spacing_y_classes, section_surface_classes,
+    section_padding_classes_or_attr, section_spacing_y_classes, section_surface_classes,
 };
 use super::render::escape_html;
 use crate::{storage::fields::HydratedMediaRow, template_sec::RenderBudget};
@@ -162,7 +162,7 @@ pub(super) fn render_section(
         budget,
     );
 
-    let (pad_tw, pad_fb) = spacing_classes_or_attr(fields, &node.props, "padding");
+    let (pad_tw, pad_fb, handled_spacing_y) = section_padding_classes_or_attr(fields, &node.props);
     let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
 
     let has_h_margin = has_spacing_axis(&node.props, "margin", &["left", "right"]);
@@ -209,7 +209,7 @@ pub(super) fn render_section(
     if is_unbounded {
         inner_cls.push("max-w-none".to_owned());
     }
-    if !has_spacing_axis(&node.props, "padding", &["top", "bottom"]) {
+    if !handled_spacing_y {
         for sy in section_spacing_y_classes(str_prop(&node.props, "spacing_y", "none")) {
             inner_cls.push((*sy).to_owned());
         }
@@ -228,7 +228,7 @@ pub(super) fn render_section(
     };
     let reveal_attr = reveal_attr_and_mark_js(&node.props, is_preview, budget);
     let mut style_parts = String::new();
-    if has_min_h {
+    if !full_screen && has_min_h {
         style_parts.push_str("min-height:var(--od-sec-min-h,0px);");
     }
     style_parts.push_str(&bg.style_consumers);

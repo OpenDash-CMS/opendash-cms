@@ -83,6 +83,7 @@ pub(super) fn render_cart_badge_node(
 }
 
 pub(super) fn render_mini_cart_node(
+    scope: &str,
     state: &BuilderRenderContext,
     node: &BlockNode,
     context: Option<&BuilderTemplateContext<'_>>,
@@ -226,10 +227,11 @@ pub(super) fn render_mini_cart_node(
         escape_html(checkout_lbl),
     );
 
+    let node_scope = super::super::scoped_css::loop_node_scope(scope, None, &node.id);
     let pad_attr = if pad_fb {
-        " data-od-spacing=\"padding\""
+        format!(" data-od-spacing=\"padding\" data-od-spacing-owner=\"{node_scope}\"")
     } else {
-        ""
+        String::new()
     };
     let bg_attr = if has_bg {
         " style=\"background-color:var(--od-box-bg);\""

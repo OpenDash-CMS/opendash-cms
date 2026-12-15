@@ -51,10 +51,10 @@ pub fn extract_spacing_breakpoint_values(
     }
 }
 
-pub fn spacing_field_tailwind_classes(
-    val: Option<&serde_json::Value>,
-    fallback: Option<opendash_core::field_schema::SpacingValue>,
-    responsive: bool,
+pub fn spacing_breakpoints_to_tailwind(
+    d_sv: Option<opendash_core::field_schema::SpacingValue>,
+    t_sv: Option<opendash_core::field_schema::SpacingValue>,
+    m_sv: Option<opendash_core::field_schema::SpacingValue>,
     unit: opendash_core::field_schema::CssUnit,
     property: opendash_core::field_schema::SpacingProperty,
 ) -> Option<Vec<String>> {
@@ -94,7 +94,6 @@ pub fn spacing_field_tailwind_classes(
         })
     };
 
-    let (d_sv, t_sv, m_sv) = extract_spacing_breakpoint_values(val, fallback, responsive);
     let d_box = match d_sv {
         Some(sv) => Some(to_box(sv)?),
         None => None,
@@ -107,11 +106,30 @@ pub fn spacing_field_tailwind_classes(
         Some(sv) => Some(to_box(sv)?),
         None => None,
     };
+    // Narrower-only side overrides must not cause compile_box_spacing_tailwind to fill
+    // unset wider desktop/tablet sides with 0px (e.g. md:pt-0). Fall back to desktop-first scoped CSS.
+    let d_sides = d_box.map(|b| b.sides()).unwrap_or([None; 4]);
+    let t_sides = t_box.map(|b| b.sides()).unwrap_or([None; 4]);
+    let m_sides = m_box.map(|b| b.sides()).unwrap_or([None; 4]);
+    if (0..4).any(|i| d_sides[i].is_none() && (t_sides[i].is_some() || m_sides[i].is_some())) {
+        return None;
+    }
     let prefix = match property {
         SpacingProperty::Padding => "p",
         SpacingProperty::Margin => "m",
     };
     compile_box_spacing_tailwind(prefix, d_box, t_box, m_box, allow_negative)
+}
+
+pub fn spacing_field_tailwind_classes(
+    val: Option<&serde_json::Value>,
+    fallback: Option<opendash_core::field_schema::SpacingValue>,
+    responsive: bool,
+    unit: opendash_core::field_schema::CssUnit,
+    property: opendash_core::field_schema::SpacingProperty,
+) -> Option<Vec<String>> {
+    let (d_sv, t_sv, m_sv) = extract_spacing_breakpoint_values(val, fallback, responsive);
+    spacing_breakpoints_to_tailwind(d_sv, t_sv, m_sv, unit, property)
 }
 
 pub struct LoopBlockContext<'a> {
