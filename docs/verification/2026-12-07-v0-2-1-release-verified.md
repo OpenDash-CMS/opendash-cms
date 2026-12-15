@@ -18,10 +18,10 @@
 3. **Đồng bộ số migration `0081` trong tài liệu tổng quan:**
    - Cập nhật [`README.md`](../../README.md) và [`SKILL.md`](../../.agents/skills/opendash-elephant/SKILL.md) từ `0001`–`0080` (`77` migrations) sang `0001`–`0081` (`78` SQLite migrations).
 4. **Khắc phục `5` lỗi script Playwright E2E phát hiện khi chạy đồng loạt trên `main`:**
-   - [`patterns_inline_editor_e2e.py`](../../cms/scripts/patterns_inline_editor_e2e.py): bổ sung loại trừ `/favicon.ico` (`404` console error tự động của Chromium) khớp với `13` E2E script còn lại.
-   - [`single_edit_and_terms_flow_e2e.py`](../../cms/scripts/single_edit_and_terms_flow_e2e.py): chờ `<option value="...">` trong `quick-edit-parent` hoàn tất nạp bất đồng bộ từ `listContentEntries` trước khi đọc danh sách option.
-   - [`core_blocks_v3_and_studio_route_e2e.py`](../../cms/scripts/core_blocks_v3_and_studio_route_e2e.py): bấm tab `themes-workspace-tabs-import` trên `#/appearance/themes` (khớp bố cục 3 tab từ `PR #725`) và loại trừ `/favicon.ico`.
-   - [`official_update_center_e2e.py`](../../cms/scripts/official_update_center_e2e.py): thêm `.resolve()` cho thư mục tạm (`root = Path(tmp).resolve()`) để tránh lỗi symlink `/var -> /private/var` mặc định trên macOS.
+   - [`patterns_inline_editor_e2e.py`](../../cms/scripts/e2e/studio/patterns_inline_editor_e2e.py): bổ sung loại trừ `/favicon.ico` (`404` console error tự động của Chromium) khớp với `13` E2E script còn lại.
+   - [`single_edit_and_terms_flow_e2e.py`](../../cms/scripts/e2e/content/single_edit_and_terms_flow_e2e.py): chờ `<option value="...">` trong `quick-edit-parent` hoàn tất nạp bất đồng bộ từ `listContentEntries` trước khi đọc danh sách option.
+   - [`core_blocks_v3_and_studio_route_e2e.py`](../../cms/scripts/e2e/studio/core_blocks_v3_and_studio_route_e2e.py): bấm tab `themes-workspace-tabs-import` trên `#/appearance/themes` (khớp bố cục 3 tab từ `PR #725`) và loại trừ `/favicon.ico`.
+   - [`official_update_center_e2e.py`](../../cms/scripts/e2e/admin/official_update_center_e2e.py): thêm `.resolve()` cho thư mục tạm (`root = Path(tmp).resolve()`) để tránh lỗi symlink `/var -> /private/var` mặc định trên macOS.
    - `opendashcms_site_e2e.py` *(đã tách sang `opendashcms-website`)*: thu hẹp selector mở drawer mobile thành `button[data-odc-sidebar-open]` sau khi `PR #732` bổ sung `data-odc-sidebar-open="true"` lên `.odc-sidebar-group`.
 5. **Nới `3` ngưỡng timeout cho chế độ `--release` thật (`F_FULLFSYNC` & `age::scrypt`):**
    - [`content_hooks.rs`](../../cms/crates/opendash-server/tests/plugin/content_hooks.rs#L148) và [`content_type_bridge.rs`](../../cms/crates/opendash-server/tests/plugin/content_type_bridge.rs#L106): nới deadline chờ khởi động server từ `15s` lên `45s`.
@@ -58,19 +58,19 @@ Chạy tuần tự (`concurrency: 1`) bằng `.venv-e2e` trên binary `--release
 
 | Script E2E | Phạm vi PR liên quan | Kết quả | Ghi chú quan sát |
 | --- | --- | --- | --- |
-| [`official_update_center_e2e.py`](../../cms/scripts/official_update_center_e2e.py) | `#714`, `#719` | **PASS** | `7/7` stages (`1440×900` & `390×844`) |
-| [`cloud_template_library_e2e.py`](../../cms/scripts/cloud_template_library_e2e.py) | `#708`, `#710`, `#718` | **PASS** | `26` mẫu, Studio insert, pattern save, draft page, ZIP export |
-| [`opendash_hub_publisher_e2e.py`](../../cms/scripts/opendash_hub_publisher_e2e.py) | `#723` | **PASS** | Hub CPTs, WebCrypto Ed25519 signing, `/updates/v1/*`, `/cloud-library/v1/*` |
+| [`official_update_center_e2e.py`](../../cms/scripts/e2e/admin/official_update_center_e2e.py) | `#714`, `#719` | **PASS** | `7/7` stages (`1440×900` & `390×844`) |
+| [`cloud_template_library_e2e.py`](../../cms/scripts/e2e/ecosystem/cloud_template_library_e2e.py) | `#708`, `#710`, `#718` | **PASS** | `26` mẫu, Studio insert, pattern save, draft page, ZIP export |
+| [`opendash_hub_publisher_e2e.py`](../../cms/scripts/e2e/ecosystem/opendash_hub_publisher_e2e.py) | `#723` | **PASS** | Hub CPTs, WebCrypto Ed25519 signing, `/updates/v1/*`, `/cloud-library/v1/*` |
 | `opendashcms_site_e2e.py` *(tách sang `opendashcms-website`)* | `#723`, `#728`, `#732` | **PASS** | `21` bề mặt `opendashcms-theme` — đã chạy lại trên binary `--release` hậu đồng bộ `main@a063e6bb6` sau khi chỉnh `button[data-odc-sidebar-open]` |
-| [`studio_tailwind_and_blueprint_import_e2e.py`](../../cms/scripts/studio_tailwind_and_blueprint_import_e2e.py) | `#716`, `#720` | **PASS** | `--fallback-fixture`, `console_issues: 0` |
-| [`field_controls_and_models_ux_e2e.py`](../../cms/scripts/field_controls_and_models_ux_e2e.py) | `#721` | **PASS** | `6/6` checks (`390×844` `0` overflow) |
-| [`patterns_inline_editor_e2e.py`](../../cms/scripts/patterns_inline_editor_e2e.py) | `#722` | **PASS** | `7/7` checks |
-| [`mcp_theme_oauth_e2e.py`](../../cms/scripts/mcp_theme_oauth_e2e.py) | `#717` | **PASS** | `MCP_THEME_OAUTH_E2E: PASS` |
-| [`shell_dashboard_media_contact_e2e.py`](../../cms/scripts/shell_dashboard_media_contact_e2e.py) | `#724` | **PASS** | `9/9` checks — đã chạy lại xác nhận trên binary `--release` rebuild sau bản vá `contact.rs` |
-| [`themes_plugins_safety_and_utilities_e2e.py`](../../cms/scripts/themes_plugins_safety_and_utilities_e2e.py) | `#725` | **PASS** | `7/7` checks |
-| [`single_edit_and_terms_flow_e2e.py`](../../cms/scripts/single_edit_and_terms_flow_e2e.py) | `#726`, `#730` | **PASS** | `5/5` CUJ |
-| [`core_blocks_v3_and_studio_route_e2e.py`](../../cms/scripts/core_blocks_v3_and_studio_route_e2e.py) | `#727` | **PASS** | Đạt cả `--fallback-fixture` và thực tế `aura-dental` (`repos/opendash-themes`) |
-| [`settings_seo_style_a_sweep_e2e.py`](../../cms/scripts/settings_seo_style_a_sweep_e2e.py) | `#729` | **PASS** | `PASS settings_seo_style_a_sweep_e2e.py` |
+| [`studio_tailwind_and_blueprint_import_e2e.py`](../../cms/scripts/e2e/studio/studio_tailwind_and_blueprint_import_e2e.py) | `#716`, `#720` | **PASS** | `--fallback-fixture`, `console_issues: 0` |
+| [`field_controls_and_models_ux_e2e.py`](../../cms/scripts/e2e/content/field_controls_and_models_ux_e2e.py) | `#721` | **PASS** | `6/6` checks (`390×844` `0` overflow) |
+| [`patterns_inline_editor_e2e.py`](../../cms/scripts/e2e/studio/patterns_inline_editor_e2e.py) | `#722` | **PASS** | `7/7` checks |
+| [`mcp_theme_oauth_e2e.py`](../../cms/scripts/e2e/ecosystem/mcp_theme_oauth_e2e.py) | `#717` | **PASS** | `MCP_THEME_OAUTH_E2E: PASS` |
+| [`shell_dashboard_media_contact_e2e.py`](../../cms/scripts/e2e/admin/shell_dashboard_media_contact_e2e.py) | `#724` | **PASS** | `9/9` checks — đã chạy lại xác nhận trên binary `--release` rebuild sau bản vá `contact.rs` |
+| [`themes_plugins_safety_and_utilities_e2e.py`](../../cms/scripts/e2e/themes/themes_plugins_safety_and_utilities_e2e.py) | `#725` | **PASS** | `7/7` checks |
+| [`single_edit_and_terms_flow_e2e.py`](../../cms/scripts/e2e/content/single_edit_and_terms_flow_e2e.py) | `#726`, `#730` | **PASS** | `5/5` CUJ |
+| [`core_blocks_v3_and_studio_route_e2e.py`](../../cms/scripts/e2e/studio/core_blocks_v3_and_studio_route_e2e.py) | `#727` | **PASS** | Đạt cả `--fallback-fixture` và thực tế `aura-dental` (`repos/opendash-themes`) |
+| [`settings_seo_style_a_sweep_e2e.py`](../../cms/scripts/e2e/admin/settings_seo_style_a_sweep_e2e.py) | `#729` | **PASS** | `PASS settings_seo_style_a_sweep_e2e.py` |
 
 ---
 

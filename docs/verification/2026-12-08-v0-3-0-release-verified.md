@@ -56,12 +56,12 @@ Chạy tuần tự (`concurrency: 1`) bằng `.venv-e2e` (Chrome `158.0.8127.108
 
 | Script E2E | Phạm vi PR liên quan | Kết quả | Chứng cứ quan sát |
 | --- | --- | --- | --- |
-| [`opendash_hub_publisher_e2e.py`](../../cms/scripts/opendash_hub_publisher_e2e.py) | `#737`, `#739` | **PASS** | `PASS opendash_hub_publisher_e2e.py` (Hub CPTs, WebCrypto Ed25519, `/updates/v1/*`, `/cloud-library/v1/*`) |
-| [`cloud_template_library_e2e.py`](../../cms/scripts/cloud_template_library_e2e.py) | `#737`, `#739`, `#740` | **PASS** | `PASS cloud_template_library_e2e.py` (`3` mẫu tự tạo trong `tempfile`, `/templates`, `#/patterns/cloud`, Studio insert copy & Export Cloud ZIP) |
-| [`studio_tailwind_and_blueprint_import_e2e.py`](../../cms/scripts/studio_tailwind_and_blueprint_import_e2e.py) | `#738` | **PASS** | `--fallback-fixture`, `{"ok": true, "mode": "fallback-fixture", "console_issues": 0}` |
-| [`core_blocks_v3_and_studio_route_e2e.py`](../../cms/scripts/core_blocks_v3_and_studio_route_e2e.py) | `#735`, `#736`, `#738` | **PASS** | `--fallback-fixture`, `{"ok": true, "mode": "fallback-fixture", "form_id": "1"}` |
-| [`shell_dashboard_media_contact_e2e.py`](../../cms/scripts/shell_dashboard_media_contact_e2e.py) | Hồi quy Admin Core | **PASS** | `9/9` checks (`setup`, `cuj01`–`cuj05`, `mobile_390_zero_overflow`, `editor_rbac`, `zero_console_and_page_errors`) |
-| [`universal_builder_v2_e2e.py`](../../cms/scripts/universal_builder_v2_e2e.py) | `#735`, `#736`, Builder V2 | **PASS** | `7/7` checks (`status: "PASS"`, `zero_console_http_and_csp_errors`, Chrome `158.0.8127.108`) |
+| [`opendash_hub_publisher_e2e.py`](../../cms/scripts/e2e/ecosystem/opendash_hub_publisher_e2e.py) | `#737`, `#739` | **PASS** | `PASS opendash_hub_publisher_e2e.py` (Hub CPTs, WebCrypto Ed25519, `/updates/v1/*`, `/cloud-library/v1/*`) |
+| [`cloud_template_library_e2e.py`](../../cms/scripts/e2e/ecosystem/cloud_template_library_e2e.py) | `#737`, `#739`, `#740` | **PASS** | `PASS cloud_template_library_e2e.py` (`3` mẫu tự tạo trong `tempfile`, `/templates`, `#/patterns/cloud`, Studio insert copy & Export Cloud ZIP) |
+| [`studio_tailwind_and_blueprint_import_e2e.py`](../../cms/scripts/e2e/studio/studio_tailwind_and_blueprint_import_e2e.py) | `#738` | **PASS** | `--fallback-fixture`, `{"ok": true, "mode": "fallback-fixture", "console_issues": 0}` |
+| [`core_blocks_v3_and_studio_route_e2e.py`](../../cms/scripts/e2e/studio/core_blocks_v3_and_studio_route_e2e.py) | `#735`, `#736`, `#738` | **PASS** | `--fallback-fixture`, `{"ok": true, "mode": "fallback-fixture", "form_id": "1"}` |
+| [`shell_dashboard_media_contact_e2e.py`](../../cms/scripts/e2e/admin/shell_dashboard_media_contact_e2e.py) | Hồi quy Admin Core | **PASS** | `9/9` checks (`setup`, `cuj01`–`cuj05`, `mobile_390_zero_overflow`, `editor_rbac`, `zero_console_and_page_errors`) |
+| [`universal_builder_v2_e2e.py`](../../cms/scripts/e2e/studio/universal_builder_v2_e2e.py) | `#735`, `#736`, Builder V2 | **PASS** | `7/7` checks (`status: "PASS"`, `zero_console_http_and_csp_errors`, Chrome `158.0.8127.108`) |
 
 ---
 

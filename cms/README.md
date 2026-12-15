@@ -63,6 +63,7 @@
 - Run: `python cms/scripts/check-standards.py && python cms/scripts/check-plans.py && python .agents/scripts/check-agent-artifacts.py`
 - Run: `node cms/scripts/check-i18n.mjs --strict && npm --prefix cms/admin run typecheck && npm --prefix cms/admin run build`
 - Run: `cargo fmt --manifest-path cms/Cargo.toml --all --check && python cms/scripts/run-tests.py --changed` (pre-release full suite: `python cms/scripts/run-tests.py --group all --release`)
+- E2E browser suites live under [`cms/scripts/e2e/`](scripts/e2e/README.md) (`python3 cms/scripts/run-e2e.py --list`).
 
 ## Theme contracts and operator checks
 
@@ -72,9 +73,9 @@ The CMS owns [core-catalog.json](contracts/core-catalog.json). Regenerate it aft
 For the following optional browser tests, use a trusted, reviewed checkout of OpenDash Skills containing `skills/` and `packages/`. The path points at the checkout root. Supply an existing debug binary and an isolated test environment. Scripts from the selected checkout or ZIP execute locally.
 
 ```sh
-python3 cms/scripts/remote_website_builder_e2e.py --binary "$CMS_BINARY" --skills-repo "$SKILLS_REPO"
-python3 cms/scripts/core_blocks_v3_and_studio_route_e2e.py --binary "$CMS_BINARY" --visual-qa --skills-repo "$SKILLS_REPO"
-python3 cms/scripts/remote_theme_e2e.py --binary "$CMS_BINARY" --skills-repo "$SKILLS_REPO"
+python3 cms/scripts/e2e/ecosystem/remote_website_builder_e2e.py --binary "$CMS_BINARY" --skills-repo "$SKILLS_REPO"
+python3 cms/scripts/e2e/studio/core_blocks_v3_and_studio_route_e2e.py --binary "$CMS_BINARY" --visual-qa --skills-repo "$SKILLS_REPO"
+python3 cms/scripts/e2e/themes/remote_theme_e2e.py --binary "$CMS_BINARY" --skills-repo "$SKILLS_REPO"
 # Alternatively, with an independently verified ZIP and no Skills checkout
-python3 cms/scripts/remote_theme_e2e.py --binary "$CMS_BINARY" --kit "$ZIP" --sha256 "$SHA256"
+python3 cms/scripts/e2e/themes/remote_theme_e2e.py --binary "$CMS_BINARY" --kit "$ZIP" --sha256 "$SHA256"
 ```

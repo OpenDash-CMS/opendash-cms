@@ -102,7 +102,7 @@ Cập nhật tài liệu và ví dụ P3, mở rộng sync_contract_check.py, đ
 - **Acceptance Criteria:** Bốn ca REST/MCP trên hai loại site, kiểm tra scope và Studio theo P4.
 - **Rollback:** Hoàn tác các slice phụ thuộc trước, sau đó revert checkpoint S05.
 
-Tái dùng luồng [OAuth E2E](../../cms/scripts/mcp_theme_oauth_e2e.py) và visual_qa_runner.py, thêm runner REST và client MCP độc lập theo P4. Ghi bằng chứng theo SHA và transport.
+Tái dùng luồng [OAuth E2E](../../cms/scripts/e2e/ecosystem/mcp_theme_oauth_e2e.py) và visual_qa_runner.py, thêm runner REST và client MCP độc lập theo P4. Ghi bằng chứng theo SHA và transport.
 
 ### Verification Plan
 

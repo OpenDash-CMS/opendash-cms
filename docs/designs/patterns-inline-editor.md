@@ -296,7 +296,7 @@ Render `<PatternEditorWorkspace>` directly on the `#fafafa` canvas (no `.od-admi
 2. **Adding a new `POST /api/admin/patterns/preview-unsaved` endpoint for `#/patterns/new` vs. unlocking `Live Preview` once created in `#/patterns/:id/edit`:**
    - *Rejected unsaved preview endpoint:* `previewEntryBuilder('pattern', id, ...)` already exists and requires a persisted entry ID; creating first (taking 1 click via `"Create pattern"` directly into `#/patterns/:id/edit`) unlocks full live server preview immediately with zero throwaway preview endpoints or unanchored media security surface.
 3. **Removing `#/appearance/library` completely vs. retaining `#/appearance/library` under `Appearance -> Themes`:**
-   - *Rejected deleting `#/appearance/library`:* Existing deep links and [cms_i18n_completeness_e2e.py](../../cms/scripts/cms_i18n_completeness_e2e.py#L128) navigate directly to `#/appearance/library`. Removing the duplicate `Synced patterns` tab while keeping `Theme templates` & `Site overrides` under `Appearance -> Themes` resolves IA duplication without breaking direct deep links.
+   - *Rejected deleting `#/appearance/library`:* Existing deep links and [cms_i18n_completeness_e2e.py](../../cms/scripts/e2e/admin/cms_i18n_completeness_e2e.py#L128) navigate directly to `#/appearance/library`. Removing the duplicate `Synced patterns` tab while keeping `Theme templates` & `Site overrides` under `Appearance -> Themes` resolves IA duplication without breaking direct deep links.
 
 ---
 
