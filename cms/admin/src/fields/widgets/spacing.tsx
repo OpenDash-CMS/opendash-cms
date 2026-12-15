@@ -5,12 +5,18 @@ import {
   fieldLabelTextClass,
   type FieldSurfaceVariant,
 } from '../fieldControlTheme.ts';
+import {
+  hasMixedDefinedValues,
+  patchSpacingBox,
+  SPACING_SIDES,
+  type SpacingSide,
+} from '../spacingEdges.ts';
 import { useI18n } from '../../i18n/index.tsx';
 import { useEffect, useState } from 'react';
 import type { SpacingValue } from '../types.ts';
 import { TW_PADDING_STEPS, TW_MARGIN_STEPS, pxToTwStep, ResponsiveDot, type ResponsiveDotInfo } from './shared.tsx';
 export function SpacingBoxControl({
-  label, propPrefix = 'p', value, min = 0, max = 256, unit = 'px',
+  label, propPrefix = 'p', value, fallbackValue, min = 0, max = 256, unit = 'px',
   allowTailwind = true, disabled = false, variant = 'studio', responsiveInfo, onChange, testIdPrefix,
 }: {
   label: string;
@@ -25,7 +31,7 @@ export function SpacingBoxControl({
   disabled?: boolean;
   variant?: FieldSurfaceVariant;
   responsiveInfo?: ResponsiveDotInfo;
-  onChange: (next: SpacingValue) => void;
+  onChange: (next: SpacingValue | undefined) => void;
   onReset?: () => void;
   resetLabel?: string;
   testIdPrefix?: string;
@@ -36,64 +42,81 @@ export function SpacingBoxControl({
   const twSteps = baseSteps.filter(step => step * 4 >= min && step * 4 <= max);
   const allowTw = allowTailwind && unit === 'px' && twSteps.length > 0;
 
-  const curT = value?.top ?? 0;
-  const curR = value?.right ?? 0;
-  const curB = value?.bottom ?? 0;
-  const curL = value?.left ?? 0;
+  const numOrUndef = (v: number | null | undefined): number | undefined =>
+    typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+  const ownT = numOrUndef(value?.top);
+  const ownR = numOrUndef(value?.right);
+  const ownB = numOrUndef(value?.bottom);
+  const ownL = numOrUndef(value?.left);
 
-  const definedSides = [value?.top, value?.right, value?.bottom, value?.left].filter(
-    (n): n is number => typeof n === 'number',
-  );
-  const allAligned = definedSides.every(n => pxToTwStep(n, twSteps) !== null);
+  const fbT = numOrUndef(fallbackValue?.top);
+  const fbR = numOrUndef(fallbackValue?.right);
+  const fbB = numOrUndef(fallbackValue?.bottom);
+  const fbL = numOrUndef(fallbackValue?.left);
+
+  const dispT = ownT ?? fbT;
+  const dispR = ownR ?? fbR;
+  const dispB = ownB ?? fbB;
+  const dispL = ownL ?? fbL;
+
+  const ownDefined = [ownT, ownR, ownB, ownL].filter((n): n is number => typeof n === 'number');
+  const dispDefined = [dispT, dispR, dispB, dispL].filter((n): n is number => typeof n === 'number');
+  const allAligned = ownDefined.every(n => pxToTwStep(n, twSteps) !== null)
+    && dispDefined.every(n => pxToTwStep(n, twSteps) !== null);
 
   type SpacingMode = 'equal' | 'xy' | 'sides';
-  const inferInitialMode = (): SpacingMode => {
-    if (definedSides.length === 0) return 'xy';
-    if (curT === curR && curR === curB && curB === curL) return 'equal';
-    if (curT === curB && curL === curR) return 'xy';
+  const inferMode = (): SpacingMode => {
+    if (dispDefined.length === 0) return 'sides';
+    if (dispT !== undefined && dispT === dispR && dispR === dispB && dispB === dispL) return 'equal';
+    if (dispT === dispB && dispL === dispR && (dispT !== undefined || dispL !== undefined)) return 'xy';
     return 'sides';
   };
 
-  const [mode, setMode] = useState<SpacingMode>(inferInitialMode);
+  const [mode, setMode] = useState<SpacingMode>(inferMode);
   const [unitMode, setUnitMode] = useState<'tw' | 'px'>(() => (allowTw && allAligned ? 'tw' : 'px'));
 
   useEffect(() => {
     if (!allowTw || !allAligned) setUnitMode('px');
   }, [allowTw, allAligned]);
 
+  const shapeSig = `${ownT ?? ''},${ownR ?? ''},${ownB ?? ''},${ownL ?? ''}|${dispT ?? ''},${dispR ?? ''},${dispB ?? ''},${dispL ?? ''}`;
   useEffect(() => {
-    if (mode === 'equal' && !(curT === curR && curR === curB && curB === curL)) {
-      setMode(curT === curB && curL === curR ? 'xy' : 'sides');
-    } else if (mode === 'xy' && !(curT === curB && curL === curR)) {
-      setMode('sides');
-    }
-  }, [curT, curR, curB, curL]);
+    setMode(inferMode());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shapeSig]);
 
-  const emitBox = (nextT: number, nextR: number, nextB: number, nextL: number) => {
-    onChange({
-      top: Math.min(max, Math.max(min, nextT)),
-      right: Math.min(max, Math.max(min, nextR)),
-      bottom: Math.min(max, Math.max(min, nextB)),
-      left: Math.min(max, Math.max(min, nextL)),
-    });
+  const patchSides = (patch: Partial<Record<SpacingSide, number | undefined>>) => {
+    const clamped: Partial<Record<SpacingSide, number | undefined>> = {};
+    for (const side of SPACING_SIDES) {
+      if (!Object.prototype.hasOwnProperty.call(patch, side)) continue;
+      const v = patch[side];
+      clamped[side] = v === undefined ? undefined : Math.min(max, Math.max(min, v));
+    }
+    onChange(patchSpacingBox(value, clamped));
   };
 
   const renderTwOrPxField = (
     ariaLabel: string,
-    currentPx: number,
-    onUpdatePx: (nextPx: number) => void,
+    currentPx: number | undefined,
+    inheritedPx: number | undefined,
+    mixed: boolean,
+    onUpdatePx: (nextPx: number | undefined) => void,
     sideTestId?: string,
   ) => {
     if (unitMode === 'tw' && allowTw) {
-      const matched = pxToTwStep(currentPx, twSteps);
+      const matched = currentPx !== undefined ? pxToTwStep(currentPx, twSteps) : null;
+      const fallbackMatched = currentPx === undefined && inheritedPx !== undefined ? pxToTwStep(inheritedPx, twSteps) : null;
       return (
         <select
           aria-label={ariaLabel}
           disabled={disabled}
           data-testid={sideTestId}
-          value={matched !== null ? String(matched) : ''}
+          value={!mixed && matched !== null ? String(matched) : ''}
           onChange={e => {
-            if (!e.target.value) return;
+            if (e.target.value === '') {
+              onUpdatePx(undefined);
+              return;
+            }
             const step = Number(e.target.value);
             if (Number.isFinite(step)) onUpdatePx(step * 4);
           }}
@@ -103,7 +126,17 @@ export function SpacingBoxControl({
               : 'h-8 w-full rounded border border-zinc-300 bg-white px-1 font-mono text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent'
           }
         >
-          {matched === null && <option value="">{currentPx}px</option>}
+          {matched === null && (
+            currentPx !== undefined && !mixed
+              ? <option value="">{currentPx}px</option>
+              : <option value="">
+                  {mixed
+                    ? __('Mixed')
+                    : fallbackMatched !== null
+                      ? ({ 0: __('None'), 1: 'XS', 2: 'S', 4: 'M', 6: 'L', 8: 'XL' } as Record<number, string>)[fallbackMatched] ?? `${fallbackMatched * 4}px`
+                      : inheritedPx ?? '—'}
+                </option>
+          )}
           {twSteps.map(step => (
             <option key={step} value={String(step)}>
               {({ 0: __('None'), 1: 'XS', 2: 'S', 4: 'M', 6: 'L', 8: 'XL' } as Record<number, string>)[step] ?? `${step * 4}px`}
@@ -112,8 +145,10 @@ export function SpacingBoxControl({
         </select>
       );
     }
+    const placeholder = mixed ? __('Mixed') : inheritedPx !== undefined ? String(inheritedPx) : '—';
     return (
-      <SpacingInput value={currentPx} min={min} max={max} unit={unit} disabled={disabled}
+      <SpacingInput value={mixed ? undefined : currentPx} placeholder={placeholder}
+        min={min} max={max} unit={unit} disabled={disabled}
         label={ariaLabel} testId={sideTestId} update={onUpdatePx}
         className={
           isAdmin
@@ -176,67 +211,98 @@ export function SpacingBoxControl({
       </div>
 
       <div className="col-span-full min-w-0">
-        {mode === 'equal' && (
-        <label className="flex items-center gap-2">
-          <span className="shrink-0 text-[11px] text-zinc-500">
-            {__("4 sides ({{unit}}):", { unit: unitMode === 'tw' && allowTw ? `${propPrefix}-*` : unit })}
-          </span>
-          <div className="min-w-0 flex-1">
-            {renderTwOrPxField(
-              __("{{label}} all four sides", { label }),
-              curT,
-              v => emitBox(v, v, v, v),
-              testIdPrefix ? `${testIdPrefix}-all` : undefined,
-            )}
-          </div>
-        </label>
-      )}
+        {mode === 'equal' && (() => {
+          const allMixed = hasMixedDefinedValues([ownT, ownR, ownB, ownL]);
+          const fbMixed = hasMixedDefinedValues([fbT, fbR, fbB, fbL]);
+          return (
+            <label className="flex items-center gap-2">
+              <span className="shrink-0 text-[11px] text-zinc-500">
+                {__("4 sides ({{unit}}):", { unit: unitMode === 'tw' && allowTw ? `${propPrefix}-*` : unit })}
+              </span>
+              <div className="min-w-0 flex-1">
+                {renderTwOrPxField(
+                  __("{{label}} all four sides", { label }),
+                  ownT,
+                  fbMixed ? undefined : fbT,
+                  allMixed || (ownDefined.length === 0 && fbMixed),
+                  v => patchSides({ top: v, right: v, bottom: v, left: v }),
+                  testIdPrefix ? `${testIdPrefix}-all` : undefined,
+                )}
+              </div>
+            </label>
+          );
+        })()}
 
-      {mode === 'xy' && (
-        <div className="grid grid-cols-2 gap-2">
-          <label className="space-y-0.5">
-            <span className="block text-xs text-zinc-500">
-              {__("Horizontal ({{unit}})", { unit: unitMode === 'tw' && allowTw ? `${propPrefix}x-*` : unit })}
-            </span>
-            {renderTwOrPxField(
-              __("{{label}} horizontal", { label }),
-              curL,
-              v => emitBox(curT, v, curB, v),
-              testIdPrefix ? `${testIdPrefix}-x` : undefined,
-            )}
-          </label>
-          <label className="space-y-0.5">
-            <span className="block text-xs text-zinc-500">
-              {__("Vertical ({{unit}})", { unit: unitMode === 'tw' && allowTw ? `${propPrefix}y-*` : unit })}
-            </span>
-            {renderTwOrPxField(
-              __("{{label}} vertical", { label }),
-              curT,
-              v => emitBox(v, curR, v, curL),
-              testIdPrefix ? `${testIdPrefix}-y` : undefined,
-            )}
-          </label>
-        </div>
-      )}
+      {mode === 'xy' && (() => {
+        const xMixed = hasMixedDefinedValues([ownL, ownR]);
+        const yMixed = hasMixedDefinedValues([ownT, ownB]);
+        const fbXMixed = hasMixedDefinedValues([fbL, fbR]);
+        const fbYMixed = hasMixedDefinedValues([fbT, fbB]);
+        return (
+          <div className="grid grid-cols-2 gap-2">
+            <label className="space-y-0.5">
+              <span className="block text-xs text-zinc-500">
+                {__("Horizontal ({{unit}})", { unit: unitMode === 'tw' && allowTw ? `${propPrefix}x-*` : unit })}
+              </span>
+              {renderTwOrPxField(
+                __("{{label}} horizontal", { label }),
+                ownL,
+                fbXMixed ? undefined : fbL,
+                xMixed || (ownL === undefined && ownR === undefined && fbXMixed),
+                v => patchSides({ left: v, right: v }),
+                testIdPrefix ? `${testIdPrefix}-x` : undefined,
+              )}
+            </label>
+            <label className="space-y-0.5">
+              <span className="block text-xs text-zinc-500">
+                {__("Vertical ({{unit}})", { unit: unitMode === 'tw' && allowTw ? `${propPrefix}y-*` : unit })}
+              </span>
+              {renderTwOrPxField(
+                __("{{label}} vertical", { label }),
+                ownT,
+                fbYMixed ? undefined : fbT,
+                yMixed || (ownT === undefined && ownB === undefined && fbYMixed),
+                v => patchSides({ top: v, bottom: v }),
+                testIdPrefix ? `${testIdPrefix}-y` : undefined,
+              )}
+            </label>
+          </div>
+        );
+      })()}
 
       {mode === 'sides' && (
         <div className="grid grid-cols-2 gap-1.5">
           {([
-            { key: 'top', label: __("Top"), val: curT, apply: (v: number) => emitBox(v, curR, curB, curL) },
-            { key: 'right', label: __("Right"), val: curR, apply: (v: number) => emitBox(curT, v, curB, curL) },
-            { key: 'bottom', label: __("Bottom"), val: curB, apply: (v: number) => emitBox(curT, curR, v, curL) },
-            { key: 'left', label: __("Left"), val: curL, apply: (v: number) => emitBox(curT, curR, curB, v) },
+            { key: 'top', label: __("Top"), val: ownT, fb: fbT },
+            { key: 'right', label: __("Right"), val: ownR, fb: fbR },
+            { key: 'bottom', label: __("Bottom"), val: ownB, fb: fbB },
+            { key: 'left', label: __("Left"), val: ownL, fb: fbL },
           ] as const).map(side => (
             <label key={side.key} className="space-y-0.5 text-center">
               <span className="block text-xs text-zinc-500">{metadataLabel(side, 'label', side.label)}</span>
               {renderTwOrPxField(
                 `${label} ${side.label}`,
                 side.val,
-                side.apply,
+                side.fb,
+                false,
+                v => patchSides({ [side.key]: v }),
                 testIdPrefix ? `${testIdPrefix}-${side.key}` : undefined,
               )}
             </label>
           ))}
+        </div>
+      )}
+      {ownDefined.length > 0 && (
+        <div className="mt-1.5 flex justify-end">
+          <button
+            type="button"
+            disabled={disabled}
+            data-testid={testIdPrefix ? `${testIdPrefix}-clear` : undefined}
+            onClick={() => onChange(undefined)}
+            className="text-[11px] font-medium text-zinc-500 underline hover:text-zinc-800 disabled:opacity-40"
+          >
+            {__("Clear")}
+          </button>
         </div>
       )}
       </div>

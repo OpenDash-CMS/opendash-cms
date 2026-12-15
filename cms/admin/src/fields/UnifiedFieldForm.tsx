@@ -3,7 +3,16 @@ import { ResponsiveActions } from './controls/ResponsiveActions.tsx';
 import { FieldShell } from './controls/FieldShell.tsx';
 import { metadataLabel } from '../i18n/metadata.ts';
 import { displayMetadata } from '../i18n/metadata.ts';
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
+import {
+  extractOwnViewportSpacing,
+  normalizeStudioSpacingGroups,
+  parseSpacingBox,
+  patchResponsiveSpacingBox,
+  resolveSpacingInheritedBox,
+  STUDIO_SPACING_ACCORDION_KEY,
+  summarizeSpacingGroup,
+} from './spacingEdges.ts';
 import { useI18n } from '../i18n/index.tsx';
 import { evaluateConditions } from './conditions.ts';
 import { FieldVariantContext, LEFT_LABEL_EXEMPT_TYPES } from './fieldControlTheme.ts';
@@ -65,6 +74,7 @@ export interface UnifiedFieldFormProps {
   rootValues?: Record<string, unknown>;
   bodyRichTextHideLabel?: boolean;
   bodyRichTextTrailingTab?: React.ReactNode;
+  injectedControl?: { afterKey: string; node: React.ReactNode };
   onApiError: (error: unknown, fallback: string) => void;
 }
 
@@ -150,6 +160,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   rootValues,
   bodyRichTextHideLabel = false,
   bodyRichTextTrailingTab,
+  injectedControl,
   onApiError,
 }) => {
   const { __, metadataEpoch } = useI18n();
@@ -355,9 +366,16 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
             return (
               <SpacingControl
                 field={field}
-                value={effectiveVal}
+                value={isResp ? extractOwnViewportSpacing(rawValue, viewport) : parseSpacingBox(rawValue)}
+                fallbackValue={isResp ? resolveSpacingInheritedBox(rawValue, viewport, field.default) : parseSpacingBox(field.default)}
                 disabled={isFieldDisabled}
-                onChange={emitValue}
+                onChange={nextBox => {
+                  if (!isResp) {
+                    commit(nextBox ?? {});
+                    return;
+                  }
+                  commit(patchResponsiveSpacingBox(rawValue, viewport, nextBox));
+                }}
               />
             );
           case 'entry_ref':
@@ -424,7 +442,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
       const useLeftLabel =
         labelPlacement === 'left' && layoutMode !== 'sidebar' && !LEFT_LABEL_EXEMPT_TYPES.has(field.type);
 
-      return (
+      const shell = (
         <FieldShell key={field.key} path={fullKey} statePath={statePath} label={metadataLabel(field, 'label', field.label)}
           className={spanClass} leftLabel={useLeftLabel}
           hint={field.type !== 'group' && field.instructions ? metadataLabel(field, 'instructions', field.instructions) : undefined}
@@ -434,6 +452,15 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
           {renderControl()}
         </FieldShell>
       );
+      if (injectedControl && field.key === injectedControl.afterKey) {
+        return (
+          <React.Fragment key={field.key}>
+            {shell}
+            {injectedControl.node}
+          </React.Fragment>
+        );
+      }
+      return shell;
     };
 
     const hasFieldError = (field: FieldSpec) => {
@@ -441,8 +468,11 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
       if (!fieldErrors || !evaluateConditions(field.conditions, scopeFields, scopeValues, effectiveRootSpecs, effectiveRootValues)) return false;
       return Object.keys(fieldErrors).some(key => key === path || key.startsWith(path + '.') || key.startsWith(path + '['));
     };
-    const renderItemList = (items: readonly FieldSpec[]): React.ReactNode => {
-      const segments = groupItemsIntoSegments(items);
+    const renderItemList = (items: readonly FieldSpec[], insideAccordion = false): React.ReactNode => {
+      const normalizedItems = context === 'studio_block' && !fieldPathPrefix && !insideAccordion
+        ? normalizeStudioSpacingGroups(items, __("Spacing"))
+        : items;
+      const segments = groupItemsIntoSegments(normalizedItems);
       return (
         <div className="od-field-grid-scope space-y-3">
           {segments.map((seg, idx) => {
@@ -475,12 +505,20 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                   const accKey = `${statePrefix}:${section.header.key}`;
                   const hasError = section.items.some(hasFieldError);
                   const isOpen = hasError || (openAccordions[accKey] ?? Boolean(section.header.open_by_default));
+                    const summaryText = section.header.key === STUDIO_SPACING_ACCORDION_KEY
+                    ? summarizeSpacingGroup(section.items, scopeValues, viewport, {
+                        unset: __("Unset"),
+                        padding: __("Padding"),
+                        margin: __("Margin"),
+                      })
+                    : undefined;
                   return (
                     <FieldAccordionGroup
                       key={section.header.key}
                       header={section.header}
                       open={isOpen}
                       hasError={hasError}
+                      summary={summaryText}
                       onToggle={() => {
                         setOpenAccordions(prev => {
                           const next: Record<string, boolean> = { ...prev };
@@ -494,7 +532,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                         });
                       }}
                     >
-                      {renderItemList(section.items)}
+                      {isOpen ? renderItemList(section.items, true) : null}
                     </FieldAccordionGroup>
                   );
                 })}
@@ -526,10 +564,17 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
     );
   };
 
+  const errorSig = fieldErrors ? Object.keys(fieldErrors).sort().join('|') : '';
+  useEffect(() => {
+    if (!errorSig || !surface.current) return;
+    const target = surface.current.querySelector<HTMLElement>('[aria-invalid="true"], input, select');
+    target?.focus();
+  }, [errorSig, surface]);
+
   const rendered = useMemo(
     () => scopeRenderer(displayMetadata(fields), values, onChange, disabled, ''),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [onChange, metadataEpoch, __, context, fields, values, richTextPresentation, layoutMode, viewport, siteTimezone, csrfToken, contextTypeKey, locale, disabled, readOnlyKeys, fieldErrors, savedValues, rootSpecs, rootValues, activeTabKey, openAccordions, labelPlacement, effectiveVariant],
+    [onChange, metadataEpoch, __, context, fields, values, richTextPresentation, layoutMode, viewport, siteTimezone, csrfToken, contextTypeKey, locale, disabled, readOnlyKeys, fieldErrors, savedValues, rootSpecs, rootValues, activeTabKey, openAccordions, labelPlacement, effectiveVariant, injectedControl],
   );
   return (
     <FieldVariantContext.Provider value={effectiveVariant}>

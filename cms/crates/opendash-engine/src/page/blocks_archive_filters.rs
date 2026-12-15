@@ -145,10 +145,11 @@ pub(super) fn render_archive_loop_block(
     let capped = &entries[..entries.len().min(24)];
     let (pad_tw, pad_fb, mar_tw, mar_fb) =
         block_spacing_wrappers(state, &node.block_id, &node.props);
+    let node_scope = super::scoped_css::loop_node_scope(scope, None, &node.id);
     let pad_attr = if pad_fb {
-        " data-od-spacing=\"padding\""
+        format!(" data-od-spacing=\"padding\" data-od-spacing-owner=\"{node_scope}\"")
     } else {
-        ""
+        String::new()
     };
     let nav_opt = if bool_prop(&node.props, "show_taxonomy_filter", false)
         && let Some(bar) = find_matching_filter_bar(td, node)

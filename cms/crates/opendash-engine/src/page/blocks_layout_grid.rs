@@ -176,10 +176,8 @@ pub(super) fn equal_grid_cols_classes(
             } else {
                 d
             };
-            if !reverse_mobile {
-                cls.push(format!("grid-cols-{m_eff}"));
-            }
-            if is_resp && has_t && t != m_eff {
+            cls.push(format!("grid-cols-{m_eff}"));
+            if is_resp && t != m_eff {
                 cls.push(format!("md:grid-cols-{t}"));
             }
             if is_resp && d != t {
@@ -338,7 +336,7 @@ pub(super) fn column_span_classes(node: &BlockNode, parent: NativeParentInfo<'_>
                     d
                 };
                 cls.push(format_col_span("", m_eff));
-                if has_t && t != m_eff {
+                if t != m_eff {
                     cls.push(format_col_span("md:", t));
                 }
                 if d != t {
@@ -404,7 +402,7 @@ pub(super) fn column_row_span_classes(
                     d
                 };
                 cls.push(format!("row-span-{m_eff}"));
-                if has_t && t != m_eff {
+                if t != m_eff {
                     cls.push(format!("md:row-span-{t}"));
                 }
                 if d != t {

@@ -1,5 +1,7 @@
 # Báo cáo kiểm chứng
 
+- [Studio Block Experience BX01–BX12](studio-block-experience.md) · Trải nghiệm dựng trang trực quan, 99 Core blocks, kiểm kê consumer, đo cuộn Add block (`-95.4%`) và Playwright E2E.
+
 - [Field Controls FC10–FC11](field-controls.md) · Tích hợp Admin, Studio và kiểm tra dữ liệu trên site tạm.
 
 - [Core-first authoring and Theme Options](theme-core-first.md) · Gỡ Store styles, giữ token đã cài và kiểm tra khả năng chỉnh nội dung bằng Core.

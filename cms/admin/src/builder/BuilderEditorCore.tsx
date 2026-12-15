@@ -2,18 +2,20 @@ import { allowsChange } from './document/nodePolicy.ts';
 import { expandCardLayout } from './document/component_expansion.ts';
 import { insertVisualBlock } from './document/visual_insertion.ts';
 import { validateStudioTemplate } from '../studio/studioTemplatePolicy.ts';
-import type { TemplateEditPolicy } from '../api/studio.ts';
+import { recordRecentBlock } from '../studio/recentBlocks.ts';
+import {
+  type BuilderEditorCoreProps,
+  type StudioBuilderView,
+  collectAncestorIds,
+} from './builderCoreHelpers.ts';
 import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
 import { useI18n } from '../i18n/index.tsx';
 import { useEffect, useRef, useState } from 'react';
 import * as builderApi from '../api/builder.ts';
 import type { BlockCatalogItemDto } from '../types.ts';
 import {
-  type BuilderContextTarget,
   type BuilderDocument,
-  type BuilderViewport,
   type NodeMeta,
-  type StudioBuilderClipboard,
   MAX_BUILDER_DEPTH,
   MAX_BUILDER_LISTS,
   MAX_BUILDER_PATTERN_INSTANCES,
@@ -48,49 +50,11 @@ import {
 import { BuilderInspector } from './BuilderInspector.tsx';
 import { PatternLibraryModal } from './PatternLibraryModal.tsx';
 import { MediaPicker } from '../features/media/MediaPicker.tsx';
-import { StudioBlockTree, type StudioMenuRequest } from '../studio/StudioBlockTree.tsx';
+import { StudioBlockTree } from '../studio/StudioBlockTree.tsx';
 import { StudioBlockCatalog } from '../studio/StudioBlockCatalog.tsx';
 import { DiagnosticsBanner } from './DiagnosticsBanner.tsx';
-import type { BuilderDiagnostic } from '../api/builder.ts';
-import type { TemplateDiagnostic } from '../api/client.ts';
 
-export type StudioBuilderView = 'tree' | 'properties' | 'add';
-
-export interface BuilderEditorCoreProps {
-  builderView: StudioBuilderView;
-  onBuilderViewChange: (view: StudioBuilderView) => void;
-  menuRequest?: StudioMenuRequest | null;
-  onMenuRequestHandled?: () => void;
-  canvasPickSeq?: number;
-  openPatternSeq?: number;
-  addTargetParentId: string | null;
-  onAddTargetParentIdChange: (id: string | null) => void;
-  clipboard: StudioBuilderClipboard | null;
-  onClipboardChange: (value: StudioBuilderClipboard | null) => void;
-  document: BuilderDocument;
-  selectedId: string | null;
-  onSelect: (id: string | null) => void;
-  onSavePolicy?: import('./document/nodePolicy.ts').PolicySave;
-  onChangeDocument: (next: BuilderDocument, nextSelected?: string | null, removedId?: string) => boolean;
-  csrfToken: string | null;
-  viewport: BuilderViewport;
-  themeRevision: number;
-  contextTarget: BuilderContextTarget;
-  contextTypeKey?: string | null;
-  locale?: string | null;
-  siteTimezone?: string;
-  requiresContentSlot?: boolean;
-  editPolicy?: TemplateEditPolicy | null;
-  effectiveSources?: Record<string, unknown>;
-  onEditPart?: (nodeId: string) => void;
-  diagnostics?: BuilderDiagnostic[];
-  templateDiagnostic?: TemplateDiagnostic | null;
-  hadFreeformWrap?: boolean;
-  hadRecovery?: boolean;
-  disabled?: boolean;
-  onMessage?: (text: string, failed?: boolean) => void;
-  onApiError: (error: unknown, fallback: string) => void;
-}
+export type { BuilderEditorCoreProps, StudioBuilderView };
 
 export function BuilderEditorCore({
   builderView,
@@ -111,6 +75,7 @@ export function BuilderEditorCore({
   csrfToken,
   viewport,
   themeRevision,
+  recentScopeKey = null,
   contextTarget,
   contextTypeKey = null,
   locale = null,
@@ -227,16 +192,10 @@ export function BuilderEditorCore({
 
   const finishInsert = (next: BuilderDocument, id: string, openProperties = false): boolean => {
     if (!applyUpdate(next, id)) return false;
-    setExpandedIds(previous => {
-      const nextExpanded = new Set(previous);
-      const byId = new Map(allNodes(next).map(entry => [entry.node.id, entry]));
-      let parent = byId.get(id)?.parentId ?? null;
-      while (parent) {
-        nextExpanded.add(parent);
-        parent = byId.get(parent)?.parentId ?? null;
-      }
-      return nextExpanded;
-    });
+    const ancestors = collectAncestorIds(next, id);
+    if (ancestors.length > 0) {
+      setExpandedIds(previous => new Set([...previous, ...ancestors]));
+    }
     onBuilderViewChange(openProperties ? 'properties' : 'tree');
     onAddTargetParentIdChange(null);
     return true;
@@ -250,7 +209,9 @@ export function BuilderEditorCore({
       onMessage?.(__("Cannot add this block at the selected location."), true);
       return;
     }
-    finishInsert(result.document, result.id, !schema?.supports_children);
+    if (finishInsert(result.document, result.id, !schema?.supports_children)) {
+      recordRecentBlock(recentScopeKey, blockId);
+    }
   };
 
   const handleDropNode = (sourceId: string, targetParentId: string | null, targetIndex: number) => {
@@ -564,6 +525,7 @@ export function BuilderEditorCore({
           parentId={addTargetParentId}
           blockSchemas={blockSchemas}
           contextTarget={contextTarget}
+          recentScopeKey={recentScopeKey}
           disabled={disabled}
           onInsertBlock={handleInsertBlock}
           onOpenPatternLibrary={() => setShowPatternLibrary(true)}

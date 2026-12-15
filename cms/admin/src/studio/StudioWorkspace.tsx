@@ -8,6 +8,7 @@ import { prepareBodyForStudio } from '../features/editor/mixedBodyHtml.ts';
 import { useStudioEntryLink } from './useStudioEntryLink.ts';
 import { StudioSharedUsage } from './StudioSharedUsage.tsx';
 import { useStudioHistory } from './useStudioHistory.ts';
+import { buildRecentScopeKey, clearRecentBlocks } from './recentBlocks.ts';
 import { setOptionsSourceScope } from '../fields/optionsSource.ts';
 import { StudioSidebarResize, useStudioSidebarWidth } from './StudioSidebarResize.tsx';
 import { StudioMenuSaveContext, useStudioMenuSave } from './useStudioMenuSave.ts';
@@ -249,6 +250,21 @@ export const StudioWorkspace: React.FC<Props> = ({
 
   // Undo / Redo stack for active BuilderDocument
   const documentScope = JSON.stringify([siteInstanceId, user?.id, user?.role, resetToken, activeThemeId, selectedTargetKey, effectivePreviewLocale, isMode2 ? [entryTypeKey, entryId] : null]);
+  const recentScopeKey = buildRecentScopeKey({
+    siteInstanceId,
+    userId: user?.id,
+    userRole: user?.role,
+    authGeneration,
+    activeThemeId,
+  });
+  const prevRecentScopeRef = useRef<string | null>(null);
+  useEffect(() => {
+    const previous = prevRecentScopeRef.current;
+    if (previous && previous !== recentScopeKey) {
+      clearRecentBlocks(previous);
+    }
+    prevRecentScopeRef.current = recentScopeKey;
+  }, [recentScopeKey]);
   const incomplete = useMemo(() => new Map(), [documentScope]);
   const fieldUi = useMemo(() => new Map(), [documentScope]);
   const { undoStackRef, redoStackRef, historyCounts, setHistoryCounts, resetHistory, clearHistory } = useStudioHistory<HistorySnapshot>(
@@ -286,6 +302,7 @@ export const StudioWorkspace: React.FC<Props> = ({
     setLocaleReloadPending(false);
     setHydratedPreviewLocale(null);
     clearHistory();
+    clearRecentBlocks();
     mode1LoadedRef.current = false;
     mode2LoadedKeyRef.current = null;
     setGeneralSaved(null);
@@ -1192,6 +1209,7 @@ export const StudioWorkspace: React.FC<Props> = ({
                 locale={entryLocale ?? effectivePreviewLocale ?? null}
                 siteTimezone={generalDraft?.timezone ?? generalSaved?.timezone}
                 themeRevision={themeRevision}
+                recentScopeKey={recentScopeKey}
                 requiresContentSlot={false}
                 diagnostics={entryDiagnostics}
                 hadFreeformWrap={entryHadFreeformWrap}
@@ -1223,6 +1241,7 @@ export const StudioWorkspace: React.FC<Props> = ({
               localeState={localeState}
               previewLocale={localeDraftConflict ?? (localeBaselineMismatch ? hydratedPreviewLocale! : previewLocaleInvalid ? previewLocale : effectivePreviewLocale)}
               activeThemeId={activeThemeId}
+              recentScopeKey={recentScopeKey}
               commerceEnabled={commerceEnabled}
               cptTypes={cptTypes}
               cptTaxonomies={cptTaxonomies}

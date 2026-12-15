@@ -138,3 +138,71 @@ fn grid12_explicit_subspan_overrides_enable_12_tracks_at_matching_breakpoint() {
         "{md_tablet_only_subspan}"
     );
 }
+
+#[test]
+fn stack_below_none_preserves_grid_with_reverse_and_blank_tablet_cascade() {
+    // 1. Equal 2 columns + stack_below="none" + reverse_mobile=true keeps 2 columns across all breakpoints.
+    let eq_rev = render_grid12_row(
+        json!({ "layout_mode": "equal", "columns": 2, "stack_below": "none", "reverse_mobile": true }),
+        vec![json!({}), json!({})],
+    );
+    assert!(
+        eq_rev.contains("od-row builder-row grid grid-cols-2"),
+        "{eq_rev}"
+    );
+    assert!(!eq_rev.contains("flex-col-reverse"), "{eq_rev}");
+
+    // 2. Desktop 3, blank tablet, mobile 1 with stack_below="none" yields 3/3/1 (grid-cols-1 md:grid-cols-3).
+    let d3_m1_none = render_grid12_row(
+        json!({ "layout_mode": "equal", "columns": { "desktop": 3, "mobile": 1 }, "stack_below": "none" }),
+        vec![json!({}), json!({}), json!({})],
+    );
+    assert!(
+        d3_m1_none.contains("od-row builder-row grid grid-cols-1 md:grid-cols-3"),
+        "{d3_m1_none}"
+    );
+    assert!(!d3_m1_none.contains("lg:grid-cols-3"), "{d3_m1_none}");
+
+    // 3. grid_12 with span desktop 8/4, blank tablet, mobile 12/12 + stack_below="none" gives 8/4 on desktop and tablet.
+    let g12_none = render_grid12_row(
+        json!({ "layout_mode": "grid_12", "stack_below": "none", "reverse_mobile": true }),
+        vec![
+            json!({ "span": { "desktop": 8, "mobile": 12 } }),
+            json!({ "span": { "desktop": 4, "mobile": 12 } }),
+        ],
+    );
+    assert!(
+        g12_none.contains("od-row builder-row grid grid-cols-12"),
+        "{g12_none}"
+    );
+    assert!(
+        g12_none.contains("col-span-full md:col-span-8"),
+        "{g12_none}"
+    );
+    assert!(
+        g12_none.contains("col-span-full md:col-span-4"),
+        "{g12_none}"
+    );
+    assert!(!g12_none.contains("lg:col-span-8"), "{g12_none}");
+
+    // 4. Legacy document omitting layout_mode infers grid_12 from child span and preserves row_span tablet cascade.
+    let legacy_inferred = render_grid12_row(
+        json!({ "stack_below": "none" }),
+        vec![
+            json!({ "span": { "desktop": 8, "mobile": 12 }, "row_span": { "desktop": 2, "mobile": 1 } }),
+            json!({ "span": { "desktop": 4, "mobile": 12 } }),
+        ],
+    );
+    assert!(
+        legacy_inferred.contains("grid-cols-12"),
+        "{legacy_inferred}"
+    );
+    assert!(
+        legacy_inferred.contains("col-span-full md:col-span-8"),
+        "{legacy_inferred}"
+    );
+    assert!(
+        legacy_inferred.contains("row-span-1 md:row-span-2"),
+        "{legacy_inferred}"
+    );
+}
