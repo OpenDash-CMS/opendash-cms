@@ -42851,3 +42851,18 @@ msgstr ""
 
 msgid "Surface & Box"
 msgstr ""
+
+msgid "Basic Content"
+msgstr ""
+
+msgid "Dynamic Content"
+msgstr ""
+
+msgid "Cart & Checkout"
+msgstr ""
+
+msgid "Theme Blocks"
+msgstr ""
+
+msgid "Plugin Blocks"
+msgstr ""

@@ -42892,3 +42892,18 @@ msgstr "Cố định & Lớp hiển thị"
 
 msgid "Surface & Box"
 msgstr "Nền & Khung"
+
+msgid "Basic Content"
+msgstr "Nội dung cơ bản"
+
+msgid "Dynamic Content"
+msgstr "Nội dung động"
+
+msgid "Cart & Checkout"
+msgstr "Giỏ hàng & Thanh toán"
+
+msgid "Theme Blocks"
+msgstr "Block của Giao diện"
+
+msgid "Plugin Blocks"
+msgstr "Block của Plugin"

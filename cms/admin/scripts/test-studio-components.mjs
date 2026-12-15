@@ -256,3 +256,57 @@ test('BX05 organizeLayoutBlockFields standardizes all 6 Core layout blocks and k
   const synthOrg = policy.organizeLayoutBlockFields('core/section', synth, labels);
   assert.deepEqual(synthOrg.map(f => f.key), ['title', 'devices', 'padding', 'color', 'style_tab', 'scale']);
 });
+
+test('BX06 blockCatalogGroups covers all 99 Core blocks uniquely across 13 groups with Q05 prioritization', async () => {
+  const { readFileSync } = await import('node:fs');
+  const catalogJson = JSON.parse(readFileSync(fileURLToPath(new URL('../../contracts/core-catalog.json', import.meta.url)), 'utf8'));
+  const bundle = await build({
+    entryPoints: [fileURLToPath(new URL('../src/studio/blockCatalogGroups.ts', import.meta.url))],
+    bundle: true,
+    write: false,
+    platform: 'node',
+    format: 'esm',
+  });
+  const groups = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+
+  // Exact 99 Core block coverage with zero duplicates in explicit short-ID table.
+  const coreEntries = Object.entries(catalogJson.blocks);
+  assert.equal(coreEntries.length, 99);
+  const shortSeen = new Set();
+  for (const [gid, ids] of Object.entries(groups.CORE_GROUP_IDS_BY_SHORT_NAME)) {
+    for (const id of ids) {
+      assert.ok(!shortSeen.has(id), `Duplicate short ID ${id} in ${gid}`);
+      shortSeen.add(id);
+    }
+  }
+  assert.equal(shortSeen.size, 99);
+
+  for (const [blockId, entry] of coreEntries) {
+    const shortId = blockId.slice('core/'.length);
+    assert.ok(shortSeen.has(shortId), `Missing mapping for ${blockId}`);
+    const g = groups.resolveBlockGroup({ block_id: blockId, owner_kind: 'core', schema: entry.schema });
+    assert.ok(!['theme', 'plugin'].includes(g), `Core block ${blockId} fell into ${g}`);
+  }
+
+  // Theme / Plugin routing & future Core ID category fallback.
+  assert.equal(groups.resolveBlockGroup({ block_id: 'acme/hero', owner_kind: 'theme', schema: { category: 'layout' } }), 'theme');
+  assert.equal(groups.resolveBlockGroup({ block_id: 'plug/form', owner_kind: 'plugin', schema: { category: 'interactive' } }), 'plugin');
+  assert.equal(groups.resolveBlockGroup({ block_id: 'core/future-hero', owner_kind: 'core', schema: { category: 'marketing' } }), 'marketing');
+
+  // Q05 contextual resolution.
+  const rowPlan = groups.resolveContextCatalogPlan({ parentBlockId: 'core/row', insideLoop: false, contextTarget: { kind: 'entry_body', type_key: 'post' } });
+  assert.equal(rowPlan.preferredGroup, 'layout');
+  assert.equal(rowPlan.priorityBlockId, 'core/column');
+  const sortedRowItems = groups.sortGroupItemsForContext([{ block_id: 'core/row' }, { block_id: 'core/column' }, { block_id: 'core/spacer' }], rowPlan.priorityBlockId);
+  assert.equal(sortedRowItems[0].block_id, 'core/column');
+
+  assert.equal(groups.resolveContextCatalogPlan({ parentBlockId: 'core/tabs', insideLoop: false }).priorityBlockId, 'core/tab-panel');
+  assert.equal(groups.resolveContextCatalogPlan({ insideLoop: true, contextTarget: { kind: 'archive', type_key: 'post' } }).preferredGroup, 'template');
+  assert.equal(groups.resolveContextCatalogPlan({ insideLoop: false, contextTarget: { kind: 'single_custom', type_key: 'product' } }).preferredGroup, 'products');
+  assert.equal(groups.resolveContextCatalogPlan({ insideLoop: false, contextTarget: { kind: 'entry_body', type_key: 'page' } }).preferredGroup, 'basic_content');
+  assert.equal(groups.resolveContextCatalogPlan({ insideLoop: false, contextTarget: { kind: 'archive', type_key: 'post' } }).preferredGroup, 'layout');
+  assert.equal(
+    groups.pickInitialOpenGroup([{ id: 'basic_content', hasValidChoice: false }, { id: 'layout', hasValidChoice: true }], 'basic_content'),
+    'layout',
+  );
+});

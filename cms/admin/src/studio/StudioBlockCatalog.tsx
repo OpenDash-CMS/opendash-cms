@@ -8,6 +8,12 @@ import { useEffect, useState } from 'react';
 import { getBuilderIcons } from '../api/builder.ts';
 import type { BlockCatalogItemDto, BlockCategory, BlockSchema } from '../types.ts';
 import {
+  type CatalogGroupId,
+  resolveBlockGroup,
+  resolveContextCatalogPlan,
+  sortGroupItemsForContext,
+} from './blockCatalogGroups.ts';
+import {
   type BuilderContextTarget,
   type BuilderDocument,
   MAX_BUILDER_BYTES,
@@ -81,28 +87,21 @@ export function StudioBlockCatalog({
     return () => controller.abort();
   }, []);
 
-  const isTemplateMode = Boolean(
-    contextTarget && contextTarget.kind !== 'entry_body' && contextTarget.kind !== 'pattern',
-  );
-  const BLOCK_CATEGORIES: Array<{ key: BlockCategory; title: string }> = isTemplateMode
-    ? [
-        { key: 'template', title: __("Template context") },
-        { key: 'layout', title: __("Layout") },
-        { key: 'content', title: __("Content") },
-        { key: 'media', title: _x("Media", "studio.media") },
-        { key: 'interactive', title: __("Interactive") },
-        { key: 'marketing', title: __("Marketing") },
-        { key: 'plugin', title: __("Plugin") },
-      ]
-    : [
-        { key: 'layout', title: __("Layout") },
-        { key: 'content', title: __("Content") },
-        { key: 'media', title: _x("Media", "studio.media") },
-        { key: 'interactive', title: __("Interactive") },
-        { key: 'marketing', title: __("Marketing") },
-        { key: 'template', title: __("Template context") },
-        { key: 'plugin', title: __("Plugin") },
-      ];
+  const groupTitles: Readonly<Record<CatalogGroupId, string>> = {
+    layout: __("Layout"),
+    basic_content: __("Basic Content"),
+    media: _x("Media", "studio.media"),
+    navigation: __("Navigation"),
+    dynamic_content: __("Dynamic Content"),
+    interactive: __("Interactive"),
+    marketing: __("Marketing"),
+    products: __("Products"),
+    cart_checkout: __("Cart & Checkout"),
+    customer_account: __("Customer Account"),
+    template: __("Template"),
+    theme: __("Theme Blocks"),
+    plugin: __("Plugin Blocks"),
+  };
 
   const parentLoc = parentId !== null ? locate(document, parentId) : undefined;
   const parentItem = parentLoc ? findActiveCatalogItem(blockSchemas, parentLoc.node.block_id) : undefined;
@@ -164,6 +163,15 @@ export function StudioBlockCatalog({
   };
 
   const insideLoop = parentId !== null && isInsideLoopItem(document, parentId);
+  const catalogPlan = resolveContextCatalogPlan({
+    contextTarget,
+    parentBlockId: parentLoc?.node.block_id ?? null,
+    insideLoop,
+  });
+  const BLOCK_CATEGORIES: Array<{ key: CatalogGroupId; title: string }> = catalogPlan.groupOrder.map(key => ({
+    key,
+    title: groupTitles[key],
+  }));
   const catalogContext = insideLoop ? ({ kind: 'loop_item' } as const) : contextTarget;
   const compatibleItems = blockSchemas.filter(
     item =>
@@ -241,10 +249,13 @@ export function StudioBlockCatalog({
       )}
 
       {BLOCK_CATEGORIES.map(category => {
-        const items = compatibleItems.filter(item => item.schema.category === category.key);
+        const items = sortGroupItemsForContext(
+          compatibleItems.filter(item => resolveBlockGroup(item) === category.key),
+          catalogPlan.priorityBlockId,
+        );
         if (items.length === 0) return null;
         return (
-          <div className="space-y-2" key={category.key}>
+          <div className="space-y-2" key={category.key} data-catalog-group={category.key}>
             <h3 className="text-xs font-semibold text-slate-600">{metadataLabel(category, 'title', category.title)}</h3>
             <div className="grid grid-cols-2 gap-2">
               {items.map(item => {
