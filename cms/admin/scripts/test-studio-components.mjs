@@ -116,3 +116,79 @@ test('explicit Footer normalization keeps the rendered legacy label and typed UR
   assert.equal(props.contact_cta.label, 'Unused typed label');
   assert.equal(normalizeFooterContactProps('opendash-starter-theme/footer-brand', normalized), null);
 });
+
+test('BX03 layout field policy handles row mode, contextual fields, h_align, tag policy, and Section height state machine', async () => {
+  const bundle = await build({
+    entryPoints: [fileURLToPath(new URL('../src/builder/layoutFieldPolicy.ts', import.meta.url))],
+    bundle: true,
+    write: false,
+    platform: 'node',
+    format: 'esm',
+  });
+  const policy = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+
+  // Row layout mode inference mirrors Rust backend rules.
+  assert.equal(policy.resolveRowLayoutMode({ id: 'r1', block_id: 'core/row', props: { layout_mode: 'grid_12' } }), 'grid_12');
+  assert.equal(policy.resolveRowLayoutMode({ id: 'r2', block_id: 'core/row', props: { columns: 2 }, children: [{ id: 'c1', block_id: 'core/column', props: { span: 6 } }] }), 'equal');
+  assert.equal(policy.resolveRowLayoutMode({ id: 'r3', block_id: 'core/row', props: {}, children: [{ id: 'c1', block_id: 'core/column', props: { span: 8 } }] }), 'grid_12');
+  assert.equal(policy.resolveRowLayoutMode({ id: 'r4', block_id: 'core/row', props: {} }), 'equal');
+
+  // Column span hidden when parent row resolves equal mode, shown when grid_12.
+  const colFields = [{ key: 'span', type: 'range', label: 'Column Span' }, { key: 'v_align', type: 'select', label: 'Vertical Align' }];
+  const equalRow = { id: 're', block_id: 'core/row', props: { layout_mode: 'equal', columns: 2 }, children: [] };
+  const gridRow = { id: 'rg', block_id: 'core/row', props: { layout_mode: 'grid_12' }, children: [] };
+  const colNode = { id: 'col', block_id: 'core/column', props: { span: 6 } };
+  assert.deepEqual(
+    policy.applyStudioContextualFieldPolicy({ node: colNode, parentNode: equalRow, fields: colFields, isRoot: false }).fields.map(f => f.key),
+    ['v_align'],
+  );
+  assert.deepEqual(
+    policy.applyStudioContextualFieldPolicy({ node: colNode, parentNode: gridRow, fields: colFields, isRoot: false }).fields.map(f => f.key),
+    ['span', 'v_align'],
+  );
+
+  // Row hides columns in grid_12, hides reverse_mobile when stack_below === none, surfaces non-default legacy h_align.
+  const rowFields = [
+    { key: 'layout_mode', type: 'radio_buttons', label: 'Mode' },
+    { key: 'columns', type: 'range', label: 'Columns' },
+    { key: 'h_align', type: 'select', label: 'H Align' },
+    { key: 'reverse_mobile', type: 'boolean', label: 'Reverse' },
+    { key: 'stack_below', type: 'select', label: 'Stack' },
+  ];
+  const gridNoneRow = { id: 'rgn', block_id: 'core/row', props: { layout_mode: 'grid_12', stack_below: 'none', h_align: 'center' } };
+  const rowPol = policy.applyStudioContextualFieldPolicy({ node: gridNoneRow, parentNode: null, fields: rowFields, isRoot: false });
+  assert.deepEqual(rowPol.fields.map(f => f.key), ['layout_mode', 'stack_below']);
+  assert.equal(rowPol.legacyRowHAlign, 'center');
+  const cleanRow = { id: 'rc', block_id: 'core/row', props: { layout_mode: 'equal', h_align: 'start' } };
+  const cleanRowPol = policy.applyStudioContextualFieldPolicy({ node: cleanRow, parentNode: null, fields: rowFields, isRoot: false });
+  assert.deepEqual(cleanRowPol.fields.map(f => f.key), ['layout_mode', 'columns', 'reverse_mobile', 'stack_below']);
+  assert.equal(cleanRowPol.legacyRowHAlign, null);
+
+  // Section Height state machine: Auto -> Minimum without positive px returns null (no AST mutation).
+  assert.equal(policy.inferSectionHeightMode({ full_screen: true, min_height: 500 }), 'full');
+  assert.equal(policy.inferSectionHeightMode({ full_screen: false, min_height: 500 }), 'min');
+  assert.equal(policy.inferSectionHeightMode({ full_screen: false, min_height: { mobile: 320 } }), 'min');
+  assert.equal(policy.inferSectionHeightMode({ full_screen: false }), 'auto');
+  assert.equal(policy.buildSectionHeightTransition({}, 'min'), null);
+  assert.equal(policy.buildSectionHeightTransition({}, 'min', 0), null);
+  assert.deepEqual(policy.buildSectionHeightTransition({ min_height: 500 }, 'full'), { min_height: 500, full_screen: true });
+  assert.deepEqual(policy.buildSectionHeightTransition({ full_screen: true, min_height: 500 }, 'auto'), { full_screen: false });
+
+  // Section tag restriction gives accessible explanation when nested or policy-restricted.
+  const secFields = [
+    { key: 'tag', type: 'select', label: 'Tag', options: [{ value: 'section', label: 'Section' }, { value: 'header', label: 'Header' }] },
+    { key: 'full_screen', type: 'boolean', label: 'Full Screen' },
+    { key: 'min_height', type: 'range', label: 'Min Height' },
+  ];
+  const secPol = policy.applyStudioContextualFieldPolicy({
+    node: { id: 's1', block_id: 'core/section', props: {} },
+    parentNode: null,
+    fields: secFields,
+    editPolicy: { version: 1, data_context: 'entry', entry_content_rule: 'optional', allowed_root_tags: ['section'], max_depth: 8, max_nodes: 512, max_bytes: 262144 },
+    isRoot: true,
+  });
+  assert.equal(secPol.hasSectionHeightControls, true);
+  assert.equal(secPol.tagRestricted, true);
+  assert.equal(secPol.tagDisabled, true);
+  assert.equal(secPol.fields[0].options.length, 1);
+});

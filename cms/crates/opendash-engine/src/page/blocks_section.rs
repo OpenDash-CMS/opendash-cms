@@ -228,7 +228,7 @@ pub(super) fn render_section(
     };
     let reveal_attr = reveal_attr_and_mark_js(&node.props, is_preview, budget);
     let mut style_parts = String::new();
-    if has_min_h {
+    if !full_screen && has_min_h {
         style_parts.push_str("min-height:var(--od-sec-min-h,0px);");
     }
     style_parts.push_str(&bg.style_consumers);

@@ -299,3 +299,38 @@ fn section_spacing_y_per_side_cascade_preserves_unmodified_edges_and_gutter() {
     assert!(html_d.contains("pt-0 pb-12 md:pb-16"), "{html_d}");
     assert!(!html_d.contains("pl-0"), "{html_d}");
 }
+
+#[test]
+fn section_full_screen_overrides_min_height_while_preserving_ast_prop() {
+    let state = BuilderRenderContext {
+        declared_blocks: crate::storage::page::embedded_core_block_defs().clone(),
+        ..Default::default()
+    };
+
+    let doc_full = BuilderDocument {
+        schema_version: 1,
+        blocks: vec![node(
+            "sec-fs",
+            "core/section",
+            json!({ "full_screen": true, "min_height": 500 }),
+            vec![],
+        )],
+    };
+    let html_full = render_builder_resolved(&state, &doc_full, false).unwrap().html;
+    assert!(html_full.contains("min-h-svh"), "{html_full}");
+    assert!(!html_full.contains("min-height:var(--od-sec-min-h,0px);"), "{html_full}");
+
+    let doc_min = BuilderDocument {
+        schema_version: 1,
+        blocks: vec![node(
+            "sec-fs",
+            "core/section",
+            json!({ "full_screen": false, "min_height": 500 }),
+            vec![],
+        )],
+    };
+    let html_min = render_builder_resolved(&state, &doc_min, false).unwrap().html;
+    assert!(!html_min.contains("min-h-svh"), "{html_min}");
+    assert!(html_min.contains("min-height:var(--od-sec-min-h,0px);"), "{html_min}");
+    assert!(html_min.contains("--od-sec-min-h:500px;"), "{html_min}");
+}

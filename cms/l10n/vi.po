@@ -42841,3 +42841,27 @@ msgstr "Cần chọn preset quyền API hoặc danh sách scopes không rỗng."
 
 msgid "Missing calendar media thumbnail"
 msgstr "Thiếu ảnh thu nhỏ media trong cấu trúc theo lịch"
+
+msgid "Minimum"
+msgstr "Tối thiểu"
+
+msgid "Full screen"
+msgstr "Toàn màn hình"
+
+msgid "Minimum height (px)"
+msgstr "Chiều cao tối thiểu (px)"
+
+msgid "Enter a height greater than 0 px."
+msgstr "Nhập chiều cao lớn hơn 0 px."
+
+msgid "Inherited from {{value1}}"
+msgstr "Kế thừa từ {{value1}}"
+
+msgid "Legacy horizontal alignment: {{value}}"
+msgstr "Căn ngang cũ: {{value}}"
+
+msgid "Only <section> is permitted for nested or restricted sections."
+msgstr "Chỉ cho phép thẻ <section> cho phần lồng bên trong hoặc vùng bị giới hạn."
+
+msgid "Tag options are restricted by the current template policy."
+msgstr "Tùy chọn thẻ HTML bị giới hạn bởi chính sách mẫu hiện tại."

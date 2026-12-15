@@ -1,5 +1,8 @@
 import { AccordionBindingFields, accordionControls } from './AccordionBindingFields.tsx';
+import { applyStudioContextualFieldPolicy } from './layoutFieldPolicy.ts';
+import { SectionHeightControl } from './SectionHeightControl.tsx';
 import { listTransition } from './document/listTransition.ts';
+import { inheritMetadataDisplay } from '../i18n/metadata.ts';
 import { policySource, setPolicy } from './document/nodePolicy.ts';
 import { normalizeFooterContactProps } from './document/component_expansion.ts';
 import type { TemplateEditPolicy } from '../api/studio.ts';
@@ -104,6 +107,7 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
     ? enclosingList.node.props.type_key.trim()
     : '';
   const effectiveContextTypeKey = enclosingListType || contextTypeKey || undefined;
+  const parentNode = item.parentId ? locate(document, item.parentId)?.node ?? null : null;
   const isCustomListLoop = node.block_id === 'core/list'
     && Boolean(node.children?.some(c => c.block_id === 'core/loop-item'));
   const filteredFields = schema
@@ -111,11 +115,27 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
         ? pruneEmptyFieldSetAccordions(schema.fields.filter(f => !ENTRY_CARD_DISPLAY_KEYS.has(f.key)))
         : schema.fields)
     : [];
-  const visibleFields = filteredFields
-    .filter(field => node.block_id !== 'core/accordion' || !accordionControls.has(field.key))
-    .map(field => node.block_id === 'core/section' && field.key === 'tag' && editPolicy
-    ? { ...field, options: field.options?.filter(option => (item.parentId === null ? editPolicy.allowed_root_tags : ['section']).includes(option.value)) }
-    : field);
+  const baseFields = filteredFields.filter(
+    field => node.block_id !== 'core/accordion' || !accordionControls.has(field.key),
+  );
+  const contextualPolicy = applyStudioContextualFieldPolicy({
+    node,
+    parentNode,
+    fields: baseFields,
+    editPolicy,
+    isRoot: item.parentId === null,
+  });
+  const tagHint = contextualPolicy.tagRestrictionReason === 'nested_only_section'
+    ? __("Only <section> is permitted for nested or restricted sections.")
+    : contextualPolicy.tagRestrictionReason === 'policy_restricted'
+      ? __("Tag options are restricted by the current template policy.")
+      : undefined;
+  const visibleFields = contextualPolicy.fields.map(field =>
+    field.key === 'tag' && tagHint
+      ? inheritMetadataDisplay({ ...field, instructions: tagHint }, field)
+      : field,
+  );
+  const readOnlyFieldKeys = contextualPolicy.tagDisabled ? new Set(['tag']) : undefined;
 
   const commitTextMeta = (
     field: 'name' | 'html_id' | 'class_name',
@@ -212,6 +232,30 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
             <AccordionBindingFields key={node.id} values={effectiveProps}
               typeKey={inLoopItem ? undefined : effectiveContextTypeKey}
               change={values => onChangeProps(node.id, values)} />}
+          {contextualPolicy.hasSectionHeightControls && (
+            <SectionHeightControl
+              nodeId={node.id}
+              props={effectiveProps}
+              viewport={viewport}
+              onChange={nextProps => onChangeProps(node.id, nextProps)}
+            />
+          )}
+          {contextualPolicy.legacyRowHAlign && (
+            <div className="flex items-center justify-between gap-2 rounded border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-amber-950" data-testid="studio-legacy-row-halign">
+              <span className="min-w-0 truncate">{__("Legacy horizontal alignment: {{value}}", { value: contextualPolicy.legacyRowHAlign })}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = { ...effectiveProps };
+                  delete next.h_align;
+                  onChangeProps(node.id, next);
+                }}
+                className="shrink-0 rounded border border-amber-300 bg-white px-2 py-0.5 text-[11px] font-medium text-amber-950 hover:bg-amber-100"
+              >
+                {__("Reset")}
+              </button>
+            </div>
+          )}
           {visibleFields.length > 0 ? (
             <>{filteredFields.filter(field => field.key === 'source' || field.key.endsWith('_source')).map(field => {
         if ((effectiveProps[field.key] ?? field.default) !== 'theme') return null;
@@ -227,6 +271,7 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
               layoutMode="sidebar"
               viewport={viewport}
               values={effectiveProps}
+              readOnlyKeys={readOnlyFieldKeys}
               onChange={nextProps => onChangeProps(node.id, listTransition(node.block_id, effectiveProps, nextProps))}
               csrfToken={csrfToken}
               siteTimezone={siteTimezone}

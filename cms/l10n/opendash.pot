@@ -42800,3 +42800,27 @@ msgstr ""
 
 msgid "Missing calendar media thumbnail"
 msgstr ""
+
+msgid "Minimum"
+msgstr ""
+
+msgid "Full screen"
+msgstr ""
+
+msgid "Minimum height (px)"
+msgstr ""
+
+msgid "Enter a height greater than 0 px."
+msgstr ""
+
+msgid "Inherited from {{value1}}"
+msgstr ""
+
+msgid "Legacy horizontal alignment: {{value}}"
+msgstr ""
+
+msgid "Only <section> is permitted for nested or restricted sections."
+msgstr ""
+
+msgid "Tag options are restricted by the current template policy."
+msgstr ""
