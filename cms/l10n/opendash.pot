@@ -42755,3 +42755,36 @@ msgstr ""
 #: admin:builder.accordion
 msgid "The category data exceeds the display limit."
 msgstr ""
+
+msgid "Unavailable"
+msgstr ""
+
+msgid "Enter a value from {{min}} to {{max}}."
+msgstr ""
+
+msgid "Invalid color. Press Escape to revert."
+msgstr ""
+
+msgid "From Desktop"
+msgstr ""
+
+msgid "From Tablet"
+msgstr ""
+
+msgid "All devices"
+msgstr ""
+
+msgid "Set on this device"
+msgstr ""
+
+msgid "Remove Tablet and Mobile overrides? Desktop will be kept."
+msgstr ""
+
+msgid "Reset Tablet and Mobile"
+msgstr ""
+
+msgid "Back to results"
+msgstr ""
+
+msgid "Selection limit reached."
+msgstr ""

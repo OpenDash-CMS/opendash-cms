@@ -204,6 +204,7 @@ export function resolveResponsiveValue<T>(
 
 /** Source and reset eligibility must agree even for 0, null and legacy scalar values. */
 export function responsiveState(raw: unknown, viewport: FieldViewport, fallback?: unknown) {
+  if (raw && typeof raw === 'object' && !Array.isArray(raw) && !Object.keys(raw).length) raw = undefined;
   const map = isResponsiveMap(raw) ? raw : undefined;
   const resolved = resolveResponsiveValue(raw, viewport, fallback);
   const own = map?.[viewport] != null;

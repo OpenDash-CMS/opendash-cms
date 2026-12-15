@@ -1,7 +1,6 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
-import React, { useEffect, useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState, useRef, useLayoutEffect } from 'react';
 import { queryContentEntryTable } from '../../api/content.ts';
-import { AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
 import type { EntryTableRow } from '../../features/content/types.ts';
 import { enumLabel } from '../../i18n/enumLabels.ts';
 import { useI18n } from '../../i18n/index.tsx';
@@ -43,6 +42,13 @@ export const EntryRefControl: React.FC<{
   const [activeCpt, setActiveCpt] = useState<string>(() =>
     !isWildcard ? (field.target_types?.[0] ?? 'post') : '',
   );
+  const trigger = useRef<HTMLButtonElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const [manage, setManage] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [searchRows, setSearchRows] = useState<EntryTableRow[]>([]);
@@ -73,15 +79,18 @@ export const EntryRefControl: React.FC<{
     return () => controller.abort();
   }, [isWildcard, field.target_types, onApiError]);
 
-  const selectedIdsKey = selectedIds.join(',');
+  useEffect(() => {
+    setResolvedMap({});
+    setSearchRows([]);
+  }, [locale, disabled]);
+  const selectedIdsKey = [...selectedIds].sort((a, b) => a - b).join(',');
   useEffect(() => {
     if (!selectedIdsKey) {
       return;
     }
-    const missing = selectedIds.filter(eid => !resolvedMap[eid]);
-    if (missing.length === 0) return;
+
     const controller = new AbortController();
-    resolveEntriesByIds(selectedIds, controller.signal)
+    resolveEntriesByIds(selectedIdsKey.split(',').map(Number), controller.signal)
       .then(items => {
         if (controller.signal.aborted) return;
         setResolvedMap(prev => {
@@ -94,13 +103,45 @@ export const EntryRefControl: React.FC<{
         // Non-fatal; fallback badge renders `#id`
       });
     return () => controller.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedIdsKey]);
+  }, [selectedIdsKey, locale, disabled]);
+
+  const close = (restore = true) => {
+    setSearchOpen(false);
+    if (restore) trigger.current?.focus({preventScroll:true});
+  };
+  useLayoutEffect(() => {
+    if (!searchOpen) return;
+    if (disabled) { setSearchOpen(false); return; }
+    const outside = (event: Event) => {
+      if (!root.current?.contains(event.target as Node)) setSearchOpen(false);
+    };
+    const popup = panel.current;
+    const button = trigger.current;
+    if (popup && button) {
+      const scroller = button.closest('.overflow-y-auto, .overflow-auto');
+      const bottom = Math.min(window.innerHeight, scroller?.getBoundingClientRect().bottom ?? window.innerHeight);
+      const available = bottom - button.getBoundingClientRect().bottom - 10;
+      if (available < 252) {
+        if (scroller) scroller.scrollTop += 252 - available;
+        else button.scrollIntoView({ block: 'center' });
+      }
+      popup.style.maxHeight = Math.max(104, Math.min(280, bottom - button.getBoundingClientRect().bottom - 10)) + 'px';
+    }
+    if (!manage) search.current?.focus({preventScroll:true});
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+    };
+  }, [searchOpen, manage, disabled]);
 
   useEffect(() => {
-    if (!searchOpen || !activeCpt) return;
+    if (!searchOpen || !activeCpt || disabled || manage) return;
     const controller = new AbortController();
     setSearching(true);
+    setFailed(false);
+    setSearchRows([]);
     queryContentEntryTable(
       activeCpt,
       {
@@ -115,6 +156,7 @@ export const EntryRefControl: React.FC<{
       })
       .catch(err => {
         if (!controller.signal.aborted) {
+          setFailed(true);
           onApiError(err, __("Could not search entries."));
         }
       })
@@ -122,7 +164,7 @@ export const EntryRefControl: React.FC<{
         if (!controller.signal.aborted) setSearching(false);
       });
     return () => controller.abort();
-  }, [searchOpen, activeCpt, query, locale, onApiError]);
+  }, [searchOpen, activeCpt, query, locale, onApiError, disabled, manage, retry]);
 
   const cptOptions: DynamicSelectOption[] = isWildcard
     ? dynamicCpts
@@ -145,7 +187,7 @@ export const EntryRefControl: React.FC<{
       onChange([...selectedIds, row.id]);
     } else {
       onChange(row.id);
-      setSearchOpen(false);
+      close();
     }
   };
 
@@ -166,152 +208,99 @@ export const EntryRefControl: React.FC<{
     onChange(copy);
   };
 
+  const count = selectedIds.length;
+  const name = (eid: number) => resolvedMap[eid]?.title || '#' + eid;
+  const summary = count === 0 ? _x("Choose entry", "fields.entry_ref")
+    : count === 1 ? name(selectedIds[0]) : __('Selected ({{count}})', { count });
   return (
     <div className={FIELD_CONTROL_GRID_CLASS} data-testid={`field-entry-ref-${field.key}`}>
       <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} />
-      <AdminButton
-        size="sm"
-        variant="secondary"
-        className="justify-self-end"
-        disabled={disabled}
-        onClick={() => setSearchOpen(v => !v)}
-      >
-        {searchOpen ? __("Close") : _x("Choose entry", "fields.entry_ref")}
-      </AdminButton>
-
-      <div className="col-span-full space-y-2">
-        {selectedIds.length === 0 ? (
-          <p className="text-xs italic text-zinc-400">{__("No entry selected.")}</p>
-        ) : (
-          <ul className="space-y-1">
-            {selectedIds.map((entryId, idx) => {
-              const summary = resolvedMap[entryId];
-              return (
-                <li
-                  key={entryId}
-                  className="flex items-center justify-between gap-2 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
-                >
-                  <div className="min-w-0 flex-1">
-                    <span className="font-medium text-zinc-900">
-                      {summary ? summary.title : `#${entryId}`}
-                    </span>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-1">
-                      {summary ? (
-                        <>
-                          <AdminBadge tone="neutral">{summary.content_type_key}</AdminBadge>
-                          <AdminBadge tone={summary.publication_status === 'published' ? 'success' : 'warning'}>
-                            {enumLabel(summary.publication_status)}
-                          </AdminBadge>
-                          {summary.locale && <AdminBadge tone="neutral">{summary.locale}</AdminBadge>}
-                        </>
-                      ) : (
-                        <span className="text-[11px] text-zinc-400">ID #{entryId}</span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    {multiple && (
-                      <>
-                        <button
-                          type="button"
-                          disabled={disabled || idx === 0}
-                          aria-label={_x("Move up", "fields.common")}
-                          onClick={() => moveEntry(idx, -1)}
-                          className={microBtnClass}
-                        >
-                          ↑
-                        </button>
-                        <button
-                          type="button"
-                          disabled={disabled || idx === selectedIds.length - 1}
-                          aria-label={_x("Move down", "fields.common")}
-                          onClick={() => moveEntry(idx, 1)}
-                          className={microBtnClass}
-                        >
-                          ↓
-                        </button>
-                      </>
-                    )}
-                    <button
-                      type="button"
-                      disabled={disabled}
-                      aria-label={__("Remove")}
-                      onClick={() => removeEntry(entryId)}
-                      className={`${microBtnClass} text-rose-600 hover:bg-rose-50 hover:text-rose-700`}
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        {searchOpen && (
-          <div className="space-y-2 rounded-lg border border-zinc-200 bg-zinc-50/80 p-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              {cptOptions.length > 1 && (
-                <select
-                  aria-label={__("Content type")}
-                  disabled={disabled}
-                  value={activeCpt}
-                  onChange={e => setActiveCpt(e.target.value)}
-                  className={
-                    variant === 'admin'
-                      ? 'h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent'
-                      : 'h-8 rounded border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent'
-                  }
-                >
-                  {cptOptions.map(opt => (
-                    <option key={opt.value} value={opt.value}>
-                      {metadataLabel(opt, 'label', opt.label)}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <input
-                id={id}
-                type="search"
-                value={query}
-                disabled={disabled}
-                placeholder={__("Search by title…")}
-                onChange={e => setQuery(e.target.value)}
-                className={`${fieldInputClass(variant)} flex-1`}
-              />
-            </div>
-
-            {searching ? (
-              <p className="text-xs text-zinc-500">{__("Loading…")}</p>
-            ) : searchRows.length === 0 ? (
-              <p className="text-xs italic text-zinc-400">{__("No matching entries found.")}</p>
-            ) : (
-              <ul className="max-h-48 space-y-1 overflow-y-auto">
-                {searchRows.map(row => {
+      <div className="relative col-span-full min-w-0" ref={root}
+        onKeyDown={event => {
+          if (!searchOpen || event.nativeEvent.isComposing) return;
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+            return;
+          }
+          if (manage || event.target instanceof HTMLSelectElement) return;
+          const results = [...(panel.current?.querySelectorAll<HTMLButtonElement>('[data-result]:enabled') ?? [])];
+          const index = results.indexOf(event.target as HTMLButtonElement);
+          if (event.key === 'Enter' && event.target === search.current) {
+            event.preventDefault();
+            results[0]?.click();
+          } else if (['ArrowUp', 'ArrowDown'].includes(event.key)) {
+            event.preventDefault();
+            event.stopPropagation();
+            (results[index + (event.key === 'ArrowUp' ? -1 : 1)] ?? search.current)?.focus();
+          }
+        }}>
+        <div className="flex items-center gap-1">
+          <button id={id} ref={trigger} type="button" disabled={disabled} aria-expanded={searchOpen}
+            aria-controls={searchOpen ? id + '-choices' : undefined}
+            className={fieldInputClass(variant) + ' flex flex-1 items-center justify-between gap-2 text-left'}
+            title={summary}
+            onClick={() => {
+              if (searchOpen) return close();
+              setManage(false);
+              setQuery('');
+              setSearchOpen(true);
+            }}>
+            <span className="truncate">{summary}</span><span aria-hidden="true">⌄</span>
+          </button>
+          {count === 1 && <button type="button" className={microBtnClass} disabled={disabled}
+            aria-label={__('Remove')} onClick={() => { removeEntry(selectedIds[0]); close(); }}>×</button>}
+        </div>
+        {searchOpen && !disabled && (
+          <div ref={panel} id={id + '-choices'} className="od-entry-menu absolute inset-x-0 top-full z-20 mt-1 flex max-h-72 flex-col gap-1 overflow-y-auto rounded-lg border border-zinc-300 bg-white p-2 text-xs shadow-lg">
+            {!manage && <>
+              {cptOptions.length > 1 && <select className={fieldInputClass(variant) + ' shrink-0'}
+                aria-label={__('Content type')} value={activeCpt} onChange={e => setActiveCpt(e.target.value)}>
+                {cptOptions.map(opt => <option key={opt.value} value={opt.value}>{metadataLabel(opt,'label',opt.label)}</option>)}
+              </select>}
+              <input type="search" ref={search} className={fieldInputClass(variant) + ' shrink-0'} value={query}
+                aria-label={__('Search by title…')} placeholder={__('Search by title…')} onChange={e => setQuery(e.target.value)} />
+            </>}
+            {multiple && <button type="button" className="shrink-0 rounded px-1 text-left font-medium text-od-accent hover:bg-od-accent-soft"
+              aria-pressed={manage} onClick={() => setManage(!manage)}>
+              {manage ? __('Back to results') : __('Selected ({{count}})', { count })}
+            </button>}
+            <div className="min-h-10 overflow-y-auto overscroll-contain">
+              {manage ? (count === 0 ? <p>{__('No entry selected.')}</p> : selectedIds.map((eid, i) =>
+                <div key={eid} className="flex items-center gap-1 py-1">
+                  <span className="min-w-0 flex-1 truncate" title={name(eid)}>{name(eid)}</span>
+                  <button type="button" disabled={!i} className={microBtnClass} aria-label={_x('Move up','fields.common') + ' ' + name(eid)}
+                    onClick={() => moveEntry(i, -1)}>↑</button>
+                  <button type="button" disabled={i === count-1} className={microBtnClass} aria-label={_x('Move down','fields.common') + ' ' + name(eid)}
+                    onClick={() => moveEntry(i, 1)}>↓</button>
+                  <button type="button" className={microBtnClass} aria-label={__('Remove') + ' ' + name(eid)}
+                    onClick={() => removeEntry(eid)}>×</button>
+                </div>))
+                : searching ? <p role="status">{__('Loading…')}</p>
+                : failed ? <button type="button" onClick={() => setRetry(retry + 1)}>{__('Retry')}</button>
+                : searchRows.length === 0 ? <p role="status">{__('No matching entries found.')}</p>
+                : searchRows.map(row => {
                   const picked = selectedIds.includes(row.id);
-                  const limitHit = multiple && selectedIds.length >= maxItems && !picked;
-                  return (
-                    <li key={row.id}>
-                      <button
-                        type="button"
-                        disabled={disabled || picked || limitHit}
-                        onClick={() => addEntry(row)}
-                        className="flex w-full items-center justify-between gap-2 rounded border border-zinc-200 bg-white px-2.5 py-1.5 text-left text-xs hover:bg-od-accent-soft disabled:opacity-50"
-                      >
-                        <span className="truncate font-medium text-zinc-800">{metadataLabel(row, 'title', row.title)}</span>
-                        <span className="shrink-0 font-mono text-[10px] text-zinc-500">
-                          {picked ? __("Selected") : `#${row.id} · ${enumLabel(row.publication_status)}`}
-                        </span>
-                      </button>
-                    </li>
-                  );
+                  return <button key={row.id} type="button" data-result="" aria-pressed={picked}
+                    title={row.title + ' · #' + row.id + ' · ' + enumLabel(row.publication_status)}
+                    disabled={multiple && count >= maxItems && !picked}
+                    className="flex w-full items-center gap-1 rounded px-1.5 py-2 text-left hover:bg-zinc-100 aria-pressed:bg-od-accent-soft disabled:opacity-50"
+                    onClick={() => {
+                      if (multiple && picked) removeEntry(row.id);
+                      else addEntry(row);
+                      if (multiple) search.current?.focus({preventScroll:true});
+                    }}>
+                    {picked && <span aria-hidden="true">✓</span>}
+                    <span className="flex-1 truncate">{metadataLabel(row,'title',row.title)}</span>
+                    <span className="text-zinc-500">#{row.id}</span>
+                  </button>;
                 })}
-              </ul>
-            )}
+            </div>
+            {multiple && count >= maxItems && <p role="status">{__('Selection limit reached.')}</p>}
           </div>
         )}
       </div>
     </div>
   );
 };
-

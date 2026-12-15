@@ -16,7 +16,7 @@ const nested = [
   sample('many_types','select',['post'],{...source,...many},[]),
 ];
 const cases = [
-  sample('content','tab'), sample('help','message',undefined,{message:'Help'}),
+  sample('content','tab'), sample('help','message',undefined,{body:'Help'}),
   sample('title','text','Title'), sample('summary','textarea','Intro'),
   sample('story','richtext','<p>Intro</p>'), sample('mail','email','a@example.org'),
   sample('site','url','https://example.org'), sample('action','link',{url:'/info',label:'Link',new_tab:false,nofollow:false}),

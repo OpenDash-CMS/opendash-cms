@@ -308,3 +308,8 @@
   .od-spacing label.flex { flex-wrap: wrap; }
   .od-spacing label.flex > div { flex-basis: 90px; }
 }
+/* A field creates its own stacking context. Raise both it and any parent group while open. */
+.od-field-shell:has(.od-entry-menu) { position: relative; z-index: 3; }
+.od-field-shell fieldset { min-inline-size: 0; }
+.od-field-shell .od-entry-menu { overscroll-behavior: contain; }
+.od-field-shell .od-entry-menu button:focus-visible { outline-offset: -2px; }
