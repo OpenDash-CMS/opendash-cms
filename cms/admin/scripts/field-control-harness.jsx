@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { I18nProvider } from '../src/i18n/index.tsx';
 import { AdminConfirmProvider } from '../src/components/AdminConfirmProvider.tsx';
 import { BuilderEditorCore } from '../src/builder/BuilderEditorCore.tsx';
+import { FieldUiSession } from '../src/fields/fieldUiState.ts';
 import { prepareFields } from '../src/fields/usePendingInput.ts';
 import '../src/styles.css';
 
@@ -21,7 +22,7 @@ function Workspace() {
       {['desktop','tablet','mobile'].map(v=><button key={v} onClick={()=>setViewport(v)}>{v}</button>)}
       <button onClick={()=>{if (prepareFields()) window.saved=doc.blocks[0].props}}>Save</button>
     </div>
-    <div id="scroll" className="overflow-y-auto" style={{height:610,width:307}}>
+    <div data-studio-field-scroll="" id="scroll" className="overflow-y-auto" style={{height:610,width:307}}>
       <BuilderEditorCore builderView={view} onBuilderViewChange={setView} document={doc}
         selectedId="hero" onSelect={ignore} clipboard={null} onClipboardChange={ignore}
         onChangeDocument={next=>{change(next);return true}} viewport={viewport}
@@ -33,6 +34,6 @@ function Workspace() {
 }
 createRoot(document.getElementById('app')).render(
   <I18nProvider loadBootstrap={async()=>({effective_locale:'en',configured_locale:'en',catalog_etag:'test'})}>
-    <AdminConfirmProvider><Workspace/></AdminConfirmProvider>
+    <AdminConfirmProvider><FieldUiSession.Provider value={new Map()}><Workspace/></FieldUiSession.Provider></AdminConfirmProvider>
   </I18nProvider>
 );

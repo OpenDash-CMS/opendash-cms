@@ -136,6 +136,15 @@ def check(page, base, artifacts):
     scroll.screenshot(path=str(artifacts/'controls.png'))
     header.click()
     expect(page.get_by_role('treeitem',name='Section - Home hero')).to_be_focused()
+    page.get_by_role('treeitem',name='Section - Home hero').dblclick()
+    toggle = test('field-accordion-devices').locator('button[aria-expanded]').first
+    toggle.click()
+    expect(toggle).to_have_attribute('aria-expanded','false')
+    page.get_by_text('tablet',exact=True).click()
+    expect(toggle).to_have_attribute('aria-expanded','false')
+    header.click()
+    page.get_by_role('treeitem',name='Section - Home hero').dblclick()
+    expect(toggle).to_have_attribute('aria-expanded','false')
     assert not errors,errors
 
 

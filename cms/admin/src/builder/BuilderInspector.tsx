@@ -222,6 +222,7 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
         return text ? <p key={field.key} className="rounded bg-zinc-50 p-2 text-xs text-zinc-600">{__('Theme default')}: {text}</p> : null;
       })}
       <UnifiedFieldForm key={`${node.id}:${locale ?? ""}`}
+              nodeKey={JSON.stringify([node.id, node.block_id, locale])}
               fields={visibleFields}
               context="studio_block"
               layoutMode="sidebar"

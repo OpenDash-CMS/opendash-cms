@@ -1,3 +1,5 @@
+import { FieldUiSession } from '../fields/fieldUiState.ts';
+import { prepareFields } from '../fields/usePendingInput.ts';
 import { useBuilderShortcuts } from './useBuilderShortcuts.ts';
 import { allowsChange } from '../builder/document/nodePolicy.ts';
 import { metadataLabel } from '../i18n/metadata.ts';
@@ -237,8 +239,10 @@ export const StudioWorkspace: React.FC<Props> = ({
       : `#/cpt/${encodeURIComponent(entryTypeKey)}?status=trash`;
 
   // Undo / Redo stack for active BuilderDocument
+  const documentScope = JSON.stringify([siteInstanceId, user?.id, user?.role, resetToken, activeThemeId, selectedTargetKey, effectivePreviewLocale, isMode2 ? [entryTypeKey, entryId] : null]);
+  const fieldUi = useMemo(() => new Map(), [documentScope]);
   const { undoStackRef, redoStackRef, historyCounts, setHistoryCounts, resetHistory, clearHistory } = useStudioHistory<HistorySnapshot>(
-    JSON.stringify([siteInstanceId, user?.id, user?.role, resetToken, activeThemeId, selectedTargetKey, effectivePreviewLocale, isMode2 ? [entryTypeKey, entryId] : null]),
+    documentScope,
   );
 
   // Session & request guards
@@ -922,6 +926,7 @@ export const StudioWorkspace: React.FC<Props> = ({
     mode: StudioMenuRequest['mode'],
     anchor?: { x: number; y: number } | null,
   ) => {
+    if (!prepareFields()) return;
     if (loading || saving || localeDraftBlocked || !csrfToken || !builderActive || !locate(activeDoc, id)) return;
     if (isMode2) setEntrySelectedNodeId(id);
     else setTemplateSelectedNodeId(id);
@@ -930,6 +935,7 @@ export const StudioWorkspace: React.FC<Props> = ({
     setMenuRequest({ nodeId: id, mode, seq: ++menuRequestSeqRef.current, anchor });
   };
   const handleCanvasEdit = (id: string) => {
+    if (!prepareFields()) return;
     if (loading || saving || localeDraftBlocked || !csrfToken || !builderActive || !locate(activeDoc, id)) return;
     if (isMode2) setEntrySelectedNodeId(id);
     else setTemplateSelectedNodeId(id);
@@ -938,6 +944,7 @@ export const StudioWorkspace: React.FC<Props> = ({
     setBuilderView('properties');
   };
   const handleCanvasPick = (id: string) => {
+    if (!prepareFields()) return;
     setCanvasPickSeq(seq => seq + 1);
     setMenuRequest(null);
     if (isMode2) setEntrySelectedNodeId(id);
@@ -986,6 +993,7 @@ export const StudioWorkspace: React.FC<Props> = ({
   });
 
   return (
+    <FieldUiSession.Provider value={fieldUi}>
     <StudioMenuSaveContext.Provider value={menuSave}>
     <StudioThemeColorsProvider snapshot={optionsState.themeSnapshot} values={optionsState.themeDraft} designTokens={designTokens.effectiveDraft}>
     <div className="flex h-full min-h-0 w-full flex-col bg-zinc-100 text-zinc-900" data-testid="studio-workspace">
@@ -1126,7 +1134,7 @@ export const StudioWorkspace: React.FC<Props> = ({
               )}
             </div>
           )}
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div data-studio-field-scroll="" className="min-h-0 flex-1 overflow-y-auto">
           {!isMode2 && panel === 'templates' && templateDocument.snapshot && (templateScope.parent || selectedTarget?.target.kind === 'part') && <div className="space-y-1.5 border-b border-zinc-200 bg-zinc-50/70 px-3 py-2 text-xs" data-testid="studio-shared-scope">
             {templateScope.parent && <button type="button" className="font-medium text-sky-700 hover:underline" onClick={templateScope.back}>← {__("Return to template")}: {templateScope.parent}</button>}
             {selectedTarget?.target.kind === 'part' && <StudioSharedUsage snapshot={templateDocument.snapshot} targets={targets} onOpen={templateScope.navigate} />}
@@ -1327,5 +1335,6 @@ export const StudioWorkspace: React.FC<Props> = ({
     </div>
     </StudioThemeColorsProvider>
     </StudioMenuSaveContext.Provider>
+    </FieldUiSession.Provider>
   );
 };

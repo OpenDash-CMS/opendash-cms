@@ -1,3 +1,4 @@
+import { useFieldUiState } from './fieldUiState.ts';
 import { ResponsiveActions } from './controls/ResponsiveActions.tsx';
 import { FieldShell } from './controls/FieldShell.tsx';
 import { metadataLabel } from '../i18n/metadata.ts';
@@ -42,6 +43,7 @@ import {
   type TabGroupSection,
 } from './controls/LayoutPrimitives.tsx';
 export interface UnifiedFieldFormProps {
+  nodeKey?: string;
   fields: readonly FieldSpec[];
   context: FieldContext;
   values: Record<string, unknown>;
@@ -127,6 +129,7 @@ function groupItemsIntoSegments(items: readonly FieldSpec[]): Segment[] {
 
 export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   fields,
+  nodeKey,
   context,
   values,
   onChange,
@@ -152,7 +155,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   const { __, metadataEpoch } = useI18n();
   const idPrefix = useId();
   const [activeTabKey, setActiveTabKey] = useState<Record<string, string>>({});
-  const [openAccordions, setOpenAccordions] = useState<Record<string, boolean>>({});
+  const { surface, openAccordions, setOpenAccordions } = useFieldUiState(nodeKey);
   const effectiveRootSpecs = rootSpecs ?? fields;
   const effectiveRootValues = rootValues ?? values;
   const effectiveVariant: FieldSurfaceVariant =
@@ -526,7 +529,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   );
   return (
     <FieldVariantContext.Provider value={effectiveVariant}>
-      <div className="od-field-surface">{rendered}</div>
+      <div ref={surface} className="od-field-surface">{rendered}</div>
     </FieldVariantContext.Provider>
   );
 };
