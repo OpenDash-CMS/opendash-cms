@@ -64,7 +64,10 @@ async fn format2_theme_package_and_readable_routes_retire_legacy_digest_route() 
     );
     let coordinator = Arc::new(SiteCoordinator::acquire(paths.clone()).unwrap());
     let db = storage::init_db(paths.db_path()).await.unwrap();
-    assert!(storage::storage_layout::is_calendar(&db).await.unwrap());
+    assert_eq!(
+        storage::storage_layout::layout_status(&db).await.unwrap().0,
+        2
+    );
     storage::theme::ensure_default_starter_theme(&db, &paths.themes_dir())
         .await
         .unwrap();

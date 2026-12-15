@@ -388,26 +388,10 @@ def check_override(ctx, base, csrf, auth, db, cli, mcp):
     print('PASS corrupt override reported separately from the source without repair', flush=True)
 
 
-def check_ambiguous_revision(ctx, base, auth, db):
-    # The legacy layout, unlike direct packages, can retain several revisions.
+def check_ambiguous_revision(ctx, base, auth, _db):
     endpoint = base + '/api/v1/themes/inactive-sample/audit'
-    previous = db.execute("SELECT format FROM site_storage_layout WHERE id=1").fetchone()[0]
-    try:
-        for i in (1, 2):
-            db.execute("""INSERT INTO theme_revisions(revision_id,theme_id,version,revision_digest,
-                       manifest_json,file_digests_json,provenance_json)
-                       SELECT ?,theme_id,?,?,manifest_json,file_digests_json,provenance_json
-                       FROM runtime_theme_revisions WHERE theme_id='inactive-sample' LIMIT 1""",
-                       (f'fixture-{i}', f'1.0.{i}', str(i)*64))
-        db.execute('UPDATE site_storage_layout SET format=1 WHERE id=1')
-        db.commit()
-        assert ctx.request.post(endpoint, headers=auth, data={}).status == 409
-        assert ctx.request.post(endpoint, headers=auth, data={'revision_id': 'foreign'}).status == 404
-    finally:
-        db.execute('UPDATE site_storage_layout SET format=? WHERE id=1', (previous,))
-        db.execute("DELETE FROM theme_revisions WHERE revision_id IN ('fixture-1','fixture-2')")
-        db.commit()
-    print('PASS explicit revision required for ambiguous inactive selection', flush=True)
+    assert ctx.request.post(endpoint, headers=auth, data={'revision_id': 'foreign'}).status == 404
+    print('PASS foreign revision_id rejected on theme audit', flush=True)
 
 
 def exercise(ctx, base, root, binary, offset):

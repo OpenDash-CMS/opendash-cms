@@ -229,35 +229,6 @@ pub(in crate::storage) fn row_to_revision(row: RevisionRow) -> ApiResult<ThemeRe
     })
 }
 
-/// Embed/install the OpenDash Starter only at exclusive server startup. A
-/// repaired revision is reconstructed from the signed-in-binary file set;
-/// existing site content and any explicitly selected theme are untouched.
-pub(in crate::storage) fn repair_builtin_starter_revision_dir_if_needed(
-    themes_root: &Path,
-    digest: &str,
-    file_digests: &BTreeMap<String, String>,
-) -> ApiResult<()> {
-    let revision_dir = themes_root.join("revisions").join(digest);
-    if let Ok(metadata) = fs::symlink_metadata(&revision_dir) {
-        // Never follow a symlink or replace an unknown object while repairing.
-        if metadata.file_type().is_symlink() {
-            return Err(ApiError::internal(
-                "Starter revision path là symlink; không thể tự phục hồi.",
-            ));
-        }
-        if !dir_matches_revision(&revision_dir, digest, file_digests) {
-            if !metadata.is_dir() {
-                return Err(ApiError::internal(
-                    "Starter revision path không phải thư mục.",
-                ));
-            }
-            fs::remove_dir_all(&revision_dir)
-                .map_err(|_| ApiError::internal("Không thể phục hồi thư mục Starter revision."))?;
-        }
-    }
-    Ok(())
-}
-
 pub(in crate::storage) fn validate_owner_template_selection_key(
     owner_kind: &str,
     owner_id: &str,

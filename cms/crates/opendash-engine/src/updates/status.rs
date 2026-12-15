@@ -31,7 +31,6 @@ use crate::{
     storage::{
         package_installations::InstalledPackage,
         plugin::scan_folder_plugins,
-        storage_layout,
         theme::scan_folder_themes,
         updates::{load_updates_policy, load_updates_state},
     },
@@ -44,7 +43,6 @@ pub async fn build_updates_status(
 ) -> Result<UpdatesStatusResponse, UpdatesActionError> {
     let policy = load_updates_policy(&state.db).await?;
     let stored_state = load_updates_state(&state.db).await?;
-    let is_cal = storage_layout::is_calendar(&state.db).await?;
     let current_cms = env!("CARGO_PKG_VERSION").to_owned();
     let channel = detect_deployment_channel(&state.runtime_config);
     let auto_set: BTreeSet<&str> = policy
@@ -84,37 +82,35 @@ pub async fn build_updates_status(
     let themes_root = paths.themes_dir();
     let plugins_root = paths.plugins_dir();
 
-    if is_cal {
-        for p in crate::storage::package_installations::list(&state.db, "theme").await? {
-            registered.insert((OfficialPackageKind::Theme, p.package_id.clone()), p);
+    for p in crate::storage::package_installations::list(&state.db, "theme").await? {
+        registered.insert((OfficialPackageKind::Theme, p.package_id.clone()), p);
+    }
+    for p in crate::storage::package_installations::list(&state.db, "plugin").await? {
+        registered.insert((OfficialPackageKind::Plugin, p.package_id.clone()), p);
+    }
+    for t in scan_folder_themes(&themes_root) {
+        let key = (OfficialPackageKind::Theme, t.theme_id.clone());
+        if !registered.contains_key(&key) && t.manifest.is_some() {
+            let name = t
+                .manifest
+                .as_ref()
+                .map_or_else(|| t.theme_id.clone(), |m| m.name.clone());
+            folder_only.insert(
+                key,
+                (
+                    t.slug.clone(),
+                    name,
+                    Some(t.display_version),
+                    themes_root.join(&t.slug),
+                ),
+            );
         }
-        for p in crate::storage::package_installations::list(&state.db, "plugin").await? {
-            registered.insert((OfficialPackageKind::Plugin, p.package_id.clone()), p);
-        }
-        for t in scan_folder_themes(&themes_root) {
-            let key = (OfficialPackageKind::Theme, t.theme_id.clone());
-            if !registered.contains_key(&key) && t.manifest.is_some() {
-                let name = t
-                    .manifest
-                    .as_ref()
-                    .map_or_else(|| t.theme_id.clone(), |m| m.name.clone());
-                folder_only.insert(
-                    key,
-                    (
-                        t.slug.clone(),
-                        name,
-                        Some(t.display_version),
-                        themes_root.join(&t.slug),
-                    ),
-                );
-            }
-        }
-        for p in scan_folder_plugins(&plugins_root) {
-            if let Some(m) = p.manifest {
-                let key = (OfficialPackageKind::Plugin, m.id.clone());
-                if !registered.contains_key(&key) {
-                    folder_only.insert(key, (p.slug, m.name, Some(m.version), p.dir));
-                }
+    }
+    for p in scan_folder_plugins(&plugins_root) {
+        if let Some(m) = p.manifest {
+            let key = (OfficialPackageKind::Plugin, m.id.clone());
+            if !registered.contains_key(&key) {
+                folder_only.insert(key, (p.slug, m.name, Some(m.version), p.dir));
             }
         }
     }

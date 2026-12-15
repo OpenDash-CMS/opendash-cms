@@ -75,16 +75,9 @@ pub(super) async fn sync_after_mutation_locked_or_drop(
     slug: &str,
     write_guard: tokio::sync::RwLockWriteGuard<'_, ()>,
 ) -> ApiResult<()> {
-    if crate::storage::storage_layout::is_calendar(&state.db).await? {
-        crate::storage::plugin::sync_folder_plugin_calendar_unlocked(&state.db, plugins_root, slug)
-            .await?;
-        drop(write_guard);
-    } else {
-        drop(write_guard);
-        crate::storage::plugin::activate_folder_plugin(&state.db, plugins_root, slug, false)
-            .await
-            .map_err(ApiError::unprocessable)?;
-    }
+    crate::storage::plugin::sync_folder_plugin_calendar_unlocked(&state.db, plugins_root, slug)
+        .await?;
+    drop(write_guard);
     refresh_plugin_runtime(state).await
 }
 

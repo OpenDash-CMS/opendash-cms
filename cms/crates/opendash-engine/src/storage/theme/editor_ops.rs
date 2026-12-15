@@ -384,9 +384,8 @@ pub async fn delete_non_active_folder_theme(
     if active.theme_id.as_deref() == Some(slug) {
         return Err(ApiError::conflict("The active theme cannot be deleted."));
     }
-    if crate::storage::storage_layout::is_calendar(db).await?
-        && let Some(pkg) =
-            crate::storage::package_installations::find_by_folder_slug(db, "theme", slug).await?
+    if let Some(pkg) =
+        crate::storage::package_installations::find_by_folder_slug(db, "theme", slug).await?
         && pkg.availability != "removed"
     {
         if pkg.package_id == crate::builtin_themes::STARTER_THEME_ID {

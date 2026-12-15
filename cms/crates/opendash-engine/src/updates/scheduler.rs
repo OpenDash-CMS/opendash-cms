@@ -11,10 +11,7 @@ use super::{
 };
 use crate::{
     state::AppState,
-    storage::{
-        storage_layout,
-        updates::{load_updates_policy, record_auto_run_timestamp},
-    },
+    storage::updates::{load_updates_policy, record_auto_run_timestamp},
 };
 
 const INITIAL_DELAY: Duration = Duration::from_secs(60);
@@ -22,12 +19,6 @@ const POLL_INTERVAL: Duration = Duration::from_secs(6 * 3600);
 
 pub async fn run_scheduler_cycle_once(state: &AppState) {
     if state.updates_service.is_safe_mode() || state.updates_service.is_disabled() {
-        return;
-    }
-    if !storage_layout::is_calendar(&state.db)
-        .await
-        .unwrap_or(false)
-    {
         return;
     }
     let Ok(policy) = load_updates_policy(&state.db).await else {

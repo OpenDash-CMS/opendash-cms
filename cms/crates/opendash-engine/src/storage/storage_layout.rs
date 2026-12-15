@@ -3,16 +3,6 @@ use crate::error::{ApiError, ApiResult};
 use opendash_core::package_storage::MediaLocation;
 use sqlx::{SqliteConnection, SqlitePool};
 
-pub async fn is_calendar(db: &SqlitePool) -> ApiResult<bool> {
-    let has_layout:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='site_storage_layout')").fetch_one(db).await?;
-    if !has_layout {
-        return Ok(false);
-    }
-    let format: i64 = sqlx::query_scalar("SELECT format FROM site_storage_layout WHERE id=1")
-        .fetch_one(db)
-        .await?;
-    Ok(format == 2)
-}
 #[derive(sqlx::FromRow)]
 struct StoredMediaLocation {
     #[sqlx(default)]
@@ -73,12 +63,6 @@ pub async fn allocate_media_location(
     kind: &str,
     extension: &str,
 ) -> ApiResult<Option<MediaLocation>> {
-    let format: i64 = sqlx::query_scalar("SELECT format FROM site_storage_layout WHERE id=1")
-        .fetch_one(&mut *conn)
-        .await?;
-    if format != 2 {
-        return Ok(None);
-    }
     let tz: Option<String> =
         sqlx::query_scalar("SELECT timezone FROM site_general_settings WHERE id=1")
             .fetch_optional(&mut *conn)
@@ -266,8 +250,12 @@ pub async fn check_format2_startup(paths: &crate::paths::SitePaths) -> ApiResult
     let fresh_site = !paths.db_path().exists();
     if !fresh_site {
         let read = open_read_only(paths.db_path()).await?;
-        let calendar = is_calendar(&read).await?;
-        let status = if calendar {
+        let has_layout: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='site_storage_layout')",
+        )
+        .fetch_one(&read)
+        .await?;
+        let status = if has_layout {
             Some(layout_status(&read).await?)
         } else {
             None
@@ -295,8 +283,12 @@ pub async fn prepare_restored_format2_db(db_path: &std::path::Path) -> ApiResult
         .max_connections(1)
         .connect_with(opts)
         .await?;
-    let calendar = is_calendar(&pool).await?;
-    if !calendar {
+    let has_layout: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='site_storage_layout')",
+    )
+    .fetch_one(&pool)
+    .await?;
+    if !has_layout || layout_status(&pool).await?.0 != 2 {
         pool.close().await;
         return Err(ApiError::bad_request(
             "Storage layout format 2 is required.",

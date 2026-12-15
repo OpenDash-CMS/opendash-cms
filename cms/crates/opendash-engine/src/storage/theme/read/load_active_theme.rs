@@ -72,15 +72,12 @@ pub(in crate::storage) async fn load_active_theme_guarded(
         live_bundle,
     }) = capture_active_theme_in_conn(conn, themes_root, &mut files_guard).await?
     else {
-        let format: i64 = sqlx::query_scalar("SELECT format FROM site_storage_layout WHERE id=1")
-            .fetch_one(&mut *conn)
-            .await?;
         let selected: Option<String> =
             sqlx::query_scalar("SELECT theme_id FROM theme_active_selection WHERE id=1")
                 .fetch_optional(&mut *conn)
                 .await?
                 .flatten();
-        if format == 2 && selected.is_some() {
+        if selected.is_some() {
             eprintln!(
                 "Active theme unavailable; rendering built-in fallback without changing selection"
             );

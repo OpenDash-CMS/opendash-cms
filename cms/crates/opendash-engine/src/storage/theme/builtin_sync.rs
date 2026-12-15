@@ -180,10 +180,6 @@ pub async fn ensure_builtin_themes(
     db: &SqlitePool,
     themes_root: &Path,
 ) -> ApiResult<ThemeRevisionRecord> {
-    if !crate::storage::storage_layout::is_calendar(db).await? {
-        return super::types::ensure_legacy_format1_starter_theme(db, themes_root).await;
-    }
-
     let mut starter_rev: Option<ThemeRevisionRecord> = None;
     for spec in BUILTIN_THEMES {
         let Some((current, cache_pkg)) = sync_single_builtin_theme(db, themes_root, spec).await?

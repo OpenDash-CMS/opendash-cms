@@ -58,20 +58,17 @@ pub async fn plugin_list(
 ) -> ApiResult<Response> {
     let _session = require_admin(&headers, &db).await?;
     let list = plugins.list_plugins().await.map_err(ApiError::internal)?;
-    if crate::storage::storage_layout::is_calendar(&db).await? {
-        let root = crate::paths::SitePaths::from_env()
-            .map_err(|_| ApiError::internal("Site root unavailable"))?
-            .plugins_dir();
-        let mut items = Vec::new();
-        for item in list {
-            items.push(
-                crate::routes::themes::package_lifecycle::extend_plugin_view(&db, &root, &item)
-                    .await?,
-            );
-        }
-        return Ok(Json(items).into_response());
+    let root = crate::paths::SitePaths::from_env()
+        .map_err(|_| ApiError::internal("Site root unavailable"))?
+        .plugins_dir();
+    let mut items = Vec::new();
+    for item in list {
+        items.push(
+            crate::routes::themes::package_lifecycle::extend_plugin_view(&db, &root, &item)
+                .await?,
+        );
     }
-    Ok(Json(list).into_response())
+    Ok(Json(items).into_response())
 }
 
 pub async fn plugin_disable(

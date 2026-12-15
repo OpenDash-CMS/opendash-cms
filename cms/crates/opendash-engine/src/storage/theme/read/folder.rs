@@ -154,128 +154,69 @@ pub(in crate::storage) async fn activate_verified_folder(
     if expected_digest.is_some_and(|d| d != content_digest) {
         return Ok(RevisionActivationOutcome::Stale);
     }
-    if crate::storage::storage_layout::is_calendar(db).await? {
-        let package_guard = crate::package_fs::gate().write().await;
-        crate::package_fs::require_no_pending_transaction(
-            themes_root,
-            "theme",
-            &pkg.manifest.theme_id,
-        )?;
-        if get_active_selection(db).await?.version != version
-            || compute_canonical_file_map_digest(&read_folder_theme_files(themes_root, slug)?).0
-                != content_digest
-        {
-            return Ok(RevisionActivationOutcome::Stale);
-        }
-        let previous =
-            crate::storage::package_installations::find(db, "theme", &pkg.manifest.theme_id)
-                .await?;
-        // Registering the selected package would itself advance the CAS token.
-        // Reload the existing selection in the activation transaction instead.
-        if let Some(current) = &previous
-            && current.availability == "ready"
-            && current.folder_slug.as_deref() == Some(slug)
-            && get_active_selection(db).await?.theme_id.as_deref()
-                == Some(pkg.manifest.theme_id.as_str())
-        {
-            let revision_id = format!(
-                "current:{}:{}",
-                current.package_id, current.install_generation
-            );
-            drop(package_guard);
-            return activate_verified_revision(
-                db,
-                themes_root,
-                &revision_id,
-                Some(version),
-                Some(&file_digests),
-            )
-            .await;
-        }
-        let matches_builtin = crate::builtin_themes::builtin_theme_files(&pkg.manifest.theme_id)
-            .is_some_and(|f| compute_canonical_file_map_digest(&f).0 == content_digest);
-        let origin = if previous
-            .as_ref()
-            .is_some_and(|p| p.source_origin == "builtin")
-            && matches_builtin
-        {
-            "builtin"
-        } else {
-            "folder"
-        };
-        let draft = crate::storage::package_installations::theme_draft(&pkg, slug, origin)?;
-        let current = crate::storage::package_installations::register(
-            db,
-            &draft,
-            previous.map(|p| p.install_generation),
-            &crate::auth::generate_random_token(),
-        )
-        .await?;
+    let package_guard = crate::package_fs::gate().write().await;
+    crate::package_fs::require_no_pending_transaction(
+        themes_root,
+        "theme",
+        &pkg.manifest.theme_id,
+    )?;
+    if get_active_selection(db).await?.version != version
+        || compute_canonical_file_map_digest(&read_folder_theme_files(themes_root, slug)?).0
+            != content_digest
+    {
+        return Ok(RevisionActivationOutcome::Stale);
+    }
+    let previous =
+        crate::storage::package_installations::find(db, "theme", &pkg.manifest.theme_id).await?;
+    // Registering the selected package would itself advance the CAS token.
+    // Reload the existing selection in the activation transaction instead.
+    if let Some(current) = &previous
+        && current.availability == "ready"
+        && current.folder_slug.as_deref() == Some(slug)
+        && get_active_selection(db).await?.theme_id.as_deref()
+            == Some(pkg.manifest.theme_id.as_str())
+    {
+        let revision_id = format!(
+            "current:{}:{}",
+            current.package_id, current.install_generation
+        );
         drop(package_guard);
         return activate_verified_revision(
             db,
             themes_root,
-            &format!(
-                "current:{}:{}",
-                current.package_id, current.install_generation
-            ),
+            &revision_id,
             Some(version),
             Some(&file_digests),
         )
         .await;
     }
-    let revision_id = format!("folder:{slug}");
-    let db_version = format!("{}@folder:{slug}", pkg.manifest.version);
-    let revision_digest = format!("folder-{slug}");
-    let provenance_json = serde_json::json!({
-        "source": "folder",
-        "folder_slug": slug,
-    })
-    .to_string();
-    let file_digests_json = serde_json::to_string(&file_digests)?;
-
-    let mut conn = db.begin_with("BEGIN IMMEDIATE").await?;
-    if active_selection_on_connection(&mut conn).await?.version != version {
-        conn.rollback().await?;
-        return Ok(RevisionActivationOutcome::Stale);
-    }
-    sqlx::query(
-        "INSERT INTO theme_packages (theme_id, display_name, source_format)
-             VALUES (?, ?, 'v1')
-             ON CONFLICT(theme_id) DO UPDATE SET display_name = excluded.display_name",
+    let matches_builtin = crate::builtin_themes::builtin_theme_files(&pkg.manifest.theme_id)
+        .is_some_and(|f| compute_canonical_file_map_digest(&f).0 == content_digest);
+    let origin = if previous
+        .as_ref()
+        .is_some_and(|p| p.source_origin == "builtin")
+        && matches_builtin
+    {
+        "builtin"
+    } else {
+        "folder"
+    };
+    let draft = crate::storage::package_installations::theme_draft(&pkg, slug, origin)?;
+    let current = crate::storage::package_installations::register(
+        db,
+        &draft,
+        previous.map(|p| p.install_generation),
+        &crate::auth::generate_random_token(),
     )
-    .bind(&pkg.manifest.theme_id)
-    .bind(&pkg.manifest.name)
-    .execute(&mut *conn)
     .await?;
-
-    sqlx::query(
-        "INSERT INTO theme_revisions (
-                revision_id, theme_id, version, revision_digest, source_format,
-                manifest_json, file_digests_json, provenance_json
-             ) VALUES (?, ?, ?, ?, 'v1', ?, ?, ?)
-             ON CONFLICT(revision_id) DO UPDATE SET
-                theme_id = excluded.theme_id,
-                version = excluded.version,
-                revision_digest = excluded.revision_digest,
-                manifest_json = excluded.manifest_json,
-                file_digests_json = excluded.file_digests_json,
-                provenance_json = excluded.provenance_json",
-    )
-    .bind(&revision_id)
-    .bind(&pkg.manifest.theme_id)
-    .bind(&db_version)
-    .bind(&revision_digest)
-    .bind(&pkg.manifest_json)
-    .bind(&file_digests_json)
-    .bind(&provenance_json)
-    .execute(&mut *conn)
-    .await?;
-    conn.commit().await?;
+    drop(package_guard);
     activate_verified_revision(
         db,
         themes_root,
-        &revision_id,
+        &format!(
+            "current:{}:{}",
+            current.package_id, current.install_generation
+        ),
         Some(version),
         Some(&file_digests),
     )

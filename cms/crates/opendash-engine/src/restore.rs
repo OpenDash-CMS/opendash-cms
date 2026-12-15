@@ -85,23 +85,20 @@ fn resolve_logical_dest(
     record: &BackupFileRecord,
     format: u32,
 ) -> ApiResult<PathBuf> {
-    if format == 2 {
-        opendash_core::backup_manifest_v2::validate_logical_key_v2(record.kind, &record.logical_key)
-    } else {
-        validate_logical_key(record.kind, &record.logical_key)
+    if format != 2 {
+        return Err(ApiError::bad_request(
+            "Storage format 2 backup is required.",
+        ));
     }
-    .map_err(ApiError::bad_request)?;
+    opendash_core::backup_manifest_v2::validate_logical_key_v2(record.kind, &record.logical_key)
+        .map_err(ApiError::bad_request)?;
     let segments: Vec<&str> = record.logical_key.split('/').collect();
 
     match record.kind {
         BackupFileKind::Db => Ok(stage_root.join("database").join("opendash.sqlite")),
         BackupFileKind::PortableConfig => Ok(stage_root.join("config").join("site.json")),
         BackupFileKind::MediaOriginal | BackupFileKind::MediaThumbnail => {
-            let mut p = if format == 2 {
-                stage_root.to_path_buf()
-            } else {
-                stage_root.join("uploads")
-            };
+            let mut p = stage_root.to_path_buf();
             for seg in segments {
                 p.push(seg);
             }
@@ -114,21 +111,7 @@ fn resolve_logical_dest(
             }
             Ok(p)
         }
-        BackupFileKind::ThemePackageFile => {
-            let mut p = stage_root.to_path_buf();
-            if segments.len() >= 3 && segments[0] == "themes" && segments[1] == "folders" {
-                p.push("themes");
-                for seg in segments.into_iter().skip(2) {
-                    p.push(seg);
-                }
-            } else {
-                for seg in segments {
-                    p.push(seg);
-                }
-            }
-            Ok(p)
-        }
-        BackupFileKind::PluginPackageFile => {
+        BackupFileKind::ThemePackageFile | BackupFileKind::PluginPackageFile => {
             let mut p = stage_root.to_path_buf();
             for seg in segments {
                 p.push(seg);

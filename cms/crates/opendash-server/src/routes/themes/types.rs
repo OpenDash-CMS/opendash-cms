@@ -100,16 +100,6 @@ pub struct ActivateInput {
     pub(super) theme_id: Option<String>,
 }
 
-#[derive(Serialize)]
-pub(super) struct ThemeInstallResponse {
-    pub(super) revision_id: String,
-    pub(super) theme_id: String,
-    pub(super) version: String,
-    pub(super) revision_digest: String,
-    pub(super) source_format: &'static str,
-    pub(super) activated: bool,
-}
-
 #[derive(Debug, Serialize)]
 pub struct ThemeFunctionsSettingsResponse {
     pub theme_id: Option<String>,

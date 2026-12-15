@@ -122,9 +122,9 @@ impl Snapshot {
         activated: &Self,
     ) -> Result<(), BlueprintApplyError> {
         activated.verify(&mut *db.acquire().await?).await?;
-        if let Some(prev) = self.revision.as_deref() {
-            let revision:Option<String>=sqlx::query_scalar("SELECT revision_id FROM runtime_theme_revisions WHERE theme_id=? AND revision_digest=? AND (revision_id=? OR (SELECT format FROM site_storage_layout WHERE id=1)=2) LIMIT 1")
-                .bind(&self.theme).bind(&self.digest).bind(prev).fetch_optional(db).await?;
+        if self.revision.is_some() {
+            let revision:Option<String>=sqlx::query_scalar("SELECT revision_id FROM runtime_theme_revisions WHERE theme_id=? AND revision_digest=? LIMIT 1")
+                .bind(&self.theme).bind(&self.digest).fetch_optional(db).await?;
             let Some(revision) = revision else {
                 return Err(recovery());
             };

@@ -195,23 +195,7 @@ impl PluginManager {
                 }
             };
         }
-        let calendar = crate::storage::storage_layout::is_calendar(&self.db_pool)
-            .await
-            .map_err(|e| e.1.to_string())?;
-        let _package_guard = if calendar {
-            Some(crate::package_fs::gate().read().await)
-        } else {
-            None
-        };
-        if !calendar {
-            let guard = self.active_theme_cache.read().await;
-            if let Some(Some(cached)) = guard.as_ref()
-                && !cached.revision_id.starts_with("folder:")
-                && !cached.revision_id.starts_with("current:")
-            {
-                return Ok(Some(cached.clone()));
-            }
-        }
+        let _package_guard = crate::package_fs::gate().read().await;
         let snap_opt = crate::storage::theme::load_active_theme_functions_snapshot(&self.db_pool)
             .await
             .map_err(|e| e.1.to_string())?;

@@ -39,10 +39,12 @@ async fn bootstraps_fresh_calendar_site_and_reuses_cache() {
         crate::storage::init_preseeded_db(site_a_paths.db_path(), &site_a_paths.themes_dir())
             .await
             .unwrap();
-    assert!(
-        crate::storage::storage_layout::is_calendar(&db_a)
+    assert_eq!(
+        crate::storage::storage_layout::layout_status(&db_a)
             .await
             .unwrap()
+            .0,
+        2
     );
     let installed = crate::storage::package_installations::list(&db_a, "theme")
         .await

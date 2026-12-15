@@ -25,7 +25,6 @@ pub async fn load(
          FROM installed_packages i JOIN plugins p ON p.id=i.package_id
            AND p.active_revision_id=i.install_generation
          WHERE i.kind='plugin' AND i.availability='ready' AND p.enabled=1
-           AND (SELECT format FROM site_storage_layout WHERE id=1)=2
          ORDER BY i.package_id COLLATE BINARY LIMIT 129",
     )
     .fetch_all(conn)

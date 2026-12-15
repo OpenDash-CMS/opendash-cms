@@ -48,8 +48,8 @@ pub async fn theme_delete(
 pub async fn theme_revision_delete(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
-    State(coordinator): State<Arc<crate::operations::SiteCoordinator>>,
-    State(content_registry): State<
+    State(_coordinator): State<Arc<crate::operations::SiteCoordinator>>,
+    State(_content_registry): State<
         Arc<
             tokio::sync::RwLock<
                 opendash_core::registry::RegistryCatalog<
@@ -58,36 +58,11 @@ pub async fn theme_revision_delete(
             >,
         >,
     >,
-    Extension(themes_root): Extension<ThemeStoreRoot>,
+    Extension(_themes_root): Extension<ThemeStoreRoot>,
     headers: HeaderMap,
-    HostPath((theme_id, revision_id)): HostPath<(String, String)>,
-    HostQuery(query): HostQuery<DeleteThemeQuery>,
+    HostPath((_theme_id, _revision_id)): HostPath<(String, String)>,
+    HostQuery(_query): HostQuery<DeleteThemeQuery>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
-    if crate::storage::storage_layout::is_calendar(&db).await? {
-        return Ok(super::package_lifecycle::retired());
-    }
-    let expected_version = parse_version(&headers)?;
-    theme::delete_theme_revision(
-        &db,
-        &themes_root.0,
-        &coordinator.paths().secrets_dir(),
-        Some(&theme_id),
-        &revision_id,
-        expected_version,
-        query.delete_files,
-    )
-    .await?;
-    *content_registry.write().await =
-        crate::storage::content::load_content_type_catalog(&db).await?;
-    crate::cache::SiteCacheEpoch::global().bump();
-    let _ = crate::l10n::CatalogRegistry::global()
-        .reload_site_with_active_packages(&db, coordinator.paths())
-        .await;
-    let list = theme::list_with_folders(&db, Some(&themes_root.0)).await?;
-    Ok((
-        [(header::ETAG, format!("\"v{}\"", list.version))],
-        Json(list),
-    )
-        .into_response())
+    Ok(super::package_lifecycle::retired())
 }
