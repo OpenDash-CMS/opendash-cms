@@ -16,6 +16,18 @@ Người biên tập cần thấy mình đang sửa gì, thay đổi áp dụng 
 
 **Ưu tiên triển khai FC01–FC04 trước.** Sửa Gallery bị cắt nút, giữ đúng vị trí khi đổi thiết bị, tách các nút Spacing và làm rõ phạm vi đặt lại. Dùng cùng mẫu này để duyệt chiều cao, khoảng cách, lỗi và bàn phím trước khi thay các nhóm còn lại.
 
+### Quyết định về Studio sau vòng rà soát ngày 15/12
+
+| Thành phần | Hành vi cần đạt |
+| --- | --- |
+| Richtext | Hiển thị và cho sửa mã HTML trực tiếp theo quyền. Giữ nút mở trình soạn thảo hiện có. Bỏ đề xuất thay ô mã bằng bản đọc trực quan. |
+| Cấu hình block | Một luồng cuộn theo thứ tự khai báo. Đặt các trường chính ở đầu, dùng nhóm gập cho tùy chọn ít dùng. Bỏ thanh tab Content / Style. |
+| Chọn entry | Khi đóng chỉ hiện tên mục hoặc số lượng đã chọn. Bấm **Choose entry** để mở dropdown tìm kiếm ngay dưới ô chọn. |
+| Cây block | Hiện tên loại tiếng Anh và nhãn tùy chỉnh, ví dụ `Section - Home hero`. Thiếu nhãn thì chỉ hiện `Section`. |
+| Chỉnh block | Ghim hàng quay lại và tên block ở đầu vùng cuộn ngay dưới tiêu đề tài liệu. Các trường cuộn bên dưới. |
+
+Bản nháp này cập nhật các quyết định trên. Các đề xuất A, B, D, E và F của vòng rà soát trước vẫn chờ duyệt. Các quan sát bên dưới mô tả UI trước thay đổi.
+
 Kế thừa [Unified Field Engine](unified-field-engine.md), [Field Controls trong Studio](studio-tree-and-field-controls-ux.md) và [phân tách kiểu hiển thị Admin/Studio](field-controls-and-models-ux.md). Ràng buộc theo [Style A](../contracts/ADMIN_UI_STYLE_A.md), [FieldSpec](../contracts/UNIFIED_FIELD_SCHEMA.md), [sản phẩm](../product/PRODUCT_REQUIREMENTS.md) và [nền tảng](../contracts/CORE_FOUNDATION.md). Các thay đổi hành vi UI dưới đây là đề xuất để duyệt.
 
 ## The Problem
@@ -61,7 +73,7 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 | --- | --- | --- | --- | --- |
 | 01 | `text` | Ô đơn 32 px, Preview phản hồi chữ Việt. | Giữ nhãn khi có giá trị, hiện giới hạn khi cần. Gõ IME, dán Unicode, undo không nhảy con trỏ. | FC05 |
 | 02 | `textarea` | Ô mẫu cao 78 px, dễ phải cuộn trong cuộn. | Tăng chiều cao đến ngưỡng rồi cho mở rộng. Xuống dòng và khoảng trắng còn nguyên khi mở lại. | FC05 |
-| 03 | `richtext` | Studio hiện HTML trong textarea trước nút mở editor. Admin có editor nội tuyến. | Hiện bản đọc an toàn và nút **Soạn nội dung**. HTML là chế độ tường minh theo quyền. Thử hủy, áp dụng, mở lại và bảo toàn định dạng, media, marker. | FC08 |
+| 03 | `richtext` | Studio hiện HTML trong textarea trước nút mở editor. Admin có editor nội tuyến. | Studio giữ textarea HTML mặc định và nút **Edit with Editor**. Giữ editor nội tuyến ở Admin. Hủy trong editor trả đúng chuỗi trước khi mở. | FC08 |
 | 04 | `email` | Input email dùng chung vỏ Text. | Giữ ngữ nghĩa email, báo lỗi tại chỗ sau blur hoặc gửi form. Không sửa chuỗi đang gõ. | FC05 |
 | 05 | `url` | Input URL hẹp khi đường dẫn dài. | Phân biệt URL với Link. Gợi ý dạng đường dẫn hợp lệ theo hợp đồng, không cắt dữ liệu. Thử đường dẫn nội bộ và giao thức bị từ chối. | FC05 |
 | 06 | `link` | Nhãn, URL, chọn bài và hai công tắc chiếm 218 px. | Tóm tắt đích và chữ hiển thị, mở tùy chọn tab mới và nofollow khi cần. Thay đích vẫn giữ nhãn tự đặt, hủy không thay payload. | FC07 |
@@ -77,13 +89,13 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 | 16 | `media` | Ảnh thu nhỏ, đổi hoặc xóa bằng nút cao 19 px. | Xem trước, tên tệp và hai thao tác rõ ràng. Hủy thay ảnh, thử media thiếu, loại tệp, điểm lấy nét. Gỡ liên kết không xóa tệp. | FC03 |
 | 17 | `gallery` | Nút xuống và gỡ bị cắt trên cả ba ảnh. | Hàng ảnh, thứ tự và nút di chuyển, gỡ đủ chỗ. Kiểm tra đầu, giữa, cuối bằng click thật và bàn phím, focus sau xóa và thứ tự sau lưu. | FC03 |
 | 18 | `icon` | Mở danh sách ngay trong vùng field, Escape trả focus. | Hàng tóm tắt có hình, tên và nguồn. Giữ tìm kiếm, lọc, phân trang và icon theme/plugin bị thiếu. Hủy giữ lựa chọn. | FC07 |
-| 19 | `entry_ref` | Tên, trạng thái, loại, ngôn ngữ và nút thao tác tranh chỗ. | Tên trước, metadata dòng phụ. Đóng tìm kiếm bằng Escape. Chọn một hoặc nhiều, giữ ID và thứ tự sau tìm kiếm mới. | FC07 |
+| 19 | `entry_ref` | Tên, trạng thái, loại, ngôn ngữ và nút thao tác tranh chỗ. | Một ô gọn. Chọn đơn hiện tên, chọn nhiều hiện số lượng. Dropdown tìm kiếm sát dưới ô. Xem, đổi thứ tự và gỡ mục trong vùng mở có giới hạn chiều cao. | FC07 |
 | 20 | `term_ref` | Danh sách radio hoặc checkbox kèm lọc. | Giữ phân cấp và taxonomy, phân biệt tên trùng bằng đường dẫn cha. Lọc không bỏ chọn mục bị ẩn, không tự thay term thiếu. | FC07 |
 | 21 | `color` | Nguồn token, xóa, bảng màu và ô hex, nút chữ cao 17 px. | Hiện mẫu màu, giá trị, nguồn và trạng thái trong suốt. Thử token, hex, alpha khi hỗ trợ, rỗng, nhập sai và bàn phím. | FC04 |
 | 22 | `spacing` | Nhãn, chấm và hai nhóm chế độ chen một hàng. | Tách nhãn và nguồn, chế độ liên kết cạnh, đơn vị, sau cùng là ô giá trị. Đổi cách xem không tự ghi đè các cạnh khác nhau. | FC04 |
 | 23 | `group` | Biên lồng làm chiều rộng ô con giảm còn 251 px. | Nhãn nhóm và phân cách nhẹ. Giữ điều kiện, quyền và đường dẫn con. Hai nhóm trùng khóa con hiển thị lỗi đúng nơi. | FC09 |
 | 24 | `repeater` | Tiêu đề dòng và bốn thao tác cùng hàng, nhãn bị rút ngắn. | Tóm tắt có số dòng, thao tác phụ trong menu nếu hẹp. Sau nhân đôi, đổi chỗ, xóa, focus và lỗi theo đúng dòng. Giữ min/max từng ngữ cảnh. | FC09 |
-| 25 | `tab` | Mũi tên hoạt động ở tab trên, 319 px nội dung trong 307 px. Đổi thiết bị làm mất thẻ. | Giữ lựa chọn theo tài liệu và node. Tab hiện hành, lỗi và focus luôn nhìn thấy. Thử nhãn dài, tab trái và điều kiện ẩn. | FC02 |
+| 25 | `tab` | Mũi tên hoạt động ở tab trên, 319 px nội dung trong 307 px. Đổi thiết bị làm mất thẻ. | Trong block, đọc schema cũ và hiển thị các trường liên tiếp, không dựng thanh tab. Ngoài block, giữ tab trái/trên, điều kiện, lỗi và bàn phím. | FC02 |
 | 26 | `accordion` | Mở nhóm ở thẻ khác có thể đóng nhóm đang nhớ. | Chỉ đóng các nhóm cùng cụm nếu không cho mở nhiều. Mở được đường dẫn đến lỗi. Giữ trạng thái qua đổi thiết bị. | FC02 |
 | 27 | `message` | Ghi chú trong form và thông báo trạng thái chiếm nhiều hàng. | Thông tin ngắn đọc được, cảnh báo có cấp độ bằng chữ, không lặp thông báo cho trình đọc màn hình. Ba kiểu UI không thêm khóa vào values. | FC02 |
 
@@ -93,9 +105,13 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 | Given | When | Then |
 | --- | --- | --- |
 | Studio có 3 ảnh và vùng nhập 307 px | Đưa ảnh cuối lên trước, gỡ ảnh giữa, hủy hoặc lưu nháp | Từng nút bấm được, thứ tự đúng sau mở lại, không xóa tệp trong thư viện. |
-| Thẻ Bố cục mở, Tablet và Mobile có giá trị riêng | Chuyển thiết bị, xem nguồn, đặt lại Mobile | Vẫn thấy cùng thẻ và nhóm, Mobile kế thừa Tablet, hai giá trị còn lại nguyên vẹn. |
-| Một câu FAQ ở dòng thứ ba có lỗi | Đổi thứ tự, đóng nhóm, lưu rồi chọn thông báo lỗi | Mở đúng tab, đúng dòng theo định danh tạm, focus đúng input. Không dán lỗi vào dòng thế chỗ. |
-| Bản nháp có Richtext, media và liên kết | Mở editor, sửa, bấm Hủy, sau đó sửa và áp dụng | Hủy giữ nguyên bản gốc, áp dụng chỉ đổi giá trị nháp. Giữ đường thoát về thao tác trước. |
+| Nhóm Bố cục mở, Tablet và Mobile có giá trị riêng | Chuyển thiết bị, xem nguồn, đặt lại Mobile | Vẫn thấy cùng nhóm và vị trí cuộn, Mobile kế thừa Tablet, hai giá trị còn lại nguyên vẹn. |
+| Một câu FAQ ở dòng thứ ba có lỗi | Đổi thứ tự, đóng nhóm, lưu rồi chọn thông báo lỗi | Mở đúng nhóm, đúng dòng theo định danh tạm, focus đúng input. Không dán lỗi vào dòng thế chỗ. |
+| Studio có Richtext, media và liên kết | Sửa HTML, mở editor rồi Hủy, sau đó mở lại và áp dụng | Thấy mã ngay khi chọn block. Hủy giữ chính xác chuỗi vừa gõ. Áp dụng cập nhật ô HTML và bản nháp. |
+| Product List cũ có Content và Style | Mở Manual Selection, cuộn xuống điều khiển giao diện | Tất cả trường hợp lệ xuất hiện đúng một lần trong một cột, không phải chuyển tab. Header quay lại luôn thấy được. |
+| Selected Products có 12 mục | Bấm Choose entry, tìm, thêm, đổi thứ tự, đóng và mở lại | Ô đóng chiếm một hàng. Ô tìm kiếm ở ngay dưới nút, không nằm sau 12 mục. ID và thứ tự khớp với bản nháp. |
+| Một trường chọn đơn có giá trị | Tìm mục khác, Escape, mở lại và chọn | Escape giữ nguyên giá trị. Chọn xong thay ID, tự đóng và hiện tên mới. |
+| Section có Custom label là Home hero | Đổi ngôn ngữ Admin, đổi nhãn, xóa nhãn rồi undo | Cây và header cùng hiện `Section - Home hero` khi có nhãn. Xóa nhãn còn `Section`. Undo khôi phục nhãn cũ. |
 | Người dùng đang chọn tham chiếu thì đổi truy vấn hoặc locale | Phản hồi cũ đến sau phản hồi mới | Chỉ kết quả hiện hành xuất hiện. Giữ đúng thứ tự chọn, tôn trọng quyền và thông báo mục không khả dụng. |
 | Đang nhập dở thì có lỗi mạng, 401 hoặc 412 | Xác thực lại hoặc giải quyết xung đột theo luồng của màn hình | Giữ nội dung được phép giữ và lỗi có thể khắc phục. Không ghi đè phiên bản mới, tự gửi lại hoặc xuất bản. |
 
@@ -107,7 +123,7 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 
 | Ngữ cảnh | Điểm tích hợp hiện tại | Điều cần giữ |
 | --- | --- | --- |
-| `studio_block` | [BuilderInspector](../../cms/admin/src/builder/BuilderInspector.tsx#L224) trong entry, template, part và pattern | 27 loại. Hỗ trợ kế thừa thiết bị khi schema cho phép. Phân biệt chỉnh cấu trúc, khóa nội dung và chỉ đọc. |
+| `studio_block` | [BuilderInspector](../../cms/admin/src/builder/BuilderInspector.tsx#L224) trong entry, template, part và pattern | Đọc đủ 27 loại theo schema. `tab` chỉ là mốc tương thích trong block. Hỗ trợ kế thừa thiết bị khi schema cho phép. Phân biệt chỉnh cấu trúc, khóa nội dung và chỉ đọc. |
 | `content` | [PanelFieldSliceForm](../../cms/admin/src/features/editor/PanelFieldSliceForm.tsx#L133) trong bài, trang, sản phẩm và CPT | 26 loại, không có spacing. Giữ vị trí panel, nhãn trái/trên, TinyMCE và chính sách xuất bản của loại nội dung. |
 | `term` | [TermMetaFieldGroups](../../cms/admin/src/features/taxonomy/TermMetaFieldGroups.tsx#L80) | 26 loại, không có spacing. Kiểm tra cả tạo và sửa, FAQ lặp, điều kiện và ngôn ngữ. |
 | `options` | [CustomOptionsPageView](../../cms/admin/src/features/options-pages/CustomOptionsPageView.tsx#L498), [StudioOptionsPanel](../../cms/admin/src/studio/StudioOptionsPanel.tsx#L138), [StudioIdentityAndContactPanel](../../cms/admin/src/studio/StudioIdentityAndContactPanel.tsx#L54), [OwnerOptionsForm](../../cms/admin/src/features/shared/OwnerOptionsForm.tsx#L149) khi là theme | 27 loại theo capability chung. Tôn trọng giới hạn từng form, giá trị kế thừa và cài đặt có sẵn. Không thêm Theme Options. |
@@ -117,12 +133,26 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 ### Thiết kế dùng chung
 
 1. **Một bộ điều phối.** Giữ [UnifiedFieldForm](../../cms/admin/src/fields/UnifiedFieldForm.tsx#L134) cho điều kiện, phân quyền, đệ quy và chuyển đổi giá trị. Dùng tiếp [fieldControlTheme](../../cms/admin/src/fields/fieldControlTheme.ts) với hai biến thể `admin` và `studio`. Bổ sung vỏ chung cho nhãn, thao tác, lỗi và hướng dẫn. Bố cục căn theo container của từng ô bằng CSS, với một cột làm dự phòng.
-2. **Tách trạng thái giao diện khỏi dữ liệu.** Khóa phiên theo loại tài liệu, ID, locale và node. Lưu tab, nhóm, dòng mở, vị trí cuộn và điểm focus bên trong phiên chỉnh sửa. Khi đổi thiết bị chỉ đổi phép chiếu giá trị. Khi đổi đối tượng hoặc schema, đối soát khóa còn tồn tại, không rò trạng thái sang đối tượng khác. Trạng thái chỉ ở bộ nhớ và không tạo lịch sử undo cho dữ liệu.
+2. **Tách trạng thái giao diện khỏi dữ liệu.** Khóa phiên theo loại tài liệu, ID, locale và node. Lưu thẻ ở form có tab, nhóm, dòng mở, vị trí cuộn và điểm focus bên trong phiên chỉnh sửa. Khi đổi thiết bị chỉ đổi phép chiếu giá trị. Khi đổi đối tượng hoặc schema, đối soát khóa còn tồn tại, không rò trạng thái sang đối tượng khác. Trạng thái chỉ ở bộ nhớ và không tạo lịch sử undo cho dữ liệu.
 3. **Chính sách responsive.** Giữ [thứ tự kế thừa và ghi](../../cms/admin/src/fields/helpers.ts#L179). Ghi rõ “Dùng từ máy tính”, “Dùng từ máy tính bảng” hoặc “Đã chỉnh riêng”. Các trường number, range, select tĩnh đơn, radio và spacing phải có cùng vị trí hiển thị nguồn. Tách thao tác bỏ chỉnh riêng trên thiết bị hiện hành khỏi thao tác xóa đồng thời Tablet và Mobile. Ở Desktop ghi rõ tác động và cho phép hủy trước khi thay cả hai. Không ghi dữ liệu chỉ vì chuyển thiết bị hay chế độ hiển thị.
 4. **Dữ liệu nhập dở.** Chỉ giữ bộ đệm nhỏ cho nhập số, màu và IME. Khi xác nhận hoặc blur, chuyển về kiểu chuẩn theo schema. Nếu chuỗi không hợp lệ, hiển thị lỗi và ngăn lưu hoặc đổi ngữ cảnh làm mất chuỗi. Đồng bộ lại khi undo, redo hoặc nạp bản khác. Không sửa giá trị ẩn do điều kiện, không tự thay null, false, 0, danh sách rỗng và giá trị chưa đặt cho nhau.
-5. **Lỗi có đường dẫn.** Ưu tiên full path của trường. Chỉ dùng khóa ngắn nếu duy nhất trong scope. Ánh xạ lỗi máy chủ theo phiên bản các dòng đã gửi. Nếu dòng đã di chuyển thì tìm lại bằng UID trong phiên, nếu đã mất thì báo ở nhóm. Thông báo số lỗi trên thẻ, mở tổ tiên khi chọn lỗi. Không tự mở lại trường bị ẩn bởi điều kiện hoặc quyền. Không hiển thị giá trị bị hạn chế.
+5. **Lỗi có đường dẫn.** Ưu tiên full path của trường. Chỉ dùng khóa ngắn nếu duy nhất trong scope. Ánh xạ lỗi máy chủ theo phiên bản các dòng đã gửi. Nếu dòng đã di chuyển thì tìm lại bằng UID trong phiên, nếu đã mất thì báo ở nhóm. Thông báo số lỗi trên nhóm hoặc thẻ hiện có, mở tổ tiên khi chọn lỗi. Không tự mở lại trường bị ẩn bởi điều kiện hoặc quyền. Không hiển thị giá trị bị hạn chế.
 6. **Picker và hộp thoại.** Mỗi nơi chọn dữ liệu giữ API hiện tại. Thống nhất nút mở, trạng thái tải, trống, lỗi và thử lại. Popover nội tuyến có Escape, modal quản lý focus, hủy không ghi. Bỏ qua phản hồi cũ theo loại, truy vấn, quyền và locale. Dùng [API client](../../cms/admin/src/api/client.ts) và quy tắc draft của từng host.
 7. **Gỡ phụ thuộc ngược theo đợt.** Sáu module trong `fields/controls` còn nhập widget từ [StudioFieldControls](../../cms/admin/src/builder/StudioFieldControls/index.tsx). Chuyển lần lượt widget dùng chung về `fields`, export lại ở đường dẫn cũ trong giai đoạn chuyển. Không nhân bản theme, không cần viết bộ form thứ hai. Giữ adapter cho cửa sổ soạn Richtext của Studio.
+
+### Điều hướng khi chỉnh block · FC02
+
+- Áp dụng theo ngữ cảnh `studio_block` kể cả trong nhóm và dòng lặp. Không dùng field `tab` cho block mới. Với schema cũ của Core, theme hoặc plugin, [UnifiedFieldForm](../../cms/admin/src/fields/UnifiedFieldForm.tsx#L174-L201) dùng mốc tab để kết thúc cụm Accordion trước đó. Hiển thị lần lượt các đoạn bằng cùng bộ dựng field, không tạo tab, tiêu đề Content / Style hay Accordion thay thế tự động. Giữ thứ tự gốc, kể cả khi tab có điều kiện ẩn. Không loại bỏ các trường đi sau chỉ vì ẩn mốc. Vẫn xét điều kiện, quyền và lỗi của từng trường. Không sửa JSON, không đổi các tab ở form ngoài block hay phím Tab.
+- [Cây Studio](../../cms/admin/src/studio/StudioBlockTree.tsx#L337) và [header chỉnh sửa](../../cms/admin/src/builder/BuilderEditorCore.tsx#L450-L473) dùng chung nhãn. Lấy tiêu đề tiếng Anh gốc của Core trước khi áp dụng bản dịch giao diện. Đọc [Custom label](../../cms/admin/src/builder/BuilderInspector.tsx#L252-L262) từ `node.meta.name`, cắt khoảng trắng hai đầu và chỉ thêm ` - ` khi có nhãn khác tên loại. Không lấy nội dung bài, HTML ID hoặc trường đầu tiên làm tên. Giữ khóa nhận diện template part. Với block ngoài Core thiếu tên tiếng Anh, dùng tiêu đề gốc của tác giả, sau đó mới dùng block ID nếu thiếu schema. Giữ bản dịch của nhãn field, nút, thông báo và nội dung do người dùng đặt.
+- Tách cách trình bày nhãn khỏi [hàm lấy tên hiện tại](../../cms/admin/src/builder/document/types_and_tree.ts#L254-L280). Không ghi chuỗi ghép vào Custom label. Tên dài được rút gọn trên màn hình, tên đầy đủ vẫn truy cập được bằng bàn phím và trình đọc màn hình. Giữ dấu khóa, trạng thái ẩn, kéo thả và thao tác đổi tên.
+- Khi chỉnh thuộc tính, ghim đúng hàng có nút quay lại và tên block trong vùng cuộn sidebar. Nền kín, không ghim đường dẫn, Editing policy hoặc các trường. Khi đi tới lỗi, chừa khoảng trống phía trên cho header và phía dưới cho thanh lưu. Quay lại cây đưa focus về dòng vừa sửa. Không di chuyển vùng Preview.
+
+### Dropdown chọn entry · FC07
+
+- [EntryRefControl](../../cms/admin/src/fields/controls/EntryRefControl.tsx#L164-L202) dùng một ô chọn toàn chiều rộng. Khi trống hiển thị **Choose entry**. Khi có một mục hiển thị tên rút gọn và nút gỡ riêng. Khi có nhiều mục hiển thị số lượng, ví dụ **Đã chọn 12 sản phẩm**. Mở lại bằng cùng ô. Không đặt danh sách thẻ đã chọn thường trực trước ô tìm kiếm.
+- Mở dropdown ngay dưới ô và đưa focus vào tìm kiếm. Nếu thiếu khoảng trống, cuộn sidebar vừa đủ để giữ ô và ô tìm kiếm trong tầm nhìn. Giới hạn chiều cao theo phần còn lại trước thanh lưu. Chỉ danh sách bên trong cuộn. Kết quả ngắn gọn, không dấu đầu dòng, có dấu đã chọn. Thêm loại, ngôn ngữ hoặc ID nếu cần phân biệt tên trùng. Giữ bộ lọc loại nội dung khi nguồn có nhiều loại.
+- Chọn đơn thay ID và đóng. Chọn nhiều giữ dropdown mở, đánh dấu ngay và giữ thứ tự thêm. Nút **Đã chọn (n)** trong dropdown chuyển sang danh sách có thể đổi thứ tự và gỡ từng mục. Giữ giới hạn `max_items`, chặn trùng và giữ ID thiếu tham chiếu đến khi người dùng chủ động gỡ. Tìm kiếm không thay đổi lựa chọn. Trở về kết quả giữ truy vấn.
+- Mũi tên duyệt kết quả, Enter chọn. Escape đóng và trả focus về ô. Click ngoài đóng. Đóng giữ các thao tác chọn đã thực hiện trong bản nháp, không tự lưu lên máy chủ. Không để phím tắt của cây bắt sự kiện đang dùng cho dropdown. Thông báo trạng thái tải, trống, lỗi, đã chọn và hết hạn mức bằng chữ.
 
 ### Bố cục mẫu cần duyệt
 
@@ -130,7 +160,7 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 | --- | --- | --- |
 | Gallery | Dòng tiêu đề và số lượng. Dòng thao tác mở thư viện. Mỗi ảnh có số thứ tự, thumbnail, lên, xuống và gỡ. Nếu thiếu chỗ chuyển nút xuống dòng. | Lưới tự chọn số cột theo kích thước tối thiểu thực của thumbnail và các nút. Không đặt nút trong lớp cắt ảnh. |
 | Spacing | Nhãn và nguồn ở hàng đầu. Dòng liên kết các cạnh. Dòng đơn vị hoặc preset. Ô X/Y hoặc bốn cạnh bên dưới. | Có thể ghép hai nhóm chế độ khi cả hai đều vừa. Luôn giữ thứ tự bàn phím. |
-| Tham chiếu | Tên có thể xuống dòng, loại và ngôn ngữ ở dưới. Hàng riêng cho thao tác nếu cần. | Một hàng khi đủ chỗ. Dữ liệu, tìm kiếm, trạng thái thiếu và thao tác giống sidebar. |
+| Chọn entry | Ô tóm tắt một hàng. Mở tìm kiếm ngay dưới ô. Chỉ xem toàn bộ danh sách đã chọn khi yêu cầu. | Cùng hành vi, đủ chỗ mới thêm thông tin phụ vào dòng kết quả. |
 
 ## Alternatives Considered
 
@@ -148,7 +178,7 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 
 ## Open Questions
 
-Đề xuất để Owner duyệt cùng đặc tả là dùng dropdown cho select không khai báo giao diện, đưa mã HTML vào chế độ nâng cao và yêu cầu xác nhận khi bỏ đồng thời các giá trị theo thiết bị. Không cần đổi model dữ liệu cho các lựa chọn này.
+Đề xuất để Owner duyệt cùng đặc tả là dùng dropdown cho select không khai báo giao diện và yêu cầu xác nhận khi bỏ đồng thời các giá trị theo thiết bị. Không cần đổi model dữ liệu cho các lựa chọn này.
 
 
 ## Detailed Implementation Plan
@@ -160,13 +190,15 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 | Tệp hoặc nhóm tệp | Trách nhiệm dự kiến |
 | --- | --- |
 | `fields/{fieldControlTheme.ts,UnifiedFieldForm.tsx,types.ts}`, `fields/controls/FieldShell.tsx` mới, `styles.css` | `FieldShell({path,label,controlId,hint,error,actions,children})` cấp ID, nhãn và liên kết truy cập cho một control hoặc nhóm. `FieldVariantContext` giữ hai mật độ. Đặt CSS trong phạm vi field. |
-| `fields/fieldUiState.ts` mới, `fields/controls/LayoutPrimitives.tsx`, `builder/BuilderInspector.tsx`, `components/AdminPrimitives.tsx` | `fieldUiKey(document,locale,node,scope,uid)`, trạng thái tab, nhóm và focus. Chỉ sửa primitive chung nếu có kiểm tra các form tiêu thụ khác. |
+| `fields/fieldUiState.ts` mới, `fields/controls/LayoutPrimitives.tsx`, `builder/BuilderInspector.tsx`, `components/AdminPrimitives.tsx` | `fieldUiKey(document,locale,node,scope,uid)`, trạng thái tab ngoài block, nhóm và focus. Chỉ sửa primitive chung nếu có kiểm tra các form tiêu thụ khác. |
+| `builder/{BuilderEditorCore.tsx,document/types_and_tree.ts}`, `studio/StudioBlockTree.tsx` | Nhãn dùng chung cho cây và header, ghim hàng quay lại trong sidebar. |
 | `fields/controls/{GalleryControl,MediaControl}.tsx`, `features/media/MediaPicker.tsx`, `builder/StudioFieldControls/color_media.tsx` | Hàng ảnh, lưới thích ứng, chọn hoặc hủy và trả focus. |
 | `fields/controls/{SpacingControl,VisualControls,BasicControls,DateTimeControls,ChoiceControls}.tsx`, `fields/helpers.ts`, `builder/StudioFieldControls/{basic,spacing,shared,index}.tsx` | Tách `ResponsiveActions({source,viewport,onReset})`, trạng thái ghi đè, soạn giá trị tạm, chuyển các widget dùng chung vào `fields/controls/`. Giữ chữ ký xuất cũ. |
-| `fields/controls/{LinkControl,EntryRefControl,TermRefControl,RelationalControls,StructureControls,RichTextControl,InlineRichTextEditor,SecretControl}.tsx`, `fields/optionsSource.ts`, `builder/StudioRichTextLightbox.tsx` | Vòng đời picker, khóa ổn định của dòng, rich text, kiểm tra chỉ ghi. Không mở rộng quyền. |
+| `fields/controls/{LinkControl,EntryRefControl,TermRefControl,RelationalControls,StructureControls,SecretControl}.tsx`, `fields/optionsSource.ts` | Vòng đời picker, khóa ổn định của dòng, kiểm tra chỉ ghi. Không mở rộng quyền. |
 | `features/{editor/PanelFieldSliceForm,taxonomy/TermMetaFieldGroups,options-pages/CustomOptionsPageView,shared/OwnerOptionsForm,field-groups/FieldSpecEditorCard}.tsx`, `studio/{StudioOptionsPanel,StudioIdentityAndContactPanel}.tsx` | Truyền thông tin tài liệu, cấp độ hiển thị và lỗi theo scope. Giữ callback lưu và điều hướng hiện tại. |
 | `cms/admin/scripts/{test-field-engine,test-studio-ux,test-studio-components}.mjs`, `cms/scripts/field_controls_and_models_ux_e2e.py`, `cms/scripts/field_controls_matrix_e2e.py` mới | Bộ mẫu tổng hợp, kiểm tra tương tác, đo hình học, chuỗi dài, điều kiện, khôi phục và bảo toàn dữ liệu. |
 | `cms/l10n/{opendash.pot,vi.po}`, `docs/contracts/ADMIN_UI_STYLE_A.md`, `docs/verification/field-controls-master-plan.md` dự kiến | Thuật ngữ, quy tắc đã duyệt, ghi bằng chứng theo SHA sau khi triển khai. Không ghi kết quả dự kiến thành kết quả đã đạt. |
+| `docs/contracts/UNIFIED_FIELD_SCHEMA.md` | Khi triển khai, đồng bộ mô tả cách hiển thị tab trong block. Giữ khả năng đọc schema cũ. |
 
 ### Slice S01: FC01 · P0 · Khung nhập liệu và bộ mẫu
 - **Dependencies:** Owner duyệt thiết kế. Điểm xuất phát là 27 loại và 37 biến thể.
@@ -176,8 +208,8 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 
 ### Slice S02: FC02 · P0 · Trạng thái và điều hướng
 - **Dependencies:** FC01.
-- **File Ownership:** fieldUiState, LayoutPrimitives, UnifiedFieldForm, BuilderInspector, AdminTabs.
-- **Acceptance Criteria:** Đổi Desktop → Mobile → Tablet giữ thẻ, nhóm và đường dẫn đang sửa. Chuyển node không rò trạng thái. Sửa lỗi từ nhóm đóng, thử tab trái, tab trên và bàn phím. Giữ nhãn rõ kể cả khi phần tử bị ẩn bởi điều kiện.
+- **File Ownership:** fieldUiState, LayoutPrimitives, UnifiedFieldForm, BuilderInspector, BuilderEditorCore, types_and_tree, StudioBlockTree, AdminTabs và mô tả tab trong hợp đồng field.
+- **Acceptance Criteria:** Block có một luồng cuộn, nhãn cây và header đúng theo mục Điều hướng khi chỉnh block. Đổi Desktop → Mobile → Tablet giữ nhóm, vị trí và đường dẫn đang sửa. Chuyển node không rò trạng thái. Kiểm tra điều kiện, nhóm đóng, focus lỗi, tab trái và tab trên ở form ngoài block.
 - **Rollback:** Trả trạng thái UI về phạm vi cũ, không ghi trạng thái vào document.
 
 ### Slice S03: FC03 · P0 · Media và Gallery
@@ -207,14 +239,14 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 ### Slice S07: FC07 · P1 · Link, Icon và tham chiếu
 - **Dependencies:** FC02, FC03, FC06.
 - **File Ownership:** LinkControl, VisualControls phần icon, EntryRefControl, TermRefControl, RelationalControls và optionsSource.
-- **Acceptance Criteria:** Đạt dòng 06, 18–20. Thử hủy, retry, tìm liên tiếp, mất quyền và nguồn theme hoặc plugin không còn. Phản hồi chậm không thay đổi lựa chọn mới.
+- **Acceptance Criteria:** Đạt dòng 06, 18–20. Thử hủy, retry, tìm liên tiếp, mất quyền và nguồn theme hoặc plugin không còn. Phản hồi chậm không thay đổi lựa chọn mới. Đạt cả hai luồng chọn entry trong mục Dropdown chọn entry, kể cả khi field ở sát cuối sidebar.
 - **Rollback:** Trả từng picker về phiên bản trước, giữ các ID và đối tượng link.
 
-### Slice S08: FC08 · P1 · Văn bản định dạng
+### Slice S08: FC08 · P1 · Kiểm tra hồi quy Richtext
 - **Dependencies:** FC02, FC03, FC07.
-- **File Ownership:** RichTextControl, InlineRichTextEditor và StudioRichTextLightbox.
-- **Acceptance Criteria:** Studio mở chế độ trực quan trước. Chỉ cho sửa HTML theo quyền hiện hành. Không tạo thêm vòng sanitize hoặc sửa nội dung khi chưa thao tác. Kiểm tra Hủy, Áp dụng, dán, liên kết, ảnh, undo và quay về đúng nút.
-- **Rollback:** Trả UI mở editor trước đây. Không chuyển đổi HTML lưu trữ.
+- **File Ownership:** Bộ kiểm thử Studio và Admin cho RichTextControl, InlineRichTextEditor và StudioRichTextLightbox.
+- **Acceptance Criteria:** Giữ [ô mã HTML trong Studio](../../cms/admin/src/fields/controls/RichTextControl.tsx#L21-L28) theo quyền hiện hành. Không thêm bản đọc, không ẩn mã sau chế độ nâng cao. Không diễn giải chuỗi HTML trong ô mã. Kiểm tra mở rồi Hủy, Áp dụng, dán, liên kết, ảnh, undo, marker và trả focus. Giữ nguyên editor nội tuyến ở Admin và cơ chế lọc khi lưu.
+- **Rollback:** Nếu hồi quy, hoàn tác thay đổi control chung gây lỗi. Giữ nguyên HTML lưu trữ.
 
 ### Slice S09: FC09 · P1 · Nhóm và danh sách lặp
 - **Dependencies:** FC02, FC05–FC08.
@@ -240,9 +272,9 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 
 | Nhóm | Điều kiện đạt |
 | --- | --- |
-| Danh mục | 27/27 loại và 37/37 biến thể của baseline. So khớp capability thực tế. Khi catalog thay đổi, báo chênh lệch. Với từng loại lưu dữ liệu, thử nhập, lưu, mở lại và so sánh theo chuẩn hóa của CMS. Với ba kiểu UI, kiểm tra không phát sinh giá trị. |
+| Danh mục | 27/27 loại và 37/37 biến thể của baseline. So khớp capability thực tế. Khi catalog thay đổi, báo chênh lệch. Với từng loại lưu dữ liệu, thử nhập, lưu, mở lại và so sánh theo chuẩn hóa của CMS. Với ba kiểu UI, kiểm tra không phát sinh giá trị. | Đếm `tab` trong schema tương thích, xác minh không có thanh tab của field trong block và vẫn có ở form Admin khai báo tab.
 | Hình học | Đo vùng field 240, 251, 281, 307, 319, 320, 333, 433, 559, 560 và 723 px. Thử cửa sổ 1440×900, 1024×768, 768×900, 390×844 và 320×568 theo màn hình được hỗ trợ. Phân biệt thiết bị Preview với chiều rộng thật của bảng chỉnh sửa. Kiểm tra tràn, giao nhau và `elementFromPoint` tại nút, không dùng forced click. |
-| Tương tác | Mỗi thẻ và nhóm dùng được bằng bàn phím, con trỏ và cảm ứng. Thử Escape, Tab/Shift+Tab, mũi tên, IME, focus sau lỗi, phóng to 200% và đọc tên, mô tả, giá trị bằng công cụ trợ năng. Ảnh chụp không thay thế thử chức năng. |
+| Tương tác | Mỗi thẻ và nhóm dùng được bằng bàn phím, con trỏ và cảm ứng. Thử Escape, Tab/Shift+Tab, mũi tên, IME, focus sau lỗi, phóng to 200% và đọc tên, mô tả, giá trị bằng công cụ trợ năng. Ảnh chụp không thay thế thử chức năng. | Cuộn đến cuối block, thử quay lại bằng header và focus trường lỗi. Mở dropdown với 0, 1, 12 và tối đa số mục cho phép ở 240 và 307 px. Kiểm tra trạng thái đóng vẫn gọn, kết quả không bị header hoặc thanh lưu che.
 | Nội dung và quyền | Fixture tiếng Việt/Anh, giá trị trống và dài, trường ẩn, disabled, chỉ đọc, khóa cấu trúc, điều kiện, quyền hạn chế, thiếu plugin, bản nháp và lưu tức thì. Thử 401, 412, lỗi mạng, phản hồi cũ và không phát tán secret. |
 | Hồi quy | Giữ điều hướng Admin, menu, picker, TinyMCE, icon, metadata, Gallery, thiết lập site, block editor, template và taxonomy. Đo hiệu năng trước/sau, kiểm tra không mất dữ liệu khi không chỉnh giá trị. Không chạy bài ghi lên demo dùng chung. |
 
