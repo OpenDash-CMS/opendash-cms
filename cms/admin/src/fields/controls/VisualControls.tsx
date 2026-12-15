@@ -94,6 +94,8 @@ export const IconPickerControl: React.FC<{
   const [query, setQuery] = useState('');
   const [source, setSource] = useState('');
   const [category, setCategory] = useState('');
+  const [page, setPage] = useState(0);
+  const [retry, setRetry] = useState(0);
   const [partial, setPartial] = useState(false);
   const [items, setItems] = useState<BuilderIconItem[]>([]);
   const [status, setCatalogPhase] = useState<'loading'|'ready'|'error'>('loading');
@@ -126,7 +128,10 @@ export const IconPickerControl: React.FC<{
       controller?.abort();
       window.removeEventListener('focus', refresh);
     };
-  }, [open, current]);
+  }, [open, current, retry]);
+  useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
   const chosen = status === 'ready' ? items.find(icon => icon.name === current) : undefined;
   const currentThemeSvg = chosen?.source === 'theme' || chosen?.source === 'plugin' ? chosen.svg : undefined;
   const currentPaths = chosen?.source === 'core' ? CORE_ICON_MAP.get(current) : undefined;
@@ -148,18 +153,29 @@ export const IconPickerControl: React.FC<{
   const filtered = catalog.filter(item =>
     (!source || source === item.source) && (!category || item.group === category) &&
     terms.every(term => item.search.includes(term)));
+  const size = 48;
+  const pages = Math.ceil(filtered.length / size);
+  const index = Math.max(0, Math.min(page, pages - 1));
+  const grid = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    if (grid.current) grid.current.scrollTop = 0;
+  }, [query, category, source, index]);
   function close() {
     setOpen(false);
+    setPage(0);
+    setQuery('');
+    setCategory('');
+    setSource('');
     trigger.current?.querySelector('button')?.focus();
   }
 
   return (
     <div className={FIELD_CONTROL_GRID_CLASS} ref={trigger} onKeyDown={e => {
-      if (open && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+      if (open && e.key === 'Escape' && !e.nativeEvent.isComposing) { e.preventDefault(); e.stopPropagation(); close(); }
     }} data-testid={`field-icon-${field.key}`}>
       <FieldLabelHeader label={metadataLabel(field, 'label', field.label)} required={field.required} />
       <div className="col-span-full space-y-1.5">
-        <div className="flex flex-wrap items-center gap-2 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5">
           <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-zinc-200 bg-zinc-50 text-zinc-700">
             {currentPaths ? (
               <svg
@@ -183,32 +199,25 @@ export const IconPickerControl: React.FC<{
               <span className="text-[10px] text-zinc-400">—</span>
             )}
           </div>
-          <span className="min-w-0 flex-1 truncate font-mono text-xs text-zinc-800">
-            {current || __("No icon selected")}
-            {chosen?.owner_id && <span> · {chosen.owner_id}</span>}
-            {current && status === 'ready' && !chosen && <span role="status"> · {__("No matching icon found.")}</span>}
-          </span>
-          <AdminButton
-            size="sm"
-            variant="secondary"
-            disabled={disabled}
-            onClick={() => setOpen(v => !v)}
-          >
-            {open ? __("Close") : __("Choose icon")}
-          </AdminButton>
-          {current && (
-            <AdminButton
-              size="sm"
-              variant="ghost"
-              disabled={disabled}
-              onClick={() => onChange('')}
-            >
-              {__("Clear")}
+          <div className="min-w-0 text-xs">
+            <span className="block truncate font-medium text-zinc-800" title={current}>{current || __('No icon selected')}</span>
+            {chosen && <span className="block break-words text-zinc-500">
+              {chosen.source === 'core' ? __('Core') : chosen.source === 'theme' ? __('Theme') : __('Plugin')}
+              {chosen.owner_id && ' · ' + chosen.owner_id}
+            </span>}
+            {current && status === 'ready' && !chosen && <span role="status">{__('No matching icon found.')}</span>}
+          </div>
+          <div className="col-span-full flex flex-wrap items-center gap-1">
+            <AdminButton type="button" size="sm" variant="secondary" disabled={disabled}
+              aria-expanded={open} onClick={() => open ? close() : setOpen(true)}>
+              {open ? __('Close') : __('Choose icon')}
             </AdminButton>
-          )}
+            {current && <AdminButton type="button" size="sm" variant="ghost" disabled={disabled}
+              onClick={() => { onChange(''); close(); }}>{__('Clear')}</AdminButton>}
+          </div>
         </div>
 
-        {open && (
+        {open && !disabled && (
           <div className="space-y-2 rounded-lg border border-zinc-200 bg-zinc-50/80 p-2.5">
             <input
               autoFocus
@@ -217,27 +226,29 @@ export const IconPickerControl: React.FC<{
               value={query}
               disabled={disabled}
               placeholder={__("Search core, theme and plugin icons…")}
-              onChange={e => setQuery(e.target.value)}
+              onChange={e => { setPage(0); setQuery(e.target.value); }}
               className={fieldInputClass(variant)}
             />
             <div className="grid grid-cols-2 gap-2">
-              <select aria-label={__("Source")} value={source} onChange={e => setSource(e.target.value)} className={fieldInputClass(variant)}>
+              <select aria-label={__("Source")} value={source} onChange={e => { setPage(0); setSource(e.target.value); }} className={fieldInputClass(variant)}>
                 <option value="">{__("All")}</option>
                 <option value="core">{__("Core")}</option>
                 <option value="theme">{__("Theme")}</option>
                 <option value="plugin">{__("Plugin")}</option>
               </select>
-              <select aria-label={__("Category")} value={category} onChange={e => setCategory(e.target.value)} className={fieldInputClass(variant)}>
+              <select aria-label={__("Category")} value={category} onChange={e => { setPage(0); setCategory(e.target.value); }} className={fieldInputClass(variant)}>
                 <option value="">{__("All")}</option>
                 {groups.map(group => <option key={group} value={group}>{categoryLabels[group] ?? group}</option>)}
               </select>
             </div>
             {partial && <p role="status">{__("Some plugin icons are unavailable.")}</p>}
-            {status !== 'ready' ? <p role="status">{status === 'error' ? __("Could not load builder icons.") : __("Loading…")}</p> : filtered.length === 0 ? (
+            {(partial || status === 'error') && <AdminButton type="button" size="sm" variant="secondary"
+              onClick={() => setRetry(n => n + 1)}>{__('Retry')}</AdminButton>}
+            {status !== 'ready' ? <p role="status" className="text-xs">{status === 'error' ? __("Could not load builder icons.") : __("Loading…")}</p> : filtered.length === 0 ? (
               <p className="text-xs text-zinc-500">{__("No matching icon found.")}</p>
             ) : (
-              <div className="grid max-h-56 grid-cols-6 gap-1 overflow-y-auto p-1 sm:grid-cols-8">
-                {filtered.map(icon => {
+              <div ref={grid} className="grid max-h-56 grid-cols-[repeat(auto-fill,minmax(32px,1fr))] gap-1 overflow-y-auto p-1">
+                {filtered.slice(index * size, (index + 1) * size).map(icon => {
                   const selected = icon.name === current;
                   const title = [icon.label, icon.name, icon.source === 'plugin' ? [__("Plugin"), icon.owner_id].join(' · ') : icon.source === 'theme' ? __("Theme") : __("Core"), icon.override ? '↪ ' + __("Core") : ''].filter(Boolean).join(' · ');
                   return (
@@ -283,6 +294,13 @@ export const IconPickerControl: React.FC<{
                 })}
               </div>
             )}
+            {pages > 1 && <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
+              <AdminButton type="button" size="sm" variant="secondary" disabled={!index}
+                onClick={() => setPage(index - 1)}>{__('Previous')}</AdminButton>
+              <span role="status">{index + 1} / {pages}</span>
+              <AdminButton type="button" size="sm" variant="secondary" disabled={index + 1 >= pages}
+                onClick={() => setPage(index + 1)}>{__('Next')}</AdminButton>
+            </div>}
           </div>
         )}
       </div>
