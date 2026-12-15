@@ -18,6 +18,7 @@ mod forms;
 mod media;
 mod ordered_writes;
 mod preflight;
+mod reading;
 mod references;
 mod site_and_menus;
 
@@ -333,7 +334,7 @@ async fn apply_blueprint_tx(
         starter,
     )
     .await?;
-    site_and_menus::apply_reading_settings_in_tx(
+    reading::apply_reading_settings_in_tx(
         &mut tx,
         blueprint.reading.as_ref(),
         effective_default_locale,

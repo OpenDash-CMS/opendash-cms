@@ -87,7 +87,7 @@ pub(super) async fn prepare_blueprint_preflight_in_conn(
         check_create_only_conflicts_in_conn(conn, blueprint, &plan).await?;
     }
     check_trashed_entry_collisions_in_conn(conn, blueprint, &plan).await?;
-    validate_reading_target_in_conn(conn, blueprint, &plan).await?;
+    super::reading::preflight(conn, blueprint, &plan).await?;
     validate_menu_targets_in_conn(conn, blueprint, &plan).await?;
     super::entry_terms::check(conn, blueprint, &plan, false).await?;
     Ok(plan)
@@ -266,48 +266,6 @@ pub(super) fn db_lookup_locale<'a>(
     } else {
         target_locale
     }
-}
-
-async fn validate_reading_target_in_conn(
-    conn: &mut SqliteConnection,
-    blueprint: &SiteBlueprintV1,
-    plan: &PreflightLocalePlan,
-) -> Result<(), BlueprintApplyError> {
-    let Some(reading) = &blueprint.reading else {
-        return Ok(());
-    };
-    let Some(home_slug) = reading.home_page_slug.as_deref() else {
-        return Ok(());
-    };
-    let in_blueprint = blueprint.entries.iter().any(|entry| {
-        entry.content_type == "page"
-            && entry.slug == home_slug
-            && entry
-                .locale
-                .as_deref()
-                .unwrap_or(&plan.effective_default_locale)
-                == plan.effective_default_locale
-    });
-    if in_blueprint {
-        return Ok(());
-    }
-    let db_loc = db_lookup_locale(plan, &plan.effective_default_locale);
-    let exists: Option<i64> = sqlx::query_scalar(
-        "SELECT id FROM content_entries
-          WHERE content_type_key = 'page' AND slug = ? AND locale = ? AND trashed_at IS NULL
-          LIMIT 1",
-    )
-    .bind(home_slug)
-    .bind(db_loc)
-    .fetch_optional(&mut *conn)
-    .await?;
-    if exists.is_none() {
-        return Err(BlueprintApplyError::Validation(vec![BlueprintFieldError {
-            path: "reading.home_page_slug".into(),
-            message: format!("Page with slug '{home_slug}' not found."),
-        }]));
-    }
-    Ok(())
 }
 
 async fn validate_menu_targets_in_conn(

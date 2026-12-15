@@ -238,8 +238,8 @@ async fn blueprint_zip_security_gates_unwrapping_and_staging_cleanup() {
                     }]
                 }]
             }]
-        }],
-        "reading": { "home_page_slug": "home" }
+        }, { "content_type": "page", "slug": "news", "title": "News" }],
+        "reading": { "home_page_slug": "home", "posts_page_slug": "news" }
     }))
     .unwrap();
 
@@ -360,7 +360,20 @@ async fn blueprint_zip_security_gates_unwrapping_and_staging_cleanup() {
     assert_eq!(apply.status(), StatusCode::OK);
     let apply_body: Value = apply.json().await.unwrap();
     assert_eq!(apply_body["counts"]["media"], 1);
-    assert_eq!(apply_body["counts"]["entries"], 1);
+    assert_eq!(apply_body["counts"]["entries"], 2);
+    let reading: Value = client
+        .get(format!("{}/api/admin/settings/reading", srv.origin))
+        .header(header::COOKIE, &cookie)
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(reading["posts_page_status"], "published");
+    assert_ne!(reading["homepage_page_id"], reading["posts_page_id"]);
     let uploads_after_apply = count_files(&srv.root.join("uploads"));
     assert!(uploads_after_apply >= 1);
     assert_eq!(staging_entries_count(&srv.root), 0);

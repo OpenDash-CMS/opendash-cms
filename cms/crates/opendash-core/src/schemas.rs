@@ -359,7 +359,8 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                     "reading": {
                         "type": "object",
                         "properties": {
-                            "home_page_slug": { "type": "string" }
+                            "home_page_slug": { "type": ["string", "null"], "pattern": r"\S", "description": "Published Homepage slug in the default locale. Omit or pass null to keep the current value." },
+                            "posts_page_slug": { "type": ["string", "null"], "pattern": r"\S", "description": "Published Posts Page slug in the default locale, distinct from Homepage. Omit or pass null to keep the current value." }
                         }
                     },
                     "commerce": {
@@ -403,7 +404,8 @@ Use site:read for list_field_types, get_field_type_schema(type), list_field_sets
 
 ## 3. Declarative Site Blueprint (`blueprint.json`, `blueprint_version: 1`)
 - Apply remotely with Scoped Token (`full_stack_developer`) via `POST /api/v1/blueprint/apply?dry_run=true&mode=upsert`, CLI `opendash blueprint apply blueprint.json --url <url> --token <pat>`, or MCP `blueprint_apply`. Offline seeding uses `opendash seed` or `--assets-dir`. (Note `/api/admin/blueprint/apply` rejects Scoped Tokens.)
-- Supports: `site` (`title`, `tagline`, `timezone`, single-locale `content_language`, `cms_locale`), `theme` (`activate`: `"folder:<slug>"`, `options`, `design_tokens_override`), `content_types`, `field_groups`, `taxonomies`, `terms`, `entries` (with `fields`, `excerpt`, `builder_blocks`), `menus[]` (multiple menus, root-relative `/...` `url` or `entry_slug`/`term_slug` and nested `children` up to depth `8`), `media[]` (remote `media_id` string or `data_base64` + `content_type` `image/png|image/jpeg|image/webp` `<= 8 MiB`; `file` is offline-only), `contact_forms[]`, and `reading.home_page_slug` (automatically syncs permalink claims and search index on commit).
+- Supports: `site` (`title`, `tagline`, `timezone`, single-locale `content_language`, `cms_locale`), `theme` (`activate`: `"folder:<slug>"`, `options`, `design_tokens_override`), `content_types`, `field_groups`, `taxonomies`, `terms`, `entries` (with `fields`, `excerpt`, `builder_blocks`), `menus[]` (multiple menus, root-relative `/...` `url` or `entry_slug`/`term_slug` and nested `children` up to depth `8`), `media[]` (remote `media_id` string or `data_base64` + `content_type` `image/png|image/jpeg|image/webp` `<= 8 MiB`; `file` is offline-only), `contact_forms[]`, and `reading.home_page_slug` plus `reading.posts_page_slug` (automatically syncs permalink claims and search index on commit).
+- Use two distinct published Pages in the default locale. A missing or null slug keeps the existing assignment. Starter only fills unassigned roles. Check the host Blueprint schema before using `posts_page_slug` and verify both IDs in Reading after import.
 - Use `"$media:<key>"` / `"$form:<slug>"` placeholders; `BlueprintApplyReport` returns mapped `media_ids` and `form_ids`.
 
 ## 4. Built-in MCP Server v2 (`/mcp` Streamable HTTP & `opendash mcp`)
