@@ -1,6 +1,9 @@
 use std::collections::BTreeMap;
 
-use opendash_core::builder::BlockNode;
+use opendash_core::{
+    builder::BlockNode,
+    field_schema::{CssUnit, FieldSpec, SpacingProperty, SpacingValue},
+};
 use serde_json::Value;
 
 use super::blocks_layout::{spacing_classes_or_attr, str_prop};
@@ -54,6 +57,81 @@ pub(super) fn section_spacing_y_classes(spacing_y: &str) -> &'static [&'static s
         "xl" => &["py-24", "md:py-32"],
         _ => &[],
     }
+}
+
+pub(super) fn section_spacing_y_px(spacing_y: &str) -> Option<(f64, f64, f64)> {
+    match spacing_y {
+        "sm" => Some((48.0, 48.0, 32.0)),
+        "md" => Some((64.0, 64.0, 48.0)),
+        "lg" => Some((96.0, 96.0, 64.0)),
+        "xl" => Some((128.0, 128.0, 96.0)),
+        _ => None,
+    }
+}
+
+/// Resolves per-edge responsive `padding` on `core/section` when `spacing_y != "none"` and
+/// any `top`/`bottom` padding side is explicitly set, keeping omitted `left`/`right` unset.
+pub(super) fn resolve_section_padding_breakpoints(
+    props: &BTreeMap<String, Value>,
+    fields: &[FieldSpec],
+) -> Option<(SpacingValue, SpacingValue, SpacingValue)> {
+    let (rd, rt, rm) = section_spacing_y_px(str_prop(props, "spacing_y", "none"))?;
+    if !has_spacing_axis(props, "padding", &["top", "bottom"]) {
+        return None;
+    }
+    let spec = fields.iter().find(|f| f.key == "padding");
+    let fallback = spec
+        .and_then(|f| f.default.as_ref())
+        .and_then(|v| serde_json::from_value::<SpacingValue>(v.clone()).ok());
+    let responsive = spec.map(|f| f.responsive).unwrap_or(true);
+    let (d_raw, t_raw, m_raw) = crate::template_sec::extract_spacing_breakpoint_values(
+        props.get("padding"),
+        fallback,
+        responsive,
+    );
+    let d_sv = d_raw.unwrap_or_default();
+    let t_sv = t_raw.unwrap_or_default();
+    let m_sv = m_raw.unwrap_or_default();
+
+    let d_eff = SpacingValue {
+        top: d_sv.top.or(Some(rd)),
+        right: d_sv.right,
+        bottom: d_sv.bottom.or(Some(rd)),
+        left: d_sv.left,
+    };
+    let t_eff = SpacingValue {
+        top: t_sv.top.or(d_sv.top).or(Some(rt)),
+        right: t_sv.right.or(d_sv.right),
+        bottom: t_sv.bottom.or(d_sv.bottom).or(Some(rt)),
+        left: t_sv.left.or(d_sv.left),
+    };
+    let m_eff = SpacingValue {
+        top: m_sv.top.or(t_sv.top).or(d_sv.top).or(Some(rm)),
+        right: m_sv.right.or(t_sv.right).or(d_sv.right),
+        bottom: m_sv.bottom.or(t_sv.bottom).or(d_sv.bottom).or(Some(rm)),
+        left: m_sv.left.or(t_sv.left).or(d_sv.left),
+    };
+    Some((d_eff, t_eff, m_eff))
+}
+
+pub(super) fn section_padding_classes_or_attr(
+    fields: &[FieldSpec],
+    props: &BTreeMap<String, Value>,
+) -> (Vec<String>, bool, bool) {
+    if let Some((d_eff, t_eff, m_eff)) = resolve_section_padding_breakpoints(props, fields) {
+        if let Some(classes) = crate::template_sec::spacing_breakpoints_to_tailwind(
+            Some(d_eff),
+            Some(t_eff),
+            Some(m_eff),
+            CssUnit::Px,
+            SpacingProperty::Padding,
+        ) {
+            return (classes, false, true);
+        }
+        return (Vec::new(), true, true);
+    }
+    let (tw, fb) = spacing_classes_or_attr(fields, props, "padding");
+    (tw, fb, false)
 }
 
 pub(super) fn section_border_classes(border: &str) -> &'static [&'static str] {

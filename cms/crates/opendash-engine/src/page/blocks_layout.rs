@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use super::blocks_layout_grid::{
     column_order_classes, column_row_span_classes, column_span_classes,
-    gap_classes_and_fallback_px, gap_classes_and_fallback_with_var, resolve_row_layout_mode,
+    gap_classes_and_fallback_with_var, resolve_row_layout_mode,
     resolve_row_stack_below, responsive_i64_cascade_flags, row_grid_classes,
 };
 use super::blocks_layout_surface::{
@@ -320,7 +320,8 @@ pub(super) fn render_stack(node: &BlockNode, fields: &[FieldSpec], child_nonce: 
         }
         .to_owned(),
     );
-    let (gap_cls, gap_fb) = gap_classes_and_fallback_px(&node.props, "gap", 16);
+    let (gap_cls, style_attr) =
+        gap_classes_and_fallback_with_var(&node.props, "gap", 16, "--od-stack-gap");
     cls.extend(gap_cls);
     cls.extend(container_surface_classes(&node.props, "theme", false));
     if let Some(mw) = stack_max_width_class(str_prop(&node.props, "max_width", "none")) {
@@ -336,9 +337,6 @@ pub(super) fn render_stack(node: &BlockNode, fields: &[FieldSpec], child_nonce: 
     let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
     cls.extend(pad_tw);
     cls.extend(mar_tw);
-    let style_attr = gap_fb
-        .map(|px| format!(" style=\"gap:{px}px;\""))
-        .unwrap_or_default();
     let sp_attr = spacing_attr(pad_fb, mar_fb);
     format!(
         "<div class=\"{}\"{sp_attr}{style_attr}>{child_nonce}</div>",

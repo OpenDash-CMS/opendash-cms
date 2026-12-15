@@ -97,6 +97,32 @@ pub(super) fn builder_visibility_css(document: &BuilderDocument, scope: &str) ->
 }
 
 #[allow(clippy::too_many_arguments)]
+fn emit_spacing_fallback_rules(
+    d_sv: Option<opendash_core::field_schema::SpacingValue>,
+    t_sv: Option<opendash_core::field_schema::SpacingValue>,
+    m_sv: Option<opendash_core::field_schema::SpacingValue>,
+    css_unit: opendash_core::field_schema::CssUnit,
+    spacing_prop: opendash_core::field_schema::SpacingProperty,
+    node_scope: &str,
+    field_path: &str,
+    desktop_rules: &mut String,
+    tablet_rules: &mut String,
+    mobile_rules: &mut String,
+) {
+    for (sv_opt, target) in [
+        (d_sv, desktop_rules),
+        (t_sv, tablet_rules),
+        (m_sv, mobile_rules),
+    ] {
+        if let Some(decls) = sv_opt.and_then(|sv| sv.format_css_longhands(spacing_prop, css_unit)) {
+            target.push_str(&format!(
+                "[data-od-node-scope=\"{node_scope}\"][data-od-spacing~=\"{field_path}\"],[data-od-node-scope=\"{node_scope}\"]>[data-od-spacing~=\"{field_path}\"]:not([data-od-node-scope]),[data-od-spacing-owner=\"{node_scope}\"][data-od-spacing~=\"{field_path}\"]{{{decls}}}"
+            ));
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn collect_scoped_css_for_fields(
     fields: &[opendash_core::field_schema::FieldSpec],
     values: &std::collections::BTreeMap<String, serde_json::Value>,
@@ -273,19 +299,18 @@ pub(crate) fn collect_scoped_css_for_fields(
                 )
                 .is_none()
                 {
-                    for (sv_opt, target) in [
-                        (d_sv, &mut *desktop_rules),
-                        (t_sv, &mut *tablet_rules),
-                        (m_sv, &mut *mobile_rules),
-                    ] {
-                        if let Some(decls) =
-                            sv_opt.and_then(|sv| sv.format_css_longhands(spacing_prop, css_unit))
-                        {
-                            target.push_str(&format!(
-                                "[data-od-node-scope=\"{node_scope}\"][data-od-spacing~=\"{field_path}\"],[data-od-node-scope=\"{node_scope}\"]>[data-od-spacing~=\"{field_path}\"]:not([data-od-node-scope]),[data-od-spacing-owner=\"{node_scope}\"][data-od-spacing~=\"{field_path}\"]{{{decls}}}"
-                            ));
-                        }
-                    }
+                    emit_spacing_fallback_rules(
+                        d_sv,
+                        t_sv,
+                        m_sv,
+                        css_unit,
+                        spacing_prop,
+                        node_scope,
+                        &field_path,
+                        desktop_rules,
+                        tablet_rules,
+                        mobile_rules,
+                    );
                 }
             }
             FieldType::Color => {
@@ -373,9 +398,18 @@ fn collect_block_css_rec(
             let mut tablet_props = String::new();
             let mut mobile_props = String::new();
 
-            let skip_default_padding = node.block_id == "core/loop-item"
+            let section_pad_override = if node.block_id == "core/section" {
+                super::blocks_layout_surface::resolve_section_padding_breakpoints(
+                    &props,
+                    &def.schema.schema.fields,
+                )
+            } else {
+                None
+            };
+            let skip_default_padding = (node.block_id == "core/loop-item"
                 && props.get("surface").and_then(serde_json::Value::as_str) == Some("none")
-                && !props.contains_key("padding");
+                && !props.contains_key("padding"))
+                || section_pad_override.is_some();
             let filtered_fields;
             let fields_slice = if skip_default_padding || node.block_id == "core/archive-loop" {
                 filtered_fields = def
@@ -384,10 +418,14 @@ fn collect_block_css_rec(
                     .fields
                     .iter()
                     .filter(|f| {
-                        if skip_default_padding {
-                            f.key != "padding"
+                        if skip_default_padding && f.key == "padding" {
+                            false
+                        } else if node.block_id == "core/archive-loop"
+                            && matches!(f.key.as_str(), "columns" | "gap")
+                        {
+                            false
                         } else {
-                            !matches!(f.key.as_str(), "columns" | "gap")
+                            true
                         }
                     })
                     .cloned()
@@ -412,6 +450,37 @@ fn collect_block_css_rec(
                 mobile_rules,
             );
 
+            if let Some((d_eff, t_eff, m_eff)) = section_pad_override
+                && crate::template_sec::spacing_breakpoints_to_tailwind(
+                    Some(d_eff),
+                    Some(t_eff),
+                    Some(m_eff),
+                    opendash_core::field_schema::CssUnit::Px,
+                    opendash_core::field_schema::SpacingProperty::Padding,
+                )
+                .is_none()
+            {
+                use opendash_core::field_schema::{CssUnit, SpacingProperty, SpacingValue};
+                let diff_sv = |cur: SpacingValue, prev: SpacingValue| SpacingValue {
+                    top: (cur.top != prev.top).then_some(cur.top).flatten(),
+                    right: (cur.right != prev.right).then_some(cur.right).flatten(),
+                    bottom: (cur.bottom != prev.bottom).then_some(cur.bottom).flatten(),
+                    left: (cur.left != prev.left).then_some(cur.left).flatten(),
+                };
+                emit_spacing_fallback_rules(
+                    Some(d_eff),
+                    Some(diff_sv(t_eff, d_eff)),
+                    Some(diff_sv(m_eff, t_eff)),
+                    CssUnit::Px,
+                    SpacingProperty::Padding,
+                    &node_scope,
+                    "padding",
+                    desktop_rules,
+                    tablet_rules,
+                    mobile_rules,
+                );
+            }
+
             // Scalar column counts use a narrower tablet and a single mobile track.
             if node.block_id == "core/archive-loop" {
                 let (d, t, m, [gd, gt, gm]) =
@@ -422,6 +491,21 @@ fn collect_block_css_rec(
                     (&mut mobile_props, m, gm),
                 ] {
                     rules.push_str(&format!("--od-loop-cols:{cols};--od-loop-gap:{gap}px;"));
+                }
+            }
+            if node.block_id == "core/stack" {
+                let (_, gap_fb) =
+                    super::blocks_layout_grid::gap_classes_and_fallback_px(&props, "gap", 16);
+                if gap_fb.is_some() {
+                    let (is_resp, d, t, m, has_t, has_m) =
+                        super::blocks_layout_grid::responsive_i64_cascade_flags(&props, "gap", 16);
+                    desktop_props.push_str(&format!("--od-stack-gap:{}px;", d.max(0)));
+                    if is_resp && (has_t || t != d) {
+                        tablet_props.push_str(&format!("--od-stack-gap:{}px;", t.max(0)));
+                    }
+                    if is_resp && (has_m || m != t) {
+                        mobile_props.push_str(&format!("--od-stack-gap:{}px;", m.max(0)));
+                    }
                 }
             }
             if !desktop_props.is_empty() {
