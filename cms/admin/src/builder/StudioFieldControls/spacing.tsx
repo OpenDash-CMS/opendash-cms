@@ -94,6 +94,7 @@ export function SpacingBoxControl({
           data-testid={sideTestId}
           value={matched !== null ? String(matched) : ''}
           onChange={e => {
+            if (!e.target.value) return;
             const step = Number(e.target.value);
             if (Number.isFinite(step)) onUpdatePx(step * 4);
           }}

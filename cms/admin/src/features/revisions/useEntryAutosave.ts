@@ -143,13 +143,15 @@ export function useEntryAutosave(options: UseEntryAutosaveOptions): UseEntryAuto
   }, [abortAndClearInflight]);
 
   const runAutosaveRef = useRef<() => Promise<void>>(async () => undefined);
+  const delayedByField = useRef(false);
   useEffect(() => whenFieldsReady(() => {
-    if (mountedRef.current && enabledRef.current && dirtyRef.current) void runAutosaveRef.current();
+    if (mountedRef.current && delayedByField.current) void runAutosaveRef.current();
   }), []);
   runAutosaveRef.current = async () => {
     clearTimers();
+    delayedByField.current = !prepareFields('autosave');
     if (
-      !prepareFields('autosave') || !enabledRef.current ||
+      delayedByField.current || !enabledRef.current ||
       !dirtyRef.current ||
       bannerPendingRef.current ||
       !csrfTokenRef.current ||
@@ -275,6 +277,7 @@ export function useEntryAutosave(options: UseEntryAutosaveOptions): UseEntryAuto
   }, [abortAndClearInflight]);
 
   useEffect(() => {
+    delayedByField.current = false;
     abortAndClearInflight();
     setAutosaveState(INITIAL_AUTOSAVE_STATE);
     return () => {

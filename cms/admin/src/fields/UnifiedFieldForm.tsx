@@ -431,7 +431,8 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
 
     const hasFieldError = (field: FieldSpec) => {
       const path = fieldPathPrefix ? fieldPathPrefix + '.' + field.key : field.key;
-      return Object.keys(fieldErrors ?? {}).some(key => key === path || key.startsWith(path + '.') || key.startsWith(path + '['));
+      if (!fieldErrors || !evaluateConditions(field.conditions, scopeFields, scopeValues, effectiveRootSpecs, effectiveRootValues)) return false;
+      return Object.keys(fieldErrors).some(key => key === path || key.startsWith(path + '.') || key.startsWith(path + '['));
     };
     const renderItemList = (items: readonly FieldSpec[]): React.ReactNode => {
       const segments = groupItemsIntoSegments(items);
@@ -466,14 +467,13 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                 {visibleSections.map(section => {
                   const accKey = `${fieldPathPrefix}:${section.header.key}`;
                   const hasError = section.items.some(hasFieldError);
-                  const isOpen = Object.prototype.hasOwnProperty.call(openAccordions, accKey)
-                    ? openAccordions[accKey]
-                    : hasError || Boolean(section.header.open_by_default);
+                  const isOpen = hasError || (openAccordions[accKey] ?? Boolean(section.header.open_by_default));
                   return (
                     <FieldAccordionGroup
                       key={section.header.key}
                       header={section.header}
                       open={isOpen}
+                      hasError={hasError}
                       onToggle={() => {
                         setOpenAccordions(prev => {
                           const next: Record<string, boolean> = { ...prev };

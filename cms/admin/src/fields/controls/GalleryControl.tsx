@@ -154,8 +154,13 @@ function GalleryPreview({ id, video }: { id: string; video: boolean }) {
   const [missing, setMissing] = useState(false);
   const { __ } = useI18n();
   return video || missing
-    ? <span className="od-thumbnail grid place-items-center rounded bg-zinc-100 text-xs" title={id}>
-        {video ? 'MP4' : __('Unavailable')}
+    ? <span className="od-thumbnail grid place-items-center rounded bg-zinc-100 text-xs"
+        role="img" title={video ? id : __('Unavailable')} aria-label={video ? id : __('Unavailable')}>
+        {video ? 'MP4' : <svg width="20" height="20" viewBox="0 0 20 20" fill="none"
+          aria-hidden="true" stroke="currentColor" strokeWidth="1.5">
+          <rect x="2" y="3" width="16" height="14" rx="2" />
+          <path d="M2 13l5-5 4 4 2-2 5 5M2 1l16 18" />
+        </svg>}
       </span>
     : <img src={mediaThumbnailUrl(id)} alt={id} onError={() => setMissing(true)}
         className="od-thumbnail rounded bg-zinc-100 object-cover" />;

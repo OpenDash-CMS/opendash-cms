@@ -69,9 +69,11 @@ after(() => {
 });
 
 describe('CORE_ICONS parity', () => {
-  it('exposes exactly 50 unique icons with safe SVG primitives', () => {
-    assert.equal(icons.CORE_ICONS.length, 50);
-    assert.equal(new Set(icons.CORE_ICON_NAMES).size, 50);
+  it('matches the unique icons and SVG paths in the curated catalog', () => {
+    const catalog = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../icons/catalog.json'), 'utf8'));
+    assert.equal(icons.CORE_ICONS.length, Object.keys(catalog).length);
+    assert.deepEqual(new Set(icons.CORE_ICON_NAMES), new Set(Object.keys(catalog)));
+    for (const {name, paths} of icons.CORE_ICONS) assert.equal(paths, catalog[name].paths);
     assert.equal(icons.lookupCoreIconPaths('star')?.includes('<path'), true);
     assert.equal(icons.lookupCoreIconPaths('missing-icon'), null);
   });

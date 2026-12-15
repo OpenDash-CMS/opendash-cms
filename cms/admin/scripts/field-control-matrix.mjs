@@ -40,7 +40,12 @@ const cases = [
   sample('side','radio_buttons',{desktop:'a'},{...choices,...responsive}),
   sample('padding','spacing',{tablet:{top:4}},{property:'padding',...responsive}),
 ];
-export const fixture = cases.map(c=>c.field);
+// Another group exercises repeated paths without introducing an extra control variant.
+export const fixture = [...cases.map(c=>c.field), {
+  key:'byline',type:'group',label:'Byline',fields:[
+    {key:'name',type:'text',label:'Name'}, {key:'role',type:'text',label:'Role'},
+  ],
+}];
 export const matrix = [...cases,...nested].map(({field:f,before,next})=>({
   path:(nested.some(c=>c.field===f)?'nested.':'')+f.key,
   id:[f.type, f.multiple?'many':'single', f.options_source||'static', f.responsive?'responsive':'base'].join('/'),

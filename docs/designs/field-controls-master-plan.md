@@ -339,7 +339,7 @@ python3 cms/scripts/run-tests.py --check
 npm --prefix cms/admin run typecheck
 ```
 
-**Tầng 1** trên feature worktree sau khi hoàn tất, đồng bộ main một lần trước đợt kiểm chứng. Biến `BINARY` và `ARTIFACTS` chỉ tới binary của worktree kiểm thử và thư mục bằng chứng riêng. Script mới phải tạo site tạm, cổng riêng và không ghi bí mật.
+**Tầng 1** trên feature worktree sau khi hoàn tất, đồng bộ main một lần trước đợt kiểm chứng. Biến `BINARY` và `ARTIFACTS` chỉ tới binary của worktree kiểm thử và thư mục bằng chứng riêng. Hai kịch bản dùng binary tạo site tạm. Ma trận React dùng Vite cổng riêng, mô phỏng API và không ghi bí mật.
 
 ```bash
 python3 cms/scripts/check-tier1-fast.py
@@ -352,7 +352,7 @@ npm --prefix cms/admin run test:nav
 python3 cms/scripts/run-tests.py --changed
 python3 cms/scripts/field_controls_and_models_ux_e2e.py --binary "$BINARY" --artifact-dir "$ARTIFACTS/models"
 python3 cms/scripts/studio_ux_polish_e2e.py --binary "$BINARY" --artifact-dir "$ARTIFACTS/studio"
-python3 cms/scripts/field_controls_matrix_e2e.py --binary "$BINARY" --artifact-dir "$ARTIFACTS/fields"
+python3 cms/scripts/field_controls_matrix_e2e.py --artifact-dir "$ARTIFACTS/fields"
 git diff --check
 ```
 

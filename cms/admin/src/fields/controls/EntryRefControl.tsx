@@ -82,6 +82,8 @@ export const EntryRefControl: React.FC<{
   useEffect(() => {
     setResolvedMap({});
     setSearchRows([]);
+    setQuery('');
+    setSearchOpen(false);
   }, [locale, disabled]);
   const selectedIdsKey = [...selectedIds].sort((a, b) => a - b).join(',');
   useEffect(() => {
@@ -90,14 +92,11 @@ export const EntryRefControl: React.FC<{
     }
 
     const controller = new AbortController();
-    resolveEntriesByIds(selectedIdsKey.split(',').map(Number), controller.signal)
+    const ids = selectedIdsKey.split(',').map(Number);
+    resolveEntriesByIds(ids, controller.signal)
       .then(items => {
         if (controller.signal.aborted) return;
-        setResolvedMap(prev => {
-          const next = { ...prev };
-          for (const item of items) next[item.id] = item;
-          return next;
-        });
+        setResolvedMap(Object.fromEntries(items.map(item => [item.id, item])));
       })
       .catch(() => {
         // Non-fatal; fallback badge renders `#id`
@@ -105,9 +104,9 @@ export const EntryRefControl: React.FC<{
     return () => controller.abort();
   }, [selectedIdsKey, locale, disabled]);
 
-  const close = (restore = true) => {
+  const close = () => {
     setSearchOpen(false);
-    if (restore) trigger.current?.focus({preventScroll:true});
+    trigger.current?.focus({preventScroll:true});
   };
   useLayoutEffect(() => {
     if (!searchOpen) return;
@@ -142,28 +141,33 @@ export const EntryRefControl: React.FC<{
     setSearching(true);
     setFailed(false);
     setSearchRows([]);
-    queryContentEntryTable(
-      activeCpt,
-      {
-        q: query.trim() || undefined,
-        locale: locale ?? undefined,
-        limit: 20,
-      },
-      controller.signal,
-    )
-      .then(res => {
-        if (!controller.signal.aborted) setSearchRows(res.items);
-      })
-      .catch(err => {
-        if (!controller.signal.aborted) {
-          setFailed(true);
-          onApiError(err, __("Could not search entries."));
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setSearching(false);
-      });
-    return () => controller.abort();
+    const timeout = window.setTimeout(() => {
+      void queryContentEntryTable(
+        activeCpt,
+        {
+          q: query.trim() || undefined,
+          locale: locale ?? undefined,
+          limit: 20,
+        },
+        controller.signal,
+      )
+        .then(res => {
+          if (!controller.signal.aborted) setSearchRows(res.items);
+        })
+        .catch(err => {
+          if (!controller.signal.aborted) {
+            setFailed(true);
+            onApiError(err, __("Could not search entries."));
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setSearching(false);
+        });
+    }, query.trim() ? 180 : 0);
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
   }, [searchOpen, activeCpt, query, locale, onApiError, disabled, manage, retry]);
 
   const cptOptions: DynamicSelectOption[] = isWildcard
@@ -210,6 +214,11 @@ export const EntryRefControl: React.FC<{
 
   const count = selectedIds.length;
   const name = (eid: number) => resolvedMap[eid]?.title || '#' + eid;
+  const describe = (eid: number) => {
+    const item = resolvedMap[eid];
+    return item ? [name(eid), '#' + eid, item.content_type_key, item.locale,
+      enumLabel(item.publication_status)].filter(Boolean).join(' · ') : '#' + eid;
+  };
   const summary = count === 0 ? _x("Choose entry", "fields.entry_ref")
     : count === 1 ? name(selectedIds[0]) : __('Selected ({{count}})', { count });
   return (
@@ -240,7 +249,7 @@ export const EntryRefControl: React.FC<{
           <button id={id} ref={trigger} type="button" disabled={disabled} aria-expanded={searchOpen}
             aria-controls={searchOpen ? id + '-choices' : undefined}
             className={fieldInputClass(variant) + ' flex flex-1 items-center justify-between gap-2 text-left'}
-            title={summary}
+            title={count === 1 ? describe(selectedIds[0]) : summary}
             onClick={() => {
               if (searchOpen) return close();
               setManage(false);
@@ -269,7 +278,7 @@ export const EntryRefControl: React.FC<{
             <div className="min-h-10 overflow-y-auto overscroll-contain">
               {manage ? (count === 0 ? <p>{__('No entry selected.')}</p> : selectedIds.map((eid, i) =>
                 <div key={eid} className="flex items-center gap-1 py-1">
-                  <span className="min-w-0 flex-1 truncate" title={name(eid)}>{name(eid)}</span>
+                  <span className="min-w-0 flex-1 truncate" title={describe(eid)}>{name(eid)}</span>
                   <button type="button" disabled={!i} className={microBtnClass} aria-label={_x('Move up','fields.common') + ' ' + name(eid)}
                     onClick={() => moveEntry(i, -1)}>↑</button>
                   <button type="button" disabled={i === count-1} className={microBtnClass} aria-label={_x('Move down','fields.common') + ' ' + name(eid)}

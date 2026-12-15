@@ -31,7 +31,7 @@ export function usePendingInput(invalid: boolean, revert: () => void) {
     const guard = (event: Event) => {
       const target = event.target;
       if (input.disabled || !(target instanceof Element) || !scope?.contains(target)) return;
-      if (target === input || target.closest('[data-revert-field]')) return;
+      if (target === input || target.closest('[data-revert-field]') || target.closest('dialog')) return;
       if (!target.closest('button, a, [role="treeitem"], [role="tab"], [type="submit"], summary, select')) return;
       event.preventDefault();
       event.stopPropagation();
