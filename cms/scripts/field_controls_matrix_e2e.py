@@ -136,6 +136,18 @@ def check(page, base, artifacts):
     multi.get_by_text('Selected (13)',exact=True).last.click()
     multi.get_by_role('button',name='Remove').last.click()
     assert props()['posts']==[2,1,*range(3,13)]
+    expect(multi.locator('[data-remove-entry]').last).to_be_focused()
+    page.keyboard.press('Escape')
+    expect(trigger).to_be_focused()
+    trigger.click()
+    multi.locator('[data-manage-entries]').click()
+    for _ in range(12):
+        multi.locator('[data-remove-entry]').first.press('Enter')
+    expect(multi.locator('[data-manage-entries]')).to_be_focused()
+    assert props()['posts']==[]
+    page.keyboard.press('Escape')
+    expect(trigger).to_be_focused()
+    trigger.click()
     page.mouse.click(450,100)
     expect(trigger).to_have_attribute('aria-expanded','false')
     single = test('field-entry-ref-post')
@@ -220,6 +232,8 @@ def check(page, base, artifacts):
     page.get_by_role('tab',name='Media').click()
     expect(gallery).to_be_visible()
     expect(gallery.locator('li')).to_have_count(3)
+    from field_controls_input_checks import check_inputs
+    check_inputs(page, base, artifacts)
     assert not errors,errors
 
 

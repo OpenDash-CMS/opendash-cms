@@ -37,7 +37,7 @@ export function ToggleSwitchControl({
         disabled={disabled}
         data-testid={testId}
         onClick={() => onChange(!checked)}
-        className={'relative before:absolute before:-inset-y-2 before:-inset-x-1 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors disabled:cursor-not-allowed disabled:opacity-45 ' +
+        className={'relative before:absolute before:-inset-y-2 before:-left-2 before:right-0 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors disabled:cursor-not-allowed disabled:opacity-45 ' +
           (isAdmin ? 'focus-visible:outline-2 focus-visible:outline-od-accent ' : 'focus-visible:outline-2 focus-visible:outline-sky-600 ') +
           (checked ? (isAdmin ? 'bg-od-accent' : 'bg-sky-600') : 'bg-zinc-300')}
       >
@@ -125,7 +125,7 @@ export function RangeNumberControl({
       )}
       <div className="col-span-full space-y-1.5">
         {min === 1 && max === 12 && step === 1 && (
-          <div className="grid grid-cols-12 gap-0.5 pt-0.5" role="group" aria-label={label}>
+          <div className="od-column-options grid grid-cols-12 gap-0.5 pt-0.5" role="group" aria-label={label}>
             {Array.from({ length: 12 }, (_, idx) => idx + 1).map(col => (
               <button
                 key={col}

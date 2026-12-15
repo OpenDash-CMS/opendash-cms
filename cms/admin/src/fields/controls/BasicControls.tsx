@@ -1,5 +1,5 @@
 import { FieldDescription } from './FieldShell.tsx';
-import { useContext, useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useLayoutEffect, useState } from 'react';
 import { NumericInput } from './NumericInput.tsx';
 import { useFieldText } from '../fieldUiState.ts';
 import { usePendingInput } from '../usePendingInput.ts';
@@ -130,7 +130,7 @@ export function TextControl({
           {size > maxLen ? size + ' / ' + maxLen : field.type === 'email' ? __('Invalid email address.') :
             __('Invalid URL (use /..., https://..., http://..., #..., mailto: or tel:).')} {' '}
           <button type="button" data-revert-field="" onClick={() => setPartial(null)} className="underline">{__('Undo')}</button>
-        </p> : field.type === 'url' && <p id={help} className="mt-1 text-xs text-zinc-500">/… · #… · https://… · mailto: · tel:</p>}
+        </p> : field.type === 'url' && <p id={help} className="mt-1 text-xs text-zinc-500">{__('https://... or /path')}</p>}
       </div>
     </div>
   );
@@ -154,11 +154,13 @@ export function TextareaControl({
   const maxLen = field.max_chars ?? 4000;
   const isCode = field.key === 'html' || maxLen > 65536;
   const { __ } = useI18n();
-  const ref = useRef<HTMLTextAreaElement>(null);
+  const [partial, setPartial] = useFieldText(str, field.type, !!disabled);
+  const text = partial ?? str;
+  const { ref, ...pending } = usePendingInput<HTMLTextAreaElement>(partial !== null, () => setPartial(null));
   const [expanded, setExpanded] = useState(false);
   const [long, setLong] = useState(false);
   const help = useContext(FieldDescription);
-  const size = Array.from(str).length;
+  const size = Array.from(text).length;
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -177,7 +179,7 @@ export function TextareaControl({
     });
     resize.observe(el);
     return () => resize.disconnect();
-  }, [str, rows, expanded]);
+  }, [text, rows, expanded, ref]);
   return (
     <div className={FIELD_CONTROL_GRID_CLASS}>
       <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required}
@@ -186,10 +188,21 @@ export function TextareaControl({
         onClick={() => setExpanded(v => !v)} className="rounded px-1 text-xs text-od-accent hover:underline">
         {expanded ? __('Collapse') : __('Expand')}
       </button>}
-      <textarea ref={ref} id={id} aria-describedby={help} rows={rows} value={str}
+      <textarea {...pending} ref={ref} id={id} aria-invalid={partial !== null}
+        aria-describedby={[help, partial !== null && id + '-error'].filter(Boolean).join(' ') || undefined}
+        rows={rows} value={text}
         placeholder={metadataLabel(field, 'placeholder', field.placeholder)} disabled={disabled}
-        onChange={e => { if (Array.from(e.target.value).length <= maxLen || e.target.value.length < str.length) onChange(e.target.value); }}
+        onChange={e => {
+          const next = e.currentTarget.value;
+          if (Array.from(next).length > maxLen) { setPartial(next); return; }
+          setPartial(null);
+          onChange(next);
+        }}
         className={`col-span-full ${fieldTextareaClass(variant, isCode)}`} />
+      {partial !== null && <p id={id + '-error'} role="alert" className="col-span-full text-xs text-rose-700">
+        {size} / {maxLen}{' '}
+        <button type="button" data-revert-field="" onClick={() => setPartial(null)} className="underline">{__('Undo')}</button>
+      </p>}
     </div>
   );
 }

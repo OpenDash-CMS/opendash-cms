@@ -281,6 +281,18 @@
     .od-field-shell .od-field-control button { min-height: 40px; min-width: 40px; }
   }
 
+  @container field (width < 364px) {
+    .od-field-shell .od-column-options { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  }
+  @media (pointer: coarse) {
+    @container field (width < 504px) {
+      .od-field-shell .od-column-options { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    }
+    @container field (width < 252px) {
+      .od-field-shell .od-column-options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+  }
+
   .od-gallery > :first-child { grid-column: 1 / -1; flex-wrap: wrap; }
   .od-gallery-list {
     list-style: none;

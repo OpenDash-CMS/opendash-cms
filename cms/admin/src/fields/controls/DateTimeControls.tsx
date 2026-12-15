@@ -31,9 +31,14 @@ function CalendarControl({field, value, siteTimezone = 'UTC', disabled = false, 
 
   return (
     <div className={FIELD_CONTROL_GRID_CLASS} data-testid={`field-${field.type}-${field.key}`}>
-      <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)}
-        required={field.required} badge={zoned ? siteTimezone || 'UTC' : undefined} />
-      <div className="col-span-full flex min-w-0 items-center gap-1.5">
+      <div className="col-span-full flex min-w-0 flex-wrap items-center justify-between gap-1">
+        <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} />
+        {!field.required && <AdminButton type="button" size="sm" variant="ghost" data-revert-field=""
+          disabled={disabled || (!stored && partial === null)} onClick={() => { setPartial(null); onChange(''); }}>
+          {__('Clear')}
+        </AdminButton>}
+      </div>
+      <div className="col-span-full min-w-0">
         <input {...pending} id={id} type={zoned ? 'datetime-local' : date ? 'date' : 'time'}
           value={partial ?? current} step={date ? undefined : 1}
           min={date ? field.min_date : undefined} max={date ? field.max_date : undefined}
@@ -50,11 +55,8 @@ function CalendarControl({field, value, siteTimezone = 'UTC', disabled = false, 
             setPartial(null);
             onChange(next);
           }}
-          className={`${fieldInputClass(variant)} flex-1`} />
-        {!field.required && <AdminButton type="button" size="sm" variant="secondary" data-revert-field=""
-          disabled={disabled || (!stored && partial === null)} onClick={() => { setPartial(null); onChange(''); }}>
-          {__('Clear')}
-        </AdminButton>}
+          className={fieldInputClass(variant)} />
+        {zoned && <p className="mt-1 text-xs text-zinc-500">{__('Time zone')} · {siteTimezone || 'UTC'}</p>}
       </div>
       {partial !== null && <p role="alert" id={id + '-error'} className="col-span-full text-xs text-rose-700">
         {date ? __('Invalid date format.') : __('Invalid time format.')} {date && bounds}{' '}

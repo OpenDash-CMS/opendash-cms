@@ -3,11 +3,12 @@ import { useContext, useLayoutEffect, useRef, useState, type KeyboardEvent } fro
 
 // Valid edits reach onChange immediately. Incomplete text stays local to the editing session.
 // Never place typed values or credentials in a shared draft, log or storage.
-const pending = new Set<HTMLInputElement>();
+type TextInput = HTMLInputElement | HTMLTextAreaElement;
+const pending = new Set<TextInput>();
 // Keep at most one shortcut per IME composition. Never replay a click or a publish action.
-const compositions = new WeakMap<HTMLInputElement, { save?: () => void }>();
+const compositions = new WeakMap<TextInput, { save?: () => void }>();
 export function saveAfterComposition(target: EventTarget | null, save: () => void) {
-  const session = target instanceof HTMLInputElement && compositions.get(target);
+  const session = (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && compositions.get(target);
   if (session) session.save = save;
   else save();
 }
@@ -27,8 +28,8 @@ export function prepareFields(intent: 'save' | 'autosave' = 'save', root?: HTMLE
   return true;
 }
 
-export function usePendingInput(invalid: boolean, revert: () => void) {
-  const ref = useRef<HTMLInputElement>(null);
+export function usePendingInput<T extends TextInput = HTMLInputElement>(invalid: boolean, revert: () => void) {
+  const ref = useRef<T>(null);
   const [composing, setComposing] = useState(false);
   const session = useContext(IncompleteFields);
   const scopeKey = useContext(FieldScope);
@@ -89,7 +90,7 @@ export function usePendingInput(invalid: boolean, revert: () => void) {
       setComposing(true);
     },
     onCompositionEnd: endComposition,
-    onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
+    onKeyDown: (event: KeyboardEvent<T>) => {
       if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
         event.stopPropagation();
         event.preventDefault();
