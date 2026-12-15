@@ -1,3 +1,4 @@
+import { HostFixture } from './field-host-harness.jsx';
 // Loaded only by field_controls_matrix_e2e.py. Never imported by the Admin entry point.
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -114,6 +115,6 @@ function Pickers() {
 
 createRoot(document.getElementById('app')).render(
   <I18nProvider loadBootstrap={async()=>({effective_locale:'en',configured_locale:'en',catalog_etag:'test'})}>
-    <AdminConfirmProvider><IncompleteFields.Provider value={new Map()}><FieldUiSession.Provider value={new Map()}>{location.search.startsWith('?rows=') ? <RowFixture/> : location.search === '?pickers' ? <Pickers/> : location.search === '?inputs' ? <Inputs/> : location.search === '?admin' ? <AdminFixture/> : <Workspace/>}</FieldUiSession.Provider></IncompleteFields.Provider></AdminConfirmProvider>
+    <AdminConfirmProvider><IncompleteFields.Provider value={new Map()}><FieldUiSession.Provider value={new Map()}>{location.search.startsWith('?hosts') ? <HostFixture/> : location.search.startsWith('?rows=') ? <RowFixture/> : location.search === '?pickers' ? <Pickers/> : location.search === '?inputs' ? <Inputs/> : location.search === '?admin' ? <AdminFixture/> : <Workspace/>}</FieldUiSession.Provider></IncompleteFields.Provider></AdminConfirmProvider>
   </I18nProvider>
 );
