@@ -74,6 +74,8 @@ mod site_coordinator;
 mod snapshot_worker;
 #[path = "ops/theme_demo_package.rs"]
 mod theme_demo_package;
+#[path = "ops/theme_demo_terms.rs"]
+mod theme_demo_terms;
 #[path = "ops/writer_barrier.rs"]
 mod writer_barrier;
 

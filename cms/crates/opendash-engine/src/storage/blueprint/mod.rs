@@ -12,6 +12,8 @@ mod demo_content;
 mod demo_fields;
 mod demo_layouts;
 mod demo_media;
+mod demo_term_write;
+mod demo_terms;
 mod entries;
 mod entry_terms;
 mod forms;

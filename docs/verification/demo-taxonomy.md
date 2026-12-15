@@ -1,0 +1,28 @@
+# Portable taxonomy data for theme demos verification
+
+2026-12-16 · [Design](../designs/demo-taxonomy.md) · implementation `d8aa8acb` · macOS 15.8.2 `x86_64` · Rust `1.99.1` · Node `v24.22.3`
+
+## Automated checks (CMS `feat/demo-taxonomy`)
+
+- `npm --prefix cms/admin run build`: PASSED after merging `origin/main@dd1589a7` (`528 modules transformed`, production bundle rebuilt).
+- `python3 cms/scripts/check-tier1-fast.py`: PASSED all 16 static checks in `12.42s` (`standards`, `standards-self-test`, `theme-catalog`, `icons`, `skills-repo`, `plans`, `plans-self-test`, `agent-artifacts`, `bump-version-self-test`, `run-tests-self-test`, `run-e2e-self-test`, `worktree-self-test`, `cargo fmt --all --check`, `check-i18n.mjs --strict`, `sdk-package-parity`, `git diff --check`). All touched Rust source files remain within the `600` LOC ceiling.
+- `cargo test --manifest-path cms/Cargo.toml -p opendash-core blueprint::demo`: PASSED `3/3` (`boundaries`, `isolated_media_limit_and_strict_fields`, `v2_sidecar_contract_and_limits`), including ASCII + multibyte UTF-8 exact `MAX_ADMIN_TERM_PATCH_BYTES` (`15 KiB`) vs `+1` byte, `MAX_ADMIN_GROUP_PUT_BYTES` (`511 KiB`) vs `+1` byte, `500`-char description normalization, duplicate raw JSON keys, explicit `null` rejection, nested unsafe ACL/condition/dynamic-option/default checks.
+- `cargo test --manifest-path cms/Cargo.toml -p opendash-server --test ops theme_demo_ -- --nocapture`: PASSED `4/4` (`theme_demo_package::offline_roundtrip_and_rejections` V1 regression + `theme_demo_terms::{capabilities_spec_fixture_nested_repeater_and_roundtrip,rejections_conflicts_required_implicit_and_cleanup,near_limit_admin_repeater_edit_save_and_reopen}`), covering:
+  - Offline `capabilities --json` discovery, selector validation, lexicographically smallest `$media:` alias selection, `term_field_media_refs` reopen persistence, V1 unchanged behavior, symmetric re-export.
+  - Rejections without durable mutation: wrong `demo_version`, missing/extra `terms.json`, duplicate raw JSON keys, `> 32` selectors, duplicate gallery aliases, nested `javascript:` / entity-obfuscated CTA URLs, required fields on implicit and description-only terms, destination group conflict (`demo_conflict`), stale preview (`demo_preview_stale`), wrong locale, unknown keys, `> 15 KiB` values, implicit-only selection, private taxonomy, and late SQLite trigger abort rolling back SQL and cleaning staged uploads.
+  - Isolated HTTP server `setup` + login + near-`15 KiB` UTF-8 Repeater term `PATCH` save + `GET` reopen roundtrip.
+- `python3 cms/scripts/run-tests.py --changed`: PASSED `1,231 passed, 0 failed, 4 pre-existing skipped` across `22` test binaries (`nextest` fast-dev sweep across `theme`, `builder`, `content`, `plugin`, `i18n`, `site-media-seo`, `ops`, `commerce` in `826.6s`).
+
+## Companion repositories & isolated offline rehearsal
+
+- **Skills (`opendash-skills`, branch `feat/demo-taxonomy`, commit `7ca7267` after `origin/main@c54b174` merge):** `python3 packages/opendash-theme-kit/check_contract.py --check` (`PASS theme kit contracts`; `7/7`, `4/4`, `10/10`) and `python3 -m unittest discover -s tests -v` (`Ran 30 tests in 0.244s OK`), covering capability rejection helpers, synthetic V2 sidecar schema checks, and updated authoring/QA/release docs.
+- **Studio (`opendash-theme-studio`, branch `feat/demo-taxonomy`, commit `3ede2c1`):** `unittest discover -s tests -v` (`Ran 65 tests in 25.939s OK`) and `git diff --check` PASSED, covering `demo_package.py` (`export` / `verify`), `studio.py demo-package` routing, capability strictness (exit-0 help, partial flags, `bool`/string `demo_versions`, malformed/duplicate JSON, silent V1 downgrade), stale disk theme detection, live-site/port overlap rejection, `SHA256SUMS` verification, `init` + create-only `setup` + preview/apply + separate dry-run/create-only `reading`, SQLite integrity/FK checks, and `failed_stage` evidence preservation without `upsert`.
+- **Isolated offline project rehearsal (private data kept outside Git):** Rehearsed against a consistent read-only SQLite backup and synthetic/private test destination with shifted `sqlite_sequence` IDs (`+1000`), isolated temporary runtime HTTP rendering, and near-`15 KiB` Admin UTF-8 FAQ `PATCH`/`GET` roundtrip; also verified the untouched pre-merge shared `main` binary fails V2 `capabilities --json` cleanly (`exit 1`, `missing_directory`) without generating artifacts.
+
+## EGM Drift Review & Outstanding Items (`NOT RUN`)
+
+- **Drift summary (`0 Blocker / 0 Major / 0 Minor`):** Core/Engine/CLI contracts (`DemoTermsSidecar`, `check_admin_term_patch_size`, `validate_portable_term_group`, single create-only transaction, V1 preservation, bounded errors, receipt binding) match [`docs/designs/demo-taxonomy.md`](../designs/demo-taxonomy.md) and Goldfish A–F without functional drift. Note: S03 Studio packaging intentionally keeps CLI `main`-branch enforcement intact against sibling `repos/opendash-cms`; pre-merge feature-binary clean-install checks invoke the Python module entrypoints with an explicit isolated binary path.
+- **`NOT RUN` (awaiting Owner merge approval):**
+  - Rebuilding the shared `repos/opendash-cms/cms/target/debug/opendash` debug binary on `main`.
+  - Direct CLI rehearsal of `studio.py demo-package` using the rebuilt shared `main` binary and live Studio re-check after merge.
+  - **Recovery steps post-merge:** Once PRs across `opendash-cms`, `opendash-skills`, and `opendash-theme-studio` are merged into `main`, pull `main`, rebuild the shared debug binary cleanly in `opendash-cms`, rerun `studio.py demo-package export` / `verify`, and verify the active local Studio instance separately.

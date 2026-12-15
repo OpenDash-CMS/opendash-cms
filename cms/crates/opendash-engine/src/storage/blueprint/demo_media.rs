@@ -35,6 +35,15 @@ async fn decode(bytes: Vec<u8>, mime: &'static str, path: &str) -> Result<Decode
         .map_err(|_| bad(path))
 }
 impl Images {
+    pub fn reverse_smallest_keys(&self) -> BTreeMap<String, String> {
+        let mut reverse = BTreeMap::new();
+        for (key, id) in &self.mapped.media_map {
+            if !self.mapped.planned_images.contains(id) {
+                reverse.entry(id.clone()).or_insert_with(|| key.clone());
+            }
+        }
+        reverse
+    }
     pub async fn load(
         &mut self,
         tx: &mut Tx<'_>,

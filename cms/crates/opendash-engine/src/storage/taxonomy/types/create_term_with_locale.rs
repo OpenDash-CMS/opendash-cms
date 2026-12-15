@@ -1,13 +1,8 @@
 use super::*;
 
 fn normalized_description(raw: &str) -> ApiResult<String> {
-    let trimmed = raw.trim();
-    if trimmed.chars().count() > 500 || trimmed.chars().any(|c| c.is_control() && c != '\n') {
-        return Err(ApiError::bad_request(
-            "The term description must be at most 500 characters and contain no control characters.",
-        ));
-    }
-    Ok(trimmed.to_owned())
+    opendash_core::blueprint::demo::terms::normalize_term_description(raw)
+        .map_err(ApiError::bad_request)
 }
 
 #[allow(clippy::too_many_arguments)]

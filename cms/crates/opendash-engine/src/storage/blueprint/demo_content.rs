@@ -68,12 +68,16 @@ pub(super) async fn write(
     locale: &str,
     media: &media::IngestedBlueprintMedia,
     bindings: &references::Bindings,
+    terms: Option<&demo_terms::Plan>,
 ) -> Result<()> {
     let mode = BlueprintApplyMode::CreateOnly;
     let forms = forms::upsert_contact_forms_in_tx(tx, &bp.contact_forms, mode).await?;
     apply_schema_in_tx(tx, bp, locale, true).await?;
     let resolved =
         ordered_writes::write(tx, bp, locale, media, &forms, mode, bindings, true, false).await?;
+    if let Some(plan) = terms {
+        demo_term_write::write_terms(tx, plan, bp, locale, media).await?;
+    }
     site_and_menus::apply_menus_in_tx(tx, &bp.menus, locale, Some(tid), true).await?;
     if let Some(options) = resolved.theme.and_then(|t| t.options) {
         let mut object = json!(options);
