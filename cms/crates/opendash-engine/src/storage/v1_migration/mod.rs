@@ -102,3 +102,7 @@ pub(crate) async fn inspect(root:&Path)->Result<(i64,Counts,Counts,BTreeMap<Stri
  }
  Ok((latest,counts,excluded,rules))
 }
+
+mod transfer;
+mod target;
+pub(crate) use target::{build,verify};
