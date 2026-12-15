@@ -478,3 +478,54 @@ test('BX09 blockCatalogSearch gives 6 distinct layout icons, safe SVG fallback, 
 
   assert.ok(findMatches('7 / 5').includes('core/row'));
 });
+
+test('BX10 negative catalog/group fallback and malformed schema field resilience', async () => {
+  const [groupsBundle, policyBundle] = await Promise.all([
+    build({
+      entryPoints: [fileURLToPath(new URL('../src/studio/blockCatalogGroups.ts', import.meta.url))],
+      bundle: true, write: false, platform: 'node', format: 'esm',
+    }),
+    build({
+      entryPoints: [fileURLToPath(new URL('../src/builder/layoutFieldPolicy.ts', import.meta.url))],
+      bundle: true, write: false, platform: 'node', format: 'esm',
+    }),
+  ]);
+  const { CORE_GROUP_IDS_BY_SHORT_NAME, resolveBlockGroup } = await import(
+    'data:text/javascript;base64,' + Buffer.from(groupsBundle.outputFiles[0].text).toString('base64')
+  );
+  const { applyStudioContextualFieldPolicy, organizeLayoutBlockFields } = await import(
+    'data:text/javascript;base64,' + Buffer.from(policyBundle.outputFiles[0].text).toString('base64')
+  );
+
+  // Zero duplicate short IDs across all CORE_GROUP_IDS_BY_SHORT_NAME groups.
+  const allShort = Object.values(CORE_GROUP_IDS_BY_SHORT_NAME).flat();
+  assert.equal(allShort.length, 99);
+  assert.equal(new Set(allShort).size, 99);
+
+  // Unknown Core ID falls back to category, then basic_content.
+  assert.equal(resolveBlockGroup({ block_id: 'core/future-widget', owner_kind: 'core', schema: { category: 'marketing' } }), 'marketing');
+  assert.equal(resolveBlockGroup({ block_id: 'core/mystery', owner_kind: 'core', schema: { category: 'unknown_cat' } }), 'basic_content');
+  assert.equal(resolveBlockGroup({ block_id: 'vendor/custom', owner_kind: 'unknown_owner', schema: { category: 'interactive' } }), 'interactive');
+  assert.equal(resolveBlockGroup({ block_id: 'acme/banner', owner_kind: 'plugin', schema: { category: 'marketing' } }), 'plugin');
+  assert.equal(resolveBlockGroup({ block_id: 'theme/hero', owner_kind: 'theme', schema: { category: 'layout' } }), 'theme');
+
+  // Malformed/unknown extra fields in a layout block survive contextual policy and organization safely.
+  const strangeRowFields = [
+    { key: 'unknown_custom_field', type: 'text', label: 'Custom Extra' },
+    { key: 'columns', type: 'range', label: 'Columns' },
+    { key: 'layout_mode', type: 'radio_buttons', label: 'Column Mode' },
+  ];
+  const node = { id: 'r_bad', block_id: 'core/row', props: { layout_mode: 'weird_mode' }, children: [] };
+  const contextual = applyStudioContextualFieldPolicy({
+    node,
+    fields: strangeRowFields,
+    allFields: strangeRowFields,
+    parentNode: null,
+    parentSchema: null,
+    contextTarget: null,
+    __: s => s,
+  });
+  const organized = organizeLayoutBlockFields('core/row', contextual.fields, s => s);
+  assert.ok(organized.some(f => f.key === 'unknown_custom_field'));
+  assert.deepEqual(organizeLayoutBlockFields('core/unknown-block', [], s => s), []);
+});
