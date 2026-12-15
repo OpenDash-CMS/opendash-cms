@@ -2,7 +2,7 @@
 
 **Status:** Approved
 **Approved By:** Owner
-**Approval Evidence:** 2026-12-15 — Owner duyệt A, B, D, E, F và triển khai FC01–FC04 cùng phần Choose entry của FC07. Owner tiếp tục yêu cầu FC05–FC06, sửa focus của Choose entry, chỉnh nút mở Editor và chuyển thông báo bỏ autosave thành toast. Sau nghiệm thu #788, Owner yêu cầu sửa lỗi 500 khi bỏ bản tự lưu và triển khai phần còn lại của FC07 cùng FC08. Các phần khác là lộ trình.
+**Approval Evidence:** 2026-12-15 — Owner duyệt A, B, D, E, F và triển khai FC01–FC04 cùng phần Choose entry của FC07. Owner tiếp tục yêu cầu FC05–FC06, sửa focus của Choose entry, chỉnh nút mở Editor và chuyển thông báo bỏ autosave thành toast. Sau nghiệm thu #788, Owner yêu cầu sửa lỗi 500 khi bỏ bản tự lưu và triển khai phần còn lại của FC07 cùng FC08. Sau nghiệm thu #789, Owner yêu cầu hiện lỗi 500 bị ẩn trong Studio và tiếp tục FC09. FC10–FC11 thuộc lộ trình.
 **Goldfish Review:** Một vòng design_critic và implementation_readiness tại 161668b5. Gộp 10 nhận xét thành 6 quyết định. Giữ HTML thay cho C theo yêu cầu Owner sau review.
 
 **Date:** 2026-12-15
@@ -309,6 +309,9 @@ Một phép phân giải trả về giá trị hiển thị, nguồn, khả năn
 - **Rollback:** Nếu hồi quy, hoàn tác thay đổi control chung gây lỗi. Giữ nguyên HTML lưu trữ.
 
 ### Slice S09: FC09 · P1 · Nhóm và danh sách lặp
+
+Sửa lỗi hồi quy khi bỏ bản tự lưu trước khi chỉnh các nhóm. Trong Studio, lỗi 500 hoặc mất kết nối xuất hiện cạnh thao tác khôi phục của đúng bản tự lưu, kể cả bản từ Editor. Khi thử lại thành công hoặc chuyển bản, xóa lỗi cũ. Giữ xử lý 401, 404 và xung đột. Kiểm tra thông báo thực sự nhìn thấy được trên màn hình cùng trạng thái sau khi thử lại.
+
 - **Dependencies:** FC02, FC05–FC08.
 - **File Ownership:** StructureControls, UnifiedFieldForm và fieldUiState.
 - **Acceptance Criteria:** Dùng UID dòng trong phiên, không dùng vị trí làm danh tính. Thử các layout hợp lệ, lỗi lồng, thêm, nhân đôi, đổi chỗ, xóa và undo. Không tạo UID trong JSON. Thử dữ liệu FAQ ở taxonomy và nội dung dưới Group.

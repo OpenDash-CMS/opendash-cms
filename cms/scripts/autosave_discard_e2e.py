@@ -46,6 +46,11 @@ def check_surface(ctx, base, csrf, surface):
         with page.expect_response(deleting) as failed:
             button.click()
         assert failed.value.status == 500
+        if surface == 'studio':
+            failure = page.get_by_test_id('studio-discard-error')
+            expect(failure).to_be_visible()
+            expect(failure).to_be_in_viewport()
+            expect(failure).to_have_attribute('role', 'alert')
         expect(button).to_be_enabled()
         expect(page.get_by_test_id('autosave-banner-restore')).to_be_visible()
         expect(notice).to_have_count(0)
@@ -56,6 +61,8 @@ def check_surface(ctx, base, csrf, surface):
             button.click()
         assert retry.value.ok
         expect(button).to_have_count(0)
+        if surface == 'studio':
+            expect(failure).to_have_count(0)
         expect(notice).to_be_visible()
         expect(page.get_by_text('Server autosave discarded.', exact=True)).to_have_count(1)
         expect(notice).to_have_count(0, timeout=5500)

@@ -141,6 +141,7 @@ export function useStudioMode2Revisions(options: UseStudioMode2RevisionsOptions)
 
   const [revisionCount, setRevisionCount] = useState<number | null>(null);
   const [serverAutosave, setServerAutosave] = useState<AutosaveSnapshotDto | null>(null);
+  const [failedDiscard, setFailedDiscard] = useState<AutosaveSnapshotDto | null>(null);
   const [discardingAutosave, setDiscardingAutosave] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [initialCompare, setInitialCompare] =
@@ -305,6 +306,7 @@ export function useStudioMode2Revisions(options: UseStudioMode2RevisionsOptions)
 
   const discardServerAutosaveSafe = useCallback(async (): Promise<boolean> => {
     if (!csrfToken || entryId === null) return true;
+    setFailedDiscard(null);
     try {
       await deleteEntryAutosave(entryTypeKey, entryId, csrfToken);
       return true;
@@ -322,7 +324,14 @@ export function useStudioMode2Revisions(options: UseStudioMode2RevisionsOptions)
         );
         return false;
       }
-      onApiError(cause, __("Could not discard the autosaved draft."));
+      if (cause instanceof api.ApiClientError && cause.status === 401) {
+        onApiError(cause, __("Could not discard the autosaved draft."));
+      } else if (serverAutosave) {
+        // The global Admin header is hidden in Studio. Scope feedback to this recovery banner.
+        setFailedDiscard(serverAutosave);
+      } else {
+        setStatus(__("Could not discard the autosaved draft."), true);
+      }
       // Keep the recovery actions and the current document available for retry.
       return false;
     }
@@ -333,6 +342,7 @@ export function useStudioMode2Revisions(options: UseStudioMode2RevisionsOptions)
     isTrashedConflict,
     setEntryTrashedBlocked,
     setStatus,
+    serverAutosave,
     onApiError,
   ]);
 
@@ -420,6 +430,7 @@ export function useStudioMode2Revisions(options: UseStudioMode2RevisionsOptions)
   return {
     autosaveState,
     revisionCount,
+    discardFailed: Boolean(serverAutosave && failedDiscard === serverAutosave),
     serverAutosave,
     hasNewerLocalDraft,
     discardingAutosave,

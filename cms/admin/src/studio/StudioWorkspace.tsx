@@ -1048,7 +1048,7 @@ export const StudioWorkspace: React.FC<Props> = ({
               currentVersion={entryVersion ?? 0}
               serverAutosave={mode2Revisions.serverAutosave}
               hasNewerLocalDraft={mode2Revisions.hasNewerLocalDraft}
-              discardingAutosave={mode2Revisions.discardingAutosave}
+              discardFailed={mode2Revisions.discardFailed} discardingAutosave={mode2Revisions.discardingAutosave}
               historyOpen={mode2Revisions.historyOpen}
               initialCompare={mode2Revisions.initialCompare}
               restoredEditorModeNotice={mode2Revisions.restoredEditorModeNotice}

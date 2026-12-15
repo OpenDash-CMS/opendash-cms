@@ -20,6 +20,7 @@ export interface StudioMode2RevisionsOverlayProps {
   currentVersion: number;
   serverAutosave: AutosaveSnapshotDto | null;
   hasNewerLocalDraft: boolean;
+  discardFailed: boolean;
   discardingAutosave: boolean;
   historyOpen: boolean;
   initialCompare: RevisionModalInitialCompare;
@@ -49,6 +50,7 @@ export const StudioMode2RevisionsOverlay: React.FC<
   currentVersion,
   serverAutosave,
   hasNewerLocalDraft,
+  discardFailed,
   discardingAutosave,
   historyOpen,
   initialCompare,
@@ -98,6 +100,11 @@ export const StudioMode2RevisionsOverlay: React.FC<
 
     {serverAutosave && (
       <div className="space-y-1.5 border-b border-amber-200 bg-amber-50/40 p-2">
+        {discardFailed && (
+          <p role="alert" data-testid="studio-discard-error" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+            {__("Could not discard the autosaved draft.")}
+          </p>
+        )}
         {serverAutosave.builder_document === null ? (
           <section
             aria-label={__("Autosave recovery")}
