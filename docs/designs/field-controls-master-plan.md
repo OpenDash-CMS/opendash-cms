@@ -333,7 +333,7 @@ Sửa lỗi hồi quy khi bỏ bản tự lưu trước khi chỉnh các nhóm. 
 
 ### Verification Plan
 
-**Ma trận sau khi triển khai.** Các hàng dưới đây chưa được chứng nhận trên UI mới.
+**Ma trận sau khi triển khai.** Xem [phạm vi đã chạy và các giới hạn](../verification/field-controls.md).
 
 | Nhóm | Điều kiện đạt |
 | --- | --- |
@@ -350,7 +350,7 @@ python3 cms/scripts/run-tests.py --check
 npm --prefix cms/admin run typecheck
 ```
 
-**Tầng 1** trên feature worktree sau khi hoàn tất, đồng bộ main một lần trước đợt kiểm chứng. Biến `BINARY` và `ARTIFACTS` chỉ tới binary của worktree kiểm thử và thư mục bằng chứng riêng. Mỗi kịch bản dùng binary tạo site tạm. Ma trận đối chiếu danh sách loại field từ API thật trước khi thử giao diện với dữ liệu mô phỏng trên cổng Vite riêng. Dùng bài kiểm thử vùng template cho Studio vì `studio_ux_polish_e2e.py` còn yêu cầu `selection.revision_id` của API theme cũ. Bài vùng template không kiểm tra cài đặt theme đời cũ.
+**Tầng 1** trên feature worktree sau khi hoàn tất, đồng bộ main một lần trước đợt kiểm chứng. Biến `BINARY` và `ARTIFACTS` chỉ tới binary kiểm thử và thư mục bằng chứng riêng. Khi chỉ sửa Admin có thể dùng debug main cùng phiên bản backend, nạp index và asset của nhánh qua Playwright trên site tạm. Mỗi kịch bản dùng binary tạo site tạm. Ma trận đối chiếu danh sách loại field từ API thật trước khi thử giao diện với dữ liệu mô phỏng trên cổng Vite riêng. Dùng bài kiểm thử vùng template cho Studio vì `studio_ux_polish_e2e.py` còn yêu cầu `selection.revision_id` của API theme cũ. Bài vùng template không kiểm tra cài đặt theme đời cũ.
 
 ```bash
 python3 cms/scripts/check-tier1-fast.py
