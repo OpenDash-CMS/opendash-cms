@@ -66,8 +66,22 @@ async fn migration_0051_fresh_and_upgrade_preserve_schema_budget_and_content() {
         .await
         .unwrap();
 
-    migrator.run_to(50, &upgrade).await.unwrap();
+    migrator.run(&fresh).await.unwrap();
+    let fresh_count = schema_count(&fresh).await;
+    check_migration(&fresh, false, fresh_count).await;
+    let default_locale: String =
+        sqlx::query_scalar("SELECT code FROM site_locales WHERE is_default = 1")
+            .fetch_one(&fresh)
+            .await
+            .unwrap();
+    assert_eq!(default_locale, "vi");
+
+    migrator.run(&upgrade).await.unwrap();
     let before = schema_count(&upgrade).await;
+    sqlx::query("UPDATE site_locales_state SET multilingual_enabled = 1 WHERE id = 1")
+        .execute(&upgrade)
+        .await
+        .unwrap();
     sqlx::query(
         "INSERT INTO site_locales (code,bcp47_tag,label,direction,is_default,enabled,position)
          VALUES ('en','en','English','ltr',0,1,1)",
@@ -83,16 +97,7 @@ async fn migration_0051_fresh_and_upgrade_preserve_schema_budget_and_content() {
     .await
     .unwrap();
 
-    migrator.run_to(51, &fresh).await.unwrap();
-    check_migration(&fresh, false, before).await;
-    let default_locale: String =
-        sqlx::query_scalar("SELECT code FROM site_locales WHERE is_default = 1")
-            .fetch_one(&fresh)
-            .await
-            .unwrap();
-    assert_eq!(default_locale, "vi");
-
-    migrator.run_to(51, &upgrade).await.unwrap();
+    migrator.run(&upgrade).await.unwrap();
     check_migration(&upgrade, true, before).await;
     let preserved: (String, String, i64) = sqlx::query_as(
         "SELECT site_title,tagline,version FROM site_general_settings_locales WHERE locale='en'",

@@ -1011,21 +1011,7 @@ async fn upgrade_0031_to_0033_and_interrupted_job_recovery() {
     let db_path = site_root.join("database").join("opendash.sqlite");
     fs::create_dir_all(db_path.parent().unwrap()).unwrap();
 
-    // Copy migrations 0001..=0031 to build a pre-M8 0031 database.
-    let mig_0031 = tmp.path().join("mig-0031");
-    fs::create_dir_all(&mig_0031).unwrap();
-    let repo_mig = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("..")
-        .join("migrations");
-    for entry in fs::read_dir(&repo_mig).unwrap() {
-        let entry = entry.unwrap();
-        let name = entry.file_name().to_string_lossy().to_string();
-        if name.ends_with(".sql") && name.as_str() <= "0031_zzzz" {
-            fs::copy(entry.path(), mig_0031.join(&name)).unwrap();
-        }
-    }
-
+    // Seed a Format-2 V1 baseline database before spawning the server.
     let pool = SqlitePoolOptions::new()
         .connect_with(
             sqlx::sqlite::SqliteConnectOptions::new()
@@ -1034,9 +1020,7 @@ async fn upgrade_0031_to_0033_and_interrupted_job_recovery() {
         )
         .await
         .unwrap();
-    sqlx::migrate::Migrator::new(mig_0031.as_path())
-        .await
-        .unwrap()
+    sqlx::migrate!("../../migrations")
         .run(&pool)
         .await
         .unwrap();
@@ -1048,8 +1032,6 @@ async fn upgrade_0031_to_0033_and_interrupted_job_recovery() {
     .unwrap();
     pool.close().await;
 
-    current::upgrade_content_only_database(&db_path).await;
-    // Start the content-only upgraded fixture; populated format-1 sites require offline conversion.
     let srv = spawn_server(&site_root, &db_path).await;
     let client = Client::new();
     let (cookie, _) = setup_and_login(&client, &srv.base_url, "admin", "admin-password-123").await;

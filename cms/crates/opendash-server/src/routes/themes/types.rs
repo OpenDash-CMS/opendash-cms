@@ -32,7 +32,7 @@ pub(super) use crate::{
     storage::{
         overrides, patterns,
         theme::{
-            self, RevisionActivationOutcome, RevisionInstallOutcome, ThemeList, ThemeRevisionRecord,
+            self, RevisionActivationOutcome, RevisionInstallOutcome, ThemeRevisionRecord,
         },
     },
     theme::parse_theme_zip,

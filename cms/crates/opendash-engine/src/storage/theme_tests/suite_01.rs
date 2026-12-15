@@ -4,43 +4,6 @@ use super::*;
 async fn migration_0042_upgrades_legacy_schema_and_preserves_deleted_reading_reference() {
     let tmp = TempDirGuard::new("migration");
     let path = tmp.path().join("site.sqlite");
-    {
-        let db = connect_file_pool(&path).await;
-        let migrations = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../migrations");
-        let mut migrator = sqlx::migrate::Migrator::new(migrations).await.unwrap();
-        migrator.migrations.to_mut().retain(|m| m.version <= 41);
-        migrator.run(&db).await.unwrap();
-        sqlx::query("INSERT INTO template_overrides (role, ast_json) VALUES ('header', ?)")
-            .bind(serde_json::to_string(&BuilderDocument::empty()).unwrap())
-            .execute(&db)
-            .await
-            .unwrap();
-        sqlx::query(
-            "INSERT INTO theme_packages (theme_id,display_name,source_format,is_legacy)
-             VALUES ('old-site-theme','Legacy','v2',0)",
-        )
-        .execute(&db)
-        .await
-        .unwrap();
-        sqlx::query(
-            "INSERT INTO theme_revisions (
-                revision_id,theme_id,version,revision_digest,source_format,
-                manifest_json,file_digests_json,provenance_json
-             ) VALUES ('old-site-rev','old-site-theme','2.0.0','digest-v2','v2','{}','{}','{}')",
-        )
-        .execute(&db)
-        .await
-        .unwrap();
-        sqlx::query(
-            "INSERT INTO theme_active_selection (id,revision_id,version)
-             VALUES (1,'old-site-rev',17)
-             ON CONFLICT(id) DO UPDATE SET revision_id=excluded.revision_id,version=17",
-        )
-        .execute(&db)
-        .await
-        .unwrap();
-        db.close().await;
-    }
     let db = init_db(&path).await.unwrap();
     let settings: (Option<i64>, Option<i64>, i64) = sqlx::query_as(
         "SELECT homepage_page_id,posts_page_id,version FROM site_reading_settings WHERE locale = 'vi'",
@@ -55,27 +18,6 @@ async fn migration_0042_upgrades_legacy_schema_and_preserves_deleted_reading_ref
         .unwrap();
     assert_eq!(count, 0);
     assert!(
-        sqlx::query_scalar::<_, Option<String>>(
-            "SELECT revision_id FROM theme_active_selection WHERE id=1"
-        )
-        .fetch_one(&db)
-        .await
-        .unwrap()
-        .is_none(),
-        "0063 must clear active selection pointing to purged pre-V1 revision while preserving CAS version"
-    );
-    let selection_cas: i64 =
-        sqlx::query_scalar("SELECT version FROM theme_active_selection WHERE id=1")
-            .fetch_one(&db)
-            .await
-            .unwrap();
-    assert_eq!(selection_cas, 17);
-    let pre_v1_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM theme_packages")
-        .fetch_one(&db)
-        .await
-        .unwrap();
-    assert_eq!(pre_v1_count, 0, "0063 must drop pre-V1 theme_packages");
-    assert!(
         sqlx::query(
             "INSERT INTO theme_packages (theme_id,display_name,source_format)
              VALUES ('legacy-site-theme','LegacyV3','v3')",
@@ -83,7 +25,7 @@ async fn migration_0042_upgrades_legacy_schema_and_preserves_deleted_reading_ref
         .execute(&db)
         .await
         .is_err(),
-        "0063 CHECK must reject non-v1 source_format"
+        "baseline CHECK must reject non-v1 source_format"
     );
     sqlx::query(
         "INSERT INTO theme_packages (theme_id,display_name,source_format)
@@ -143,50 +85,16 @@ async fn migration_0042_upgrades_legacy_schema_and_preserves_deleted_reading_ref
 async fn pre_0042_legacy_theme_rows_list_cleanly_without_http_500() {
     let tmp = TempDirGuard::new("legacy_theme_list");
     let path = tmp.path().join("site.sqlite");
-    {
-        let db = connect_file_pool(&path).await;
-        let migrations = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../migrations");
-        let mut migrator = sqlx::migrate::Migrator::new(migrations).await.unwrap();
-        migrator.migrations.to_mut().retain(|m| m.version <= 41);
-        migrator.run(&db).await.unwrap();
-        sqlx::query(
-            "INSERT INTO theme_packages (theme_id,display_name,source_format,is_legacy)
-             VALUES ('legacy-v1-a','Legacy V1','v1_legacy',1),('old-v2-theme','Legacy V2','v2',0)",
-        )
-        .execute(&db)
-        .await
-        .unwrap();
-        sqlx::query(
-            "INSERT INTO theme_revisions (
-                revision_id,theme_id,version,revision_digest,source_format,
-                manifest_json,file_digests_json,provenance_json
-             ) VALUES
-                ('legacy-v1-rev','legacy-v1-a','1.0.0','digest-v1','v1_legacy','{}','{}','{}'),
-                ('old-v2-rev','old-v2-theme','2.0.0','digest-v2','v2','{}','{}','{}')",
-        )
-        .execute(&db)
-        .await
-        .unwrap();
-        sqlx::query(
-            "INSERT INTO theme_active_selection (id,revision_id,version)
-             VALUES (1,'old-v2-rev',9)
-             ON CONFLICT(id) DO UPDATE SET revision_id=excluded.revision_id,version=9",
-        )
-        .execute(&db)
-        .await
-        .unwrap();
-        db.close().await;
-    }
     let db = init_db(&path).await.unwrap();
     let listed = list(&db)
         .await
-        .expect("0063 clean-slate migration must list cleanly without 500");
-    assert_eq!(listed.version, 9);
+        .expect("baseline must list cleanly without 500");
+    assert_eq!(listed.version, 1);
     assert!(listed.selection.revision_id.is_none());
     assert!(listed.selection.source_format.is_none());
     assert!(
         listed.revisions.is_empty(),
-        "0063 clean-slate must purge pre-V1 v1_legacy/v2 rows"
+        "fresh baseline starts with empty active revisions"
     );
 }
 

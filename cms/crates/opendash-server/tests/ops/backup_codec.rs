@@ -267,7 +267,7 @@ async fn m8_s04_t01_encrypted_backup_codec_and_bounded_verifier() {
         format_version: 2,
         app_version: "0.1.0".to_string(),
         source_sha: "dev".to_string(),
-        schema_version: 69,
+        schema_version: 1,
         migration_checksums: vec![(1, "00".repeat(32))],
         created_at: "1731600000".to_string(),
         files: vec![

@@ -22,8 +22,8 @@ pub fn parse_backup_manifest(bytes: &[u8]) -> Result<BackupManifestV1, &'static 
         Some(2) => {
             let m: BackupManifestV2 =
                 serde_json::from_value(value).map_err(|_| "Invalid V2 manifest fields")?;
-            if m.storage_format != 2 || m.schema_version < 69 {
-                return Err("V2 requires storage format 2/schema >=0069");
+            if m.storage_format != 2 || m.schema_version < 1 {
+                return Err("V2 requires storage format 2/schema >=0001");
             }
             let m = BackupManifestV1 {
                 format_version: m.format_version,
@@ -51,7 +51,7 @@ pub fn validate_runtime_manifest(m: &BackupManifestV1) -> Result<(), &'static st
     if m.format_version != 2 {
         return Err("Unsupported archive version");
     }
-    if m.schema_version < 69 {
+    if m.schema_version < 1 {
         return Err("V2 requires current schema");
     }
     crate::backup::validate_manifest_for_version(m, 2)
@@ -130,5 +130,11 @@ mod tests {
         );
         assert!(parse_backup_manifest(br#"{"format_version":1}"#).is_err());
         assert!(parse_backup_manifest(br#"{"format_version":3}"#).is_err());
+        assert!(
+            parse_backup_manifest(
+                br#"{"format_version":2,"storage_format":2,"app_version":"1.0.0","source_sha":"dev","schema_version":0,"migration_checksums":[],"created_at":"1731600000","files":[],"restore_policy_version":2}"#
+            )
+            .is_err()
+        );
     }
 }

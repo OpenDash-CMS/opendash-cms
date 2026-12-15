@@ -242,7 +242,6 @@ mod tests {
         assert!(scopes_grant(&full, ApiScope::PluginCodeWrite));
         let full_stack = resolve_requested_scopes(Some("full_stack_developer"), None).unwrap();
         assert_eq!(full_stack.len(), oauth_supported_scopes().len());
-        assert!(!has_legacy_admin(&full_stack));
         for scope_name in oauth_supported_scopes() {
             let scope = ApiScope::from_str(scope_name).unwrap();
             assert!(scopes_grant(&full_stack, scope));

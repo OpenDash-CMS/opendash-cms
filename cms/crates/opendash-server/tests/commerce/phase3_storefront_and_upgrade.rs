@@ -82,27 +82,21 @@ async fn upgrade_0081_to_0084_preserves_existing_data_and_adds_commerce_tables()
     .await
     .unwrap();
 
-    let migrations_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../migrations");
-    let mut pre_migrator = sqlx::migrate::Migrator::new(migrations_dir).await.unwrap();
-    pre_migrator.migrations.to_mut().retain(|m| m.version <= 81);
-    pre_migrator.run(&pool).await.unwrap();
-
-    sqlx::query("UPDATE site_general_settings SET site_title = 'OpenDash Pre-0082' WHERE id = 1")
-        .execute(&pool)
-        .await
-        .unwrap();
-    let pre_orders: Option<String> = sqlx::query_scalar(
-        "SELECT name FROM sqlite_schema WHERE type = 'table' AND name = 'commerce_orders'",
-    )
-    .fetch_optional(&pool)
-    .await
-    .unwrap();
-    assert!(pre_orders.is_none());
-
     opendash_engine::storage::migrator()
         .run(&pool)
         .await
         .unwrap();
+
+    sqlx::query("UPDATE site_general_settings SET site_title = 'OpenDash V1 Baseline' WHERE id = 1")
+        .execute(&pool)
+        .await
+        .unwrap();
+    pool.close().await;
+
+    let pool2 = opendash_engine::storage::init_db(&db_path)
+        .await
+        .unwrap();
+    pool2.close().await;
 
     let mut conn = SqliteConnection::connect_with(&SqliteConnectOptions::new().filename(&db_path))
         .await
@@ -112,7 +106,7 @@ async fn upgrade_0081_to_0084_preserves_existing_data_and_adds_commerce_tables()
             .fetch_one(&mut conn)
             .await
             .unwrap();
-    assert_eq!(kept, "OpenDash Pre-0082");
+    assert_eq!(kept, "OpenDash V1 Baseline");
     for table in [
         "commerce_orders",
         "commerce_digital_files",
@@ -134,7 +128,7 @@ async fn upgrade_0081_to_0084_preserves_existing_data_and_adds_commerce_tables()
     .unwrap()
     .try_get("v")
     .unwrap();
-    assert!(max_ver >= 84, "expected >= 84, got {max_ver}");
+    assert_eq!(max_ver, 1, "expected v1 baseline version 1, got {max_ver}");
 }
 
 #[tokio::test]

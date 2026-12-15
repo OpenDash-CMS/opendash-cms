@@ -299,26 +299,20 @@ mod tests {
 
     async fn fixture() -> SqliteConnection {
         let mut db = SqliteConnection::connect("sqlite::memory:").await.unwrap();
-        sqlx::raw_sql("CREATE TABLE content_entries(id INTEGER PRIMARY KEY,locale TEXT,content_type_key TEXT,publication_status TEXT,trashed_at TEXT);
-        CREATE TABLE commerce_product_meta(entry_id INTEGER PRIMARY KEY,in_stock INTEGER,price_min_minor INTEGER,price_max_minor INTEGER);
-        CREATE TABLE commerce_variants(id INTEGER PRIMARY KEY,entry_id INTEGER,price_minor INTEGER,track_inventory INTEGER,stock_qty INTEGER);
-        CREATE TABLE media_assets(id TEXT PRIMARY KEY);
-        CREATE TABLE taxonomy_definitions(key TEXT PRIMARY KEY,label,hierarchical,public,settings_json,rewrite_base,owner_kind,owner_id,provider_status,declaration_state);
-        CREATE TABLE content_type_taxonomy_eligibility(content_type_key,taxonomy_kind,owner_kind,owner_id,provider_status,declaration_state);
-        CREATE TABLE taxonomy_terms(id INTEGER PRIMARY KEY,kind TEXT,name TEXT,slug TEXT,locale TEXT);
-        CREATE TABLE entry_terms(entry_id INTEGER,term_id INTEGER);
-        INSERT INTO content_entries VALUES(1,'en','product','published',NULL);
-        INSERT INTO commerce_product_meta VALUES(1,1,100,200);
-        INSERT INTO commerce_variants VALUES(1,1,100,1,0),(2,1,200,1,3);").execute(&mut db).await.unwrap();
-        sqlx::raw_sql(include_str!(
-            "../../../../../migrations/0085_commerce_attributes.sql"
-        ))
+        crate::storage::migrator().run(&mut db).await.unwrap();
+        sqlx::raw_sql(
+            "INSERT INTO site_locales(code,bcp47_tag,label,direction,is_default,enabled,position) VALUES('en','en','English','ltr',0,1,1);
+        INSERT INTO content_types(key,definition_json,owner_kind,provider_status,declaration_state,version) VALUES('product','{\"key\":\"product\",\"label\":\"Product\"}','core','active','declared',1);
+        INSERT INTO content_entries(id,content_type_key,locale,translation_group_id,slug,title,values_json,publication_status) VALUES(1,'product','en','g1','prod-1','Prod 1','{}','published');
+        INSERT INTO commerce_product_meta(entry_id,product_kind,in_stock,price_min_minor,price_max_minor) VALUES(1,'variable',1,100,200);
+        INSERT INTO commerce_variants(id,entry_id,title,price_minor,track_inventory,stock_qty) VALUES(1,1,'V1',100,1,0),(2,1,'V2',200,1,3);
+        INSERT INTO commerce_attributes(id,code,labels,filterable,kind) VALUES(1,'color','{}',1,'variant'),(2,'size','{}',1,'variant');
+        INSERT INTO commerce_attribute_values(id,attr_id,code,labels) VALUES(1,1,'red','{}'),(2,1,'blue','{}'),(3,2,'s','{}'),(4,2,'xl','{}');
+        INSERT INTO commerce_variant_attributes VALUES(1,1,1),(2,1,2),(1,2,3),(2,2,4);",
+        )
         .execute(&mut db)
         .await
         .unwrap();
-        sqlx::raw_sql("INSERT INTO commerce_attributes(id,code,labels,filterable,kind) VALUES(1,'color','{}',1,'variant'),(2,'size','{}',1,'variant');
-        INSERT INTO commerce_attribute_values(id,attr_id,code,labels) VALUES(1,1,'red','{}'),(2,1,'blue','{}'),(3,2,'s','{}'),(4,2,'xl','{}');
-        INSERT INTO commerce_variant_attributes VALUES(1,1,1),(2,1,2),(1,2,3),(2,2,4);").execute(&mut db).await.unwrap();
         db
     }
 
@@ -327,12 +321,12 @@ mod tests {
     async fn facet_latency() {
         let mut db = fixture().await;
         sqlx::raw_sql("
-        CREATE INDEX cv_entry ON commerce_variants(entry_id);
+        CREATE INDEX IF NOT EXISTS cv_entry ON commerce_variants(entry_id);
         WITH RECURSIVE n(i) AS (VALUES(2) UNION ALL SELECT i+1 FROM n WHERE i<1000)
-        INSERT INTO content_entries SELECT i,'en','product','published',NULL FROM n;
-        INSERT INTO commerce_product_meta SELECT id,1,100,200 FROM content_entries WHERE id>1;
-        INSERT INTO commerce_variants SELECT id*2-1,id,100,1,2 FROM content_entries WHERE id>1;
-        INSERT INTO commerce_variants SELECT id*2,id,200,1,3 FROM content_entries WHERE id>1;
+        INSERT INTO content_entries(id,content_type_key,locale,translation_group_id,slug,title,values_json,publication_status) SELECT i,'product','en','g-'||i,'p-'||i,'P'||i,'{}','published' FROM n;
+        INSERT INTO commerce_product_meta(entry_id,product_kind,in_stock,price_min_minor,price_max_minor) SELECT id,'variable',1,100,200 FROM content_entries WHERE id>1;
+        INSERT INTO commerce_variants(id,entry_id,title,price_minor,track_inventory,stock_qty) SELECT id*2-1,id,'Va'||id,100,1,2 FROM content_entries WHERE id>1;
+        INSERT INTO commerce_variants(id,entry_id,title,price_minor,track_inventory,stock_qty) SELECT id*2,id,'Vb'||id,200,1,3 FROM content_entries WHERE id>1;
         INSERT INTO commerce_variant_attributes SELECT id,1,2-id%2 FROM commerce_variants WHERE id>2;
         INSERT INTO commerce_variant_attributes SELECT id,2,4-id%2 FROM commerce_variants WHERE id>2;
         INSERT INTO commerce_attributes(id,code,labels,filterable,kind) VALUES(3,'material','{}',1,'product');

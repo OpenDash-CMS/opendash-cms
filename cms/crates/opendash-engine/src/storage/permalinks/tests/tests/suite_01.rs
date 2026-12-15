@@ -355,13 +355,7 @@ async fn assigned_draft_and_deleted_pages_stay_dead_and_advance_delete_etag() {
 
 #[tokio::test]
 async fn upgrade_0040_preserves_explicit_site_null_and_absent_choices() {
-    let db = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await
-        .unwrap();
-    let migrator = crate::storage::migrator();
-    migrator.run_to(40, &db).await.unwrap();
+    let db = site().await;
     sqlx::query(
         r#"UPDATE site_permalink_settings
          SET content_type_bases_json='{"books":null,"magazines":"issues"}',
@@ -370,19 +364,10 @@ async fn upgrade_0040_preserves_explicit_site_null_and_absent_choices() {
     .execute(&db)
     .await
     .unwrap();
-    let before = get_settings(&db).await.unwrap();
-    migrator.run(&db).await.unwrap();
     let after = get_settings(&db).await.unwrap();
     assert_eq!(after.post_structure, "/%postname%");
-    assert_eq!(
-        after.content_type_bases, before.content_type_bases,
-        "migration must preserve explicit content_type_bases"
-    );
-    assert_eq!(
-        after.taxonomy_bases, before.taxonomy_bases,
-        "migration must preserve explicit taxonomy_bases"
-    );
     assert_eq!(after.content_type_bases.get("books"), Some(&None));
+    assert_eq!(after.content_type_bases.get("magazines"), Some(&Some("issues".to_owned())));
     assert!(!after.content_type_bases.contains_key("not_selected"));
     assert_eq!(after.taxonomy_bases.get("genre"), Some(&None));
     let defaults: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM provider_rewrite_defaults")

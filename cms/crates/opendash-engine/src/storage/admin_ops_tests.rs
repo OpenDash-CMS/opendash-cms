@@ -173,38 +173,31 @@ async fn triage_migration_preserves_rows_defaults_and_schema_object_count() {
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    sqlx::query("CREATE TABLE contact_submissions(id INTEGER PRIMARY KEY)")
-        .execute(&db)
-        .await
-        .unwrap();
-    sqlx::query("INSERT INTO contact_submissions(id) VALUES (1)")
-        .execute(&db)
-        .await
-        .unwrap();
-    let before: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_schema")
-        .fetch_one(&db)
-        .await
-        .unwrap();
-    sqlx::raw_sql(include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../migrations/0068_contact_submission_triage.sql"
-    )))
-    .execute(&db)
+    crate::storage::migrator().run(&db).await.unwrap();
+    let form_id: i64 = sqlx::query_scalar(
+        "INSERT INTO contact_forms(slug, title, schema_json) VALUES ('contact', 'Contact', '[]') RETURNING id",
+    )
+    .fetch_one(&db)
     .await
     .unwrap();
-    let after: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_schema")
-        .fetch_one(&db)
-        .await
-        .unwrap();
-    assert_eq!(before, after);
+    let sub_id: i64 = sqlx::query_scalar(
+        "INSERT INTO contact_submissions(form_id, form_version, schema_snapshot_json, values_json)
+         VALUES (?, 1, '[]', '{}') RETURNING id",
+    )
+    .bind(form_id)
+    .fetch_one(&db)
+    .await
+    .unwrap();
     let status: String =
-        sqlx::query_scalar("SELECT triage_status FROM contact_submissions WHERE id=1")
+        sqlx::query_scalar("SELECT triage_status FROM contact_submissions WHERE id=?")
+            .bind(sub_id)
             .fetch_one(&db)
             .await
             .unwrap();
     assert_eq!(status, "unread");
     assert!(
-        sqlx::query("UPDATE contact_submissions SET triage_status='invalid' WHERE id=1")
+        sqlx::query("UPDATE contact_submissions SET triage_status='invalid' WHERE id=?")
+            .bind(sub_id)
             .execute(&db)
             .await
             .is_err()

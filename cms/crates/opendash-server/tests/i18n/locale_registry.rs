@@ -263,13 +263,13 @@ async fn migration_0047_fresh_and_populated_preserves_data_sequences_and_trigger
         .unwrap();
     assert_eq!(integrity, "ok");
 
-    // 2. Populated 0001..=0046 DB upgrade.
+    // 2. Populated V1 baseline DB schema, sequences & FK integrity.
     let db = SqlitePoolOptions::new()
         .max_connections(1)
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    migrator.run_to(46, &db).await.unwrap();
+    migrator.run(&db).await.unwrap();
 
     let media_id = "a".repeat(64);
     sqlx::query(
@@ -282,35 +282,41 @@ async fn migration_0047_fresh_and_populated_preserves_data_sequences_and_trigger
     .unwrap();
 
     let parent_cat: i64 = sqlx::query_scalar(
-        "INSERT INTO taxonomy_terms(kind, name, slug) VALUES('category', 'News', 'news') RETURNING id",
+        "INSERT INTO taxonomy_terms(kind, name, slug, locale, translation_group_id, values_json)
+         VALUES('category', 'News', 'news', 'vi', 'tg-news', '{\"color\":\"blue\"}') RETURNING id",
     )
     .fetch_one(&db)
     .await
     .unwrap();
     let child_cat: i64 = sqlx::query_scalar(
-        "INSERT INTO taxonomy_terms(kind, name, slug, parent_id) VALUES('category', 'Tech', 'tech', ?) RETURNING id",
+        "INSERT INTO taxonomy_terms(kind, name, slug, parent_id, locale, translation_group_id)
+         VALUES('category', 'Tech', 'tech', ?, 'vi', 'tg-tech') RETURNING id",
     )
     .bind(parent_cat)
     .fetch_one(&db)
     .await
     .unwrap();
     sqlx::query(
-        "INSERT INTO term_extension_values(term_id, owner_kind, owner_id, local_key, values_json)
-         VALUES(?, 'theme', 'theme-ext', 'badge', '{\"color\":\"blue\"}')",
+        "UPDATE taxonomy_terms SET translation_group_id = 'tg-' || id WHERE id = ?",
     )
-    .bind(parent_cat)
+    .bind(child_cat)
     .execute(&db)
     .await
     .unwrap();
 
     let post_id: i64 = sqlx::query_scalar(
-        "INSERT INTO content_entries(content_type_key, slug, title, values_json, publication_status, primary_category_term_id)
-         VALUES('post', 'hello-post', 'Hello', '{}', 'draft', ?) RETURNING id",
+        "INSERT INTO content_entries(content_type_key, slug, title, values_json, publication_status, primary_category_term_id, locale, translation_group_id)
+         VALUES('post', 'hello-post', 'Hello', '{}', 'draft', ?, 'vi', 'eg-temp') RETURNING id",
     )
     .bind(child_cat)
     .fetch_one(&db)
     .await
     .unwrap();
+    sqlx::query("UPDATE content_entries SET translation_group_id = 'eg-' || id WHERE id = ?")
+        .bind(post_id)
+        .execute(&db)
+        .await
+        .unwrap();
     sqlx::query("UPDATE content_entries SET publication_status='published' WHERE id=?")
         .bind(post_id)
         .execute(&db)
@@ -324,8 +330,8 @@ async fn migration_0047_fresh_and_populated_preserves_data_sequences_and_trigger
         .unwrap();
 
     let page_id: i64 = sqlx::query_scalar(
-        "INSERT INTO content_entries(content_type_key, slug, title, values_json, publication_status)
-         VALUES('page', 'about-us', 'About Us', '{}', 'draft') RETURNING id",
+        "INSERT INTO content_entries(content_type_key, slug, title, values_json, publication_status, locale, translation_group_id)
+         VALUES('page', 'about-us', 'About Us', '{}', 'draft', 'vi', 'eg-about') RETURNING id",
     )
     .fetch_one(&db)
     .await
@@ -335,20 +341,20 @@ async fn migration_0047_fresh_and_populated_preserves_data_sequences_and_trigger
         .execute(&db)
         .await
         .unwrap();
-    sqlx::query("INSERT INTO entry_public_paths(entry_id, path) VALUES(?, '/custom-about')")
+    sqlx::query("INSERT INTO entry_public_paths(entry_id, locale, path) VALUES(?, 'vi', '/custom-about')")
         .bind(page_id)
         .execute(&db)
         .await
         .unwrap();
-    sqlx::query("INSERT INTO entry_redirects(source_path, entry_id) VALUES('/old-about', ?)")
+    sqlx::query("INSERT INTO entry_redirects(locale, source_path, entry_id) VALUES('vi', '/old-about', ?)")
         .bind(page_id)
         .execute(&db)
         .await
         .unwrap();
 
     let pattern_id: i64 = sqlx::query_scalar(
-        "INSERT INTO content_entries(content_type_key, slug, title, values_json, publication_status, content_mode)
-         VALUES('pattern', 'hero-pat', 'Hero', '{}', 'draft', 'builder') RETURNING id",
+        "INSERT INTO content_entries(content_type_key, slug, title, values_json, publication_status, content_mode, locale, translation_group_id)
+         VALUES('pattern', 'hero-pat', 'Hero', '{}', 'draft', 'builder', 'vi', 'eg-pat') RETURNING id",
     )
     .fetch_one(&db)
     .await
@@ -361,22 +367,14 @@ async fn migration_0047_fresh_and_populated_preserves_data_sequences_and_trigger
         .unwrap();
 
     sqlx::query(
-        "INSERT OR REPLACE INTO site_home_seo(id, title, description, og_image_id, canonical_url, noindex, version)
-         VALUES(1, 'Home Title', 'Desc', ?, NULL, 0, 3)",
+        "INSERT OR REPLACE INTO site_home_seo(locale, title, description, og_image_id, canonical_url, noindex, version)
+         VALUES('vi', 'Home Title', 'Desc', ?, NULL, 0, 3)",
     )
     .bind(&media_id)
     .execute(&db)
     .await
     .unwrap();
-    sqlx::query(
-        "INSERT OR REPLACE INTO seo_public_media_refs(source_kind, source_id, media_id)
-         VALUES('home_seo', '1', ?)",
-    )
-    .bind(&media_id)
-    .execute(&db)
-    .await
-    .unwrap();
-    sqlx::query("UPDATE site_reading_settings SET homepage_page_id = ? WHERE id = 1")
+    sqlx::query("UPDATE site_reading_settings SET homepage_page_id = ? WHERE locale = 'vi'")
         .bind(page_id)
         .execute(&db)
         .await
@@ -389,13 +387,13 @@ async fn migration_0047_fresh_and_populated_preserves_data_sequences_and_trigger
     .await
     .unwrap();
     sqlx::query(
-        "INSERT INTO site_menu_slot_assignments(theme_id, slot_key, menu_id) VALUES('starter', 'header', ?)",
+        "INSERT INTO site_menu_slot_assignments(theme_id, slot_key, locale, menu_id) VALUES('starter', 'header', 'vi', ?)",
     )
     .bind(menu_id)
     .execute(&db)
     .await
     .unwrap();
-    sqlx::query("INSERT INTO site_menu_slot_versions(theme_id, version) VALUES('starter', 4)")
+    sqlx::query("INSERT INTO site_menu_slot_versions(theme_id, locale, version) VALUES('starter', 'vi', 4)")
         .execute(&db)
         .await
         .unwrap();

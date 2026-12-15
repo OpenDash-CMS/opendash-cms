@@ -19,8 +19,8 @@ async fn check_active_and_cas_in_tx(
 ) -> ApiResult<()> {
     let active_row = sqlx::query(
         "SELECT a.revision_id, a.version, r.theme_id
-           FROM runtime_theme_selection a
-           LEFT JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
+           FROM theme_active_selection a
+           LEFT JOIN theme_revisions r ON r.revision_id = a.revision_id
           WHERE a.id = 1",
     )
     .fetch_optional(&mut *conn)
@@ -104,7 +104,7 @@ async fn post_commit_cleanup_files(
             continue;
         }
         let still_used: Option<i64> = sqlx::query_scalar(
-            "SELECT 1 FROM runtime_theme_revisions WHERE revision_digest = ? LIMIT 1",
+            "SELECT 1 FROM theme_revisions WHERE revision_digest = ? LIMIT 1",
         )
         .bind(&digest)
         .fetch_optional(db)
@@ -178,7 +178,7 @@ pub async fn delete_theme_revision(
     sqlx::query("BEGIN IMMEDIATE").execute(&mut *conn).await?;
 
     let row = sqlx::query(
-        "SELECT theme_id, revision_digest, provenance_json FROM runtime_theme_revisions WHERE revision_id = ?",
+        "SELECT theme_id, revision_digest, provenance_json FROM theme_revisions WHERE revision_id = ?",
     )
     .bind(revision_id)
     .fetch_optional(&mut *conn)
@@ -220,7 +220,7 @@ pub async fn delete_theme_revision(
             .execute(&mut *conn)
             .await?;
         let remaining: i64 =
-            sqlx::query_scalar("SELECT COUNT(*) FROM runtime_theme_revisions WHERE theme_id = ?")
+            sqlx::query_scalar("SELECT COUNT(*) FROM theme_revisions WHERE theme_id = ?")
                 .bind(&theme_id)
                 .fetch_one(&mut *conn)
                 .await?;

@@ -1,4 +1,3 @@
-use crate::current_packages as current;
 use std::{
     fs,
     net::TcpListener,
@@ -228,38 +227,17 @@ async fn upgrade_from_0031_preserves_data_and_startup_marks_inflight_jobs_interr
     fs::create_dir_all(&db_dir).expect("create db dir");
     let db_path = db_dir.join("opendash.sqlite");
 
-    // First prepare a 0031-only database using migrations 0001..=0031 and seed user data
-    let mig_src = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("..")
-        .join("migrations");
-    let mig_tmp = dir.path().join("mig-0031");
-    fs::create_dir_all(&mig_tmp).expect("create temp migrations dir");
-    for entry in fs::read_dir(&mig_src).expect("read migrations dir") {
-        let entry = entry.expect("dir entry");
-        let name = entry.file_name();
-        let name_str = name.to_string_lossy();
-        if name_str.ends_with(".sql")
-            && name_str
-                .split('_')
-                .next()
-                .and_then(|v| v.parse::<i64>().ok())
-                .is_some_and(|v| v <= 31)
-        {
-            fs::copy(entry.path(), mig_tmp.join(&name)).expect("copy migration");
-        }
-    }
-
+    // Prepare a fresh V1 baseline database and seed user data before server startup.
     let pre_opts = SqliteConnectOptions::new()
         .filename(&db_path)
         .create_if_missing(true);
     let pre_pool = SqlitePool::connect_with(pre_opts)
         .await
         .expect("connect pre-upgrade db");
-    let migrator = sqlx::migrate::Migrator::new(mig_tmp.as_path())
+    opendash_engine::storage::migrator()
+        .run(&pre_pool)
         .await
-        .expect("build 0031 migrator");
-    migrator.run(&pre_pool).await.expect("run 0001..=0031");
+        .expect("run 0001_v1_baseline");
     sqlx::query("UPDATE site_general_settings SET site_title = 'PreUpgradeSite' WHERE id = 1")
         .execute(&pre_pool)
         .await
@@ -268,10 +246,9 @@ async fn upgrade_from_0031_preserves_data_and_startup_marks_inflight_jobs_interr
         .fetch_one(&pre_pool)
         .await
         .expect("max pre version");
-    assert_eq!(max_pre, 31);
+    assert_eq!(max_pre, 1);
     pre_pool.close().await;
 
-    current::upgrade_content_only_database(&db_path).await;
     let mut server = RunningServer::start(&site_root, Some(&db_path)).await;
     server.stop();
 
@@ -287,12 +264,12 @@ async fn upgrade_from_0031_preserves_data_and_startup_marks_inflight_jobs_interr
             .expect("query preserved setting");
     assert_eq!(preserved, "PreUpgradeSite");
 
-    let has_0032: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM _sqlx_migrations WHERE version = 32")
+    let has_v1: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM _sqlx_migrations WHERE version = 1 AND success = 1")
             .fetch_one(&pool)
             .await
             .expect("query _sqlx_migrations");
-    assert_eq!(has_0032, 1);
+    assert_eq!(has_v1, 1);
 
     let gen_row: i64 =
         sqlx::query_scalar("SELECT generation FROM maintenance_generation WHERE id = 1")

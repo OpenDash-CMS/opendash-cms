@@ -1065,10 +1065,10 @@ async fn migration_0034_upgrades_legacy_0001_fixture_preserving_existing_data() 
     let pool = SqlitePool::connect_with(SqliteConnectOptions::new().filename(&db_path))
         .await
         .unwrap();
-    let mig34: i64 = sqlx::query_scalar("SELECT success FROM _sqlx_migrations WHERE version = 34")
+    let mig1: i64 = sqlx::query_scalar("SELECT success FROM _sqlx_migrations WHERE version = 1")
         .fetch_one(&pool)
         .await
         .unwrap();
-    assert_eq!(mig34, 1);
+    assert_eq!(mig1, 1);
     pool.close().await;
 }
