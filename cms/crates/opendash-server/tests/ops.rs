@@ -74,3 +74,6 @@ mod snapshot_worker;
 mod theme_demo_package;
 #[path = "ops/writer_barrier.rs"]
 mod writer_barrier;
+
+#[path = "ops/v1_database_migrator.rs"]
+mod v1_database_migrator;

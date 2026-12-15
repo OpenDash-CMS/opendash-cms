@@ -229,3 +229,7 @@ Theme activation and accepted file sync replace the indexed source snapshot insi
 ## Offline Theme Demo Package V1
 
 The explicit-site CLI holds SiteCoordinator from opening an existing database through cleanup. Export creates only new sidecar files. Preview uses a rolled-back savepoint without promoting files. Apply checks the site-bound preview digest under BEGIN IMMEDIATE, rehearses all writes, then uses native media allocation, Blueprint and Studio writers on that same connection. One commit publishes the import. On failure unlink only promoted paths owned by this attempt after verifying rollback. Report cleanup failures. No HTTP or plugin writer, no migration, no release or crash recovery.
+
+### Offline V1 database conversion
+
+The [migration CLI](../operations/v1-database-migrator.md) owns private plan, scratch, staging, reservation and receipt writes. Engine storage acquires a SiteCoordinator and mutation lease on each new staging root before opening the target. Source reads never acquire a write-capable coordinator. Build uses the compiled ledger on a fresh database and commits before rebuilding derived state. Verification runs against private copies. The command cannot activate a site.

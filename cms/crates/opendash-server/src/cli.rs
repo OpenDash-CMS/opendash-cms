@@ -25,6 +25,7 @@ fn has_flag(args: &[OsString], flag: &str) -> bool {
 }
 
 pub mod auth;
+pub(crate) mod migrate_v1;
 
 /// Dispatches CLI subcommands (`--help`, `--version`, `auth`, `check`, `new`, `pack`, `theme`, `logs`, `token`, `schema`, `docs`, `blueprint`, `mcp`). Returns `Some(exit_code)` when handled.
 pub fn try_run_subcommand(args: &[OsString]) -> Option<i32> {

@@ -7633,6 +7633,70 @@
       "consumer": "cms/crates/opendash-engine/src/page/blocks_accordion.rs",
       "kind": "rust-error",
       "source": "Err(\"binding_data\""
+    },
+    {
+      "id": "fdf5f5c70181701b10b725b0",
+      "disposition": "internal-only",
+      "reason": "Offline migration protocol code for CLI automation, never a localized Admin string.",
+      "consumer": "cms/crates/opendash-engine/src/storage/v1_migration/mod.rs",
+      "kind": "rust-error",
+      "source": "Err(\"unsupported_profile\""
+    },
+    {
+      "id": "eabb1609826dba79bd2327cb",
+      "disposition": "internal-only",
+      "reason": "Offline migration protocol code for CLI automation, never a localized Admin string.",
+      "consumer": "cms/crates/opendash-engine/src/storage/v1_migration/packages.rs",
+      "kind": "rust-error",
+      "source": "Err(\"unknown_database\""
+    },
+    {
+      "id": "bf2bdc7e645f6ee4900dbe74",
+      "disposition": "internal-only",
+      "reason": "Offline migration protocol code for CLI automation, never a localized Admin string.",
+      "consumer": "cms/crates/opendash-engine/src/storage/v1_migration/transfer.rs",
+      "kind": "rust-error",
+      "source": "Err(\"cell_type\""
+    },
+    {
+      "id": "25b34224912d88a653fd6fbe",
+      "disposition": "internal-only",
+      "reason": "Offline migration protocol code for CLI automation, never a localized Admin string.",
+      "consumer": "cms/crates/opendash-engine/src/v1_migration/files.rs",
+      "kind": "rust-error",
+      "source": "Err(\"unsupported_platform\""
+    },
+    {
+      "id": "f1cb8a7bd662f4b3ab714356",
+      "disposition": "internal-only",
+      "reason": "Offline migration protocol code for CLI automation, never a localized Admin string.",
+      "consumer": "cms/crates/opendash-engine/src/v1_migration/publish.rs",
+      "kind": "rust-error",
+      "source": "Err(\"unsupported_platform\""
+    },
+    {
+      "id": "a7d39ca4de091a51d4e908ab",
+      "disposition": "internal-only",
+      "reason": "Offline migration protocol code for CLI automation, never a localized Admin string.",
+      "consumer": "cms/crates/opendash-engine/src/v1_migration/publish.rs",
+      "kind": "rust-error",
+      "source": "Err(\"unsupported_platform\""
+    },
+    {
+      "id": "517ea521abb55ac2303f04a0",
+      "disposition": "internal-only",
+      "reason": "Offline migration protocol code for CLI automation, never a localized Admin string.",
+      "consumer": "cms/crates/opendash-server/src/cli/migrate_v1.rs",
+      "kind": "rust-error",
+      "source": "Err(\"runtime\""
+    },
+    {
+      "id": "e31c376a8493e8aebcc95701",
+      "disposition": "internal-only",
+      "reason": "Offline migration protocol code for CLI automation, never a localized Admin string.",
+      "consumer": "cms/crates/opendash-server/src/cli/migrate_v1.rs",
+      "kind": "rust-error",
+      "source": "Err(\"invalid_invocation\""
     }
   ]
 }
