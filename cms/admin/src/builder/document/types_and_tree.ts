@@ -1,3 +1,4 @@
+import { inheritRowIds } from '../../fields/rowIdentity.ts';
 import { metadataLabel } from '../../i18n/metadata.ts';
 import { __ } from '../../i18n/index.tsx';
 import type { BlockCatalogItemDto, BlockSchema } from '../../types.ts';
@@ -98,7 +99,9 @@ export function object(value: unknown): value is Record<string, unknown> {
 }
 
 export function clone<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
+  const copy = JSON.parse(JSON.stringify(value)) as T;
+  inheritRowIds(value, copy);
+  return copy;
 }
 
 function collectNodes(

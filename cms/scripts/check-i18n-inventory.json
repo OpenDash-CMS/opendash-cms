@@ -641,7 +641,7 @@
       "id": "137096d42a5155ee7057beea",
       "disposition": "authored",
       "reason": "The display path consists of persisted taxonomy names and an optional term ID.",
-      "consumer": "cms/admin/src/fields/controls/TermRefControl.tsx:175",
+      "consumer": "cms/admin/src/fields/controls/TermRefControl.tsx:157",
       "kind": "metadata-sink",
       "source": "row.label",
       "recommendation": "Keep authored content unchanged when the Admin locale changes."
@@ -650,16 +650,7 @@
       "id": "cf05b8a1dde5dbbd3bf31fb4",
       "disposition": "authored",
       "reason": "The display path consists of persisted taxonomy names and an optional term ID.",
-      "consumer": "cms/admin/src/fields/controls/TermRefControl.tsx:194",
-      "kind": "metadata-sink",
-      "source": "row.label",
-      "recommendation": "Keep authored content unchanged when the Admin locale changes."
-    },
-    {
-      "id": "76b3e0620a2420c0552f5bcc",
-      "disposition": "authored",
-      "reason": "The display path consists of persisted taxonomy names and an optional term ID.",
-      "consumer": "cms/admin/src/fields/controls/TermRefControl.tsx:201",
+      "consumer": "cms/admin/src/fields/controls/TermRefControl.tsx:277",
       "kind": "metadata-sink",
       "source": "row.label",
       "recommendation": "Keep authored content unchanged when the Admin locale changes."

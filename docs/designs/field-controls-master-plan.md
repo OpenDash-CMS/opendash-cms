@@ -2,7 +2,7 @@
 
 **Status:** Approved
 **Approved By:** Owner
-**Approval Evidence:** 2026-12-15 — Owner duyệt A, B, D, E, F và triển khai FC01–FC04 cùng phần Choose entry của FC07. Owner tiếp tục yêu cầu FC05–FC06, sửa focus của Choose entry, chỉnh nút mở Editor và chuyển thông báo bỏ autosave thành toast. Sau nghiệm thu #788, Owner yêu cầu sửa lỗi 500 khi bỏ bản tự lưu và triển khai phần còn lại của FC07 cùng FC08. Các phần khác là lộ trình.
+**Approval Evidence:** 2026-12-15 — Owner duyệt A, B, D, E, F và triển khai FC01–FC04 cùng phần Choose entry của FC07. Owner tiếp tục yêu cầu FC05–FC06, sửa focus của Choose entry, chỉnh nút mở Editor và chuyển thông báo bỏ autosave thành toast. Sau nghiệm thu #788, Owner yêu cầu sửa lỗi 500 khi bỏ bản tự lưu và triển khai phần còn lại của FC07 cùng FC08. Sau nghiệm thu #789, Owner yêu cầu hiện lỗi 500 bị ẩn trong Studio và tiếp tục FC09. Trong lúc review #790, Owner yêu cầu dùng icon cho bốn thao tác Repeater, chỉ mở danh sách taxonomy khi chọn ô và xếp Gallery ba cột có kéo thả. FC10–FC11 thuộc lộ trình.
 **Goldfish Review:** Một vòng design_critic và implementation_readiness tại 161668b5. Gộp 10 nhận xét thành 6 quyết định. Giữ HTML thay cho C theo yêu cầu Owner sau review.
 
 **Date:** 2026-12-15
@@ -64,7 +64,7 @@ Không thêm FieldType, schema, REST/MCP, SQL, ABI, thay đổi bộ lọc hay c
 | Cấu trúc | Nhãn hiển thị → bắt buộc, đơn vị hoặc nguồn → phần nhập → hướng dẫn → lỗi. Nhãn liên kết với input, nhóm dùng legend hoặc aria-labelledby. Liên kết hướng dẫn và lỗi qua ID ổn định. Không dùng placeholder thay nhãn. |
 | Mật độ | Bám Style A. Input chính 36 px ở Admin, 32 px ở Studio. Nhãn 14/12 px tương ứng, trợ giúp từ 12 px. Khoảng trong nhóm 6–8 px, giữa trường 12–16 px, giữa phần 20–24 px. Một đường phân cách giữa các phần, tránh viền lồng. |
 | Khả năng bấm | Đích bấm độc lập tối thiểu 28×28 px, ưu tiên 40–44 px khi dùng cảm ứng. Icon nhỏ nằm trong nút lớn hơn. Checkbox tính cả nhãn có thể bấm. Chỉ báo focus rõ, không chỉ dùng màu. Tách nút xóa khỏi nút di chuyển. |
-| Chiều rộng | Dưới 320 px: nhãn trên, thao tác phức tạp thành hàng riêng, Gallery dạng danh sách. 320–559 px: chỉ ghép hàng khi vừa cả hai cột. Từ 560 px: cho phép nhãn trái và lưới theo schema. Luôn kiểm tra chiều rộng ô con sau chia cột. Nội dung dài có thể buộc xuống hàng sớm hơn. |
+| Chiều rộng | Dưới 320 px: nhãn trên, thao tác phức tạp thành hàng riêng, Gallery ba cột. 320–559 px: chỉ ghép hàng khi vừa cả hai cột. Từ 560 px: cho phép nhãn trái và lưới theo schema. Luôn kiểm tra chiều rộng ô con sau chia cột. Nội dung dài có thể buộc xuống hàng sớm hơn. |
 | Trạng thái | Phân biệt rỗng, mặc định, kế thừa, sửa riêng, lỗi, đang tải, hết lựa chọn, mất tham chiếu, chỉ đọc và vô hiệu. Không tự chọn mục đầu khi tải lỗi. Giá trị chưa lưu ở cấp form, không thêm nút lưu riêng từng trường. |
 | Bàn phím | Tab theo thứ tự đọc. Phím mũi tên trong tab/radio. Enter hoặc Space kích hoạt đúng nút. Escape đóng lớp trên cùng, trả focus cho nút mở. Không chặn phím của trình soạn thảo hay bộ gõ. Vùng cuộn dừng trước thanh lưu cố định. |
 
@@ -90,14 +90,14 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 | 14 | `radio_buttons` | Nhóm nút cao 21 px, dùng trạng thái pressed. | Radio một lựa chọn với tên nhóm và phím mũi tên. Nhãn dài xếp dọc. Giữ layout khai báo, không tự chuyển thành chọn nhiều. | FC06 |
 | 15 | `checkbox` | Các nhãn liền nhau trên một hàng. | Mỗi nhãn có vùng bấm riêng, ngắt hàng theo cụm. Thử giới hạn chọn, rỗng và thứ tự giá trị. | FC06 |
 | 16 | `media` | Ảnh thu nhỏ, đổi hoặc xóa bằng nút cao 19 px. | Xem trước, tên tệp và hai thao tác rõ ràng. Hủy thay ảnh, thử media thiếu, loại tệp, điểm lấy nét. Gỡ liên kết không xóa tệp. | FC03 |
-| 17 | `gallery` | Nút xuống và gỡ bị cắt trên cả ba ảnh. | Hàng ảnh, thứ tự và nút di chuyển, gỡ đủ chỗ. Kiểm tra đầu, giữa, cuối bằng click thật và bàn phím, focus sau xóa và thứ tự sau lưu. | FC03 |
+| 17 | `gallery` | Nút xuống và gỡ bị cắt trên cả ba ảnh. | Ba ảnh mỗi hàng, kéo để đổi thứ tự và có nút gỡ riêng. Kiểm tra đầu, giữa, cuối bằng click thật và bàn phím, focus sau xóa và thứ tự sau lưu. | FC03 |
 | 18 | `icon` | Mở danh sách ngay trong vùng field, Escape trả focus. | Hàng tóm tắt có hình, tên và nguồn. Giữ tìm kiếm, lọc, phân trang và icon theme/plugin bị thiếu. Hủy giữ lựa chọn. | FC07 |
 | 19 | `entry_ref` | Tên, trạng thái, loại, ngôn ngữ và nút thao tác tranh chỗ. | Một ô gọn. Chọn đơn hiện tên, chọn nhiều hiện số lượng. Dropdown tìm kiếm sát dưới ô. Xem, đổi thứ tự và gỡ mục trong vùng mở có giới hạn chiều cao. | FC07 |
-| 20 | `term_ref` | Danh sách radio hoặc checkbox kèm lọc. | Giữ phân cấp và taxonomy, phân biệt tên trùng bằng đường dẫn cha. Lọc không bỏ chọn mục bị ẩn, không tự thay term thiếu. | FC07 |
+| 20 | `term_ref` | Danh sách radio hoặc checkbox kèm lọc. | Giữ phân cấp và taxonomy, phân biệt tên trùng bằng đường dẫn cha. Bấm vào ô mới mở dropdown tìm kiếm. Chọn đơn đóng ngay, chọn nhiều giữ mở. Escape hoặc bấm ngoài để đóng. Lọc không bỏ chọn mục bị ẩn, không tự thay term thiếu. | FC07 |
 | 21 | `color` | Nguồn token, xóa, bảng màu và ô hex, nút chữ cao 17 px. | Hiện mẫu màu, giá trị, nguồn và trạng thái trong suốt. Thử token, hex, alpha khi hỗ trợ, rỗng, nhập sai và bàn phím. | FC04 |
 | 22 | `spacing` | Nhãn, chấm và hai nhóm chế độ chen một hàng. | Tách nhãn và nguồn, chế độ liên kết cạnh, đơn vị, sau cùng là ô giá trị. Đổi cách xem không tự ghi đè các cạnh khác nhau. | FC04 |
 | 23 | `group` | Biên lồng làm chiều rộng ô con giảm còn 251 px. | Nhãn nhóm và phân cách nhẹ. Giữ điều kiện, quyền và đường dẫn con. Hai nhóm trùng khóa con hiển thị lỗi đúng nơi. | FC09 |
-| 24 | `repeater` | Tiêu đề dòng và bốn thao tác cùng hàng, nhãn bị rút ngắn. | Tóm tắt có số dòng, thao tác phụ trong menu nếu hẹp. Sau nhân đôi, đổi chỗ, xóa, focus và lỗi theo đúng dòng. Giữ min/max từng ngữ cảnh. | FC09 |
+| 24 | `repeater` | Tiêu đề dòng và bốn thao tác cùng hàng, nhãn bị rút ngắn. | Tóm tắt có số dòng, bốn icon một hàng trong menu khi hẹp. Giữ tên truy cập và chú thích khi trỏ chuột. Sau nhân đôi, đổi chỗ, xóa, focus và lỗi theo đúng dòng. Giữ min/max từng ngữ cảnh. | FC09 |
 | 25 | `tab` | Mũi tên hoạt động ở tab trên, 319 px nội dung trong 307 px. Đổi thiết bị làm mất thẻ. | Trong block, đọc schema cũ và hiển thị các trường liên tiếp, không dựng thanh tab. Ngoài block, giữ tab trái/trên, điều kiện, lỗi và bàn phím. | FC02 |
 | 26 | `accordion` | Mở nhóm ở thẻ khác có thể đóng nhóm đang nhớ. | Chỉ đóng các nhóm cùng cụm nếu không cho mở nhiều. Mở được đường dẫn đến lỗi. Giữ trạng thái qua đổi thiết bị. | FC02 |
 | 27 | `message` | Ghi chú trong form và thông báo trạng thái chiếm nhiều hàng. | Thông tin ngắn đọc được, cảnh báo có cấp độ bằng chữ, không lặp thông báo cho trình đọc màn hình. Ba kiểu UI không thêm khóa vào values. | FC02 |
@@ -161,7 +161,7 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 
 | Tình huống | Sidebar hẹp | Form rộng |
 | --- | --- | --- |
-| Gallery | Dòng tiêu đề và số lượng. Dòng thao tác mở thư viện. Mỗi ảnh có số thứ tự, thumbnail, lên, xuống và gỡ. Nếu thiếu chỗ chuyển nút xuống dòng. | Lưới tự chọn số cột theo kích thước tối thiểu thực của thumbnail và các nút. Không đặt nút trong lớp cắt ảnh. |
+| Gallery | Ba ảnh mỗi hàng, ảnh thứ tư tự xuống dòng. Kéo trực tiếp ảnh bằng chuột hoặc cảm ứng, dùng phím mũi tên khi focus. Mỗi ảnh có số thứ tự và nút gỡ. | Cùng lưới ba cột. Chỉ ghi một thay đổi khi thả, không đổi dữ liệu khi hủy. |
 | Spacing | Nhãn và nguồn ở hàng đầu. Dòng liên kết các cạnh. Dòng đơn vị hoặc preset. Ô X/Y hoặc bốn cạnh bên dưới. | Có thể ghép hai nhóm chế độ khi cả hai đều vừa. Luôn giữ thứ tự bàn phím. |
 | Chọn entry | Ô tóm tắt một hàng. Mở tìm kiếm ngay dưới ô. Chỉ xem toàn bộ danh sách đã chọn khi yêu cầu. | Cùng hành vi, đủ chỗ mới thêm thông tin phụ vào dòng kết quả. |
 
@@ -275,7 +275,7 @@ Một phép phân giải trả về giá trị hiển thị, nguồn, khả năn
 ### Slice S03: FC03 · P0 · Media và Gallery
 - **Dependencies:** FC01–FC02.
 - **File Ownership:** MediaControl, GalleryControl, MediaPicker, color_media.
-- **Acceptance Criteria:** Chuyển Gallery sang hàng khi hẹp. Nút lên, xuống, gỡ không bị cắt ở 240, 251, 281 và 307 px. Hit-test thật ở đầu, giữa và cuối. Escape và Cancel trả focus. Xác minh thứ tự, giới hạn, chọn lại, tệp bị thiếu và video nếu được phép.
+- **Acceptance Criteria:** Gallery luôn ba cột. Kéo ảnh qua hàng, thử Escape, thả ngoài và phím mũi tên. Nút gỡ không bị cắt ở 240, 251, 281 và 307 px. Hit-test thật ở đầu, giữa và cuối. Escape và Cancel trả focus. Xác minh thứ tự, giới hạn, chọn lại, tệp bị thiếu và video nếu được phép.
 - **Rollback:** Trả renderer media cũ và giữ mảng ID nguyên dạng.
 
 ### Slice S04: FC04 · P0 · Thiết bị, khoảng cách và màu
@@ -309,9 +309,14 @@ Một phép phân giải trả về giá trị hiển thị, nguồn, khả năn
 - **Rollback:** Nếu hồi quy, hoàn tác thay đổi control chung gây lỗi. Giữ nguyên HTML lưu trữ.
 
 ### Slice S09: FC09 · P1 · Nhóm và danh sách lặp
+
+Theo yêu cầu Owner, thay hộp xanh trong sidebar Studio (kể cả “Editing …”) bằng toast góc dưới, đóng thủ công hoặc tự ẩn sau 3,5 giây. Không đẩy cây block xuống, không chồng lên toast bỏ bản tự lưu. Giữ lỗi và cảnh báo xung đột tại chỗ.
+
+Sửa lỗi hồi quy khi bỏ bản tự lưu trước khi chỉnh các nhóm. Trong Studio, lỗi 500 hoặc mất kết nối xuất hiện cạnh thao tác khôi phục của đúng bản tự lưu, kể cả bản từ Editor. Khi thử lại thành công hoặc chuyển bản, xóa lỗi cũ. Giữ xử lý 401, 404 và xung đột. Kiểm tra thông báo thực sự nhìn thấy được trên màn hình cùng trạng thái sau khi thử lại.
+
 - **Dependencies:** FC02, FC05–FC08.
-- **File Ownership:** StructureControls, UnifiedFieldForm và fieldUiState.
-- **Acceptance Criteria:** Dùng UID dòng trong phiên, không dùng vị trí làm danh tính. Thử các layout hợp lệ, lỗi lồng, thêm, nhân đôi, đổi chỗ, xóa và undo. Không tạo UID trong JSON. Thử dữ liệu FAQ ở taxonomy và nội dung dưới Group.
+- **File Ownership:** StructureControls, UnifiedFieldForm, FieldShell, rowIdentity, fieldErrors, useFieldValidation, bản sao tài liệu Studio và các form Editor, Term, Options nhận lỗi.
+- **Acceptance Criteria:** Dùng UID dòng trong phiên, không dùng vị trí làm danh tính. Thử các layout hợp lệ, lỗi lồng, thêm, nhân đôi, đổi chỗ, xóa và undo. Không tạo UID trong JSON. Thử dữ liệu FAQ ở taxonomy và nội dung dưới Group. Chạy field_controls_matrix_e2e.py để kiểm tra ba layout, bản sao JSON, giới hạn, lỗi trả chậm và bàn phím, cùng autosave_discard_e2e.py để kiểm tra lỗi và thử lại.
 - **Rollback:** Trả logic trình bày dòng cũ, giữ nguyên thứ tự đã lưu.
 
 ### Slice S10: FC10 · P2 · Tích hợp toàn CMS
