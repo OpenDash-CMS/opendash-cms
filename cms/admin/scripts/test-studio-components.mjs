@@ -386,3 +386,35 @@ test('BX07 blockInsertionChoices simulates each candidate at most once per rende
   assert.equal(simCalls.get('core/row::col_1'), 1);
   assert.equal(simCalls.get('core/row::col_2'), 1);
 });
+
+test('BX08 StudioBlockPresets distinguishes equal vs grid_12 across all 8 Row presets and supports fallback', async () => {
+  const { readFileSync } = await import('node:fs');
+  const catalogJson = JSON.parse(readFileSync(fileURLToPath(new URL('../../contracts/core-catalog.json', import.meta.url)), 'utf8'));
+  const bundle = await build({
+    entryPoints: [fileURLToPath(new URL('../src/studio/StudioBlockPresets.tsx', import.meta.url))],
+    bundle: true,
+    write: false,
+    platform: 'node',
+    format: 'esm',
+  });
+  const { describePresetPreview } = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+  const rowPresets = catalogJson.blocks['core/row'].schema.presets;
+  assert.equal(rowPresets.length, 8);
+  const byKey = Object.fromEntries(rowPresets.map(p => [p.key, describePresetPreview('core/row', p)]));
+
+  assert.deepEqual(byKey.col_1, { kind: 'row', mode: 'equal', tracks: [1], ratioText: '1' });
+  assert.deepEqual(byKey.col_2, { kind: 'row', mode: 'equal', tracks: [1, 1], ratioText: '2' });
+  assert.deepEqual(byKey.col_3, { kind: 'row', mode: 'equal', tracks: [1, 1, 1], ratioText: '3' });
+  assert.deepEqual(byKey.grid_8_4, { kind: 'row', mode: 'grid_12', tracks: [8, 4], ratioText: '8 / 4' });
+  assert.deepEqual(byKey.grid_4_8, { kind: 'row', mode: 'grid_12', tracks: [4, 8], ratioText: '4 / 8' });
+  assert.deepEqual(byKey.grid_7_5, { kind: 'row', mode: 'grid_12', tracks: [7, 5], ratioText: '7 / 5' });
+  assert.deepEqual(byKey.grid_5_7, { kind: 'row', mode: 'grid_12', tracks: [5, 7], ratioText: '5 / 7' });
+  assert.deepEqual(byKey.grid_6_6, { kind: 'row', mode: 'grid_12', tracks: [6, 6], ratioText: '6 / 6' });
+
+  // Custom / unknown Row preset & non-Row block preset fall back safely.
+  assert.deepEqual(
+    describePresetPreview('core/row', { key: 'grid_3_6_3', title: '3/6/3', props: { layout_mode: 'grid_12' }, children: [{ block_id: 'core/column', props: { span: 3 } }, { block_id: 'core/column', props: { span: 6 } }, { block_id: 'core/column', props: { span: 3 } }] }),
+    { kind: 'row', mode: 'grid_12', tracks: [3, 6, 3], ratioText: '3 / 6 / 3' },
+  );
+  assert.equal(describePresetPreview('core/archive-loop', { key: 'card_grid_3', title: 'Grid 3' }).kind, 'generic');
+});

@@ -42916,3 +42916,6 @@ msgstr "Chèn mặc định"
 
 msgid "All blocks are blocked at this location."
 msgstr "Tất cả các block đều bị chặn tại vị trí này."
+
+msgid "Equal columns"
+msgstr "Số cột bằng nhau"

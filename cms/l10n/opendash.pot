@@ -42875,3 +42875,6 @@ msgstr ""
 
 msgid "All blocks are blocked at this location."
 msgstr ""
+
+msgid "Equal columns"
+msgstr ""

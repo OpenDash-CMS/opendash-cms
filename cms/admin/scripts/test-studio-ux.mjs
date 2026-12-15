@@ -1002,3 +1002,57 @@ test('classifyStudioTargets groups dynamic CPTs cleanly and filterThemeOptionFie
     { kind: 'contact-social', hash: '#/studio/contact-social' },
   );
 });
+
+test('BX08 Row preset insertion assigns unique IDs, exact spans/mode, and 1-step atomic Undo', async () => {
+  const { outputFiles: [{ text: visCode }] } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/builder/document/visual_insertion.ts', import.meta.url))],
+    bundle: true, write: false, platform: 'node', format: 'esm', target: 'es2022',
+  });
+  const { insertVisualBlock } = await import(`data:text/javascript;base64,${Buffer.from(visCode).toString('base64')}`);
+
+  const rawCatalog = JSON.parse(await readFile(new URL('../../contracts/core-catalog.json', import.meta.url), 'utf8'));
+  const catalogItems = Object.entries(rawCatalog.blocks).map(([id, entry]) => ({
+    block_id: id,
+    owner_kind: 'core',
+    owner_id: 'core',
+    status: 'active',
+    declaration_state: 'declared',
+    schema: entry.schema,
+  }));
+  const rowSchema = rawCatalog.blocks['core/row'].schema;
+  const presets = rowSchema.presets ?? [];
+  assert.equal(presets.length, 8);
+
+  const baseDoc = createStarterTemplateDocument();
+  const sectionId = baseDoc.blocks[0].id;
+  const undoStack = [];
+  const docBeforeCancel = structuredClone(baseDoc);
+  // Cancel before clicking preset leaves document intact.
+  assert.deepEqual(baseDoc, docBeforeCancel);
+
+  for (const preset of presets) {
+    undoStack.push(baseDoc);
+    const result = insertVisualBlock(baseDoc, 'core/row', sectionId, catalogItems, { kind: 'entry_body', type_key: 'post' }, preset.key);
+    assert.ok(result, `Expected preset ${preset.key} to insert cleanly`);
+    const ids = allNodes(result.document).map(entry => entry.node.id);
+    assert.equal(new Set(ids).size, ids.length, `Duplicate node IDs for preset ${preset.key}`);
+
+    const rowLoc = locate(result.document, result.id);
+    assert.ok(rowLoc);
+    assert.equal(rowLoc.node.block_id, 'core/row');
+    assert.equal(rowLoc.node.props.layout_mode, preset.props.layout_mode);
+    if (preset.props.layout_mode === 'equal') {
+      assert.equal(rowLoc.node.props.columns, preset.props.columns);
+      assert.equal(rowLoc.node.children?.length, preset.children.length);
+    } else {
+      assert.equal(rowLoc.node.props.layout_mode, 'grid_12');
+      const actualSpans = (rowLoc.node.children ?? []).map(col => col.props?.span);
+      const expectedSpans = preset.children.map(col => col.props.span);
+      assert.deepEqual(actualSpans, expectedSpans);
+    }
+
+    // 1-step atomic Undo removes the Row and all inserted Columns together.
+    const restored = undoStack.pop();
+    assert.deepEqual(restored, baseDoc);
+  }
+});

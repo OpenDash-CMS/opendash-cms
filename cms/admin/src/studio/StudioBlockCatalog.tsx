@@ -12,6 +12,7 @@ import {
   sortGroupItemsForContext,
 } from './blockCatalogGroups.ts';
 import { createInsertionChoiceEvaluator } from './blockInsertionChoices.ts';
+import { StudioBlockPresets } from './StudioBlockPresets.tsx';
 import {
   type BuilderContextTarget,
   type BuilderDocument,
@@ -231,61 +232,18 @@ export function StudioBlockCatalog({
     : null;
 
   if (activePresetItem && (activePresetItem.schema.presets?.length ?? 0) > 0) {
-    const presetChoice = evaluator.evaluateBlock(activePresetItem);
-    const presets = activePresetItem.schema.presets ?? [];
     return (
-      <section
-        ref={rootSectionRef}
-        className="min-w-0 space-y-3 p-2.5"
-        aria-label={metadataLabel(activePresetItem.schema, 'title', activePresetItem.schema.title)}
-        onKeyDown={e => {
-          if (e.key === 'Escape') {
-            e.preventDefault();
-            restoreListFocus();
-          }
-        }}
-      >
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-slate-200 bg-zinc-50/95 pb-2">
-          <button
-            type="button"
-            onClick={restoreListFocus}
-            className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            {__("Back")}
-          </button>
-          <span className="min-w-0 truncate text-xs font-semibold text-slate-900">
-            {metadataLabel(activePresetItem.schema, 'title', activePresetItem.schema.title)}
-          </span>
-          <button
-            type="button"
-            disabled={disabled || presetChoice.defaultBlockedReason !== null}
-            title={presetChoice.defaultBlockedReason ?? activePresetItem.block_id}
-            onClick={() => onInsertBlock(parentId, activePresetItem.block_id)}
-            className="shrink-0 rounded bg-slate-900 px-2 py-1 text-[11px] font-medium text-white hover:bg-slate-800 disabled:opacity-45"
-          >
-            {__("Insert default")}
-          </button>
-        </div>
-        <div className="grid grid-cols-1 gap-1.5">
-          {presets.map(preset => {
-            const presetBlocked = evaluator.evaluateCandidate(activePresetItem.schema, preset.key);
-            return (
-              <button
-                key={`${activePresetItem.block_id}:${preset.key}`}
-                type="button"
-                disabled={disabled || !!presetBlocked}
-                title={presetBlocked ?? preset.title}
-                onClick={() => onInsertBlock(parentId, activePresetItem.block_id, preset.key)}
-                data-preset-key={preset.key}
-                className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs font-medium text-slate-800 hover:border-sky-300 hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <span className="truncate">{metadataLabel(preset, 'title', preset.title)}</span>
-                {presetBlocked && <span className="shrink-0 text-[11px] text-rose-600">{presetBlocked}</span>}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      <div ref={rootSectionRef as React.RefObject<HTMLDivElement>}>
+        <StudioBlockPresets
+          item={activePresetItem}
+          parentId={parentId}
+          disabled={disabled}
+          choice={evaluator.evaluateBlock(activePresetItem)}
+          evaluator={evaluator}
+          onBack={restoreListFocus}
+          onInsertBlock={onInsertBlock}
+        />
+      </div>
     );
   }
 
