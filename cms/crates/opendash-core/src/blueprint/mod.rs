@@ -212,6 +212,8 @@ pub struct BlueprintMenuSpec {
 pub struct BlueprintReadingSpec {
     #[serde(default)]
     pub home_page_slug: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub posts_page_slug: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -82,7 +82,7 @@ fn strict(bp: &Value) -> Result<SiteBlueprintV1> {
         }
     }
     if let Some(v) = bp.get("reading") {
-        only(v, "home_page_slug", "reading")?;
+        only(v, "home_page_slug posts_page_slug", "reading")?;
     }
     if let Some(c) = bp.get("commerce") {
         only(c, "products", "commerce")?;
@@ -140,12 +140,13 @@ fn creations(bp: &SiteBlueprintV1) -> Vec<String> {
             out.push(format!("media[{i}]"));
         }
     }
-    if bp
-        .reading
-        .as_ref()
-        .is_some_and(|r| r.home_page_slug.is_some())
-    {
-        out.push("reading.home_page_slug".into());
+    if let Some(r) = &bp.reading {
+        if r.home_page_slug.is_some() {
+            out.push("reading.home_page_slug".into());
+        }
+        if r.posts_page_slug.is_some() {
+            out.push("reading.posts_page_slug".into());
+        }
     }
     out
 }
@@ -268,7 +269,7 @@ impl Guard<'_> {
         for slot in bp.menus.iter().filter_map(|m| m.slot.as_ref()) {
             if !slots.insert(slot) || sqlx::query_scalar::<_,bool>("SELECT EXISTS(SELECT 1 FROM site_menu_slot_assignments WHERE theme_id=? AND locale=? AND slot_key=?)").bind(self.slug).bind(locale).bind(slot).fetch_one(&mut *conn).await?{return Err(conflict())}
         }
-        if bp.reading.as_ref().is_some_and(|r|r.home_page_slug.is_some()) && sqlx::query_scalar::<_,bool>("SELECT EXISTS(SELECT 1 FROM site_reading_settings WHERE locale=? AND homepage_page_id IS NOT NULL)").bind(locale).fetch_one(&mut *conn).await?{return Err(conflict())}
+        reading::check_starter(conn, bp.reading.as_ref(), locale).await?;
         for hash in &self.inline {
             let matches=sqlx::query_as::<_,(String,String,i64,i64)>("SELECT id,coalesce(content_sha256,id),metadata_version,version FROM media_assets WHERE id=? OR content_sha256=?").bind(hash).bind(hash).fetch_all(&mut *conn).await?;
             if !matches.is_empty()
