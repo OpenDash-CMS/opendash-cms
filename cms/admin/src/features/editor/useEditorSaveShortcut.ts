@@ -1,3 +1,4 @@
+import { saveAfterComposition } from '../../fields/usePendingInput.ts';
 import { useEffect, useRef } from 'react';
 
 export function useEditorSaveShortcut(saving: boolean, onSave: () => void) {
@@ -10,7 +11,9 @@ export function useEditorSaveShortcut(saving: boolean, onSave: () => void) {
         if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]') !== null) {
           return;
         }
-        if (!latest.current.saving) latest.current.onSave();
+        saveAfterComposition(event.target, () => {
+          if (!latest.current.saving) latest.current.onSave();
+        });
       }
     };
     window.addEventListener('keydown', listener);

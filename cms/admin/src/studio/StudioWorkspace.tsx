@@ -1,5 +1,5 @@
 import { FieldUiSession, IncompleteFields } from '../fields/fieldUiState.ts';
-import { prepareFields } from '../fields/usePendingInput.ts';
+import { prepareFields, saveAfterComposition } from '../fields/usePendingInput.ts';
 import { useBuilderShortcuts } from './useBuilderShortcuts.ts';
 import { allowsChange } from '../builder/document/nodePolicy.ts';
 import { metadataLabel } from '../i18n/metadata.ts';
@@ -912,7 +912,7 @@ export const StudioWorkspace: React.FC<Props> = ({
   const saveShortcutRef = useRef<() => void>(() => {});
   saveShortcutRef.current = () => { if (active && !saving && !loading && !localeDraftBlocked && csrfToken) { if (isMode2) void handleSaveMode2(); else void handleSaveMode1(); } };
   useEffect(() => {
-    const listener = (event: KeyboardEvent) => { if (active && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') { event.preventDefault(); saveShortcutRef.current(); } };
+    const listener = (event: KeyboardEvent) => { if (active && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') { event.preventDefault(); saveAfterComposition(event.target, () => saveShortcutRef.current()); } };
     window.addEventListener('keydown', listener); return () => window.removeEventListener('keydown', listener);
   }, [active]);
 

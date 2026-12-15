@@ -6,6 +6,7 @@ import { AdminConfirmProvider } from '../src/components/AdminConfirmProvider.tsx
 import { UnifiedFieldForm } from '../src/fields/UnifiedFieldForm.tsx';
 import { BuilderEditorCore } from '../src/builder/BuilderEditorCore.tsx';
 import { FieldUiSession, IncompleteFields } from '../src/fields/fieldUiState.ts';
+import { useEditorSaveShortcut } from '../src/features/editor/useEditorSaveShortcut.ts';
 import { prepareFields } from '../src/fields/usePendingInput.ts';
 import '../src/styles.css';
 
@@ -20,6 +21,9 @@ function Workspace() {
     props:{photos:['one','two','three'], color:'#11335580', posts:Array.from({length:12},(_,i)=>i+1),
       padding:{desktop:{top:7,left:4,right:2,bottom:3},tablet:{top:0},mobile:{top:8}}}
   }]});
+  useEditorSaveShortcut(false, () => {
+    if (prepareFields()) window.shortcut = doc.blocks[0].props;
+  });
   return <div data-testid="studio-workspace">
     <div className="flex gap-3">
       {['desktop','tablet','mobile'].map(v=><button key={v} onClick={()=>setViewport(v)}>{v}</button>)}

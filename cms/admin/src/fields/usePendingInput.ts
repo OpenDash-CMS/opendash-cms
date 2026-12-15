@@ -1,8 +1,17 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { FieldPath, FieldScope, IncompleteFields } from './fieldUiState.ts';
+import { useContext, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 // Valid edits reach onChange immediately. Incomplete text stays local to the editing session.
 // Never place typed values or credentials in a shared draft, log or storage.
 const pending = new Set<HTMLInputElement>();
+// Keep at most one shortcut per IME composition. Never replay a click or a publish action.
+const compositions = new WeakMap<HTMLInputElement, { save?: () => void }>();
+export function saveAfterComposition(target: EventTarget | null, save: () => void) {
+  const session = target instanceof HTMLInputElement && compositions.get(target);
+  if (session) session.save = save;
+  else save();
+}
+
 const resumed = new Set<() => void>();
 export function whenFieldsReady(callback: () => void) {
   resumed.add(callback);
@@ -21,7 +30,30 @@ export function prepareFields(intent: 'save' | 'autosave' = 'save', root?: HTMLE
 export function usePendingInput(invalid: boolean, revert: () => void) {
   const ref = useRef<HTMLInputElement>(null);
   const [composing, setComposing] = useState(false);
+  const session = useContext(IncompleteFields);
+  const scopeKey = useContext(FieldScope);
+  const path = useContext(FieldPath);
   const editing = composing || invalid;
+  useLayoutEffect(() => {
+    const input = ref.current;
+    if (!input) return;
+    setComposing(false);
+    return () => { compositions.delete(input); };
+  }, [session, scopeKey, path]);
+  function endComposition() {
+    setComposing(false);
+    const input = ref.current;
+    if (!input) return;
+    const queued = compositions.get(input);
+    if (!queued) return;
+    // Wait until the browser's final input event has propagated to the owning form.
+    window.setTimeout(() => {
+      if (compositions.get(input) !== queued) return;
+      compositions.delete(input);
+      if (queued.save && input.isConnected && !input.disabled && document.activeElement === input &&
+          !document.querySelector('dialog[open], [aria-modal="true"]') && prepareFields()) queued.save();
+    }, 0);
+  }
   useLayoutEffect(() => {
     const input = ref.current;
     if (!editing || !input || input.disabled) return;
@@ -52,8 +84,11 @@ export function usePendingInput(invalid: boolean, revert: () => void) {
 
   return {
     ref,
-    onCompositionStart: () => setComposing(true),
-    onCompositionEnd: () => setComposing(false),
+    onCompositionStart: () => {
+      if (ref.current) compositions.set(ref.current, {});
+      setComposing(true);
+    },
+    onCompositionEnd: endComposition,
     onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
       if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
         event.stopPropagation();
