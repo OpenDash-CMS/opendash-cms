@@ -87,7 +87,7 @@ pub fn run(args: &[OsString]) -> i32 {
     rt.block_on(async move {
         if let (Some(base_url), Some(pat)) = (url, token) {
             let endpoint = format!(
-                "{}/api/admin/themes/{theme_id}/reload",
+                "{}/api/v1/themes/{theme_id}/reload",
                 base_url.trim_end_matches('/')
             );
             return match reqwest::Client::new()

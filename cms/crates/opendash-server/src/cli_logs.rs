@@ -162,7 +162,7 @@ async fn fetch_remote_logs(
     let endpoint = if owner == "theme" {
         format!("{base}/api/admin/themes/active/functions/logs?limit={limit}")
     } else {
-        format!("{base}/api/admin/plugins/{id}/logs?limit={limit}")
+        format!("{base}/api/v1/plugins/{id}/logs?limit={limit}")
     };
     let client = reqwest::Client::new();
     let mut req = client.get(&endpoint);

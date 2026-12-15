@@ -383,10 +383,18 @@
                   },
                   "children": [
                     {
+                      "id": "demo-home-categories-h",
+                      "block_id": "core/heading",
+                      "props": {
+                        "level": "h2",
+                        "text": "Shop by Category",
+                        "size": "2xl"
+                      }
+                    },
+                    {
                       "id": "demo-home-categories",
                       "block_id": "core/product-categories",
                       "props": {
-                        "title": "Shop by Category",
                         "layout": "cards",
                         "columns": 4,
                         "limit": 8,
