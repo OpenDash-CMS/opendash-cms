@@ -195,6 +195,16 @@ export const EntryRefControl: React.FC<{
     }
   };
 
+  const focusAfterRemoval = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const index = focusAfterRemoval.current;
+    focusAfterRemoval.current = null;
+    if (index === null || !searchOpen || !manage) return;
+    const buttons = panel.current?.querySelectorAll<HTMLButtonElement>('[data-remove-entry]');
+    const next = buttons?.[Math.min(index, buttons.length - 1)];
+    (next ?? panel.current?.querySelector<HTMLButtonElement>('[data-manage-entries]'))?.focus();
+  }, [selectedIdsKey, searchOpen, manage]);
+
   const removeEntry = (entryId: number) => {
     if (multiple) {
       onChange(selectedIds.filter(idItem => idItem !== entryId));
@@ -272,7 +282,7 @@ export const EntryRefControl: React.FC<{
                 aria-label={__('Search by title…')} placeholder={__('Search by title…')} onChange={e => setQuery(e.target.value)} />
             </>}
             {multiple && <button type="button" className="shrink-0 rounded px-1 text-left font-medium text-od-accent hover:bg-od-accent-soft"
-              aria-pressed={manage} onClick={() => setManage(!manage)}>
+              data-manage-entries="" aria-pressed={manage} onClick={() => setManage(!manage)}>
               {manage ? __('Back to results') : __('Selected ({{count}})', { count })}
             </button>}
             <div className="min-h-10 overflow-y-auto overscroll-contain">
@@ -284,7 +294,7 @@ export const EntryRefControl: React.FC<{
                   <button type="button" disabled={i === count-1} className={microBtnClass} aria-label={_x('Move down','fields.common') + ' ' + name(eid)}
                     onClick={() => moveEntry(i, 1)}>↓</button>
                   <button type="button" className={microBtnClass} aria-label={__('Remove') + ' ' + name(eid)}
-                    onClick={() => removeEntry(eid)}>×</button>
+                    data-remove-entry="" onClick={() => { focusAfterRemoval.current = i; removeEntry(eid); }}>×</button>
                 </div>))
                 : searching ? <p role="status">{__('Loading…')}</p>
                 : failed ? <button type="button" onClick={() => setRetry(retry + 1)}>{__('Retry')}</button>

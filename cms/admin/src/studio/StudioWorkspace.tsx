@@ -1,3 +1,4 @@
+import { useDiscardToast } from '../features/revisions/useDiscardToast.tsx';
 import { FieldUiSession, IncompleteFields } from '../fields/fieldUiState.ts';
 import { prepareFields, saveAfterComposition } from '../fields/usePendingInput.ts';
 import { useBuilderShortcuts } from './useBuilderShortcuts.ts';
@@ -841,7 +842,9 @@ export const StudioWorkspace: React.FC<Props> = ({
     });
   };
 
+  const discard = useDiscardToast(documentScope);
   const mode2Revisions = useStudioMode2Revisions({
+    onAutosaveDiscarded: discard.show,
     active,
     isMode2,
     isPatternEntry,
@@ -996,6 +999,7 @@ export const StudioWorkspace: React.FC<Props> = ({
   return (
     <IncompleteFields.Provider value={incomplete}>
     <FieldUiSession.Provider value={fieldUi}>
+      {discard.toast}
     <StudioMenuSaveContext.Provider value={menuSave}>
     <StudioThemeColorsProvider snapshot={optionsState.themeSnapshot} values={optionsState.themeDraft} designTokens={designTokens.effectiveDraft}>
     <div className="flex h-full min-h-0 w-full flex-col bg-zinc-100 text-zinc-900" data-testid="studio-workspace">

@@ -55,6 +55,7 @@ export interface UseStudioMode2RevisionsOptions {
   setLoading: (loading: boolean) => void;
   setSaving: (saving: boolean) => void;
   setConflict: (conflict: boolean) => void;
+  onAutosaveDiscarded: () => void;
   setStatus: (text: string, failed?: boolean) => void;
   setBuilderView: (view: StudioBuilderView) => void;
   setAddTargetParentId: (id: string | null) => void;
@@ -112,6 +113,7 @@ export function useStudioMode2Revisions(options: UseStudioMode2RevisionsOptions)
     setLoading,
     setSaving,
     setConflict,
+    onAutosaveDiscarded,
     setStatus,
     setBuilderView,
     setAddTargetParentId,
@@ -341,7 +343,7 @@ export function useStudioMode2Revisions(options: UseStudioMode2RevisionsOptions)
       const ok = await discardServerAutosaveSafe();
       if (ok) {
         clearServerAutosaveState();
-        setStatus(__("Server autosave discarded."));
+        onAutosaveDiscarded();
       }
     } finally {
       setDiscardingAutosave(false);
@@ -353,7 +355,7 @@ export function useStudioMode2Revisions(options: UseStudioMode2RevisionsOptions)
     abortAndClearInflight,
     discardServerAutosaveSafe,
     clearServerAutosaveState,
-    setStatus,
+    onAutosaveDiscarded,
   ]);
 
   const actions = useStudioMode2Actions({

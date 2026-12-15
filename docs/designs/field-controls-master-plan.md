@@ -2,7 +2,7 @@
 
 **Status:** Approved
 **Approved By:** Owner
-**Approval Evidence:** 2026-12-15 — Owner duyệt A, B, D, E, F và triển khai FC01–FC04 cùng phần Choose entry của FC07. Các phần khác là lộ trình.
+**Approval Evidence:** 2026-12-15 — Owner duyệt A, B, D, E, F và triển khai FC01–FC04 cùng phần Choose entry của FC07. Owner tiếp tục yêu cầu FC05–FC06, sửa focus của Choose entry, chỉnh nút mở Editor và chuyển thông báo bỏ autosave thành toast. Các phần khác là lộ trình.
 **Goldfish Review:** Một vòng design_critic và implementation_readiness tại 161668b5. Gộp 10 nhận xét thành 6 quyết định. Giữ HTML thay cho C theo yêu cầu Owner sau review.
 
 **Date:** 2026-12-15
@@ -234,6 +234,12 @@ Một phép phân giải trả về giá trị hiển thị, nguồn, khả năn
 Đối chiếu [đọc và ghi responsive](../../cms/admin/src/fields/helpers.ts#L173-L221) và [điều kiện bật nút reset](../../cms/admin/src/fields/UnifiedFieldForm.tsx#L225-L249).
 
 Áp dụng A từ FC04 cho ô nhập tạm của màu và khoảng cách, FC05 cho các loại số khác. B thuộc FC10, D thuộc FC09, E thuộc FC01 và F thuộc FC04. Tệp kiểm thử trong cms/admin/scripts. Khi bỏ override cuối, bỏ khóa trường nếu không còn giá trị và giữ các khóa không liên quan.
+
+### Bổ sung khi nghiệm thu FC01–FC04
+
+- Khi gỡ mục trong dropdown, đưa focus đến nút gỡ ở cùng vị trí, lùi về dòng trước nếu hết danh sách hoặc về nút quay lại kết quả nếu không còn dòng. Escape phải đóng dropdown và trả focus về ô chọn.
+- Studio giữ mã HTML và đặt nút mở Editor có biểu tượng bút cạnh nhãn field. Không thay đổi giao diện biên tập nội tuyến của Admin.
+- Chỉ sau khi máy chủ xác nhận đã bỏ bản tự lưu, Editor và Studio hiện một toast ở góc dưới, đóng thủ công hoặc tự ẩn sau 3,5 giây. Giữ nguyên lỗi và cảnh báo xung đột.
 
 ## Detailed Implementation Plan
 

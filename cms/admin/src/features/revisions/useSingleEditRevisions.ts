@@ -53,6 +53,7 @@ export interface UseSingleEditRevisionsOptions {
     nextSelectedThemeKey: string | null,
   ) => void;
   onTrashedConflict: (message: string) => void;
+  onAutosaveDiscarded: () => void;
   onStatusNote: (note: string | null) => void;
   onApiError: (error: unknown, fallback: string) => void;
 }
@@ -154,6 +155,7 @@ export function useSingleEditRevisions(
     canWriteSeoRef,
     onApplyMergedAutosave,
     onTrashedConflict,
+    onAutosaveDiscarded,
     onStatusNote,
     onApiError,
   } = options;
@@ -451,7 +453,7 @@ export function useSingleEditRevisions(
       setServerAutosave(null);
       setHasServerAutosave(false);
       resetAutosaveState();
-      onStatusNote(__("Server autosave discarded."));
+      onAutosaveDiscarded();
     } catch (err) {
       onApiError(err, __("Could not discard the autosaved draft."));
     } finally {
@@ -464,7 +466,7 @@ export function useSingleEditRevisions(
     abortAndClearInflight,
     typeKey,
     resetAutosaveState,
-    onStatusNote,
+    onAutosaveDiscarded,
     onApiError,
   ]);
 
