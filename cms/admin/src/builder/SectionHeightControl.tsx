@@ -94,9 +94,9 @@ export const SectionHeightControl: React.FC<Props> = ({
       : null;
 
   return (
-    <div className="space-y-2 rounded-md border border-slate-200 bg-white p-2.5" data-testid="studio-section-height-control">
+    <div className="space-y-2" data-testid="studio-section-height-control">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-slate-800">{__("Height")}</span>
+        <span className="text-xs font-medium text-zinc-800">{__("Height")}</span>
         {viewport !== 'desktop' && activeMode === 'min' && minInfo.explicit !== undefined && (
           <button
             type="button"
@@ -111,14 +111,14 @@ export const SectionHeightControl: React.FC<Props> = ({
                 if (next) onChange(next);
               }
             }}
-            className="text-[11px] font-medium text-slate-600 underline hover:text-slate-900 disabled:opacity-50"
+            className="text-[11px] font-medium text-zinc-600 underline hover:text-zinc-900 disabled:opacity-50"
           >
             {__("Reset")}
           </button>
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-1 rounded border border-slate-200 bg-slate-100 p-0.5" role="group" aria-label={__("Height")}>
+      <div className="grid grid-cols-3 gap-1 rounded border border-zinc-200 bg-zinc-100 p-0.5" role="group" aria-label={__("Height")}>
         {modeLabels.map(opt => {
           const pressed = activeMode === opt.id;
           return (
@@ -131,7 +131,7 @@ export const SectionHeightControl: React.FC<Props> = ({
               onClick={() => selectMode(opt.id)}
               className={
                 'rounded px-2 py-1 text-center text-[11px] font-medium transition-colors '
-                + (pressed ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900')
+                + (pressed ? 'bg-white font-semibold text-zinc-950 ring-1 ring-zinc-200' : 'text-zinc-600 hover:text-zinc-950')
               }
             >
               {opt.text}
@@ -143,7 +143,7 @@ export const SectionHeightControl: React.FC<Props> = ({
       {activeMode === 'min' && (
         <div className="space-y-1.5 pt-0.5">
           <label className="block space-y-1 text-[11px]">
-            <span className="font-medium text-slate-700">{__("Minimum height (px)")}</span>
+            <span className="font-medium text-zinc-700">{__("Minimum height (px)")}</span>
             <div className="flex items-center gap-1.5">
               <input
                 type="number"
@@ -175,13 +175,13 @@ export const SectionHeightControl: React.FC<Props> = ({
                     }
                   }
                 }}
-                className="h-8 min-w-0 flex-1 rounded border border-slate-300 bg-white px-2 font-mono text-xs text-slate-900 tabular-nums"
+                className="h-8 min-w-0 flex-1 rounded border border-zinc-300 bg-white px-2 font-mono text-xs text-zinc-900 tabular-nums focus-visible:outline-2 focus-visible:outline-od-accent"
               />
               <button
                 type="button"
                 disabled={disabled}
                 onClick={() => commitMinPx(draftPx)}
-                className="h-8 shrink-0 rounded bg-slate-900 px-2.5 text-[11px] font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+                className="h-8 shrink-0 rounded bg-od-accent px-2.5 text-[11px] font-medium text-white hover:opacity-90 disabled:opacity-50"
               >
                 {__("Apply")}
               </button>
@@ -190,7 +190,7 @@ export const SectionHeightControl: React.FC<Props> = ({
                   type="button"
                   disabled={disabled}
                   onClick={() => { setPendingMinMode(false); setDraftError(null); }}
-                  className="h-8 shrink-0 rounded border border-slate-300 bg-white px-2 text-[11px] text-slate-700 hover:bg-slate-50"
+                  className="h-8 shrink-0 rounded border border-zinc-300 bg-white px-2 text-[11px] text-zinc-700 hover:bg-zinc-50"
                 >
                   {__("Cancel")}
                 </button>
@@ -198,7 +198,7 @@ export const SectionHeightControl: React.FC<Props> = ({
             </div>
           </label>
           {sourceLabel && minInfo.effective !== undefined && (
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-zinc-500">
               {__("Inherited from {{value1}}", { value1: `${sourceLabel} (${minInfo.effective} px)` })}
             </p>
           )}

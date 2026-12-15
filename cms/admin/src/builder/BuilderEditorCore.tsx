@@ -413,10 +413,10 @@ export function BuilderEditorCore({
     : (addParentLoc ? __("Add to {{title}}", { title: studioNodeTitle(addParentLoc, blockSchemas) }) : _x("Add block", "builder.builder_workspace"));
   if (!catalogReady) return <div role="status" className="p-3 text-xs">{catalogFailed ? <button type="button" onClick={() => setCatalogReload(value => value + 1)}>{__('Could not load blocks. Retry')}</button> : __('Loading block catalog…')}</div>;
   return (
-    <div className="od-studio-builder-core space-y-3" data-testid="studio-builder-core">
+    <div className={builderView === 'tree' ? 'od-studio-builder-core space-y-3' : 'od-studio-builder-core'} data-testid="studio-builder-core">
       {builderView !== 'tree' && (
-        <div className={'mb-2 flex items-center border-b border-zinc-200 bg-white py-1.5 ' +
-          (builderView === 'properties' ? 'sticky top-0 z-10' : '')}>
+        <div className={'flex items-center border-b border-zinc-200 bg-white px-2.5 py-1.5 ' +
+          (builderView === 'properties' ? 'sticky top-0 z-20' : '')}>
           <button
             type="button"
             title={inTreeHeaderTitle}
@@ -437,21 +437,40 @@ export function BuilderEditorCore({
           </button>
         </div>
       )}
-      {selectedLoc && <nav aria-label={__('Selected block path')} className="flex flex-wrap gap-1 text-[11px] text-zinc-400">{allNodes(draft).filter(entry => entry.path.length <= selectedLoc.path.length && entry.path.every((value, index) => value === selectedLoc.path[index])).map(entry => <button type="button" key={entry.node.id} className="hover:text-zinc-700" onClick={() => onSelect(entry.node.id)}>{studioNodeTitle(entry, blockSchemas)} /</button>)}</nav>}
       {(hadFreeformWrap || hadRecovery) && (
-        <div role="status" className="rounded-lg border border-sky-200 bg-sky-50 p-2.5 text-xs text-sky-900" data-testid="studio-block-notice">
+        <div
+          role="status"
+          className={
+            builderView === 'tree'
+              ? 'rounded-lg border border-sky-200 bg-sky-50 p-2.5 text-xs text-sky-900'
+              : 'border-b border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900'
+          }
+          data-testid="studio-block-notice"
+        >
           {hadFreeformWrap && <p>{__("Previous plain-text content was automatically wrapped as a Builder block for editing.")}</p>}
           {hadRecovery && <p>{__("Malformed legacy block comments were safely recovered as text blocks.")}</p>}
         </div>
       )}
 
-      {selectedLoc?.node.block_id === 'core/template-part' && onEditPart && <button type="button" className="self-start rounded-md bg-sky-50 px-2.5 py-1 text-[11px] font-medium text-sky-700 hover:bg-sky-100" disabled={disabled} onClick={() => onEditPart(selectedLoc.node.id)}>{__('Edit shared component')}</button>}
-      {selectedLoc?.node.block_id.endsWith('/post-card') && <button type="button" className="rounded border p-2 text-xs" disabled={disabled} onClick={() => {
-        const result = expandCardLayout(draft, selectedLoc.node.id, blockSchemas);
-        if ('document' in result && result.document) finishInsert(result.document, result.selectedId, true);
-        else onMessage?.('reason' in result ? result.reason : __('Cannot expand this card.'), true);
-      }}>{__('Expand into editable Card')}</button>}
-      <DiagnosticsBanner diagnostics={diagnostics} templateDiagnostic={templateDiagnostic} />
+      {selectedLoc?.node.block_id === 'core/template-part' && onEditPart && (
+        <div className={builderView === 'tree' ? undefined : 'border-b border-zinc-200 bg-white px-3 py-2'}>
+          <button type="button" className="self-start rounded-md bg-od-accent-soft px-2.5 py-1 text-[11px] font-medium text-od-accent hover:opacity-90" disabled={disabled} onClick={() => onEditPart(selectedLoc.node.id)}>{__('Edit shared component')}</button>
+        </div>
+      )}
+      {selectedLoc?.node.block_id.endsWith('/post-card') && (
+        <div className={builderView === 'tree' ? undefined : 'border-b border-zinc-200 bg-white px-3 py-2'}>
+          <button type="button" className="rounded border border-zinc-200 px-2 py-1 text-xs text-zinc-800 hover:bg-zinc-50" disabled={disabled} onClick={() => {
+            const result = expandCardLayout(draft, selectedLoc.node.id, blockSchemas);
+            if ('document' in result && result.document) finishInsert(result.document, result.selectedId, true);
+            else onMessage?.('reason' in result ? result.reason : __('Cannot expand this card.'), true);
+          }}>{__('Expand into editable Card')}</button>
+        </div>
+      )}
+      {(diagnostics.length > 0 || templateDiagnostic) && (
+        <div className={builderView === 'tree' ? undefined : 'px-3 py-2'}>
+          <DiagnosticsBanner diagnostics={diagnostics} templateDiagnostic={templateDiagnostic} />
+        </div>
+      )}
 
       {builderView === 'tree' && (
         <StudioBlockTree

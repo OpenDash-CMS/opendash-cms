@@ -497,21 +497,29 @@ export const StudioCustomizerNav: React.FC<Props> = ({
           : previewEntryTypeKey ?? null);
     return (
       <div className="flex min-w-0 flex-col overflow-x-hidden" data-testid="studio-panel-template-editor">
-        <div className="space-y-2 px-1.5 py-2">
-          {templateSnapshot?.inherited_target_key && <AdminButton size="sm" onClick={() => onSelectTarget(templateSnapshot.inherited_target_key)}>{__("Open inherited layout")}: {templateSnapshot.inherited_target_key}</AdminButton>}
+        <div className={builderView === 'tree' ? 'space-y-2 px-1.5 py-2' : 'p-0'}>
+          {templateSnapshot?.inherited_target_key && (
+            <div className={builderView === 'tree' ? undefined : 'px-3 pt-2'}>
+              <AdminButton size="sm" onClick={() => onSelectTarget(templateSnapshot.inherited_target_key)}>{__("Open inherited layout")}: {templateSnapshot.inherited_target_key}</AdminButton>
+            </div>
+          )}
           {templateSnapshot?.diagnostics.map((message, index) => (
-            <AdminAlert key={index} tone="warning">{message}</AdminAlert>
+            <div key={index} className={builderView === 'tree' ? undefined : 'px-3 pt-2'}>
+              <AdminAlert tone="warning">{message}</AdminAlert>
+            </div>
           ))}
           {templateLoading ? (
             <p className="p-3 text-xs text-zinc-500">{__("Loading template document…")}</p>
           ) : showCreateWarning ? (
-            <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950" data-testid="studio-template-override-warning">
-              <p className="font-semibold">{__("This source has no editable Builder document.")}</p>
-              <p>{__("Edit this theme's source files or use its theme options to change this layout.")}</p>
-              {canReplaceHtml && <AdminButton variant="primary" size="sm" className="w-full"
-                disabled={disabled} onClick={onInitializeTemplateOverride} data-testid="studio-replace-html-part">
-                {__("Replace with a new Builder layout")}
-              </AdminButton>}
+            <div className={builderView === 'tree' ? undefined : 'p-3'}>
+              <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950" data-testid="studio-template-override-warning">
+                <p className="font-semibold">{__("This source has no editable Builder document.")}</p>
+                <p>{__("Edit this theme's source files or use its theme options to change this layout.")}</p>
+                {canReplaceHtml && <AdminButton variant="primary" size="sm" className="w-full"
+                  disabled={disabled} onClick={onInitializeTemplateOverride} data-testid="studio-replace-html-part">
+                  {__("Replace with a new Builder layout")}
+                </AdminButton>}
+              </div>
             </div>
           ) : (
             <BuilderEditorCore

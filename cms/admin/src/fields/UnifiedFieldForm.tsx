@@ -472,9 +472,10 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
       const normalizedItems = context === 'studio_block' && !fieldPathPrefix && !insideAccordion
         ? normalizeStudioSpacingGroups(items, __("Spacing"))
         : items;
+      const flatStudioRoot = effectiveVariant === 'studio' && !fieldPathPrefix && !insideAccordion;
       const segments = groupItemsIntoSegments(normalizedItems);
       return (
-        <div className="od-field-grid-scope space-y-3">
+        <div className={flatStudioRoot ? 'od-field-grid-scope' : 'od-field-grid-scope space-y-3'}>
           {segments.map((seg, idx) => {
             if (seg.kind === 'grid') {
               const rendered = seg.items.map(renderFieldLeaf).filter(Boolean);
@@ -485,7 +486,9 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                   className={
                     layoutMode === 'grid'
                       ? 'grid grid-cols-1 gap-3 @min-[560px]/controls:grid-cols-12'
-                      : 'grid grid-cols-1 gap-3'
+                      : flatStudioRoot
+                        ? 'grid grid-cols-1 gap-3 px-1.5 py-3 @min-[260px]/controls:px-3'
+                        : 'grid grid-cols-1 gap-3'
                   }
                 >
                   {rendered}
@@ -500,7 +503,10 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
             const allowMulti = visibleSections.some(s => s.header.multi_expand);
 
             return (
-              <div key={`acc-${idx}`} className="space-y-2">
+              <div
+                key={`acc-${idx}`}
+                className={flatStudioRoot ? 'divide-y divide-zinc-200 border-t border-zinc-200' : 'space-y-2'}
+              >
                 {visibleSections.map(section => {
                   const accKey = `${statePrefix}:${section.header.key}`;
                   const hasError = section.items.some(hasFieldError);
@@ -519,6 +525,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                       open={isOpen}
                       hasError={hasError}
                       summary={summaryText}
+                      variant={effectiveVariant}
                       onToggle={() => {
                         setOpenAccordions(prev => {
                           const next: Record<string, boolean> = { ...prev };
@@ -548,7 +555,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
       tabSections.find(s => s.tab.key === activeTabKey[statePrefix])?.tab.key ?? tabSections.find(s => s.items.some(hasFieldError))?.tab.key ?? tabSections[0]?.tab.key ?? '';
 
     return (
-      <div className="space-y-4">
+      <div className={effectiveVariant === 'studio' ? '' : 'space-y-4'}>
         {preamble.length > 0 && renderItemList(preamble)}
         {tabSections.length > 0 && (
           <FieldTabLayout

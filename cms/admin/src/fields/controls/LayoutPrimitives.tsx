@@ -1,6 +1,7 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
 import React from 'react';
 import { AdminAlert, AdminTabs, type AdminTabItem } from '../../components/AdminPrimitives.tsx';
+import type { FieldSurfaceVariant } from '../fieldControlTheme.ts';
 import type { FieldSpec } from '../types.ts';
 
 export const FieldMessageBanner: React.FC<{ field: FieldSpec }> = ({ field }) => {
@@ -113,9 +114,38 @@ export const FieldAccordionGroup: React.FC<{
   open: boolean;
   hasError?: boolean;
   summary?: string;
+  variant?: FieldSurfaceVariant;
   onToggle: () => void;
   children: React.ReactNode;
-}> = ({ header, open, hasError, summary, onToggle, children }) => {
+}> = ({ header, open, hasError, summary, variant = 'admin', onToggle, children }) => {
+  const isStudio = variant === 'studio';
+  if (isStudio) {
+    return (
+      <section className="bg-white" data-testid={`field-accordion-${header.key}`}>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-disabled={hasError || undefined}
+          onClick={hasError ? undefined : onToggle}
+          className="flex min-h-9 w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-semibold text-zinc-900 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-od-accent"
+        >
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span aria-hidden="true" className="w-3 shrink-0 font-mono text-[11px] text-zinc-500">
+              {open ? '▾' : '▸'}
+            </span>
+            <span className="truncate">{metadataLabel(header, 'label', header.label)}</span>
+          </span>
+          {summary && <span className="max-w-[130px] shrink-0 truncate text-[11px] font-normal text-zinc-500">{summary}</span>}
+        </button>
+        {header.instructions && open && (
+          <p className="border-t border-zinc-100 px-3 pt-2 text-[11px] text-zinc-500">
+            {metadataLabel(header, 'instructions', header.instructions)}
+          </p>
+        )}
+        {open && <div className="border-t border-zinc-100 bg-zinc-50/40 px-1.5 py-3 @min-[260px]/controls:px-3">{children}</div>}
+      </section>
+    );
+  }
   return (
     <section
       className="rounded-lg border border-zinc-200 bg-white"

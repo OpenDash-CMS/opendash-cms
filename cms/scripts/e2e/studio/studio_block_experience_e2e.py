@@ -488,10 +488,12 @@ def verify_bx03_bx05_inspector(page, base: str, edit_page_id: int) -> None:
     page.set_viewport_size({"width": 1440, "height": 900})
     page.goto(f"{base}/admin/#/studio/entry/page/{edit_page_id}", wait_until="networkidle")
     expect(page.get_by_test_id("studio-tree-node-edit-sec")).to_be_visible(timeout=20000)
+    expect(page.locator('nav[aria-label="Selected block path"]')).to_have_count(0)
 
     # Test sidebar widths 280, 320, 375 for no clipping & <= 44px Spacing header.
     page.locator('button[role="treeitem"][data-node-id="edit-sec"]').dblclick()
     expect(page.get_by_test_id("studio-section-height-control")).to_be_visible(timeout=10000)
+    expect(page.locator('nav[aria-label="Selected block path"]')).to_have_count(0)
     expect(page.get_by_test_id("field-accordion-od_studio_spacing")).to_be_visible()
 
     for sb_w in (280, 320, 375):
@@ -525,6 +527,18 @@ def verify_bx03_bx05_inspector(page, base: str, edit_page_id: int) -> None:
     expect(page.get_by_test_id("field-spacing-padding")).to_be_visible()
     page.get_by_test_id("field-spacing-padding-unit-px").click()
     page.get_by_test_id("field-spacing-padding-mode-sides").click()
+    strip_fit = page.evaluate("""() => {
+      const aside = document.querySelector('aside');
+      aside.style.setProperty('--studio-sidebar-width', '280px');
+      const pad = document.querySelector('[data-testid="field-spacing-padding"]');
+      return {
+        asideOverflow: aside.scrollWidth - aside.clientWidth,
+        padOverflow: pad ? (pad.scrollWidth - pad.clientWidth) : -1,
+      };
+    }""")
+    assert strip_fit["asideOverflow"] <= 1, strip_fit
+    assert 0 <= strip_fit["padOverflow"] <= 1, strip_fit
+    page.evaluate("() => document.querySelector('aside').style.setProperty('--studio-sidebar-width', '320px')")
     page.get_by_test_id("field-spacing-padding-left").fill("16")
     page.get_by_test_id("field-spacing-padding-left").blur()
 

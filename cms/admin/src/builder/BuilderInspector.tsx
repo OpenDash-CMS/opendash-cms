@@ -88,7 +88,7 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
 
   if (!item || !node) {
     return (
-      <div className="p-4 text-xs text-slate-500">
+      <div className="p-4 text-xs text-zinc-500">
         {__("Select a block on the tree or canvas to edit its settings.")}
       </div>
     );
@@ -182,12 +182,12 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 bg-white">
       {!hideHeader && (
-        <div className="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
+        <div className="flex items-start justify-between gap-2 border-b border-zinc-200 px-3 py-2.5">
           <div className="min-w-0">
-            <h3 className="truncate text-sm font-semibold text-slate-900">{nodeTitle(item, blockSchemas)}</h3>
-            <p className="truncate font-mono text-[11px] text-slate-500">{node.block_id}</p>
+            <h3 className="truncate text-sm font-semibold text-zinc-900">{nodeTitle(item, blockSchemas)}</h3>
+            <p className="truncate font-mono text-[11px] text-zinc-500">{node.block_id}</p>
           </div>
           {!hideDeleteButton && onDelete && deletable && (
             <button
@@ -202,29 +202,29 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
       )}
 
       {!locked && (source || onSavePolicy) && (
-        <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+        <div className="space-y-2 border-b border-zinc-200 bg-zinc-50/60 px-3 py-2.5 text-xs text-zinc-700">
           {source && <p>{fixed ? __("Locked by {{name}}", { name: source.meta?.name || source.id }) :
             __("Structure protected by {{name}}. Content and styles remain editable.", { name: source.meta?.name || source.id })}</p>}
           {onSavePolicy && (!fixed || source?.id === node.id) && (
-            <label className="block font-medium">{__("Editing policy")}
-              <select className="mt-1 w-full rounded border border-slate-300 bg-white p-2" value={node.meta?.edit_policy ?? ''}
+            <label className="block font-medium text-zinc-800">{__("Editing policy")}
+              <select className="mt-1 w-full rounded border border-zinc-300 bg-white p-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent" value={node.meta?.edit_policy ?? ''}
                 onChange={event => onSavePolicy(setPolicy(document, node.id, event.target.value as 'structure' | 'locked' | ''))}>
                 <option value="">{__("Inherit")}</option>
                 <option value="structure">{__("Protect structure")}</option>
                 <option value="locked">{__("Lock entire block")}</option>
               </select>
-              <span className="mt-1 block font-normal">{__("Changing this setting saves it immediately.")}</span>
+              <span className="mt-1 block font-normal text-zinc-500">{__("Changing this setting saves it immediately.")}</span>
             </label>
           )}
         </div>
       )}
       {fixed && !locked ? null : locked || !schema ? (
-        <div className="space-y-3">
-          <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+        <div className="space-y-2.5 border-b border-zinc-200 bg-amber-50/70 px-3 py-2.5">
+          <div className="text-xs text-amber-900">
             {__("This block belongs to an inactive or unavailable provider and is preserved read-only.")}
           </div>
           {node.props && Object.keys(node.props).length > 0 && (
-            <pre className="max-h-60 overflow-auto rounded border border-slate-200 bg-slate-50 p-2 font-mono text-[11px] text-slate-700">
+            <pre className="max-h-60 overflow-auto rounded border border-zinc-200 bg-white p-2 font-mono text-[11px] text-zinc-700">
               {JSON.stringify(node.props, null, 2)}
             </pre>
           )}
@@ -232,29 +232,34 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
       ) : (
         <>
           {node.block_id === 'core/list' && onToggleListLoopItem && (
-            <div className="rounded-md border border-slate-200 bg-slate-50 p-2.5">
+            <div className="border-b border-zinc-200 bg-white px-3 py-2.5">
               <button
                 type="button"
                 data-testid="studio-list-loop-toggle"
                 onClick={async () => { if (!isCustomListLoop || await confirmActionMessage(__("Revert to default cards and discard the customized card layout?"))) onToggleListLoopItem(node.id, !isCustomListLoop); }}
-                className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-100"
+                className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-800 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-od-accent"
               >
                 {isCustomListLoop ? __("Revert to default cards") : __("Customize each card (Add Loop Item)")}
               </button>
             </div>
           )}
 
-          {normalizedContact && <div role="status" className="rounded border border-amber-200 bg-amber-50 p-2 text-xs">
+          {normalizedContact && <div role="status" className="border-b border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-950">
             <p>{__('This retained Footer uses a separate contact label. Move its current label into the link to edit it in one place.')}</p>
-            <button type="button" className="mt-2 rounded border px-2 py-1" onClick={() => onChangeProps(node.id, normalizedContact)}>{__('Use the link label and keep appearance')}</button>
+            <button type="button" className="mt-2 rounded border border-amber-300 bg-white px-2 py-1 text-xs font-medium hover:bg-amber-100" onClick={() => onChangeProps(node.id, normalizedContact)}>{__('Use the link label and keep appearance')}</button>
           </div>}
-          {node.block_id === 'core/accordion' &&
-            <AccordionBindingFields key={node.id} values={effectiveProps}
-              typeKey={inLoopItem ? undefined : effectiveContextTypeKey}
-              change={values => onChangeProps(node.id, values)} />}
-          {contextualPolicy.hasSectionHeightControls && !injectSectionHeightInline && sectionHeightSlot}
+          {node.block_id === 'core/accordion' && (
+            <div className="border-b border-zinc-200 bg-white px-3 py-2.5">
+              <AccordionBindingFields key={node.id} values={effectiveProps}
+                typeKey={inLoopItem ? undefined : effectiveContextTypeKey}
+                change={values => onChangeProps(node.id, values)} />
+            </div>
+          )}
+          {contextualPolicy.hasSectionHeightControls && !injectSectionHeightInline && (
+            <div className="border-b border-zinc-200 bg-white px-3 py-2.5">{sectionHeightSlot}</div>
+          )}
           {contextualPolicy.legacyRowHAlign && (
-            <div className="flex items-center justify-between gap-2 rounded border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-amber-950" data-testid="studio-legacy-row-halign">
+            <div className="flex items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950" data-testid="studio-legacy-row-halign">
               <span className="min-w-0 truncate">{__("Legacy horizontal alignment: {{value}}", { value: contextualPolicy.legacyRowHAlign })}</span>
               <button
                 type="button"
@@ -275,7 +280,7 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
         const key = field.key === 'source' ? String(effectiveProps.role ?? '') : field.key.slice(0, -7);
         const value = effectiveSources[key];
         const text = typeof value === 'string' ? value : typeof value === 'boolean' ? String(value) : value && typeof value === 'object' ? String((value as Record<string, unknown>).label ?? (value as Record<string, unknown>).title ?? (value as Record<string, unknown>).url ?? '') : '';
-        return text ? <p key={field.key} className="rounded bg-zinc-50 p-2 text-xs text-zinc-600">{__('Theme default')}: {text}</p> : null;
+        return text ? <p key={field.key} className="border-b border-zinc-200 bg-zinc-50/60 px-3 py-2 text-xs text-zinc-600">{__('Theme default')}: {text}</p> : null;
       })}
       <UnifiedFieldForm key={`${node.id}:${locale ?? ""}`}
               nodeKey={JSON.stringify([node.id, node.block_id, locale])}
@@ -294,21 +299,22 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
               onApiError={onApiError ?? (() => {})}
             /></>
           ) : (
-            <p className="text-xs text-slate-500">{__("This block has no configurable fields.")}</p>
+            <p className="px-3 py-3 text-xs text-zinc-500">{__("This block has no configurable fields.")}</p>
           )}
 
-          <details className="rounded-md border border-slate-200 bg-slate-50/60 p-3">
-            <summary className="cursor-pointer select-none text-xs font-semibold text-slate-700">
-              {__("Block attributes & visibility")}
+          <details className="group border-t border-b border-zinc-200 bg-white">
+            <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 px-3 py-2 text-xs font-semibold text-zinc-900 select-none hover:bg-zinc-50 [&::-webkit-details-marker]:hidden">
+              <span aria-hidden="true" className="w-3 shrink-0 font-mono text-[11px] text-zinc-500 transition-transform group-open:rotate-90">▸</span>
+              <span>{__("Block attributes & visibility")}</span>
             </summary>
-            <div className="mt-3 space-y-3">
+            <div className="space-y-3 border-t border-zinc-100 bg-zinc-50/40 px-3 py-3">
               {metaError && (
                 <p className="rounded border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] text-rose-700">
                   {metaError}
                 </p>
               )}
               <label className="block space-y-1 text-xs">
-                <span className="font-medium text-slate-700">{__("Custom label")}</span>
+                <span className="font-medium text-zinc-700">{__("Custom label")}</span>
                 <input
                   type="text"
                   maxLength={80}
@@ -316,12 +322,12 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
                   placeholder={nodeTypeTitle(item, blockSchemas)}
                   onChange={e => { setNameInput(e.target.value); commitTextMeta('name', e.target.value, false); }}
                   onBlur={() => commitTextMeta('name', nameInput, true)}
-                  className="w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900"
+                  className="w-full rounded border border-zinc-300 bg-white px-2 py-1 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
                 />
               </label>
               {!inLoopItem && (
                 <label className="block space-y-1 text-xs">
-                  <span className="font-medium text-slate-700">{__("HTML anchor ID")}</span>
+                  <span className="font-medium text-zinc-700">{__("HTML anchor ID")}</span>
                   <input
                     type="text"
                     maxLength={64}
@@ -329,12 +335,12 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
                     placeholder="hero-section"
                     onChange={e => { setHtmlIdInput(e.target.value); commitTextMeta('html_id', e.target.value, false); }}
                     onBlur={() => commitTextMeta('html_id', htmlIdInput, true)}
-                    className="w-full rounded border border-slate-300 bg-white px-2 py-1 font-mono text-xs text-slate-900"
+                    className="w-full rounded border border-zinc-300 bg-white px-2 py-1 font-mono text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
                   />
                 </label>
               )}
               <label className="block space-y-1 text-xs">
-                <span className="font-medium text-slate-700">{__("CSS classes")}</span>
+                <span className="font-medium text-zinc-700">{__("CSS classes")}</span>
                 <input
                   type="text"
                   maxLength={256}
@@ -342,12 +348,12 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
                   placeholder="my-card shadow-sm"
                   onChange={e => { setClassInput(e.target.value); commitTextMeta('class_name', e.target.value, false); }}
                   onBlur={() => commitTextMeta('class_name', classInput, true)}
-                  className="w-full rounded border border-slate-300 bg-white px-2 py-1 font-mono text-xs text-slate-900"
+                  className="w-full rounded border border-zinc-300 bg-white px-2 py-1 font-mono text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
                 />
               </label>
               <div className="space-y-1.5 pt-1">
-                <span className="block text-xs font-medium text-slate-700">{__("Responsive visibility")}</span>
-                <div className="grid grid-cols-3 gap-2 text-[11px] text-slate-700">
+                <span className="block text-xs font-medium text-zinc-700">{__("Responsive visibility")}</span>
+                <div className="grid grid-cols-3 gap-2 text-[11px] text-zinc-700">
                   {([
                     ['hide_desktop', __("Hide desktop")],
                     ['hide_tablet', __("Hide tablet")],
@@ -356,6 +362,7 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
                     <label key={key} className="flex items-center gap-1.5">
                       <input
                         type="checkbox"
+                        className="accent-od-accent"
                         checked={Boolean(visibility[key])}
                         onChange={e => toggleVisibility(key, e.target.checked)}
                       />
