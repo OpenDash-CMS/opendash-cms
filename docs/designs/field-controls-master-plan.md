@@ -1,6 +1,9 @@
 # OpenDash Field Controls UI/UX Master Plan
 
-**Status:** Draft
+**Status:** Approved
+**Approved By:** Owner
+**Approval Evidence:** 2026-12-15 — Owner duyệt A, B, D, E, F và triển khai FC01–FC04 cùng phần Choose entry của FC07. Các phần khác là lộ trình.
+**Goldfish Review:** Một vòng design_critic và implementation_readiness tại 161668b5. Gộp 10 nhận xét thành 6 quyết định. Giữ HTML thay cho C theo yêu cầu Owner sau review.
 
 **Date:** 2026-12-15
 
@@ -26,7 +29,7 @@ Người biên tập cần thấy mình đang sửa gì, thay đổi áp dụng 
 | Cây block | Hiện tên loại tiếng Anh và nhãn tùy chỉnh, ví dụ `Section - Home hero`. Thiếu nhãn thì chỉ hiện `Section`. |
 | Chỉnh block | Ghim hàng quay lại và tên block ở đầu vùng cuộn ngay dưới tiêu đề tài liệu. Các trường cuộn bên dưới. |
 
-Bản nháp này cập nhật các quyết định trên. Các đề xuất A, B, D, E và F của vòng rà soát trước vẫn chờ duyệt. Các quan sát bên dưới mô tả UI trước thay đổi.
+Phần entry_ref của FC07 được ưu tiên ngay sau FC04, độc lập với FC06. FC08 chỉ kiểm tra hồi quy. Các quan sát bên dưới mô tả UI trước thay đổi.
 
 Kế thừa [Unified Field Engine](unified-field-engine.md), [Field Controls trong Studio](studio-tree-and-field-controls-ux.md) và [phân tách kiểu hiển thị Admin/Studio](field-controls-and-models-ux.md). Ràng buộc theo [Style A](../contracts/ADMIN_UI_STYLE_A.md), [FieldSpec](../contracts/UNIFIED_FIELD_SCHEMA.md), [sản phẩm](../product/PRODUCT_REQUIREMENTS.md) và [nền tảng](../contracts/CORE_FOUNDATION.md). Các thay đổi hành vi UI dưới đây là đề xuất để duyệt.
 
@@ -126,8 +129,8 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 | `studio_block` | [BuilderInspector](../../cms/admin/src/builder/BuilderInspector.tsx#L224) trong entry, template, part và pattern | Đọc đủ 27 loại theo schema. `tab` chỉ là mốc tương thích trong block. Hỗ trợ kế thừa thiết bị khi schema cho phép. Phân biệt chỉnh cấu trúc, khóa nội dung và chỉ đọc. |
 | `content` | [PanelFieldSliceForm](../../cms/admin/src/features/editor/PanelFieldSliceForm.tsx#L133) trong bài, trang, sản phẩm và CPT | 26 loại, không có spacing. Giữ vị trí panel, nhãn trái/trên, TinyMCE và chính sách xuất bản của loại nội dung. |
 | `term` | [TermMetaFieldGroups](../../cms/admin/src/features/taxonomy/TermMetaFieldGroups.tsx#L80) | 26 loại, không có spacing. Kiểm tra cả tạo và sửa, FAQ lặp, điều kiện và ngôn ngữ. |
-| `options` | [CustomOptionsPageView](../../cms/admin/src/features/options-pages/CustomOptionsPageView.tsx#L498), [StudioOptionsPanel](../../cms/admin/src/studio/StudioOptionsPanel.tsx#L138), [StudioIdentityAndContactPanel](../../cms/admin/src/studio/StudioIdentityAndContactPanel.tsx#L54), [OwnerOptionsForm](../../cms/admin/src/features/shared/OwnerOptionsForm.tsx#L149) khi là theme | 27 loại theo capability chung. Tôn trọng giới hạn từng form, giá trị kế thừa và cài đặt có sẵn. Không thêm Theme Options. |
-| `owner_settings` | OwnerOptionsForm khi là plugin | Chỉ text, textarea, number, range, boolean, select, radio_buttons, checkbox, email, url, media, group, secret và 3 loại UI. Secret nằm ngoài 27 loại của block. Giữ ghi một chiều, không lộ giá trị trong DOM, log, bản nháp hoặc ảnh kiểm thử. |
+| `options` | [CustomOptionsPageView](../../cms/admin/src/features/options-pages/CustomOptionsPageView.tsx#L498), [StudioOptionsPanel](../../cms/admin/src/studio/StudioOptionsPanel.tsx#L138), [StudioIdentityAndContactPanel](../../cms/admin/src/studio/StudioIdentityAndContactPanel.tsx#L54), [OwnerOptionsForm](../../cms/admin/src/features/shared/OwnerOptionsForm.tsx#L149) khi ownerKind là theme | 27 loại theo capability chung. Tôn trọng giới hạn từng form, giá trị kế thừa và cài đặt có sẵn. Không thêm Theme Options. |
+| `owner_settings` | OwnerOptionsForm cho plugin và ThemeFunctionsSection (theme_functions) | Chỉ text, textarea, number, range, boolean, select, radio_buttons, checkbox, email, url, media, group, secret và 3 loại UI. Secret nằm ngoài 27 loại của block. Giữ ghi một chiều, không lộ bí mật đã lưu trong DOM, log, bản nháp hoặc ảnh kiểm thử. |
 | Công cụ khai báo và form viết tay | Field Group Editor, các màn hình Settings, Commerce và plugin dùng thành phần riêng | Rà nhãn, lỗi, kích thước, màu, picker và phím tắt. Áp dụng primitive chung cho các tương tác tương đương. Ghi rõ ngoại lệ nghiệp vụ trong bảng kiểm, không thay trình sửa schema bằng form nhập giá trị. |
 
 ### Thiết kế dùng chung
@@ -136,7 +139,7 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 2. **Tách trạng thái giao diện khỏi dữ liệu.** Khóa phiên theo loại tài liệu, ID, locale và node. Lưu thẻ ở form có tab, nhóm, dòng mở, vị trí cuộn và điểm focus bên trong phiên chỉnh sửa. Khi đổi thiết bị chỉ đổi phép chiếu giá trị. Khi đổi đối tượng hoặc schema, đối soát khóa còn tồn tại, không rò trạng thái sang đối tượng khác. Trạng thái chỉ ở bộ nhớ và không tạo lịch sử undo cho dữ liệu.
 3. **Chính sách responsive.** Giữ [thứ tự kế thừa và ghi](../../cms/admin/src/fields/helpers.ts#L179). Ghi rõ “Dùng từ máy tính”, “Dùng từ máy tính bảng” hoặc “Đã chỉnh riêng”. Các trường number, range, select tĩnh đơn, radio và spacing phải có cùng vị trí hiển thị nguồn. Tách thao tác bỏ chỉnh riêng trên thiết bị hiện hành khỏi thao tác xóa đồng thời Tablet và Mobile. Ở Desktop ghi rõ tác động và cho phép hủy trước khi thay cả hai. Không ghi dữ liệu chỉ vì chuyển thiết bị hay chế độ hiển thị.
 4. **Dữ liệu nhập dở.** Chỉ giữ bộ đệm nhỏ cho nhập số, màu và IME. Khi xác nhận hoặc blur, chuyển về kiểu chuẩn theo schema. Nếu chuỗi không hợp lệ, hiển thị lỗi và ngăn lưu hoặc đổi ngữ cảnh làm mất chuỗi. Đồng bộ lại khi undo, redo hoặc nạp bản khác. Không sửa giá trị ẩn do điều kiện, không tự thay null, false, 0, danh sách rỗng và giá trị chưa đặt cho nhau.
-5. **Lỗi có đường dẫn.** Ưu tiên full path của trường. Chỉ dùng khóa ngắn nếu duy nhất trong scope. Ánh xạ lỗi máy chủ theo phiên bản các dòng đã gửi. Nếu dòng đã di chuyển thì tìm lại bằng UID trong phiên, nếu đã mất thì báo ở nhóm. Thông báo số lỗi trên nhóm hoặc thẻ hiện có, mở tổ tiên khi chọn lỗi. Không tự mở lại trường bị ẩn bởi điều kiện hoặc quyền. Không hiển thị giá trị bị hạn chế.
+5. **Lỗi có đường dẫn.** Ưu tiên full path của trường. Chỉ dùng khóa ngắn nếu duy nhất trong toàn bộ phạm vi có thể nhận lỗi. Ánh xạ lỗi máy chủ theo phiên bản các dòng đã gửi. Nếu dòng đã di chuyển thì tìm lại bằng UID trong phiên, nếu đã mất thì báo ở nhóm. Thông báo số lỗi trên nhóm hoặc thẻ hiện có, mở tổ tiên khi chọn lỗi. Không tự mở lại trường bị ẩn bởi điều kiện hoặc quyền. Không hiển thị giá trị bị hạn chế.
 6. **Picker và hộp thoại.** Mỗi nơi chọn dữ liệu giữ API hiện tại. Thống nhất nút mở, trạng thái tải, trống, lỗi và thử lại. Popover nội tuyến có Escape, modal quản lý focus, hủy không ghi. Bỏ qua phản hồi cũ theo loại, truy vấn, quyền và locale. Dùng [API client](../../cms/admin/src/api/client.ts) và quy tắc draft của từng host.
 7. **Gỡ phụ thuộc ngược theo đợt.** Sáu module trong `fields/controls` còn nhập widget từ [StudioFieldControls](../../cms/admin/src/builder/StudioFieldControls/index.tsx). Chuyển lần lượt widget dùng chung về `fields`, export lại ở đường dẫn cũ trong giai đoạn chuyển. Không nhân bản theme, không cần viết bộ form thứ hai. Giữ adapter cho cửa sổ soạn Richtext của Studio.
 
@@ -167,7 +170,7 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 - **Chỉ tăng chiều rộng sidebar:** vẫn lỗi với field lồng hoặc cột bên Admin, thu hẹp vùng xem trước.
 - **Một mật độ cố định cho mọi nơi:** tăng chiều cao của Studio hoặc làm nút Admin quá nhỏ. Chọn một hành vi và hai mật độ.
 - **Tạo renderer mới hoặc thay thư viện UI:** phải duy trì thêm logic quyền, điều kiện, dịch và lưu dữ liệu. Mở rộng bộ sẵn có giúp chuyển từng nhóm và kiểm chứng riêng.
-- **Đổi toàn bộ danh sách thành segmented:** dễ nhập nhằng với radio, đặc biệt khi dịch nhãn. Giữ khai báo rõ của tác giả. Với schema cũ không chỉ định giao diện, chuyển select mặc định sang dropdown sau khi duyệt thay đổi so với thiết kế Studio trước đây.
+- **Đổi toàn bộ danh sách thành segmented:** dễ nhập nhằng với radio, đặc biệt khi dịch nhãn. Giữ khai báo rõ của tác giả. Với schema cũ không chỉ định giao diện, chuyển select mặc định sang dropdown trong FC06.
 
 ## Non-Functional Requirements
 
@@ -176,10 +179,61 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 - Chỉ tải dữ liệu khi cần, tránh gọi lại picker khi chuyển tab hoặc gõ trường khác. Đo trên cùng máy, cùng dữ liệu và bản build. Mục tiêu p95 phản hồi nhập tại chỗ dưới 100 ms trên 30 lần nhập sau khởi động, không tính mạng và iframe. Ghi riêng độ trễ Preview và số request trước/sau. Không tăng số request cùng truy vấn do đổi bố cục.
 - Chủ sở hữu việc lưu vẫn là màn hình đang chỉnh. Giữ Save draft, Publish và các đường lưu có hiệu lực ngay riêng biệt. Không ghi tự động khi mở, đổi tab, đổi thiết bị hoặc đóng hộp thoại. Thử thay đổi có lưu trên site kiểm thử tách biệt.
 
-## Open Questions
+## Quyết định triển khai
 
-Đề xuất để Owner duyệt cùng đặc tả là dùng dropdown cho select không khai báo giao diện và yêu cầu xác nhận khi bỏ đồng thời các giá trị theo thiết bị. Không cần đổi model dữ liệu cho các lựa chọn này.
+Dùng dropdown cho select không khai báo giao diện và yêu cầu xác nhận khi bỏ đồng thời các giá trị theo thiết bị. Không cần đổi model dữ liệu cho các lựa chọn này.
 
+
+### A. Chặn lưu giá trị cũ
+
+
+Mỗi màn hình giữ một sổ đăng ký bộ đệm trong bộ nhớ, theo phiên người dùng, tài liệu, locale, node, đường dẫn có UID và thiết bị lúc nhập. Khóa tab độc lập với thiết bị. Mỗi control đăng ký trạng thái đang nhập, đang ghép ký tự, hàm đọc và kiểm tra, cùng cách đưa focus về ô. Tháo control khỏi giao diện không tự xóa chuỗi chưa xác nhận.
+
+Nút lưu, phím tắt, xuất bản và lưu tức thì dùng chung bước `prepare(intent)` trước khi tạo payload. Nếu đang ghép ký tự, đợi kết thúc rồi kiểm tra lại đúng phiên. Nếu có lỗi, giữ chuỗi, chỉ ra ô đầu tiên có quyền sửa và không gửi yêu cầu ghi. Nếu hợp lệ, lấy ngay snapshot đã gộp mọi giá trị mới cho lần gửi này, không đọc lại state React cũ. Khi đổi node, thiết bị hoặc tài liệu, kiểm tra tương tự nhưng chỉ cập nhật bản nháp cục bộ. Cho phép hủy có chủ đích. Autosave hoãn gửi khi còn dữ liệu dở, giữ bản nháp và thử lại sau khi hợp lệ.
+
+Khi gặp 401 hoặc 412, giữ riêng dữ liệu chưa lưu được phép khôi phục, không tự gửi lại. Kiểm tra phiên, chủ sở hữu, quyền và phiên bản trước khi cho tiếp tục. Không đưa secret vào bộ đệm phục hồi. Thử nhập `-` vào ô cho phép số âm, lưu bằng phím tắt khi còn focus, đổi thiết bị rồi sửa thành `-1`. Không có lần ghi giá trị cũ, lần lưu hợp lệ gửi đúng `-1`. Thử thêm IME, xung đột phiên bản và đăng nhập lại bằng tài khoản khác.
+
+**Điểm tích hợp phải ghi vào bảng tệp** gồm [UnifiedFieldForm](../../cms/admin/src/fields/UnifiedFieldForm.tsx#L134-L157), [Inspector](../../cms/admin/src/builder/BuilderInspector.tsx#L224-L236), [StudioWorkspace](../../cms/admin/src/studio/StudioWorkspace.tsx#L908), [lưu entry Studio](../../cms/admin/src/studio/studioHeaderActions.ts#L193), [Studio Options](../../cms/admin/src/studio/useStudioOptionsState.ts#L336), [Editor](../../cms/admin/src/features/editor/SingleEditWorkspace.tsx#L650), [Term](../../cms/admin/src/features/taxonomy/TermEditPage.tsx#L390), [Custom Options](../../cms/admin/src/features/options-pages/CustomOptionsPageView.tsx#L290) và [OwnerOptionsForm](../../cms/admin/src/features/shared/OwnerOptionsForm.tsx#L188). Giữ chính sách lưu theo [PRD](../../docs/product/PRODUCT_REQUIREMENTS.md#L18-L34).
+
+### B. Phân biệt ba nguồn cấu hình
+
+
+Theme Options thuộc `options`. Theme Functions (`theme.json → functions.settings_schema`) và plugin (`plugin.json → settings_schema`) cùng thuộc `owner_settings`. Giữ danh mục hợp lệ theo từng nguồn. Chỉ hai nguồn sau hỗ trợ `secret`. Thử riêng cả ba nguồn, với bí mật giả cho hai nguồn được phép. Kiểm tra giữ nguyên, thay mới, xóa và quyền hạn chế. Giá trị bí mật đã lưu không được trả về giao diện. Chỉ cho nhập giá trị thay thế trong ô mật khẩu, không sao chép vào bản nháp phục hồi, log hoặc ảnh kiểm thử.
+
+[Hợp đồng](../../docs/contracts/UNIFIED_FIELD_SCHEMA.md#L15-L20) và [quy tắc secret](../../docs/contracts/UNIFIED_FIELD_SCHEMA.md#L46) khớp với [ThemeFunctionsSection](../../cms/admin/src/features/themes/ThemeFunctionsSection.tsx#L130-L140) và [adapter](../../cms/admin/src/features/shared/OwnerOptionsForm.tsx#L149-L156). Không có bằng chứng rò rỉ trong lần rà soát này.
+
+### D. Ghép lỗi đúng dòng Repeater
+
+
+Giữ ID dòng trong phiên, ngoài JSON. Tạo ID mới khi thêm hoặc nhân đôi, giữ nguyên khi di chuyển và phục hồi cùng lịch sử khi undo/redo. Mỗi lần gửi có mã yêu cầu, phiên bản giá trị và bảng đường dẫn theo chỉ số → chuỗi ID các dòng lồng. Ưu tiên đường dẫn đầy đủ. Chỉ dùng khóa ngắn nếu duy nhất trong toàn bộ phạm vi dữ liệu mà phản hồi có thể đề cập. Lỗi mơ hồ lên nhóm hoặc form. Bỏ phản hồi đã bị thay thế hoặc lỗi thuộc giá trị đã đổi. Nếu chỉ đổi thứ tự, tìm dòng bằng ID. Nếu dòng đã mất, báo ở nhóm còn tồn tại. Giữ các quy tắc hiện có về focus, điều kiện và quyền.
+
+Thử hai dòng giống nhau cùng có `title`, gửi rồi di chuyển, nhân đôi, xóa, hoàn tác và nhận lỗi trễ. Thử cả lỗi chỉ có khóa ngắn. Không gắn một lỗi vào nhiều dòng.
+
+Đối chiếu [tra lỗi](../../cms/admin/src/fields/UnifiedFieldForm.tsx#L217-L221), [UID cục bộ](../../cms/admin/src/components/useRowUids.ts#L4-L17) và [thao tác dòng](../../cms/admin/src/fields/controls/StructureControls.tsx#L108-L141).
+
+### E. Tái tạo đủ 37 biến thể
+
+
+Trước khi đổi UI, lập bảng mẫu tổng hợp từ baseline đã đối chiếu. Mỗi biến thể có ID ổn định, đường dẫn mẫu và cấp lồng, type, multiple, options_source, responsive, giá trị đầu, thao tác và JSON mong đợi sau lưu và mở lại. Ba loại tổ chức giao diện không tạo giá trị. Liệt kê riêng năm biến thể select. Kiểm tra cả tập ID và tổ hợp thuộc tính, báo thiếu, thừa hoặc trùng dù tổng số vẫn bằng 37. Tách mẫu sai schema thành ca âm. Không đưa dữ liệu riêng của demo vào kho.
+
+Đối chiếu [giới hạn của schema](../../docs/contracts/UNIFIED_FIELD_SCHEMA.md#L120-L134). Bảng 37 dòng là đầu ra cần lập và kiểm chứng, chưa được chứng nhận trong vòng review này.
+
+### F. Hiển thị nguồn giá trị và đặt lại theo thiết bị
+
+
+Một phép phân giải trả về giá trị hiển thị, nguồn, khả năng đặt lại và các khóa bị ảnh hưởng. Giữ thứ tự Mobile → Tablet → Desktop → mặc định → chưa đặt. Bắt đầu từ thiết bị đang xem. Không tự ghi khi đọc. Mỗi ca kiểm thử phải so JSON trước/sau và giữ nguyên mọi khóa ngoài phạm vi.
+
+| Dữ liệu | Hiển thị và thao tác |
+| --- | --- |
+| Thiếu khóa hoặc `null` ở thiết bị | Tìm nguồn hợp lệ tiếp theo. Ghi rõ mặc định hoặc chưa đặt khi hết nguồn. Không bật xóa riêng vì khóa null. |
+| Giá trị cũ không chia thiết bị | Dùng chung, không bật xóa riêng. Giữ định dạng cũ cho tới khi sửa. |
+| Giá trị riêng bằng 0 hoặc bằng giá trị cha | Vẫn là giá trị riêng. Ở Tablet/Mobile chỉ xóa khóa hiện tại. |
+| Desktop chỉ có dữ liệu Tablet hoặc Mobile | Hiện mặc định hoặc chưa đặt. Chỉ cho bỏ hàng loạt khi có giá trị riêng hợp lệ, xác nhận trước và giữ nguyên Desktop nếu có. |
+| Map rỗng hoặc xóa khóa cuối | Phân biệt object hợp lệ của field với map thiết bị. Kiểm tra kết quả theo schema và round-trip, không tự gán 0 hoặc tạo khóa Desktop giả. Nếu chưa xác định biểu diễn hợp lệ, chặn reset đó và ghi nhận ngoại lệ trước khi tích hợp. |
+
+Đối chiếu [đọc và ghi responsive](../../cms/admin/src/fields/helpers.ts#L173-L221) và [điều kiện bật nút reset](../../cms/admin/src/fields/UnifiedFieldForm.tsx#L225-L249).
+
+Áp dụng A từ FC04 cho ô nhập tạm của màu và khoảng cách, FC05 cho các loại số khác. B thuộc FC10, D thuộc FC09, E thuộc FC01 và F thuộc FC04. Tệp kiểm thử trong cms/admin/scripts. Khi bỏ override cuối, bỏ khóa trường nếu không còn giá trị và giữ các khóa không liên quan.
 
 ## Detailed Implementation Plan
 
@@ -203,7 +257,7 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 ### Slice S01: FC01 · P0 · Khung nhập liệu và bộ mẫu
 - **Dependencies:** Owner duyệt thiết kế. Điểm xuất phát là 27 loại và 37 biến thể.
 - **File Ownership:** FieldShell, fieldControlTheme, UnifiedFieldForm, styles và bộ mẫu kiểm thử.
-- **Acceptance Criteria:** Fixture tổng hợp không chứa dữ liệu site. So sánh danh mục host, tạo 32 trường cấp đầu bằng cách nhóm biến thể phù hợp, không vượt 48 lá. Hiển thị 2 mật độ, 3 dải chiều rộng, nhãn dài, hướng dẫn, lỗi và quyền. Thử trước với Text và Gallery.
+- **Acceptance Criteria:** Fixture tổng hợp không chứa dữ liệu site. So sánh danh mục host, tạo 32 trường cấp đầu bằng cách nhóm biến thể phù hợp, không vượt 48 lá. Hiển thị 2 mật độ, 3 dải chiều rộng, nhãn dài, hướng dẫn, lỗi và quyền. Thử trước với Text và Gallery. Đối chiếu tập biến thể theo E.
 - **Rollback:** Hoàn tác tích hợp vỏ, tiếp tục dùng control và dữ liệu cũ.
 
 ### Slice S02: FC02 · P0 · Trạng thái và điều hướng
@@ -221,7 +275,7 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 ### Slice S04: FC04 · P0 · Thiết bị, khoảng cách và màu
 - **Dependencies:** FC01–FC02. Nghiệm thu chung với FC03.
 - **File Ownership:** SpacingControl, VisualControls phần màu, helpers, basic, spacing và nhóm ResponsiveActions.
-- **Acceptance Criteria:** Không chồng ở 281 px. Phân biệt 0 với kế thừa. Chuyển preset, X/Y và bốn cạnh không ghi mất giá trị. Hủy reset Desktop giữ hai override. Giữ đúng alpha và token. Chốt ảnh mẫu P0 trước khi nhân rộng.
+- **Acceptance Criteria:** Không chồng ở 281 px. Phân biệt 0 với kế thừa. Chuyển preset, X/Y và bốn cạnh không ghi mất giá trị. Hủy reset Desktop giữ hai override. Giữ đúng alpha và token. Kiểm tra chặn lưu theo A và mọi trường hợp nguồn theo F. Chốt ảnh mẫu P0 trước khi nhân rộng.
 - **Rollback:** Khôi phục phần hiển thị nguồn và điều khiển cũ. Không chuyển đổi bản ghi đã lưu.
 
 ### Slice S05: FC05 · P1 · Chữ, số và lịch
@@ -237,7 +291,7 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 - **Rollback:** Khôi phục cách chọn renderer cũ, giữ giá trị string, boolean hoặc mảng.
 
 ### Slice S07: FC07 · P1 · Link, Icon và tham chiếu
-- **Dependencies:** FC02, FC03, FC06.
+- **Dependencies:** FC02, FC03 và FC04 cho entry_ref. Link, Icon và term_ref chờ FC06.
 - **File Ownership:** LinkControl, VisualControls phần icon, EntryRefControl, TermRefControl, RelationalControls và optionsSource.
 - **Acceptance Criteria:** Đạt dòng 06, 18–20. Thử hủy, retry, tìm liên tiếp, mất quyền và nguồn theme hoặc plugin không còn. Phản hồi chậm không thay đổi lựa chọn mới. Đạt cả hai luồng chọn entry trong mục Dropdown chọn entry, kể cả khi field ở sát cuối sidebar.
 - **Rollback:** Trả từng picker về phiên bản trước, giữ các ID và đối tượng link.
@@ -272,10 +326,10 @@ Mỗi dòng là một tiêu chí nghiệm thu. Cột hiện trạng mô tả UI 
 
 | Nhóm | Điều kiện đạt |
 | --- | --- |
-| Danh mục | 27/27 loại và 37/37 biến thể của baseline. So khớp capability thực tế. Khi catalog thay đổi, báo chênh lệch. Với từng loại lưu dữ liệu, thử nhập, lưu, mở lại và so sánh theo chuẩn hóa của CMS. Với ba kiểu UI, kiểm tra không phát sinh giá trị. | Đếm `tab` trong schema tương thích, xác minh không có thanh tab của field trong block và vẫn có ở form Admin khai báo tab.
+| Danh mục | So tập ID và tổ hợp 27/27 loại và 37/37 biến thể theo E. So khớp capability thực tế. Khi catalog thay đổi, báo chênh lệch. Với từng loại lưu dữ liệu, thử nhập, lưu, mở lại và so sánh theo chuẩn hóa của CMS. Với ba kiểu UI, kiểm tra không phát sinh giá trị. | Đếm `tab` trong schema tương thích, xác minh không có thanh tab của field trong block và vẫn có ở form Admin khai báo tab.
 | Hình học | Đo vùng field 240, 251, 281, 307, 319, 320, 333, 433, 559, 560 và 723 px. Thử cửa sổ 1440×900, 1024×768, 768×900, 390×844 và 320×568 theo màn hình được hỗ trợ. Phân biệt thiết bị Preview với chiều rộng thật của bảng chỉnh sửa. Kiểm tra tràn, giao nhau và `elementFromPoint` tại nút, không dùng forced click. |
 | Tương tác | Mỗi thẻ và nhóm dùng được bằng bàn phím, con trỏ và cảm ứng. Thử Escape, Tab/Shift+Tab, mũi tên, IME, focus sau lỗi, phóng to 200% và đọc tên, mô tả, giá trị bằng công cụ trợ năng. Ảnh chụp không thay thế thử chức năng. | Cuộn đến cuối block, thử quay lại bằng header và focus trường lỗi. Mở dropdown với 0, 1, 12 và tối đa số mục cho phép ở 240 và 307 px. Kiểm tra trạng thái đóng vẫn gọn, kết quả không bị header hoặc thanh lưu che.
-| Nội dung và quyền | Fixture tiếng Việt/Anh, giá trị trống và dài, trường ẩn, disabled, chỉ đọc, khóa cấu trúc, điều kiện, quyền hạn chế, thiếu plugin, bản nháp và lưu tức thì. Thử 401, 412, lỗi mạng, phản hồi cũ và không phát tán secret. |
+| Nội dung và quyền | Fixture tiếng Việt/Anh, giá trị trống và dài, trường ẩn, disabled, chỉ đọc, khóa cấu trúc, điều kiện, quyền hạn chế, thiếu plugin, bản nháp và lưu tức thì. Thử 401, 412, lỗi mạng, phản hồi cũ và không phát tán secret theo B. Thử lỗi trả trễ theo D. |
 | Hồi quy | Giữ điều hướng Admin, menu, picker, TinyMCE, icon, metadata, Gallery, thiết lập site, block editor, template và taxonomy. Đo hiệu năng trước/sau, kiểm tra không mất dữ liệu khi không chỉnh giá trị. Không chạy bài ghi lên demo dùng chung. |
 
 **Tầng 0** giữa các slice theo quy trình dự án, chưa build binary hay chạy test giữa chừng.
