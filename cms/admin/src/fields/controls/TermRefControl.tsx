@@ -91,7 +91,6 @@ export const TermRefControl: React.FC<{
     return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? [value] : [];
   }, [multiple, value]);
 
-
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{
     key: string; terms: TaxonomyTerm[]; hierarchical: boolean; failed: boolean;
@@ -207,7 +206,7 @@ function TermDropdown({ id, label, summary, disabled, tags, choices, selected, m
     };
     const popup = menu.current;
     if (popup) {
-      const scroller = popup.closest('[data-studio-field-scroll], .overflow-y-auto, .overflow-auto');
+      const scroller = popup.parentElement?.closest('[data-studio-field-scroll], .overflow-y-auto, .overflow-auto');
       const bottom = Math.min(window.innerHeight, scroller?.getBoundingClientRect().bottom ?? window.innerHeight);
       const extra = popup.getBoundingClientRect().bottom + 8 - bottom;
       if (extra > 0 && scroller) scroller.scrollTop += extra;

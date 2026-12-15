@@ -132,8 +132,10 @@ def check_pickers(page, base, artifacts):
     assert values()['terms']==[12,22]
     expect(multi.get_by_role('option',name='Home › Tea · #12')).to_have_attribute('aria-selected','true')
     page.locator('#pickers').screenshot(path=str(artifacts/'terms.png'))
-    field('tags').get_by_role('combobox').click()
+    # Close via a visible area outside the popup before using a field beneath it.
+    field('icon').get_by_text('Symbol', exact=True).click()
     expect(box).to_have_attribute('aria-expanded','false')
+    field('tags').get_by_role('combobox').click()
     expect(field('tags').get_by_role('option',name='Store › Tea · #22')).to_have_attribute('aria-selected','true')
     page.keyboard.press('Tab')
     expect(field('tags').get_by_role('listbox')).to_have_count(0)
