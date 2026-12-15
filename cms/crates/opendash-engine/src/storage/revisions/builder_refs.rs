@@ -45,15 +45,7 @@ pub(super) async fn inspect_builder_doc_refs(
     allowed_context_fields: &[String],
     report: &mut MissingRefsReport,
 ) -> ApiResult<()> {
-    let mut norm_doc = doc.clone();
-    opendash_core::block_schema::normalize_document_with_catalog(&mut norm_doc, &cache.schemas);
-    let norm_live = live_doc.map(|l| {
-        let mut copy = l.clone();
-        opendash_core::block_schema::normalize_document_with_catalog(&mut copy, &cache.schemas);
-        copy
-    });
-
-    let pattern_ids = pattern_ids_with_schemas(&norm_doc, &cache.schemas);
+    let pattern_ids = pattern_ids_with_schemas(doc, &cache.schemas);
     for pid in pattern_ids {
         if !cache.pattern_ok(&mut *conn, pid).await? {
             report.missing_pattern_ids.push(pid);
@@ -61,19 +53,17 @@ pub(super) async fn inspect_builder_doc_refs(
     }
 
     let mut live_nodes: HashMap<&str, &BlockNode> = HashMap::new();
-    if let Some(ref live) = norm_live {
+    if let Some(live) = live_doc {
         collect_live_nodes(&live.blocks, &mut live_nodes);
     }
 
     let mut stack: Vec<(&BlockNode, Option<Vec<String>>)> =
-        norm_doc.blocks.iter().rev().map(|n| (n, None)).collect();
+        doc.blocks.iter().rev().map(|n| (n, None)).collect();
     while let Some((node, enclosing_list_types)) = stack.pop() {
-        let canonical = opendash_core::builder::canonical_legacy_block_id(&node.block_id);
+        let canonical = node.block_id.as_str();
         let prev_node = live_nodes.get(node.id.as_str()).copied();
-        let preserved = prev_node.is_some_and(|prev| {
-            opendash_core::builder::canonical_legacy_block_id(&prev.block_id) == canonical
-                && prev.props == node.props
-        });
+        let preserved = prev_node
+            .is_some_and(|prev| prev.block_id.as_str() == canonical && prev.props == node.props);
         let Some(entry) = cache.schemas.get(canonical).cloned() else {
             if !preserved {
                 report.missing_block_types.push(MissingBlockTypeRef {
@@ -104,7 +94,6 @@ pub(super) async fn inspect_builder_doc_refs(
                 if let Some(items) = node
                     .props
                     .get("include_ids")
-                    .or_else(|| node.props.get("entry_ids"))
                     .and_then(Value::as_array)
                 {
                     for item in items.iter().take(24) {
@@ -154,11 +143,6 @@ pub(super) async fn inspect_builder_doc_refs(
                 });
             }
             let mut list_term_ids = Vec::new();
-            for key in ["category_id", "tag_id", "term_id"] {
-                if let Some(tid) = parse_positive_i64(node.props.get(key)) {
-                    list_term_ids.push(tid);
-                }
-            }
             if let Some(arr) = node.props.get("term_ids").and_then(Value::as_array) {
                 for item in arr {
                     if let Some(tid) = parse_positive_i64(Some(item)) {
@@ -182,9 +166,7 @@ pub(super) async fn inspect_builder_doc_refs(
         }
 
         let prev_block_vals = prev_node
-            .filter(|prev| {
-                opendash_core::builder::canonical_legacy_block_id(&prev.block_id) == canonical
-            })
+            .filter(|prev| prev.block_id.as_str() == canonical)
             .map(|prev| &prev.props);
         let effective_specs: Vec<_>;
         let inspect_specs = if is_manual_list {
@@ -193,7 +175,7 @@ pub(super) async fn inspect_builder_doc_refs(
                 .schema
                 .fields
                 .iter()
-                .filter(|f| f.key != "term_ids" && f.key != "term_id")
+                .filter(|f| f.key != "term_ids")
                 .cloned()
                 .collect();
             &effective_specs

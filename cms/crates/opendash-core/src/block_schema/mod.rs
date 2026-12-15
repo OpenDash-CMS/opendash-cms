@@ -1,5 +1,4 @@
 pub mod field_sets;
-pub mod legacy_props;
 mod tests;
 mod validate;
 
@@ -10,10 +9,6 @@ pub use field_sets::{
     RESERVED_FIELD_SET_PREFIX, RawBlockFieldEntry, ResolvedFieldSet, ResolvedFieldSetMap,
     core_field_set_registry, is_core_field_set_msgid, parse_block_schema_with_field_sets,
     resolve_theme_field_sets,
-};
-pub use legacy_props::{
-    normalize_document_with_catalog, normalize_legacy_block_props,
-    normalize_legacy_block_props_for_schema, normalize_nodes_with_catalog,
 };
 pub use validate::{
     matches_pattern_list, valid_allowed_child_token, valid_allowed_context_token,

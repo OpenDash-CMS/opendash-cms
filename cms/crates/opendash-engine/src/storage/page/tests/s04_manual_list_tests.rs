@@ -216,7 +216,7 @@ async fn manual_list_mixed_cpt_fences_locale_translation_and_dedup() {
             block_id: "core/list".into(),
             props: serde_json::from_value(json!({
                 "query_mode": "manual",
-                "entry_ids": [post_en, prod_en, prod_vi, draft_en, trashed_en, priv_en, fr_dis],
+                "include_ids": [post_en, prod_en, prod_vi, draft_en, trashed_en, priv_en, fr_dis],
                 "columns": 3
             }))
             .unwrap(),

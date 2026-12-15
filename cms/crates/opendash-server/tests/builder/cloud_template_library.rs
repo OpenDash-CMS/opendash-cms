@@ -196,7 +196,7 @@ async fn start_mock_cloud() -> (String, MockCloudState, tokio::task::JoinHandle<
                         "children": [
                             {"id": "pg-hd", "block_id": "core/heading", "props": {"text": "Landing Starter"}},
                             {"id": "pg-img", "block_id": "core/image", "props": {"image": "$media:hero_img", "alt": "Starter"}},
-                            {"id": "pg-list", "block_id": "core/list", "props": {"type_key": "post", "page_size": 3}}
+                            {"id": "pg-list", "block_id": "core/list", "props": {"type_key": "post", "limit": 3}}
                         ]
                     }]
                 }]

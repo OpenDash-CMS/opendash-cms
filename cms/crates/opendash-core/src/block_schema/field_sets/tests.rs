@@ -1,7 +1,6 @@
 use serde_json::json;
 
 use super::*;
-use crate::block_schema::{normalize_legacy_block_props, normalize_legacy_block_props_for_schema};
 use crate::theme::ThemeManifest;
 
 #[test]
@@ -206,51 +205,6 @@ fn enforces_safety_rejections_cycles_responsive_in_scoped_and_dead_pruned_fields
 }
 
 #[test]
-fn legacy_normalizer_maps_all_wave1_props_idempotently() {
-    let list_schema: BlockSchema = serde_json::from_value(json!({
-        "schema_version": 1, "id": "core/list", "title": "List", "category": "content", "render": "native",
-        "fields": [
-            { "use_field_set": "core/entry_query", "flatten": true },
-            { "use_field_set": "core/pagination_controls", "flatten": true, "omit": ["align"] },
-            { "type": "range", "key": "columns", "label": "Columns", "min": 1, "max": 6, "step": 1, "responsive": true }
-        ]
-    }))
-    .unwrap();
-    let mut props = serde_json::from_value(json!({
-        "page_size": 4,
-        "entry_ids": [1, 2],
-        "term_id": 7,
-        "show_pagination": true,
-        "columns": "4"
-    }))
-    .unwrap();
-    normalize_legacy_block_props_for_schema("core/list", &list_schema, &mut props);
-    assert_eq!(props.get("limit"), Some(&json!(4)));
-    assert_eq!(props.get("include_ids"), Some(&json!([1, 2])));
-    assert_eq!(props.get("term_ids"), Some(&json!([7])));
-    assert_eq!(props.get("pagination_mode"), Some(&json!("numbers")));
-    assert_eq!(props.get("columns"), Some(&json!(4)));
-    assert!(!props.contains_key("term_id"));
-    assert!(!props.contains_key("show_pagination"));
-    let once = props.clone();
-    normalize_legacy_block_props_for_schema("core/list", &list_schema, &mut props);
-    assert_eq!(props, once);
-
-    let mut loop_props = serde_json::from_value(json!({ "surface_style": "unstyled" })).unwrap();
-    normalize_legacy_block_props("core/loop-item", &mut loop_props);
-    assert_eq!(loop_props.get("surface"), Some(&json!("none")));
-    assert!(!loop_props.contains_key("surface_style"));
-
-    let mut rev_props =
-        serde_json::from_value(json!({ "product_id": 0, "title": "Reviews" })).unwrap();
-    normalize_legacy_block_props("core/product-reviews", &mut rev_props);
-    assert_eq!(rev_props.get("source_mode"), Some(&json!("current")));
-    assert_eq!(rev_props.get("heading"), Some(&json!("Reviews")));
-    assert!(!rev_props.contains_key("product_id"));
-    assert!(!rev_props.contains_key("title"));
-}
-
-#[test]
 fn enforces_field_css_vars_and_updated_layout_set_bounds() {
     let reg = super::core_field_set_registry();
     let spacing = reg.get("core/box_spacing").expect("box_spacing");
@@ -323,70 +277,7 @@ fn enforces_field_css_vars_and_updated_layout_set_bounds() {
 }
 
 #[test]
-fn wave2_legacy_normalizer_handles_responsive_slider_gallery_card_and_media_landscape() {
-    let mut slider = serde_json::from_value(json!({
-        "slides_per_view": { "desktop": "5", "mobile": "2" },
-        "gap": "16",
-        "autoplay_seconds": "5"
-    }))
-    .unwrap();
-    normalize_legacy_block_props("core/slider", &mut slider);
-    assert_eq!(
-        slider.get("slides_per_view"),
-        Some(&json!({ "desktop": 5, "mobile": 2 }))
-    );
-    assert_eq!(slider.get("gap"), Some(&json!(16)));
-    assert_eq!(slider.get("autoplay_seconds"), Some(&json!(5)));
-
-    let mut gallery = serde_json::from_value(json!({
-        "columns": { "desktop": "4", "tablet": "2" },
-        "gap": "24",
-        "aspect_ratio": "landscape"
-    }))
-    .unwrap();
-    normalize_legacy_block_props("core/gallery", &mut gallery);
-    assert_eq!(
-        gallery.get("columns"),
-        Some(&json!({ "desktop": 4, "tablet": 2 }))
-    );
-    assert_eq!(gallery.get("gap"), Some(&json!(24)));
-    assert_eq!(gallery.get("aspect_ratio"), Some(&json!("16_9")));
-
-    let mut prod = serde_json::from_value(json!({ "aspect_ratio": "landscape" })).unwrap();
-    normalize_legacy_block_props("core/product-list", &mut prod);
-    assert_eq!(prod.get("aspect_ratio"), Some(&json!("4_3")));
-
-    let mut card = serde_json::from_value(json!({
-        "surface_style": "flat",
-        "tone": "outline",
-        "media_ratio": "landscape",
-        "icon": { "name": "sparkles" }
-    }))
-    .unwrap();
-    normalize_legacy_block_props("core/card", &mut card);
-    assert_eq!(card.get("tone"), Some(&json!("default")));
-    assert_eq!(card.get("surface"), Some(&json!("bordered")));
-    assert_eq!(card.get("bg_color"), Some(&json!("transparent")));
-    assert_eq!(card.get("aspect_ratio"), Some(&json!("16_9")));
-    assert_eq!(card.get("icon"), Some(&json!("sparkles")));
-    assert!(!card.contains_key("surface_style"));
-    assert!(!card.contains_key("media_ratio"));
-    let card_once = card.clone();
-    normalize_legacy_block_props("core/card", &mut card);
-    assert_eq!(card, card_once);
-
-    let mut ghost_card = serde_json::from_value(json!({
-        "surface_style": "elevated",
-        "tone": "ghost"
-    }))
-    .unwrap();
-    normalize_legacy_block_props("core/card", &mut ghost_card);
-    assert_eq!(ghost_card.get("surface"), Some(&json!("none")));
-    assert_eq!(ghost_card.get("tone"), Some(&json!("default")));
-}
-
-#[test]
-fn wave3_set_caps_legacy_normalizer_and_button_draft_compatibility() {
+fn wave3_set_caps_and_button_draft_compatibility() {
     let reg = super::core_field_set_registry();
     let filter_bar = reg
         .get("core/taxonomy_filter_bar")
@@ -440,38 +331,6 @@ fn wave3_set_caps_legacy_normalizer_and_button_draft_compatibility() {
             .max_chars,
         Some(512)
     );
-
-    let mut heading = serde_json::from_value(json!({ "size": "base" })).unwrap();
-    normalize_legacy_block_props("core/heading", &mut heading);
-    assert_eq!(heading.get("size"), Some(&json!("md")));
-
-    let mut entry_title = serde_json::from_value(json!({
-        "size": { "desktop": "base", "tablet": "lg", "mobile": "base" }
-    }))
-    .unwrap();
-    normalize_legacy_block_props("core/entry-title", &mut entry_title);
-    assert_eq!(
-        entry_title.get("size"),
-        Some(&json!({ "desktop": "md", "tablet": "lg", "mobile": "md" }))
-    );
-
-    let mut text_props =
-        serde_json::from_value(json!({ "font_size": "base", "size": "base" })).unwrap();
-    normalize_legacy_block_props("core/text", &mut text_props);
-    assert_eq!(text_props.get("font_size"), Some(&json!("base")));
-    assert_eq!(text_props.get("size"), Some(&json!("base")));
-
-    let mut pag = serde_json::from_value(json!({ "style": "compact" })).unwrap();
-    normalize_legacy_block_props("core/archive-pagination", &mut pag);
-    assert_eq!(pag.get("pagination_mode"), Some(&json!("compact")));
-    assert!(!pag.contains_key("style"));
-
-    let mut pag_both =
-        serde_json::from_value(json!({ "style": "prev_next", "pagination_mode": "numbers" }))
-            .unwrap();
-    normalize_legacy_block_props("core/archive-pagination", &mut pag_both);
-    assert_eq!(pag_both.get("pagination_mode"), Some(&json!("numbers")));
-    assert!(!pag_both.contains_key("style"));
 
     let btn_schema: BlockSchema = serde_json::from_value(json!({
         "schema_version": 1, "id": "core/button", "title": "Button", "category": "content", "render": "native",

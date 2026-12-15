@@ -183,7 +183,7 @@ impl<'a> ValidationWalk<'a> {
                 continue;
             }
 
-            let canonical_id = super::canonical_legacy_block_id(&node.block_id);
+            let canonical_id = node.block_id.as_str();
             let active_schema = self
                 .catalog
                 .get(canonical_id)
@@ -201,7 +201,7 @@ impl<'a> ValidationWalk<'a> {
                     .ok_or(BuilderError::Invalid(
                         "Block descriptor is unavailable or inactive",
                     ))?;
-                if super::canonical_legacy_block_id(&prev.node.block_id) != canonical_id
+                if prev.node.block_id.as_str() != canonical_id
                     || prev.node.props != node.props
                 {
                     return Err(BuilderError::Invalid(
@@ -289,21 +289,15 @@ impl<'a> ValidationWalk<'a> {
             let prev_props = self
                 .prev_index
                 .get(node.id.as_str())
-                .filter(|prev| {
-                    super::canonical_legacy_block_id(&prev.node.block_id) == canonical_id
-                })
+                .filter(|prev| prev.node.block_id.as_str() == canonical_id)
                 .map(|prev| &prev.node.props);
             self.fault.1 = "builder.invalid_field";
             if canonical_id == "core/list" {
                 super::list_rules::validate_source(&node.props)?;
             }
-            let normalized_props = super::list_rules::validate_values_with_legacy_fallbacks(
-                canonical_id,
-                schema,
-                &node.props,
-                prev_props,
-                self.allow_unfiltered_html,
-            )?;
+            schema
+                .validate_values_with_html_policy(&node.props, prev_props, self.allow_unfiltered_html)
+                .map_err(BuilderError::Invalid)?;
 
             if canonical_id == "core/accordion" && node.is_bound_accordion() {
                 for key in [
@@ -326,7 +320,7 @@ impl<'a> ValidationWalk<'a> {
                 }
             }
             if canonical_id == "core/list" {
-                super::list_rules::validate_list_cross_fields(&normalized_props)?;
+                super::list_rules::validate_list_cross_fields(&node.props)?;
             } else if node.block_id == "core/embed"
                 && let Some(raw_url) = node.props.get("url").and_then(Value::as_str).map(str::trim)
                 && !raw_url.is_empty()

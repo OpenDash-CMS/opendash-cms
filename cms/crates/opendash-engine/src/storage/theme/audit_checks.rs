@@ -3,10 +3,7 @@
 use super::{audit::Report, source_media_graph::Catalog, *};
 use crate::storage::{builder, fields, overrides};
 use opendash_core::{
-    builder::{
-        BlockNode, BuilderContextTarget, BuilderDocument, canonical_legacy_block_id,
-        validate_preview_document,
-    },
+    builder::{BlockNode, BuilderContextTarget, BuilderDocument, validate_preview_document},
     registry::{DeclarationState, ProviderStatus},
 };
 use sqlx::SqliteConnection;
@@ -159,7 +156,7 @@ impl Checks<'_> {
                     .enumerate()
                     .map(|(i, n)| (n, format!("{path}.children[{i}]"))),
             );
-            let id = canonical_legacy_block_id(&node.block_id);
+            let id = node.block_id.as_str();
             let Some(reg) = self.catalog.get(id) else {
                 out.issue(
                     k,

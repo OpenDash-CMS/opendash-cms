@@ -384,14 +384,14 @@ fn ergonomics_section_bleed_row_grid12_contact_grid_and_unstyled_loop() {
                                 "core/list",
                                 json!({
                                     "type_key": "post",
-                                    "show_pagination": false,
+                                    "pagination_mode": "none",
                                     "gap": 18,
                                     "columns": { "desktop": 3, "tablet": 2 }
                                 }),
                                 vec![node(
                                     "li-1",
                                     "core/loop-item",
-                                    json!({ "surface_style": "unstyled" }),
+                                    json!({ "surface": "none" }),
                                     vec![node("et-1", "core/entry-title", json!({}), vec![])],
                                 )],
                             ),

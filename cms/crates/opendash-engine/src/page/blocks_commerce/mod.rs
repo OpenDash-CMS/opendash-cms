@@ -9,12 +9,12 @@ mod product_list;
 
 use std::collections::BTreeMap;
 
-use opendash_core::builder::{BlockNode, canonical_legacy_block_id};
+use opendash_core::builder::BlockNode;
 use serde_json::Value;
 
 use super::{
     BuilderTemplateContext, RenderBudget, blocks_commerce_reviews::render_product_reviews_node,
-    blocks_layout_grid::resolve_grid_vars, blocks_layout_surface::normalized_block_props,
+    blocks_layout_grid::resolve_grid_vars,
 };
 use crate::{
     content_render::EntryView,
@@ -31,7 +31,7 @@ pub(super) const PRODUCT_PLACEHOLDER_SVG: &str = "<div class=\"w-full h-full bg-
 
 pub fn is_commerce_block_id(block_id: &str) -> bool {
     matches!(
-        canonical_legacy_block_id(block_id),
+        block_id,
         "core/product-list"
             | "core/product-filters"
             | "core/product-sort"
@@ -99,11 +99,11 @@ pub(super) fn bool_prop(node: &BlockNode, key: &str, default: bool) -> bool {
     bool_map_prop(&node.props, key, default)
 }
 
-pub(super) fn commerce_props(
-    state: &BuilderRenderContext,
-    node: &BlockNode,
-) -> BTreeMap<String, Value> {
-    normalized_block_props(state, node)
+pub(super) fn commerce_props<'a>(
+    _state: &BuilderRenderContext,
+    node: &'a BlockNode,
+) -> &'a BTreeMap<String, Value> {
+    &node.props
 }
 
 pub(super) fn storefront_url(
@@ -297,7 +297,7 @@ pub(super) fn render_commerce_block(
     scope: &str,
 ) -> Option<String> {
     let vi = opendash_core::commerce::is_vi_locale(&state.locale);
-    match canonical_legacy_block_id(&node.block_id) {
+    match node.block_id.as_str() {
         "core/product-filters" | "core/product-sort" | "core/product-active-filters" => {
             Some(facets::render(state, node, vi))
         }

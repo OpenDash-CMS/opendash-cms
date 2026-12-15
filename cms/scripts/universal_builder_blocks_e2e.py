@@ -99,7 +99,7 @@ def build_e2e_theme_zip(*, inject_bad_pattern: bool = False) -> bytes:
         '<!-- od:core/row {"id":"arc-r"} --><!-- od:core/column {"id":"arc-c","props":{"span":12}} -->'
         '<!-- od:core/archive-title {"id":"arc-t","props":{"tag":"h1"}} /-->'
         '<!-- od:core/archive-loop {"id":"arc-loop","props":{"columns":{"desktop":3,"tablet":2,"mobile":1}}} -->'
-        '<!-- od:core/loop-item {"id":"arc-li","props":{"surface_style":"bordered"}} -->'
+        '<!-- od:core/loop-item {"id":"arc-li","props":{"surface":"bordered"}} -->'
         '<!-- od:core/entry-title {"id":"arc-et","props":{"tag":"h2"}} /-->'
         '<!-- /od:core/loop-item --><!-- /od:core/archive-loop -->'
         '<!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->'
@@ -401,13 +401,13 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                                     "block_id": "core/list",
                                     "props": {
                                         "query_mode": "manual",
-                                        "entry_ids": [post_vi["id"], prod_vi["id"], prod_en["id"], draft_e["id"], trash_e["id"], priv_e["id"], fr_post["id"]],
+                                        "include_ids": [post_vi["id"], prod_vi["id"], prod_en["id"], draft_e["id"], trash_e["id"], priv_e["id"], fr_post["id"]],
                                         "columns": {"desktop": 3, "tablet": 2, "mobile": 1},
                                     },
                                     "children": [{
                                         "id": "curated-li",
                                         "block_id": "core/loop-item",
-                                        "props": {"surface_style": "bordered", "card_link_to_entry": True},
+                                        "props": {"surface": "bordered", "card_link_to_entry": True},
                                         "children": [
                                             {"id": "cli-badge", "block_id": "core/badge", "props": {"text": "Curated", "variant": "subtle", "tone": "primary", "size": "sm"}},
                                             {"id": "cli-title", "block_id": "core/entry-title", "props": {"tag": "h3", "size": {"desktop": "lg"}}},

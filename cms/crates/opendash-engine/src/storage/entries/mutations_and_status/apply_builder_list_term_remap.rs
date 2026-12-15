@@ -6,7 +6,7 @@ fn remap_nodes(
 ) -> bool {
     let mut changed = false;
     for node in nodes {
-        if opendash_core::builder::canonical_legacy_block_id(&node.block_id) == "core/list" {
+        if node.block_id == "core/list" {
             let mut migrated_ids: Option<Vec<i64>> = None;
             if let Some(arr) = node
                 .props
@@ -29,18 +29,6 @@ fn remap_nodes(
                     changed = true;
                 }
                 migrated_ids = Some(next_ids);
-            }
-            if let Some(old) =
-                opendash_core::builder::parse_positive_i64_prop(node.props.get("term_id"))
-            {
-                if let Some(next) = remap.get(&old).copied() {
-                    let list = migrated_ids.get_or_insert_with(Vec::new);
-                    if !list.contains(&next) {
-                        list.push(next);
-                    }
-                }
-                node.props.remove("term_id");
-                changed = true;
             }
             if let Some(next_ids) = migrated_ids {
                 if next_ids.is_empty() {

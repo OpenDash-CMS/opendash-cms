@@ -127,7 +127,7 @@ async fn storefront_routes_jsonld_vietqr_cache_discipline_and_studio_blocks() {
             "children": [
                 { "id": "cb-1", "block_id": "core/cart-badge", "props": { "label": "Bag", "href": "/cart" } },
                 { "id": "mc-1", "block_id": "core/mini-cart", "props": { "heading": "Quick Bag", "checkout_label": "Pay Now" } },
-                { "id": "pg-1", "block_id": "core/product-grid", "props": { "title": "Featured Goods", "columns": "3", "limit": 6 } },
+                { "id": "pg-1", "block_id": "core/product-list", "props": { "title": "Featured Goods", "columns": 3, "limit": 6 } },
                 { "id": "gal-1", "block_id": "core/product-gallery", "props": { "product_id": eid, "show_thumbnails": true } },
                 { "id": "buy-1", "block_id": "core/product-buy-box", "props": { "product_id": eid, "button_label": "Buy Mug", "show_sku": true, "show_stock": true } },
                 { "id": "buy-spec", "block_id": "core/product-buy-box", "props": { "source_mode": "specific", "product_id": eid, "surface": "bordered", "button_label": "Specific Buy", "show_sku": false, "show_stock": false } }
@@ -394,7 +394,7 @@ async fn storefront_ui_blocks_public_catalog_and_global_shell() {
         assert_eq!(ar.status(), StatusCode::OK, "asset {asset_path}");
     }
 
-    // 3. Builder page with new product-list (grid/row/slider), product-categories, product-search & legacy product-grid.
+    // 3. Builder page with product-list (grid/row/slider), product-categories, product-search.
     let ui_resp = site
         .admin_req(
             Method::POST,
@@ -420,7 +420,7 @@ async fn storefront_ui_blocks_public_catalog_and_global_shell() {
                 { "id": "pl-row", "block_id": "core/product-list", "props": { "layout": "row", "columns": "4" } },
                 { "id": "pl-sld", "block_id": "core/product-list", "props": { "layout": "slider", "columns": "3" } },
                 { "id": "pl-wave1", "block_id": "core/product-list", "props": { "layout": "slider", "on_sale_only": true, "autoplay_seconds": 5, "show_dots": true, "taxonomy_filter": { "show_taxonomy_filter": true, "filter_taxonomy": "product_cat" } } },
-                { "id": "pg-leg", "block_id": "core/product-grid", "props": { "title": "Legacy Alias Grid", "columns": "2", "limit": 4 } }
+                { "id": "pg-leg", "block_id": "core/product-list", "props": { "title": "Legacy Alias Grid", "columns": 2, "limit": 4 } }
             ]
         }]
     });

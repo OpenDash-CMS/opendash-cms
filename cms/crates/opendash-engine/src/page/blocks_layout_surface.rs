@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use opendash_core::builder::{BlockNode, canonical_legacy_block_id};
+use opendash_core::builder::BlockNode;
 use serde_json::Value;
 
 use super::blocks_layout::{spacing_classes_or_attr, str_prop};
@@ -123,43 +123,6 @@ pub(super) fn container_surface_classes(
         cls.push("p-6".to_owned());
     }
     cls
-}
-
-/// Normalizes legacy props for `node` against its active declared schema if available.
-pub(super) fn normalized_block_props(
-    state: &BuilderRenderContext,
-    node: &BlockNode,
-) -> BTreeMap<String, Value> {
-    let mut props = node.props.clone();
-    let canonical = canonical_legacy_block_id(&node.block_id);
-    if let Some(def) = state.declared_blocks.get(canonical) {
-        opendash_core::block_schema::normalize_legacy_block_props_for_schema(
-            canonical,
-            &def.schema.schema,
-            &mut props,
-        );
-    } else {
-        opendash_core::block_schema::normalize_legacy_block_props(canonical, &mut props);
-    }
-    props
-}
-
-/// Returns a cloned node tree with all props normalized once before rendering/child inspection.
-pub(super) fn normalize_nodes_for_render(
-    state: &BuilderRenderContext,
-    nodes: &[BlockNode],
-) -> Vec<BlockNode> {
-    nodes
-        .iter()
-        .map(|node| {
-            let mut next = node.clone();
-            next.props = normalized_block_props(state, node);
-            if !node.children.is_empty() {
-                next.children = normalize_nodes_for_render(state, &node.children);
-            }
-            next
-        })
-        .collect()
 }
 
 /// Resolves classes for `core/box_surface` (`surface`, `tone`, `radius`, `hover_effect`) and
@@ -285,10 +248,9 @@ pub(super) fn block_spacing_wrappers(
     block_id: &str,
     props: &BTreeMap<String, Value>,
 ) -> (Vec<String>, bool, Vec<String>, bool) {
-    let canonical = canonical_legacy_block_id(block_id);
     let fields = state
         .declared_blocks
-        .get(canonical)
+        .get(block_id)
         .map(|d| d.schema.schema.fields.as_slice())
         .unwrap_or(&[]);
     let (pad_tw, pad_fb) = spacing_classes_or_attr(fields, props, "padding");

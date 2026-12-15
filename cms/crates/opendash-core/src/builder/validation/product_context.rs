@@ -87,10 +87,8 @@ fn walk(
             continue;
         }
         let key = node.block_id.as_str();
-        if matches!(
-            key,
-            "core/product-list" | "core/product-grid" | "core/related-products"
-        ) && (node.children.len() > 1
+        if matches!(key, "core/product-list" | "core/related-products")
+            && (node.children.len() > 1
             || node
                 .children
                 .iter()

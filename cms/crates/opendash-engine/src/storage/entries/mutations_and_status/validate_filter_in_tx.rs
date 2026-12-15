@@ -439,7 +439,7 @@ pub(in crate::storage) fn collect_builder_list_term_ids(
 ) -> Vec<i64> {
     let mut out = Vec::new();
     doc.walk_blocks(|node, _| {
-        if opendash_core::builder::canonical_legacy_block_id(&node.block_id) == "core/list" {
+        if node.block_id == "core/list" {
             if let Some(arr) = node
                 .props
                 .get("term_ids")
@@ -452,12 +452,6 @@ pub(in crate::storage) fn collect_builder_list_term_ids(
                         out.push(id);
                     }
                 }
-            }
-            if let Some(id) =
-                opendash_core::builder::parse_positive_i64_prop(node.props.get("term_id"))
-                && !out.contains(&id)
-            {
-                out.push(id);
             }
         }
     });

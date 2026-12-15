@@ -770,7 +770,7 @@ async fn s03_template_blocks_loops_xss_preview_and_public_routes_e2e() {
                                     { "id": "pg-ec", "block_id": "core/entry-content" },
                                     {
                                         "id": "pg-list", "block_id": "core/list",
-                                        "props": { "type_key": "product", "page_size": 2 },
+                                        "props": { "type_key": "product", "limit": 2 },
                                         "children": [{
                                             "id": "pg-li", "block_id": "core/loop-item",
                                             "children": [{ "id": "pg-lt", "block_id": "core/entry-title", "props": { "tag": "h3" } }]
@@ -1051,14 +1051,14 @@ async fn spec_b_s05_core_list_cpt_custom_loop_block_and_privacy() {
                         "props": {
                             "type_key": "bike",
                             "sort": "title_asc",
-                            "show_pagination": false,
+                            "pagination_mode": "none",
                             "gap": 18,
                             "columns": { "desktop": 2, "tablet": 2 }
                         },
                         "children": [{
                             "id": "hb-li",
                             "block_id": "core/loop-item",
-                            "props": { "surface_style": "unstyled" },
+                            "props": { "surface": "none" },
                             "children": [{
                                 "id": "hb-card",
                                 "block_id": "bike-loop-theme/bike-card",

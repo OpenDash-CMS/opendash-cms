@@ -52,12 +52,6 @@ fn generic_term_pair_survives_public_list_ast_serialization() {
     assert_eq!(node.props.get("term_ids"), Some(&json!([41])));
     assert!(!node.props.contains_key("category_id"));
     assert!(!node.props.contains_key("tag_id"));
-
-    let legacy = document(json!({
-        "type_key":"books_t02", "taxonomy_key":"genre_t02", "term_id":41,
-        "include_descendants":true, "page_size":7, "sort":"id_asc"
-    }));
-    legacy.validate_for_save(&catalog, &ctx, None).unwrap();
 }
 
 #[test]
@@ -69,6 +63,7 @@ fn incompatible_or_incomplete_generic_pair_is_rejected_without_legacy_regression
     for invalid in [
         json!({"type_key":"post", "term_id":41}),
         json!({"type_key":"post", "term_ids":[41]}),
+        json!({"type_key":"post", "taxonomy_key":"genre_t02", "term_id":41, "include_descendants":true}),
         json!({"type_key":"post", "taxonomy_key":"genre_t02", "include_descendants":true}),
         json!({"type_key":"post", "taxonomy_key":"genre_t02", "term_id":0}),
         json!({"type_key":"post", "taxonomy_key":"genre_t02", "term_ids":[0]}),
@@ -85,9 +80,7 @@ fn incompatible_or_incomplete_generic_pair_is_rejected_without_legacy_regression
     }
     for valid in [
         json!({"type_key":"post", "taxonomy_key":"genre_t02"}),
-        json!({"type_key":"post", "taxonomy_key":"category", "term_id":7, "include_descendants":true}),
         json!({"type_key":"post", "taxonomy_key":"category", "term_ids":[7], "include_descendants":true}),
-        json!({"type_key":"post", "taxonomy_key":"tag", "term_id":11}),
         json!({"type_key":"post", "taxonomy_key":"tag", "term_ids":[11]}),
     ] {
         document(valid)

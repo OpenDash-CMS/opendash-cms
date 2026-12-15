@@ -339,9 +339,9 @@ fn wave2_slide_background_slider_gallery_video_and_legacy_direct_render() {
                     "leg-card",
                     "core/card",
                     json!({
-                        "surface_style": "elevated",
-                        "tone": "outline",
-                        "media_ratio": "landscape",
+                        "surface": "bordered",
+                        "tone": "default",
+                        "aspect_ratio": "3_2",
                         "image": img_id,
                         "icon": { "name": "star" },
                         "reveal": "zoom_in",
@@ -357,7 +357,7 @@ fn wave2_slide_background_slider_gallery_video_and_legacy_direct_render() {
                 node(
                     "leg-sld",
                     "core/slider",
-                    json!({ "slides_per_view": "3" }),
+                    json!({ "slides_per_view": 3 }),
                     vec![node("leg-sl1", "core/slide", json!({}), vec![])],
                 ),
             ],
@@ -413,7 +413,7 @@ fn wave2_slide_background_slider_gallery_video_and_legacy_direct_render() {
     assert!(html.contains("od-slider-cols-3"), "{html}");
     assert!(
         html.contains("shadow-xs border border-od-border"),
-        "legacy tone=outline must outrank surface_style=elevated -> surface=bordered: {html}"
+        "canonical surface=bordered must render border classes: {html}"
     );
     let vid_slice = &html[html.find("data-block-id=\"core/video\"").unwrap()..];
     let vid_end = vid_slice.find("</figure>").unwrap();

@@ -1,15 +1,4 @@
 use super::*;
-use crate::block_schema::{BlockSchema, normalize_legacy_block_props_for_schema};
-
-fn valid_legacy_term_slug(val: &Value) -> bool {
-    val.is_null()
-        || val.as_str().is_some_and(|s| {
-            s.len() <= 64
-                && s.is_ascii()
-                && s.bytes()
-                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
-        })
-}
 
 fn validate_positive_id_list(
     arr: &[Value],
@@ -42,7 +31,6 @@ pub(super) fn validate_source(props: &BTreeMap<String, Value>) -> Result<bool, B
             .get("taxonomy_key")
             .and_then(Value::as_str)
             .is_none_or(|s| s.trim().is_empty())
-        || props.get("term_id").is_some_and(|v| !v.is_null())
         || props
             .get("term_ids")
             .is_some_and(|v| !v.is_null() && !v.as_array().is_some_and(Vec::is_empty))
@@ -67,11 +55,7 @@ pub(super) fn validate_list_cross_fields(
         .and_then(Value::as_str)
         .unwrap_or("dynamic");
     if query_mode == "manual" {
-        let Some(arr) = props
-            .get("include_ids")
-            .or_else(|| props.get("entry_ids"))
-            .and_then(Value::as_array)
-        else {
+        let Some(arr) = props.get("include_ids").and_then(Value::as_array) else {
             return Err(BuilderError::Invalid(
                 "Manual core/list requires include_ids array",
             ));
@@ -128,11 +112,6 @@ pub(super) fn validate_list_cross_fields(
             "Duplicate Builder list term_ids filter",
         )?;
         has_selected_terms = !arr.is_empty();
-    } else if let Some(term_val) = props.get("term_id").filter(|v| !v.is_null()) {
-        if parse_positive_i64_prop(Some(term_val)).is_none() {
-            return Err(BuilderError::Invalid("Invalid Builder list term_id filter"));
-        }
-        has_selected_terms = true;
     }
 
     if has_selected_terms && !has_tax {
@@ -148,60 +127,4 @@ pub(super) fn validate_list_cross_fields(
         ));
     }
     Ok(())
-}
-
-pub(super) fn validate_values_with_legacy_fallbacks(
-    canonical_id: &str,
-    schema: &BlockSchema,
-    raw_props: &BTreeMap<String, Value>,
-    raw_prev: Option<&BTreeMap<String, Value>>,
-    allow_unfiltered_html: bool,
-) -> Result<BTreeMap<String, Value>, BuilderError> {
-    let mut eff_props = raw_props.clone();
-    normalize_legacy_block_props_for_schema(canonical_id, schema, &mut eff_props);
-    let mut eff_prev = raw_prev.cloned();
-    if let Some(ref mut prev_map) = eff_prev {
-        normalize_legacy_block_props_for_schema(canonical_id, schema, prev_map);
-    }
-
-    let mut clean_cur = eff_props.clone();
-    let mut clean_prev = eff_prev.clone();
-
-    if matches!(
-        canonical_id,
-        "core/product-list" | "core/product-categories" | "core/related-products"
-    ) && let Some(title_val) = clean_cur.remove("title")
-    {
-        if !title_val
-            .as_str()
-            .is_some_and(|s| !s.chars().any(char::is_control) && s.chars().count() <= 120)
-        {
-            return Err(BuilderError::Invalid(
-                "Invalid legacy commerce block title prop",
-            ));
-        }
-        if let Some(ref mut prev_map) = clean_prev {
-            prev_map.remove("title");
-        }
-    }
-
-    if canonical_id == "core/product-list" {
-        for slug_key in ["category", "tag"] {
-            if let Some(val) = clean_cur.remove(slug_key)
-                && !valid_legacy_term_slug(&val)
-            {
-                return Err(BuilderError::Invalid(
-                    "Invalid legacy product-list category/tag slug prop",
-                ));
-            }
-            if let Some(ref mut prev_map) = clean_prev {
-                prev_map.remove(slug_key);
-            }
-        }
-    }
-
-    schema
-        .validate_values_with_html_policy(&clean_cur, clean_prev.as_ref(), allow_unfiltered_html)
-        .map_err(BuilderError::Invalid)?;
-    Ok(eff_props)
 }

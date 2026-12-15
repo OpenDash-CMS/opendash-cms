@@ -374,9 +374,9 @@ async fn s01_core_sync_cleanup_list_offset_and_fail_closed_locale_filters() {
                             "id": "list-1", "block_id": "core/list",
                             "props": {
                                 "type_key": "post",
-                                "page_size": 5,
+                                "limit": 5,
                                 "taxonomy_key": "category",
-                                "term_id": cat_id
+                                "term_ids": [cat_id]
                             }
                         }]
                     }]

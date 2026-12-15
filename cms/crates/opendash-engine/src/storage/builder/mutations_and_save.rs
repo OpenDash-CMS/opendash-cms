@@ -122,9 +122,7 @@ fn node_list_or_pattern_in_slice(
             return true;
         }
         if schemas
-            .get(opendash_core::builder::canonical_legacy_block_id(
-                &node.block_id,
-            ))
+            .get(&node.block_id)
             .is_some_and(|entry| {
                 entry.status == ProviderStatus::Active
                     && entry.declaration_state == DeclarationState::Declared
@@ -152,25 +150,19 @@ fn strip_node_defaults(
     schemas: &RegistryCatalog<RegisteredBlockSchema>,
     in_product_card: bool,
 ) {
-    let canonical = opendash_core::builder::canonical_legacy_block_id(&node.block_id);
-    if let Some(entry) = schemas.get(canonical)
+    if let Some(entry) = schemas.get(&node.block_id)
         && entry.status == ProviderStatus::Active
         && entry.declaration_state == DeclarationState::Declared
     {
-        opendash_core::block_schema::normalize_legacy_block_props_for_schema(
-            canonical,
-            &entry.descriptor.schema,
-            &mut node.props,
-        );
         // Presence selects native layout inside a product card. Removing even a
         // default-valued field can turn a configured wrapper into a legacy one.
         let wrapper =
-            in_product_card && matches!(canonical, "core/row" | "core/column" | "core/stack");
+            in_product_card && matches!(node.block_id.as_str(), "core/row" | "core/column" | "core/stack");
         if !wrapper {
             // A list may have a different fallback from the shared grid schema
             // (related products use four columns, categories use a 16px gap).
             let grid = matches!(
-                canonical,
+                node.block_id.as_str(),
                 "core/product-list" | "core/related-products" | "core/product-categories"
             );
             let explicit = if grid {
@@ -184,15 +176,10 @@ fn strip_node_defaults(
             entry.descriptor.schema.strip_default_props(&mut node.props);
             node.props.extend(explicit.into_iter().flatten());
         }
-    } else if canonical.starts_with("core/") {
-        opendash_core::block_schema::normalize_legacy_block_props(canonical, &mut node.props);
     }
+    let is_card = node.block_id == "core/product-card";
     for child in &mut node.children {
-        strip_node_defaults(
-            child,
-            schemas,
-            in_product_card || canonical == "core/product-card",
-        );
+        strip_node_defaults(child, schemas, in_product_card || is_card);
     }
 }
 

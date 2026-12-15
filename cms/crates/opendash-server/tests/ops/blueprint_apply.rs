@@ -344,12 +344,12 @@ async fn spec_b_s05_http_rejects_media_file_and_cli_seed_is_idempotent() {
     let seed_list = serde_json::json!({
         "id": "seed-list",
         "block_id": "core/list",
-        "props": { "type_key": "bike", "sort": "title_asc", "show_pagination": false },
+        "props": { "type_key": "bike", "sort": "title_asc", "pagination_mode": "none" },
         "children": [
             {
                 "id": "seed-li",
                 "block_id": "core/loop-item",
-                "props": { "surface_style": "unstyled" },
+                "props": { "surface": "none" },
                 "children": [
                     { "id": "seed-bt", "block_id": "core/entry-title", "props": { "tag": "h3" } }
                 ]

@@ -2,9 +2,7 @@ use std::fmt::Write as _;
 
 use crate::storage::commerce::{PublicProductReviewView, PublicProductReviewsPage};
 
-use super::blocks_layout_surface::{
-    block_spacing_wrappers, normalized_block_props, wrap_margin_if_needed,
-};
+use super::blocks_layout_surface::{block_spacing_wrappers, wrap_margin_if_needed};
 use super::escape_html;
 
 fn render_star_text(rating: i64) -> String {
@@ -23,10 +21,9 @@ pub fn render_product_reviews_node(
     is_preview: bool,
     vi: bool,
 ) -> String {
-    let props = normalized_block_props(state, node);
+    let props = &node.props;
     let heading = props
         .get("heading")
-        .or_else(|| props.get("title"))
         .and_then(serde_json::Value::as_str)
         .filter(|s| !s.trim().is_empty())
         .unwrap_or(if vi {
