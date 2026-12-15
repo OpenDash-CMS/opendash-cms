@@ -123,7 +123,7 @@ export function StudioBlockPresets({
 
   return (
     <section
-      className="min-w-0 space-y-3 p-2.5"
+      className="min-w-0 bg-white"
       data-testid="studio-block-presets"
       aria-label={metadataLabel(item.schema, 'title', item.schema.title)}
       onKeyDown={e => {
@@ -133,17 +133,17 @@ export function StudioBlockPresets({
         }
       }}
     >
-      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-slate-200 bg-zinc-50/95 pb-2">
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-zinc-200 bg-white/95 px-3 py-2 backdrop-blur-xs">
         <button
           ref={backBtnRef}
           type="button"
           data-testid="studio-presets-back"
           onClick={onBack}
-          className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          className="inline-flex items-center gap-1 rounded border border-zinc-200 bg-white px-2 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-od-accent"
         >
           {__("Back")}
         </button>
-        <span className="min-w-0 truncate text-xs font-semibold text-slate-900">
+        <span className="min-w-0 truncate text-xs font-semibold text-zinc-900">
           {metadataLabel(item.schema, 'title', item.schema.title)}
         </span>
         <button
@@ -152,13 +152,13 @@ export function StudioBlockPresets({
           disabled={disabled || choice.defaultBlockedReason !== null}
           title={choice.defaultBlockedReason ?? item.block_id}
           onClick={() => onInsertBlock(parentId, item.block_id)}
-          className="shrink-0 rounded bg-slate-900 px-2 py-1 text-[11px] font-medium text-white hover:bg-slate-800 disabled:opacity-45"
+          className="shrink-0 rounded bg-od-accent px-2 py-1 text-[11px] font-medium text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-45"
         >
           {__("Insert default")}
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-2">
+      <div className="divide-y divide-zinc-200 border-b border-zinc-200">
         {presets.map(preset => {
           const presetBlocked = evaluator.evaluateCandidate(item.schema, preset.key);
           const preview = describePresetPreview(item.block_id, preset);
@@ -177,7 +177,7 @@ export function StudioBlockPresets({
               onClick={() => onInsertBlock(parentId, item.block_id, preset.key)}
               data-preset-key={preset.key}
               data-row-mode={preview.mode ?? undefined}
-              className="flex w-full min-w-0 flex-col gap-1.5 rounded-lg border border-slate-200 bg-white p-2.5 text-left hover:border-sky-300 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-sky-600 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full min-w-0 flex-col gap-1.5 bg-white px-3 py-2.5 text-left transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-od-accent disabled:cursor-not-allowed disabled:opacity-50"
             >
               {preview.kind === 'row' && preview.mode ? (
                 <RowTrackDiagram tracks={preview.tracks} mode={preview.mode} />
@@ -185,11 +185,11 @@ export function StudioBlockPresets({
                 <StudioBlockWireframe kind={wfKind} />
               )}
               <div className="flex w-full items-center justify-between gap-2">
-                <span className="min-w-0 truncate text-xs font-semibold text-slate-800">
+                <span className="min-w-0 truncate text-xs font-semibold text-zinc-800">
                   {metadataLabel(preset, 'title', preset.title)}
                 </span>
                 {modeLabel && (
-                  <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                  <span className="shrink-0 text-[10px] font-medium text-zinc-500">
                     {modeLabel}
                     {preview.mode === 'grid_12' && preview.ratioText ? ' · ' + preview.ratioText : ''}
                   </span>

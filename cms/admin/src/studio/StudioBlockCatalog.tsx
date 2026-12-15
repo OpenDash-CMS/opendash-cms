@@ -235,9 +235,9 @@ export function StudioBlockCatalog({
   );
   const mediaLimit = imageCatalogItem ? evaluator.evaluateCandidate(imageCatalogItem.schema) : null;
 
-  const shortcutBtn = 'flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 '
-    + 'text-left text-xs font-medium text-slate-800 hover:border-sky-300 hover:bg-sky-50 '
-    + 'focus-visible:outline-2 focus-visible:outline-sky-600 disabled:cursor-not-allowed disabled:opacity-45';
+  const shortcutBtn = 'flex min-w-0 flex-1 items-center justify-center gap-1.5 bg-white px-2.5 py-2 '
+    + 'text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950 '
+    + 'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-od-accent disabled:cursor-not-allowed disabled:opacity-45';
   const allBlocked = groupedSections.length > 0 && groupedSections.every(s => !s.hasValidChoice);
 
   const renderCatalogCard = (
@@ -266,16 +266,16 @@ export function StudioBlockCatalog({
             onInsertBlock(parentId, item.block_id);
           }
         }}
-        className="flex min-w-0 items-center gap-2 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-left hover:border-sky-300 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-sky-600 disabled:cursor-not-allowed disabled:opacity-45"
+        className="flex min-w-0 items-center gap-2 rounded px-2 py-1.5 text-left transition-colors hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-od-accent disabled:cursor-not-allowed disabled:opacity-45"
       >
         <span
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-sky-50 text-sky-700"
+          className="flex h-4 w-4 shrink-0 items-center justify-center text-od-accent"
           data-icon-name={icon.iconName}
           aria-hidden="true"
         >
           <svg
             viewBox="0 0 24 24"
-            className="h-3.5 w-3.5"
+            className="h-4 w-4"
             fill="none"
             stroke="currentColor"
             strokeWidth={2}
@@ -284,38 +284,40 @@ export function StudioBlockCatalog({
             dangerouslySetInnerHTML={{ __html: icon.paths }}
           />
         </span>
-        <span className="min-w-0 flex-1 truncate text-xs font-medium text-slate-800">
+        <span className="min-w-0 flex-1 truncate text-xs font-medium text-zinc-800">
           {metadataLabel(item.schema, 'title', item.schema.title)}
         </span>
-        {hasPresets && <span aria-hidden="true" className="shrink-0 text-[11px] text-slate-400">›</span>}
+        {hasPresets && <span aria-hidden="true" className="shrink-0 text-[11px] text-zinc-400">›</span>}
       </button>
     );
   };
 
   return (
-    <section ref={rootSectionRef} className="min-w-0 space-y-2.5 p-2.5" aria-label={_x("Add block", "studio.add_block_61")}>
-      <div className="sticky top-0 z-10 space-y-2 border-b border-slate-200/80 bg-zinc-50/95 pb-2 backdrop-blur-sm">
-        <label className="block text-xs font-medium text-slate-700">
-          <span className="sr-only">{__("Find block or element")}</span>
-          <input
-            ref={searchInputRef}
-            type="search"
-            value={query}
-            onChange={event => setQuery(event.target.value)}
-            onKeyDown={e => {
-              if (e.key === 'Escape' && query) {
-                e.preventDefault();
-                setQuery('');
-              }
-            }}
-            placeholder={__("Search by name or block ID…")}
-            aria-label={__("Find block or element")}
-            className="block h-8 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 focus-visible:outline-2 focus-visible:outline-sky-600"
-          />
-        </label>
+    <section ref={rootSectionRef} className="min-w-0 bg-white" aria-label={_x("Add block", "studio.add_block_61")}>
+      <div className="sticky top-0 z-10 border-b border-zinc-200 bg-white/95 backdrop-blur-xs">
+        <div className="px-3 py-2">
+          <label className="block text-xs font-medium text-zinc-700">
+            <span className="sr-only">{__("Find block or element")}</span>
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={query}
+              onChange={event => setQuery(event.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'Escape' && query) {
+                  e.preventDefault();
+                  setQuery('');
+                }
+              }}
+              placeholder={__("Search by name or block ID…")}
+              aria-label={__("Find block or element")}
+              className="block h-8 w-full rounded-md border border-zinc-200 bg-zinc-50 px-2.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-od-accent focus:bg-white focus-visible:outline-2 focus-visible:outline-od-accent"
+            />
+          </label>
+        </div>
 
         {(parentId === null || canPickImage) && !normalized && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex divide-x divide-zinc-200 border-t border-zinc-200">
             {parentId === null && (
               <button
                 type="button"
@@ -325,7 +327,7 @@ export function StudioBlockCatalog({
                 disabled={disabled || libraryLimit}
                 onClick={onOpenPatternLibrary}
               >
-                <span aria-hidden="true" className="shrink-0 text-sm text-sky-600">▦</span>
+                <span aria-hidden="true" className="shrink-0 text-sm text-od-accent">▦</span>
                 <span className="truncate">{__("Patterns")}</span>
               </button>
             )}
@@ -339,7 +341,7 @@ export function StudioBlockCatalog({
                 onClick={() => onOpenMediaPicker(parentId)}
                 className={shortcutBtn}
               >
-                <span aria-hidden="true" className="shrink-0 text-sm text-sky-600">▧</span>
+                <span aria-hidden="true" className="shrink-0 text-sm text-od-accent">▧</span>
                 <span className="truncate">{__("Media library")}</span>
               </button>
             )}
@@ -348,29 +350,29 @@ export function StudioBlockCatalog({
       </div>
 
       {allBlocked && (
-        <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-amber-800">
+        <p role="status" className="border-b border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
           {__("All blocks are blocked at this location.")}
         </p>
       )}
 
-      <div className="space-y-1.5">
+      <div className="divide-y divide-zinc-200 border-b border-zinc-200">
         {recentEntries.length > 0 && (
-          <div data-catalog-group="recent" className="rounded-lg border border-slate-200 bg-white">
+          <div data-catalog-group="recent" className="bg-white">
             <button
               type="button"
               aria-expanded={recentOpen}
               aria-controls="od-cat-group-recent"
               onClick={() => setRecentOpen(prev => !prev)}
-              className="flex min-h-9 w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left text-xs font-semibold text-slate-800 hover:bg-slate-50"
+              className="flex min-h-9 w-full items-center justify-between gap-2 bg-white px-3 py-2 text-left text-xs font-semibold text-zinc-900 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-od-accent"
             >
-              <span className="truncate">{__("Recent")}</span>
-              <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-normal text-slate-500">
-                <span className="rounded-full bg-slate-100 px-1.5 py-0.5 tabular-nums">{recentEntries.length}</span>
-                <span aria-hidden="true">{recentOpen ? '▾' : '▸'}</span>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span aria-hidden="true" className="w-3 shrink-0 font-mono text-[11px] text-zinc-500">{recentOpen ? '▾' : '▸'}</span>
+                <span className="truncate">{__("Recent")}</span>
               </span>
+              <span className="shrink-0 text-[11px] font-normal tabular-nums text-zinc-400">{recentEntries.length}</span>
             </button>
             {recentOpen && (
-              <div id="od-cat-group-recent" className="grid grid-cols-2 gap-1.5 border-t border-slate-100 p-2">
+              <div id="od-cat-group-recent" className="grid grid-cols-2 gap-x-1 gap-y-0.5 border-t border-zinc-100 bg-white px-1.5 py-1.5">
                 {recentEntries.map(({ item, choice }) => renderCatalogCard(item, choice, 'recent:'))}
               </div>
             )}
@@ -380,23 +382,23 @@ export function StudioBlockCatalog({
           const isOpen = effectiveOpenGroups.has(section.key);
           const panelId = `od-cat-group-${section.key}`;
           return (
-            <div key={section.key} data-catalog-group={section.key} className="rounded-lg border border-slate-200 bg-white">
+            <div key={section.key} data-catalog-group={section.key} className="bg-white">
               <button
                 type="button"
                 aria-expanded={isOpen}
                 aria-controls={panelId}
                 onClick={() => toggleGroup(section.key)}
-                className="flex min-h-9 w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                className="flex min-h-9 w-full items-center justify-between gap-2 bg-white px-3 py-2 text-left text-xs font-semibold text-zinc-900 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-od-accent"
               >
-                <span className="truncate">{metadataLabel(section, 'title', section.title)}</span>
-                <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-normal text-slate-500">
-                  <span className="rounded-full bg-slate-100 px-1.5 py-0.5 tabular-nums">{section.items.length}</span>
-                  <span aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span aria-hidden="true" className="w-3 shrink-0 font-mono text-[11px] text-zinc-500">{isOpen ? '▾' : '▸'}</span>
+                  <span className="truncate">{metadataLabel(section, 'title', section.title)}</span>
                 </span>
+                <span className="shrink-0 text-[11px] font-normal tabular-nums text-zinc-400">{section.items.length}</span>
               </button>
 
               {isOpen && (
-                <div id={panelId} className="grid grid-cols-2 gap-1.5 border-t border-slate-100 p-2">
+                <div id={panelId} className="grid grid-cols-2 gap-x-1 gap-y-0.5 border-t border-zinc-100 bg-white px-1.5 py-1.5">
                   {section.items.map(({ item, choice }) => renderCatalogCard(item, choice, ''))}
                 </div>
               )}
@@ -406,7 +408,7 @@ export function StudioBlockCatalog({
       </div>
 
       {compatibleItems.length === 0 && (
-        <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-sm text-slate-500">
+        <p className="px-3 py-4 text-xs text-zinc-500">
           {__("No blocks are available for this location.")}
         </p>
       )}

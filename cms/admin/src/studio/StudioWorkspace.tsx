@@ -1170,7 +1170,7 @@ export const StudioWorkspace: React.FC<Props> = ({
               )}
             </div>
           )}
-          <div data-studio-field-scroll="" className="min-h-0 flex-1 overflow-y-auto">
+          <div data-studio-field-scroll="" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {!isMode2 && panel === 'templates' && templateDocument.snapshot && (templateScope.parent || selectedTarget?.target.kind === 'part') && <div className="space-y-1.5 border-b border-zinc-200 bg-zinc-50/70 px-3 py-2 text-xs" data-testid="studio-shared-scope">
             {templateScope.parent && <button type="button" className="font-medium text-sky-700 hover:underline" onClick={templateScope.back}>← {__("Return to template")}: {templateScope.parent}</button>}
             {selectedTarget?.target.kind === 'part' && <StudioSharedUsage snapshot={templateDocument.snapshot} targets={targets} onOpen={templateScope.navigate} />}
@@ -1184,7 +1184,7 @@ export const StudioWorkspace: React.FC<Props> = ({
             </div>
           )}
           {isMode2 ? (
-            <div className="px-1.5 py-2" data-testid="studio-mode2-sidebar">
+            <div className={builderView === 'tree' ? 'px-1.5 py-2' : 'p-0'} data-testid="studio-mode2-sidebar">
               <BuilderEditorCore
                 templateDiagnostic={templatePreviewDiagnostic}
                 key={`${entryTypeKey}:${entryId}`}

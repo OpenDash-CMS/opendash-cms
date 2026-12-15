@@ -102,6 +102,7 @@ export function SpacingBoxControl({
     mixed: boolean,
     onUpdatePx: (nextPx: number | undefined) => void,
     sideTestId?: string,
+    pxClassOverride?: string,
   ) => {
     if (unitMode === 'tw' && allowTw) {
       const matched = currentPx !== undefined ? pxToTwStep(currentPx, twSteps) : null;
@@ -151,9 +152,10 @@ export function SpacingBoxControl({
         min={min} max={max} unit={unit} disabled={disabled}
         label={ariaLabel} testId={sideTestId} update={onUpdatePx}
         className={
-          isAdmin
-            ? 'h-9 w-full rounded-md border border-zinc-300 bg-white px-2 text-center font-mono text-sm text-zinc-900 tabular-nums focus-visible:outline-2 focus-visible:outline-od-accent'
-            : 'h-8 w-full rounded border border-zinc-300 bg-white px-1 text-center font-mono text-xs text-zinc-900 tabular-nums focus-visible:outline-2 focus-visible:outline-od-accent'
+          pxClassOverride
+            ?? (isAdmin
+              ? 'h-9 w-full rounded-md border border-zinc-300 bg-white px-2 text-center font-mono text-sm text-zinc-900 tabular-nums focus-visible:outline-2 focus-visible:outline-od-accent'
+              : 'h-8 w-full rounded border border-zinc-300 bg-white px-1 text-center font-mono text-xs text-zinc-900 tabular-nums focus-visible:outline-2 focus-visible:outline-od-accent')
         }
       />
     );
@@ -270,28 +272,63 @@ export function SpacingBoxControl({
         );
       })()}
 
-      {mode === 'sides' && (
-        <div className="grid grid-cols-2 gap-1.5">
-          {([
-            { key: 'top', label: __("Top"), val: ownT, fb: fbT },
-            { key: 'right', label: __("Right"), val: ownR, fb: fbR },
-            { key: 'bottom', label: __("Bottom"), val: ownB, fb: fbB },
-            { key: 'left', label: __("Left"), val: ownL, fb: fbL },
-          ] as const).map(side => (
-            <label key={side.key} className="space-y-0.5 text-center">
-              <span className="block text-xs text-zinc-500">{metadataLabel(side, 'label', side.label)}</span>
-              {renderTwOrPxField(
-                `${label} ${side.label}`,
-                side.val,
-                side.fb,
-                false,
-                v => patchSides({ [side.key]: v }),
-                testIdPrefix ? `${testIdPrefix}-${side.key}` : undefined,
-              )}
-            </label>
-          ))}
-        </div>
-      )}
+      {mode === 'sides' && (() => {
+        const sides = [
+          { key: 'top', label: __("Top"), val: ownT, fb: fbT },
+          { key: 'right', label: __("Right"), val: ownR, fb: fbR },
+          { key: 'bottom', label: __("Bottom"), val: ownB, fb: fbB },
+          { key: 'left', label: __("Left"), val: ownL, fb: fbL },
+        ] as const;
+        const showJoinedStrip = !isAdmin && (unitMode === 'px' || !allowTw);
+        if (showJoinedStrip) {
+          return (
+            <div className="grid grid-cols-4 gap-0">
+              {sides.map((side, index) => {
+                const edgeCls =
+                  index === 0
+                    ? 'rounded-l rounded-r-none'
+                    : index === sides.length - 1
+                      ? 'rounded-l-none rounded-r border-l-0'
+                      : 'rounded-none border-l-0';
+                const stripInputCls = `relative h-8 w-full border border-zinc-300 bg-white px-0.5 text-center font-mono text-xs text-zinc-900 tabular-nums focus:z-10 focus-visible:outline-2 focus-visible:outline-od-accent ${edgeCls}`;
+                return (
+                  <label key={side.key} className="min-w-0 space-y-0.5 text-center">
+                    <span className="block truncate text-[10px] font-medium text-zinc-500">
+                      {metadataLabel(side, 'label', side.label)}
+                    </span>
+                    {renderTwOrPxField(
+                      `${label} ${side.label}`,
+                      side.val,
+                      side.fb,
+                      false,
+                      v => patchSides({ [side.key]: v }),
+                      testIdPrefix ? `${testIdPrefix}-${side.key}` : undefined,
+                      stripInputCls,
+                    )}
+                  </label>
+                );
+              })}
+            </div>
+          );
+        }
+        return (
+          <div className="grid grid-cols-2 gap-1.5">
+            {sides.map(side => (
+              <label key={side.key} className="space-y-0.5 text-center">
+                <span className="block text-xs text-zinc-500">{metadataLabel(side, 'label', side.label)}</span>
+                {renderTwOrPxField(
+                  `${label} ${side.label}`,
+                  side.val,
+                  side.fb,
+                  false,
+                  v => patchSides({ [side.key]: v }),
+                  testIdPrefix ? `${testIdPrefix}-${side.key}` : undefined,
+                )}
+              </label>
+            ))}
+          </div>
+        );
+      })()}
       {ownDefined.length > 0 && (
         <div className="mt-1.5 flex justify-end">
           <button
