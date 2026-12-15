@@ -468,8 +468,8 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
       if (!fieldErrors || !evaluateConditions(field.conditions, scopeFields, scopeValues, effectiveRootSpecs, effectiveRootValues)) return false;
       return Object.keys(fieldErrors).some(key => key === path || key.startsWith(path + '.') || key.startsWith(path + '['));
     };
-    const renderItemList = (items: readonly FieldSpec[]): React.ReactNode => {
-      const normalizedItems = context === 'studio_block' && !fieldPathPrefix
+    const renderItemList = (items: readonly FieldSpec[], insideAccordion = false): React.ReactNode => {
+      const normalizedItems = context === 'studio_block' && !fieldPathPrefix && !insideAccordion
         ? normalizeStudioSpacingGroups(items, __("Spacing"))
         : items;
       const segments = groupItemsIntoSegments(normalizedItems);
@@ -532,7 +532,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                         });
                       }}
                     >
-                      {renderItemList(section.items)}
+                      {isOpen ? renderItemList(section.items, true) : null}
                     </FieldAccordionGroup>
                   );
                 })}

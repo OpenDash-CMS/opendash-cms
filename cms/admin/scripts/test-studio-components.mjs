@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { readFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { build } from 'esbuild';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 const root = new URL('../../', import.meta.url);
 const { outputFiles: [{ text }] } = await build({
   entryPoints: [fileURLToPath(new URL('../src/builder/document/component_expansion.ts', import.meta.url))],
@@ -528,4 +531,97 @@ test('BX10 negative catalog/group fallback and malformed schema field resilience
   const organized = organizeLayoutBlockFields('core/row', contextual.fields, s => s);
   assert.ok(organized.some(f => f.key === 'unknown_custom_field'));
   assert.deepEqual(organizeLayoutBlockFields('core/unknown-block', [], s => s), []);
+});
+
+test('BX04 UnifiedFieldForm renders studio_block spacing accordions without infinite recursion', async () => {
+  const adminSrcDir = fileURLToPath(new URL('../src', import.meta.url));
+  const formBundle = await build({
+    stdin: {
+      contents: `
+        export { UnifiedFieldForm } from './fields/UnifiedFieldForm.tsx';
+        export { AdminConfirmProvider } from './components/AdminConfirmProvider.tsx';
+      `,
+      resolveDir: adminSrcDir,
+      loader: 'tsx',
+    },
+    bundle: true,
+    write: false,
+    platform: 'node',
+    format: 'cjs',
+    external: ['react', 'react/jsx-runtime'],
+    plugins: [
+      {
+        name: 'mock-i18n-for-form',
+        setup(pluginBuild) {
+          pluginBuild.onResolve({ filter: /i18n\/index\.tsx$/ }, () => ({
+            path: 'mock-i18n',
+            namespace: 'test-mocks',
+          }));
+          pluginBuild.onLoad({ filter: /.*/, namespace: 'test-mocks' }, () => ({
+            contents: `
+              export const getUiLocale = () => 'en';
+              export const getEffectiveBcp47 = () => 'en-US';
+              export const getSiteTimezone = () => 'UTC';
+              export const getSiteDateFormat = () => 'yyyy-MM-dd';
+              export const getSiteTimeFormat = () => 'HH:mm';
+              export const __ = (msgid, params) => !params ? msgid : Object.entries(params).reduce((a, [k, v]) => a.replaceAll('{{' + k + '}}', String(v)), msgid);
+              export const _x = (msgid, _ctx, params) => __(msgid, params);
+              export const _n = (s, p, c, params) => __(c === 1 ? s : p, params);
+              export const _nx = (s, p, c, _ctx, params) => _n(s, p, c, params);
+              export const N__ = (msgid) => msgid;
+              export const useI18n = () => ({ __, _x, _n, _nx, metadataEpoch: 0 });
+            `,
+            loader: 'js',
+          }));
+        },
+      },
+    ],
+  });
+  const mod = { exports: {} };
+  new Function('require', 'module', 'exports', formBundle.outputFiles[0].text)(
+    createRequire(import.meta.url),
+    mod,
+    mod.exports,
+  );
+  const { UnifiedFieldForm, AdminConfirmProvider } = mod.exports;
+  const renderForm = (formProps) => renderToStaticMarkup(
+    React.createElement(AdminConfirmProvider, null, React.createElement(UnifiedFieldForm, formProps)),
+  );
+
+  // 1) Top-level spacing fields collapse cleanly into od_studio_spacing without stack overflow.
+  const sectionHtml = renderForm({
+      nodeKey: 'edit-sec',
+      context: 'studio_block',
+      layoutMode: 'sidebar',
+      viewport: 'desktop',
+      fields: [
+        { key: 'spacing_y', type: 'select', label: 'Vertical Padding', default: 'none', options: [{ value: 'none', label: 'None' }] },
+        { key: 'padding', type: 'spacing', property: 'padding', label: 'Padding', responsive: true, unit: 'px' },
+        { key: 'margin', type: 'spacing', property: 'margin', label: 'Margin', responsive: true, unit: 'px' },
+      ],
+      values: { spacing_y: 'none' },
+      onChange: () => {},
+    });
+  assert.match(sectionHtml, /data-testid="field-accordion-od_studio_spacing"/);
+  assert.match(sectionHtml, /aria-expanded="false"/);
+  assert.doesNotMatch(sectionHtml, /data-testid="field-spacing-padding"/);
+
+  // 2) Expanded mixed accordion containing spacing renders inner controls without re-wrapping od_studio_spacing.
+  const openMixedHtml = renderForm({
+      nodeKey: 'mixed-acc',
+      context: 'studio_block',
+      layoutMode: 'sidebar',
+      viewport: 'desktop',
+      fields: [
+        { key: 'custom_box', type: 'accordion', label: 'Custom Box', open_by_default: true },
+        { key: 'padding', type: 'spacing', property: 'padding', label: 'Padding', responsive: true, unit: 'px' },
+        { key: 'note', type: 'text', label: 'Note' },
+        { key: 'custom_box_end', type: 'accordion', label: '', endpoint: true },
+      ],
+      values: { padding: { top: 12 } },
+      onChange: () => {},
+    });
+  assert.match(openMixedHtml, /data-testid="field-accordion-custom_box"/);
+  assert.match(openMixedHtml, /data-testid="field-spacing-padding"/);
+  assert.doesNotMatch(openMixedHtml, /data-testid="field-accordion-od_studio_spacing"/);
 });
