@@ -42796,3 +42796,36 @@ msgstr "Không tìm thấy cặp câu hỏi và trả lời hợp lệ."
 #: admin:builder.accordion
 msgid "The category data exceeds the display limit."
 msgstr "Dữ liệu danh mục vượt giới hạn hiển thị."
+
+msgid "Unavailable"
+msgstr "Không khả dụng"
+
+msgid "Enter a value from {{min}} to {{max}}."
+msgstr "Nhập giá trị từ {{min}} đến {{max}}."
+
+msgid "Invalid color. Press Escape to revert."
+msgstr "Màu không hợp lệ. Nhấn Escape để hoàn tác."
+
+msgid "From Desktop"
+msgstr "Dùng từ máy tính"
+
+msgid "From Tablet"
+msgstr "Dùng từ máy tính bảng"
+
+msgid "All devices"
+msgstr "Mọi thiết bị"
+
+msgid "Set on this device"
+msgstr "Đã chỉnh riêng"
+
+msgid "Remove Tablet and Mobile overrides? Desktop will be kept."
+msgstr "Bỏ thiết lập riêng trên máy tính bảng và điện thoại? Thiết lập máy tính sẽ được giữ nguyên."
+
+msgid "Reset Tablet and Mobile"
+msgstr "Đặt lại máy tính bảng và điện thoại"
+
+msgid "Back to results"
+msgstr "Về kết quả"
+
+msgid "Selection limit reached."
+msgstr "Đã chọn đủ số mục cho phép."

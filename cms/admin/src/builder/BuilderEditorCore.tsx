@@ -35,7 +35,7 @@ import {
   maxSubtreeDepth,
   moveNode,
   moveNodeSibling,
-  nodeTitle,
+  studioNodeTitle,
   pasteNodeOptions,
   patchNodeProps,
   preservesAnchors,
@@ -448,17 +448,24 @@ export function BuilderEditorCore({
   const selectedLoc = locate(draft, selectedId);
   const addParentLoc = locate(draft, addTargetParentId);
   const inTreeHeaderTitle = builderView === 'properties'
-    ? (selectedLoc ? nodeTitle(selectedLoc, blockSchemas) : __("Edit block"))
-    : (addParentLoc ? __("Add to {{title}}", { title: nodeTitle(addParentLoc, blockSchemas) }) : _x("Add block", "builder.builder_workspace"));
-
+    ? (selectedLoc ? studioNodeTitle(selectedLoc, blockSchemas) : __("Edit block"))
+    : (addParentLoc ? __("Add to {{title}}", { title: studioNodeTitle(addParentLoc, blockSchemas) }) : _x("Add block", "builder.builder_workspace"));
   if (!catalogReady) return <div role="status" className="p-3 text-xs">{catalogFailed ? <button type="button" onClick={() => setCatalogReload(value => value + 1)}>{__('Could not load blocks. Retry')}</button> : __('Loading block catalog…')}</div>;
   return (
     <div className="od-studio-builder-core space-y-3" data-testid="studio-builder-core">
       {builderView !== 'tree' && (
-        <div className="mb-2 flex items-center border-b border-zinc-200 pb-2">
+        <div className={'mb-2 flex items-center border-b border-zinc-200 bg-white py-1.5 ' +
+          (builderView === 'properties' ? 'sticky top-0 z-10' : '')}>
           <button
             type="button"
-            onClick={() => { onBuilderViewChange('tree'); onAddTargetParentIdChange(null); }}
+            title={inTreeHeaderTitle}
+            onClick={event => {
+              const root = event.currentTarget.closest('.od-studio-builder-core');
+              onBuilderViewChange('tree'); onAddTargetParentIdChange(null);
+              if (selectedId) requestAnimationFrame(() => {
+                root?.querySelector<HTMLElement>(`[role="treeitem"][data-node-id="${CSS.escape(selectedId)}"]`)?.focus();
+              });
+            }}
             data-testid="studio-inline-back-btn"
             className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-xs font-semibold text-zinc-900 hover:bg-zinc-100"
           >
@@ -469,8 +476,7 @@ export function BuilderEditorCore({
           </button>
         </div>
       )}
-
-      {selectedLoc && <nav aria-label={__('Selected block path')} className="flex flex-wrap gap-1 text-[11px] text-zinc-400">{allNodes(draft).filter(entry => entry.path.length <= selectedLoc.path.length && entry.path.every((value, index) => value === selectedLoc.path[index])).map(entry => <button type="button" key={entry.node.id} className="hover:text-zinc-700" onClick={() => onSelect(entry.node.id)}>{nodeTitle(entry, blockSchemas)} /</button>)}</nav>}
+      {selectedLoc && <nav aria-label={__('Selected block path')} className="flex flex-wrap gap-1 text-[11px] text-zinc-400">{allNodes(draft).filter(entry => entry.path.length <= selectedLoc.path.length && entry.path.every((value, index) => value === selectedLoc.path[index])).map(entry => <button type="button" key={entry.node.id} className="hover:text-zinc-700" onClick={() => onSelect(entry.node.id)}>{studioNodeTitle(entry, blockSchemas)} /</button>)}</nav>}
       {(hadFreeformWrap || hadRecovery) && (
         <div role="status" className="rounded-lg border border-sky-200 bg-sky-50 p-2.5 text-xs text-sky-900" data-testid="studio-block-notice">
           {hadFreeformWrap && <p>{__("Previous plain-text content was automatically wrapped as a Builder block for editing.")}</p>}

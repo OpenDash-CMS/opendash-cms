@@ -236,7 +236,7 @@
     overscroll-behavior: contain;
     background: rgba(9, 9, 11, 0.5);
   }
-  @media (min-width: 768px) {
+  @container controls (min-width: 560px) {
     .od-label-left {
       display: grid;
       grid-template-columns: minmax(9rem, 28%) minmax(0, 1fr);
@@ -256,4 +256,62 @@
       grid-column: 2;
     }
   }
+}
+
+@layer utilities {
+  .od-field-surface { container: controls / inline-size; min-width: 0; }
+  .od-field-shell {
+    container: field / inline-size;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    scroll-margin-block: 56px;
+  }
+  .od-field-shell .od-field-control { min-width: 0; row-gap: 6px; }
+  .od-field-shell :where(input, select, textarea) { max-width: 100%; min-width: 0; }
+  .od-field-shell [role="alert"] { scroll-margin-block: 56px; }
+  .od-field-shell :focus-visible { scroll-margin-block: 56px; }
+  .od-field-shell .od-field-control > :first-child { min-width: 0; }
+  .od-field-shell .od-field-control button { min-height: 28px; min-width: 28px; }
+  .od-field-shell .od-field-control button:focus-visible { outline: 2px solid var(--color-od-accent); outline-offset: 1px; }
+  @container field (width < 320px) {
+    .od-field-control { grid-template-columns: minmax(0, 1fr); }
+    .od-field-control > :nth-child(2) { justify-self: stretch; flex-wrap: wrap; }
+  }
+  @media (pointer: coarse) {
+    .od-field-shell .od-field-control button { min-height: 40px; min-width: 40px; }
+  }
+
+  .od-gallery > :first-child { grid-column: 1 / -1; flex-wrap: wrap; }
+  .od-gallery-list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr));
+    padding: 0;
+    margin: 0;
+    gap: 8px;
+  }
+  .od-gallery-item { display: grid; min-width: 0; gap: 8px; }
+  .od-thumbnail { height: 96px; width: 100%; }
+  @container field (width < 380px) {
+    .od-gallery-list { grid-template-columns: minmax(0,1fr); }
+    .od-gallery-item { display: flex; align-items: center; flex-wrap: wrap; }
+    .od-thumbnail { height: 48px; width: 56px; }
+  }
+
+  .od-spacing > :first-child { grid-column: 1 / -1; }
+  .od-spacing-modes > div { display: flex; min-width: 0; flex: 1 1 192px; flex-wrap: wrap; }
+  .od-spacing-modes button { flex: 1 1 auto; }
+  .od-spacing label { min-width: 0; }
+  .od-spacing select, .od-spacing input { text-align: center; }
+  @container field (width < 320px) {
+    .od-spacing-modes { flex-direction: column; align-items: stretch; }
+    .od-spacing-modes > div { flex: none; }
+    .od-spacing label.flex { flex-wrap: wrap; }
+    .od-spacing label.flex > div { flex-basis: 90px; }
+  }
+  /* A field creates its own stacking context. Raise both it and any parent group while open. */
+  .od-field-shell:has(.od-entry-menu) { position: relative; z-index: 3; }
+  .od-field-shell fieldset { min-inline-size: 0; }
+  .od-field-shell .od-entry-menu { overscroll-behavior: contain; }
+  .od-field-shell .od-entry-menu button:focus-visible { outline-offset: -2px; }
 }

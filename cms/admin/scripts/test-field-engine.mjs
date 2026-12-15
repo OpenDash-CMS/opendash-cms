@@ -69,9 +69,11 @@ after(() => {
 });
 
 describe('CORE_ICONS parity', () => {
-  it('exposes exactly 50 unique icons with safe SVG primitives', () => {
-    assert.equal(icons.CORE_ICONS.length, 50);
-    assert.equal(new Set(icons.CORE_ICON_NAMES).size, 50);
+  it('matches the unique icons and SVG paths in the curated catalog', () => {
+    const catalog = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../icons/catalog.json'), 'utf8'));
+    assert.equal(icons.CORE_ICONS.length, Object.keys(catalog).length);
+    assert.deepEqual(new Set(icons.CORE_ICON_NAMES), new Set(Object.keys(catalog)));
+    for (const {name, paths} of icons.CORE_ICONS) assert.equal(paths, catalog[name].paths);
     assert.equal(icons.lookupCoreIconPaths('star')?.includes('<path'), true);
     assert.equal(icons.lookupCoreIconPaths('missing-icon'), null);
   });
@@ -399,4 +401,34 @@ describe('Field group prefill & validation (S05)', () => {
     assert.equal(res.fieldErrors['1']?.tab, 'presentation');
     assert.equal(res.fieldErrors['2.0']?.tab, 'general');
   });
+});
+
+import { matrix, fixture } from './field-control-matrix.mjs';
+it('covers the exact block control matrix, including nested selects and non-persisted UI', () => {
+  const types = 'text textarea richtext email url link date time datetime number range boolean select radio_buttons checkbox media gallery icon entry_ref term_ref color spacing group repeater tab accordion message'.split(' ');
+  const expected = types.map(t => t+'/single/static/base');
+  for (const t of ['number','range','select','radio_buttons','spacing']) expected.push(t+'/single/static/responsive');
+  for (const t of ['select','entry_ref','term_ref']) expected.push(t+'/many/static/base');
+  expected.push('select/single/content_types/base','select/many/content_types/base');
+  assert.deepEqual(matrix.map(c=>c.id).sort(),expected.sort());
+  assert.equal(new Set(matrix.map(c=>c.path)).size,37);
+  assert.equal(fixture.filter(f=>!['accordion','tab','message'].includes(f.type)).length,32);
+  for (const c of matrix) assert.equal(c.expected===undefined,c.operation==='navigate');
+});
+
+it('distinguishes fallback, legacy values and resettable device overrides', () => {
+  const state = helpers.responsiveState;
+  assert.equal(state(undefined,'mobile',0).source,'default');
+  assert.equal(state(undefined,'tablet').source,'unset');
+  assert.equal(state(0,'mobile',1).source,'shared');
+  assert.equal(state({top:0},'mobile').source,'shared');
+  const raw = {desktop:4,tablet:0,mobile:null};
+  assert.deepEqual(state(raw,'mobile'),{source:'tablet',current:0,afterReset:raw,canReset:false});
+  assert.deepEqual(state(raw,'desktop').afterReset,{desktop:4});
+  assert.equal(state({mobile:0},'mobile').afterReset,undefined);
+  assert.equal(state({tablet:12},'desktop',10).current,10);
+  assert.equal(state({tablet:12},'desktop').afterReset,undefined);
+  assert.deepEqual(state({desktop:4,mobile:4},'mobile').afterReset,{desktop:4});
+  assert.equal(state({desktop:4,mobile:4},'mobile').source,'own');
+  assert.deepEqual(raw,{desktop:4,tablet:0,mobile:null});
 });

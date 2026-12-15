@@ -269,6 +269,20 @@ export function nodeTypeTitle(
   return node.block_id ? __("Block ({{id}})", { id: node.block_id }) : __("Unrecognized block");
 }
 
+/** Only Studio navigation uses the authored block type instead of the UI translation. */
+export function studioNodeTitle(
+  nodeOrLoc: BlockNode | NodeLocation,
+  blockCatalog: readonly BlockCatalogItemDto[] = [],
+): string {
+  const node = 'node' in nodeOrLoc ? nodeOrLoc.node : nodeOrLoc;
+  const type = findBlockSchema(blockCatalog, node.block_id)?.title.trim() || node.block_id || 'Block';
+  const part = node.block_id === 'core/template-part' && typeof node.props?.part_key === 'string'
+    ? node.props.part_key.trim() : '';
+  const title = part ? `${type} (${part})` : type;
+  const label = node.meta?.name?.trim();
+  return label && label !== type && label !== title ? `${title} - ${label}` : title;
+}
+
 export function nodeTitle(
   nodeOrLoc: BlockNode | NodeLocation,
   blockCatalog: readonly BlockCatalogItemDto[] = [],

@@ -1,3 +1,6 @@
+import { FieldScope, useFieldUiState } from './fieldUiState.ts';
+import { ResponsiveActions } from './controls/ResponsiveActions.tsx';
+import { FieldShell } from './controls/FieldShell.tsx';
 import { metadataLabel } from '../i18n/metadata.ts';
 import { displayMetadata } from '../i18n/metadata.ts';
 import React, { useId, useMemo, useState } from 'react';
@@ -5,10 +8,9 @@ import { useI18n } from '../i18n/index.tsx';
 import { evaluateConditions } from './conditions.ts';
 import { FieldVariantContext, LEFT_LABEL_EXEMPT_TYPES } from './fieldControlTheme.ts';
 import {
-  isResponsiveMap,
+  responsiveState,
   isUiOnlyFieldType,
   readWidthColsClass,
-  resolveResponsiveValue,
   writeResponsiveValue,
 } from './helpers.ts';
 import type {
@@ -16,8 +18,6 @@ import type {
   FieldSpec,
   FieldSurfaceVariant,
   FieldViewport,
-  ResponsiveDotInfo,
-  ResponsiveValue,
 } from './types.ts';
 import { NumberControl, RangeControl, TextControl, TextareaControl } from './controls/BasicControls.tsx';
 import { SecretControl } from './controls/SecretControl.tsx';
@@ -43,6 +43,7 @@ import {
   type TabGroupSection,
 } from './controls/LayoutPrimitives.tsx';
 export interface UnifiedFieldFormProps {
+  nodeKey?: string;
   fields: readonly FieldSpec[];
   context: FieldContext;
   values: Record<string, unknown>;
@@ -95,6 +96,11 @@ function groupItemsIntoSegments(items: readonly FieldSpec[]): Segment[] {
   };
 
   for (const item of items) {
+    if (item.type === 'tab') {
+      flushGrid();
+      flushAccordions();
+      continue;
+    }
     if (item.type === 'accordion') {
       flushGrid();
       if (currentAcc) {
@@ -121,18 +127,9 @@ function groupItemsIntoSegments(items: readonly FieldSpec[]): Segment[] {
   return segments;
 }
 
-function summarizeResponsiveValue(raw: unknown): string {
-  if (!isResponsiveMap(raw)) return '';
-  const r = raw as ResponsiveValue<unknown>;
-  const parts: string[] = [];
-  if (r.desktop !== undefined) parts.push(`D:${typeof r.desktop === 'object' ? '...' : String(r.desktop)}`);
-  if (r.tablet !== undefined) parts.push(`T:${typeof r.tablet === 'object' ? '...' : String(r.tablet)}`);
-  if (r.mobile !== undefined) parts.push(`M:${typeof r.mobile === 'object' ? '...' : String(r.mobile)}`);
-  return parts.join(' · ');
-}
-
 export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   fields,
+  nodeKey,
   context,
   values,
   onChange,
@@ -158,7 +155,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   const { __, metadataEpoch } = useI18n();
   const idPrefix = useId();
   const [activeTabKey, setActiveTabKey] = useState<Record<string, string>>({});
-  const [openAccordions, setOpenAccordions] = useState<Record<string, boolean>>({});
+  const { surface, openAccordions, setOpenAccordions } = useFieldUiState(nodeKey);
   const effectiveRootSpecs = rootSpecs ?? fields;
   const effectiveRootValues = rootValues ?? values;
   const effectiveVariant: FieldSurfaceVariant =
@@ -176,7 +173,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
     let currentTab: TabGroupSection | null = null;
 
     for (const item of scopeFields) {
-      if (item.type === 'tab') {
+      if (context !== 'studio_block' && item.type === 'tab') {
         const visibleTab = evaluateConditions(
           item.conditions,
           scopeFields,
@@ -221,49 +218,18 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
       const errMsg = fieldErrors?.[fullKey] ?? fieldErrors?.[field.key];
 
       const isResp = Boolean(field.responsive && context === 'studio_block');
-      let effectiveVal = rawValue ?? (context === 'studio_block' ? field.default : undefined);
-      let responsiveInfo: ResponsiveDotInfo | undefined;
-      if (isResp) {
-        const resolved = resolveResponsiveValue(rawValue, viewport, field.default);
-        effectiveVal = resolved.current;
-        const mapObj = isResponsiveMap(rawValue) ? (rawValue as ResponsiveValue<unknown>) : {};
-        const differs =
-          viewport !== 'desktop'
-            ? mapObj[viewport] !== undefined
-            : mapObj.tablet !== undefined || mapObj.mobile !== undefined;
-        responsiveInfo = {
-          differs,
-          summary: summarizeResponsiveValue(rawValue) || __("Inherited value"),
-          viewport,
-          onReset: () => {
-            if (viewport === 'desktop') {
-              const desktopOnly = mapObj.desktop;
-              onScopeChange({
-                ...scopeValues,
-                [field.key]: desktopOnly !== undefined ? { desktop: desktopOnly } : {},
-              });
-            } else {
-              onScopeChange({
-                ...scopeValues,
-                [field.key]: writeResponsiveValue(rawValue, viewport, undefined),
-              });
-            }
-          },
-        };
-      }
-
+      const responsive = isResp ? responsiveState(rawValue, viewport, field.default) : null;
+      const effectiveVal = responsive ? responsive.current : rawValue ?? (context === 'studio_block' ? field.default : undefined);
+      const commit = (next: unknown) => {
+        const values = { ...scopeValues };
+        if (isResp && next === undefined) delete values[field.key];
+        else values[field.key] = next;
+        onScopeChange(values);
+      };
       const emitValue = (nextVal: unknown) => {
-        if (isResp) {
-          onScopeChange({
-            ...scopeValues,
-            [field.key]: writeResponsiveValue(rawValue, viewport, nextVal),
-          });
-        } else {
-          onScopeChange({
-            ...scopeValues,
-            [field.key]: nextVal,
-          });
-        }
+        if (!isResp) return commit(nextVal);
+        const updated = writeResponsiveValue(rawValue, viewport, nextVal);
+        commit(Object.keys(updated).length ? updated : undefined);
       };
 
       const renderControl = (): React.ReactNode => {
@@ -280,7 +246,6 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                 field={field}
                 value={effectiveVal}
                 disabled={isFieldDisabled}
-                responsiveInfo={responsiveInfo}
                 onChange={emitValue}
               />
             );
@@ -290,7 +255,6 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                 field={field}
                 value={effectiveVal}
                 disabled={isFieldDisabled}
-                responsiveInfo={responsiveInfo}
                 onChange={emitValue}
               />
             );
@@ -349,7 +313,6 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                 contextTypeKey={contextTypeKey}
                 locale={locale}
                 disabled={isFieldDisabled}
-                responsiveInfo={responsiveInfo}
                 onChange={emitValue}
                 onApiError={onApiError}
               />
@@ -362,7 +325,6 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                 field={field}
                 value={effectiveVal}
                 disabled={isFieldDisabled}
-                responsiveInfo={responsiveInfo}
                 onChange={emitValue}
               />
             );
@@ -392,7 +354,6 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                 field={field}
                 value={effectiveVal}
                 disabled={isFieldDisabled}
-                responsiveInfo={responsiveInfo}
                 onChange={emitValue}
               />
             );
@@ -460,27 +421,22 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
         labelPlacement === 'left' && layoutMode !== 'sidebar' && !LEFT_LABEL_EXEMPT_TYPES.has(field.type);
 
       return (
-        <div
-          key={field.key}
+        <FieldShell key={field.key} path={fullKey} label={metadataLabel(field, 'label', field.label)}
           className={`${spanClass} space-y-1 ${useLeftLabel ? 'od-label-left' : ''}`.trim()}
-          data-field-key={fullKey}
-          data-testid={`unified-field-${fullKey}`}
-        >
+          hint={field.type !== 'group' && field.instructions ? metadataLabel(field, 'instructions', field.instructions) : undefined}
+          error={errMsg}>
+          {responsive && <ResponsiveActions state={responsive} viewport={viewport}
+            disabled={isFieldDisabled} onReset={() => commit(responsive.afterReset)} />}
           {renderControl()}
-          {field.instructions && field.type !== 'group' && (
-            <p className="od-field-instructions text-[11px] leading-snug text-zinc-500">
-              {metadataLabel(field, 'instructions', field.instructions)}
-            </p>
-          )}
-          {errMsg && (
-            <p role="alert" className="od-field-error text-[11px] font-medium text-rose-600">
-              {errMsg}
-            </p>
-          )}
-        </div>
+        </FieldShell>
       );
     };
 
+    const hasFieldError = (field: FieldSpec) => {
+      const path = fieldPathPrefix ? fieldPathPrefix + '.' + field.key : field.key;
+      if (!fieldErrors || !evaluateConditions(field.conditions, scopeFields, scopeValues, effectiveRootSpecs, effectiveRootValues)) return false;
+      return Object.keys(fieldErrors).some(key => key === path || key.startsWith(path + '.') || key.startsWith(path + '['));
+    };
     const renderItemList = (items: readonly FieldSpec[]): React.ReactNode => {
       const segments = groupItemsIntoSegments(items);
       return (
@@ -513,17 +469,17 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
               <div key={`acc-${idx}`} className="space-y-2">
                 {visibleSections.map(section => {
                   const accKey = `${fieldPathPrefix}:${section.header.key}`;
-                  const isOpen = Object.prototype.hasOwnProperty.call(openAccordions, accKey)
-                    ? openAccordions[accKey]
-                    : Boolean(section.header.open_by_default);
+                  const hasError = section.items.some(hasFieldError);
+                  const isOpen = hasError || (openAccordions[accKey] ?? Boolean(section.header.open_by_default));
                   return (
                     <FieldAccordionGroup
                       key={section.header.key}
                       header={section.header}
                       open={isOpen}
+                      hasError={hasError}
                       onToggle={() => {
                         setOpenAccordions(prev => {
-                          const next: Record<string, boolean> = allowMulti ? { ...prev } : {};
+                          const next: Record<string, boolean> = { ...prev };
                           if (!allowMulti) {
                             for (const sib of visibleSections) {
                               next[`${fieldPathPrefix}:${sib.header.key}`] = false;
@@ -547,7 +503,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
 
     const firstPlacement = tabSections[0]?.tab.placement ?? 'top';
     const resolvedActiveTab =
-      tabSections.find(s => s.tab.key === activeTabKey[fieldPathPrefix])?.tab.key ?? tabSections[0]?.tab.key ?? '';
+      tabSections.find(s => s.tab.key === activeTabKey[fieldPathPrefix])?.tab.key ?? tabSections.find(s => s.items.some(hasFieldError))?.tab.key ?? tabSections[0]?.tab.key ?? '';
 
     return (
       <div className="space-y-4">
@@ -569,11 +525,13 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   const rendered = useMemo(
     () => scopeRenderer(displayMetadata(fields), values, onChange, disabled, ''),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [metadataEpoch, __, fields, values, richTextPresentation, layoutMode, viewport, siteTimezone, csrfToken, contextTypeKey, locale, disabled, readOnlyKeys, fieldErrors, savedValues, rootSpecs, rootValues, activeTabKey, openAccordions, labelPlacement, effectiveVariant],
+    [metadataEpoch, __, context, fields, values, richTextPresentation, layoutMode, viewport, siteTimezone, csrfToken, contextTypeKey, locale, disabled, readOnlyKeys, fieldErrors, savedValues, rootSpecs, rootValues, activeTabKey, openAccordions, labelPlacement, effectiveVariant],
   );
   return (
     <FieldVariantContext.Provider value={effectiveVariant}>
-      {rendered}
+      <FieldScope.Provider value={nodeKey ? JSON.stringify([nodeKey, viewport]) : ''}>
+        <div ref={surface} className="od-field-surface">{rendered}</div>
+      </FieldScope.Provider>
     </FieldVariantContext.Provider>
   );
 };

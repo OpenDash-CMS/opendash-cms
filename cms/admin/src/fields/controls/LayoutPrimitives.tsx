@@ -111,9 +111,10 @@ export const FieldTabLayout: React.FC<{
 export const FieldAccordionGroup: React.FC<{
   header: FieldSpec;
   open: boolean;
+  hasError?: boolean;
   onToggle: () => void;
   children: React.ReactNode;
-}> = ({ header, open, onToggle, children }) => {
+}> = ({ header, open, hasError, onToggle, children }) => {
   return (
     <section
       className="rounded-lg border border-zinc-200 bg-white"
@@ -122,7 +123,8 @@ export const FieldAccordionGroup: React.FC<{
       <button
         type="button"
         aria-expanded={open}
-        onClick={onToggle}
+        aria-disabled={hasError || undefined}
+        onClick={hasError ? undefined : onToggle}
         className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-semibold text-zinc-900 hover:bg-zinc-50"
       >
         <span>{metadataLabel(header, 'label', header.label)}</span>

@@ -1,5 +1,5 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { mediaThumbnailUrl, type MediaKind } from '../../api/media.ts';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { MediaPicker } from '../../features/media/MediaPicker.tsx';
@@ -19,6 +19,16 @@ export const GalleryControl: React.FC<{
   const variant = useFieldVariant();
   const microBtnClass = fieldMicroButtonClass(variant);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const close = () => {
+    setPickerOpen(false);
+    requestAnimationFrame(() => trigger.current?.focus());
+  };
+  const focusItem = (index: number) => requestAnimationFrame(() => {
+    const item = list.current?.children[index] as HTMLElement | undefined;
+    (item ?? trigger.current)?.focus();
+  });
   const ids = Array.isArray(value)
     ? value.filter((v): v is string => typeof v === 'string' && v.length > 0)
     : [];
@@ -32,25 +42,27 @@ export const GalleryControl: React.FC<{
     const copy = [...ids];
     [copy[index], copy[nextIdx]] = [copy[nextIdx], copy[index]];
     onChange(copy);
+    focusItem(nextIdx);
   };
 
   const remove = (index: number) => {
     onChange(ids.filter((_, i) => i !== index));
+    focusItem(Math.min(index, ids.length - 2));
   };
 
   return (
-    <div className={FIELD_CONTROL_GRID_CLASS} data-testid={`field-gallery-${field.key}`}>
+    <div className={FIELD_CONTROL_GRID_CLASS + " od-gallery"} data-testid={`field-gallery-${field.key}`}>
       <FieldLabelHeader
         label={metadataLabel(field, 'label', field.label)}
         required={field.required}
         badge={_n("{{count}} / {{max}} item", "{{count}} / {{max}} items", ids.length, { max: maxItems })}
       />
-      <div className="flex items-center justify-end gap-1.5">
+      <div className="col-span-full flex flex-wrap items-center gap-1.5">
         <AdminButton
           size="sm"
           variant="secondary"
-          disabled={disabled || ids.length >= maxItems}
-          onClick={() => setPickerOpen(true)}
+          disabled={disabled}
+          onClick={event => { trigger.current = event.currentTarget; setPickerOpen(true); }}
         >
           {ids.length ? __("Edit gallery") : _x("Select media", "fields.gallery")}
         </AdminButton>
@@ -72,28 +84,18 @@ export const GalleryControl: React.FC<{
             {__("No media items selected yet.")}
           </div>
         ) : (
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
+          <ul ref={list} className="od-gallery-list">
             {ids.map((id, idx) => (
               <li
-                key={`${id}-${idx}`}
-                className="group relative overflow-hidden rounded-lg border border-zinc-200 bg-white p-1.5"
+                key={id} tabIndex={-1}
+                className="od-gallery-item rounded-lg border border-zinc-200 bg-white p-1.5"
               >
-                {acceptKind === 'video' ? (
-                  <div className="flex h-20 items-center justify-center rounded bg-zinc-100 font-mono text-[11px] font-semibold text-zinc-600">
-                    MP4
-                  </div>
-                ) : (
-                  <img
-                    src={mediaThumbnailUrl(id)}
-                    alt={id}
-                    className="h-20 w-full rounded bg-zinc-100 object-cover"
-                  />
-                )}
-                <div className="mt-1 flex items-center justify-between gap-1">
-                  <span className="truncate font-mono text-[10px] text-zinc-400" title={id}>
+                <GalleryPreview id={id} video={acceptKind === 'video'} />
+                <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-1">
+                  <span className="truncate font-mono text-xs text-zinc-600" title={id}>
                     #{idx + 1}
                   </span>
-                  <div className="flex items-center gap-0.5">
+                  <div className="flex flex-wrap items-center gap-1">
                     <button
                       type="button"
                       disabled={disabled || idx === 0}
@@ -138,12 +140,28 @@ export const GalleryControl: React.FC<{
           csrfToken={csrfToken}
           onApply={next => {
             onChange(next.slice(0, maxItems));
-            setPickerOpen(false);
+            close();
           }}
-          onClose={() => setPickerOpen(false)}
+          onClose={close}
           onError={onApiError}
         />
       )}
     </div>
   );
 };
+
+function GalleryPreview({ id, video }: { id: string; video: boolean }) {
+  const [missing, setMissing] = useState(false);
+  const { __ } = useI18n();
+  return video || missing
+    ? <span className="od-thumbnail grid place-items-center rounded bg-zinc-100 text-xs"
+        role="img" title={video ? id : __('Unavailable')} aria-label={video ? id : __('Unavailable')}>
+        {video ? 'MP4' : <svg width="20" height="20" viewBox="0 0 20 20" fill="none"
+          aria-hidden="true" stroke="currentColor" strokeWidth="1.5">
+          <rect x="2" y="3" width="16" height="14" rx="2" />
+          <path d="M2 13l5-5 4 4 2-2 5 5M2 1l16 18" />
+        </svg>}
+      </span>
+    : <img src={mediaThumbnailUrl(id)} alt={id} onError={() => setMissing(true)}
+        className="od-thumbnail rounded bg-zinc-100 object-cover" />;
+}

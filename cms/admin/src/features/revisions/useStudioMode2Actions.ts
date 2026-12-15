@@ -1,3 +1,4 @@
+import { prepareFields } from '../../fields/usePendingInput.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { getStudioMode1ReturnHash } from '../../shell/router.ts';
 import { useCallback, type MutableRefObject } from 'react';
@@ -157,6 +158,7 @@ export function useStudioMode2Actions(options: UseStudioMode2ActionsOptions) {
   } = options;
 
   const handleSaveMode2 = async (intent?: 'draft' | 'published') => {
+    if (!prepareFields()) return;
     if (
       !active ||
       !user ||

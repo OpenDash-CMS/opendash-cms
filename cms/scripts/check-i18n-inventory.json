@@ -620,22 +620,6 @@
       "source": "tok.name"
     },
     {
-      "id": "96ff3877a5d1ddcc23013784",
-      "disposition": "technical",
-      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
-      "consumer": "cms/admin/src/fields/controls/EntryRefControl.tsx:200",
-      "kind": "jsx-text",
-      "source": "ID #"
-    },
-    {
-      "id": "3eb1d90a28ac213abe38e3bc",
-      "disposition": "technical",
-      "reason": "MP4 identifies the video container format; play glyph and separator are technical presentation.",
-      "consumer": "cms/admin/src/fields/controls/GalleryControl.tsx:81",
-      "kind": "jsx-text",
-      "source": "MP4"
-    },
-    {
       "id": "5b3e2f6a25f2dec4ae8f5208",
       "disposition": "authored",
       "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",

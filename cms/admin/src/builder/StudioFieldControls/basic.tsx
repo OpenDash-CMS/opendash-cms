@@ -235,15 +235,7 @@ export function TailwindGapControl({
                 disabled={disabled}
                 aria-pressed={unitMode === mode}
                 data-testid={testIdPrefix ? `${testIdPrefix}-unit-${mode}` : undefined}
-                onClick={() => {
-                  if (mode === 'tw' && matchedStep === null) {
-                    const nearest = TW_GAP_STEPS.reduce((best, step) =>
-                      Math.abs(step * 4 - value) < Math.abs(best * 4 - value) ? step : best,
-                    );
-                    onChange(nearest * 4);
-                  }
-                  setUnitMode(mode);
-                }}
+                onClick={() => setUnitMode(mode)}
                 className={'rounded px-1.5 py-0.5 text-[10px] font-semibold transition-colors ' +
                   (unitMode === mode ? 'bg-sky-600 text-white' : 'text-zinc-600 hover:text-zinc-900')}
               >
@@ -254,7 +246,7 @@ export function TailwindGapControl({
         </div>
       </div>
 
-      {unitMode === 'tw' ? (
+      {unitMode === 'tw' && matchedStep !== null ? (
         <div className="flex items-center gap-2">
           <input
             type="range"

@@ -1,3 +1,4 @@
+import { prepareFields } from '../../fields/usePendingInput.ts';
 import { __ } from '../../i18n/index.tsx';
 import React from 'react';
 import type { BuilderViewport } from '../../builder/document.ts';
@@ -187,6 +188,7 @@ export const OwnerOptionsForm: React.FC<OwnerOptionsFormProps> = ({
     <form
       onSubmit={(event) => {
         event.preventDefault();
+        if (!prepareFields()) return;
         onSubmit?.();
       }}
       data-testid={testId}
