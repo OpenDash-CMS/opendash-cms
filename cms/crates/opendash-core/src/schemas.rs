@@ -170,12 +170,12 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
             });
             Some(json!({
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "title": "OpenDash Plugin Manifest V3/V4 (manifest.json)",
+                "title": "OpenDash Plugin Manifest V4 (manifest.json)",
                 "type": "object",
-                "required": ["api_version", "manifest_schema", "id", "name", "version", "entrypoint"],
+                "required": ["api_version", "manifest_schema", "min_host_version", "id", "name", "version", "entrypoint"],
                 "properties": {
                     "api_version": { "const": 1 },
-                    "manifest_schema": { "type": "integer", "minimum": 3, "maximum": 4 },
+                    "manifest_schema": { "const": 4 },
                     "min_host_version": { "type": "string" },
                     "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,62}$" },
                     "name": { "type": "string" },
@@ -199,8 +199,7 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                             "customer_read": { "type": "boolean" },
                             "customer_write": { "type": "boolean" },
                             "commerce_read": { "type": "boolean" },
-                            "commerce_write": { "type": "boolean" },
-                            "render_trusted_html": { "type": "boolean", "default": true }
+                            "commerce_write": { "type": "boolean" }
                         }
                     },
                     "hooks": {
@@ -387,9 +386,9 @@ pub fn ai_docs_markdown() -> &'static str {
 Use site:read for list_field_types, get_field_type_schema(type), list_field_sets and get_field_set_schema(id). REST GET /api/v1/field-types[/{type}], /api/v1/field-sets[/core/{key}], /api/v1/schemas/{kind}. Read field and field-set schemas before composing blocks. Validate semantic references on the host.
 
 ## 1. Authentication (Bearer Scoped API Tokens & OAuth 2.1)
-- Create a full-stack remote builder token via Admin UI (`#/settings/api`) or CLI (`Role::Admin`, all 11 non-legacy scopes):
+- Create a full-stack remote builder token via Admin UI (`#/settings/api`) or CLI (`Role::Admin`, all 11 scoped permissions):
   `opendash token create --name "agent" --preset full_stack_developer --expires-days 30 --json`
-- Send `Authorization: Bearer od_pat_<64hex>` (or OAuth `od_oat_<64hex>`) on `/api/v1/*` and `/mcp` requests. (Legacy unscoped Admin tokens target `/api/admin/*` only; Scoped Tokens intentionally use `/api/v1/*` and `/mcp`.)
+- Send `Authorization: Bearer od_pat_<64hex>` (or OAuth `od_oat_<64hex>`) on `/api/v1/*` and `/mcp` requests. (Scoped API tokens intentionally target `/api/v1/*` and `/mcp`.)
 - Bearer requests do NOT require `x-csrf-token` or browser `Origin` headers.
 
 ## 2. Folder-Based Themes (`themes/<slug>/`)
@@ -422,7 +421,7 @@ Use site:read for list_field_types, get_field_type_schema(type), list_field_sets
 - **Open Plugin Platform (`plugin_code:write` & Runtime Ops):**
   1. Scaffold/edit folder plugins (`Admin` role) via `/api/v1/plugins/*` (`GET/POST /plugins`, `GET /plugins/{slug}/files`, `GET/PUT/DELETE /plugins/{slug}/files/{*path}`, `POST /plugins/{slug}/files/batch`, `POST /plugins/{slug}/validate`, `POST /plugins/{slug}/reload`, `POST /plugins/{slug}/enable|disable`) or MCP tools (`list_plugins`, `create_plugin`, `list_plugin_files`, `read_plugin_file`, `write_plugin_file`, `write_plugin_files`, `delete_plugin_file`, `validate_plugin`, `reload_plugin`, `toggle_plugin`). Schema-4 `assets/*` accept `content_base64` (`<= 2.5 MiB` MCP / `<= 8 MiB` REST in `12 MiB` body) and `encoding=base64` reads across the `14` `public_asset_mime` extensions with magic-byte + anti-polyglot validation (`.svg`, `.html`, `.sql`, `plugin.wasm`, and raw `.mo` writes remain forbidden remotely; `.po` writes auto-compile `.mo`).
   2. Operate installed plugins (`Admin` role; Safe Mode returns `503`) via `/api/v1/plugins/{slug}/{settings,logs,jobs,jobs/{job_id}/retry,actions/{action}}` and MCP (`get_plugin_settings`, `update_plugin_settings` with explicit `version >= 1` & secret masking, `list_plugin_logs`, `list_plugin_jobs`, `retry_plugin_job`, `run_plugin_action` blocking `content_restore`/`content_purge` actions with `403`).
-  3. Author `manifest.json` (`manifest_schema: 3` or `4`, `entrypoint: "plugin.js"`) declaring `permissions.sqlite` (`db_read`/`db_write`/`db_migrate`/`db`), `permissions.mail_send`, `permissions.customer_read`/`customer_write`, `permissions.commerce_read`/`commerce_write` (`manifest_schema: 4`), `routes` (`GET|POST|PUT|PATCH|DELETE`, `"mount": "root"` for clean site URLs, or `"scoped"` under `/p/{pkg}/*`, `/api/p/{pkg}/*`, `/api/public/p/{pkg}/*`), `admin_extensions.admin_pages` (`declarative` or `iframe`), and `editor_panels` (`mode: "metabox"`).
+  3. Author `manifest.json` (`manifest_schema: 4`, `min_host_version`, `entrypoint: "plugin.js"`) declaring `permissions.sqlite` (`db_read`/`db_write`/`db_migrate`/`db`), `permissions.mail_send`, `permissions.customer_read`/`customer_write`, `permissions.commerce_read`/`commerce_write`, `routes` (`GET|POST|PUT|PATCH|DELETE`, `"mount": "root"` for clean site URLs, or `"scoped"` under `/p/{pkg}/*`, `/api/p/{pkg}/*`, `/api/public/p/{pkg}/*`), `admin_extensions.admin_pages` (`declarative` or `iframe`), and `editor_panels` (`mode: "metabox"`).
   4. Inside `plugin.js`, use `od.db.{query,queryOne,exec,batch}` (isolated `<site_root>/database/plugins/<plugin_id>.db`), `od.crypto.{sha256,hmacSha256,randomBytes,timingSafeEqual,hashPassword,verifyPassword}`, `od.mail.send`, `od.customer.*` (public customer identity also in `payload.customer` and MiniJinja `od_customer()`), `od.commerce.{getOrder,markOrderPaid,updateFulfillment,addOrderNote}` (plugins only; `filter:commerce/checkout_redirect` validates `https://` or `/...` URLs), `od.renderTemplate(name, data)` (3-tier theme-overridable `templates/plugins/<id>/...` -> `plugin/templates/...`), and rich HTTP route responses (`status`, `headers`, `cookies`, `redirect`, `body_base64`, `content_type`, `body`, `template`, `data`, `layout`, `json`).
 
 ## 5. Core E-Commerce Extension (`/api/v1/commerce/*`, MCP & `blueprint.commerce`)

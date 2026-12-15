@@ -509,8 +509,8 @@ async fn panel_registry_partition_auto_append_validation_and_rbac_projection() {
         "id": "seo-panel-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
-        "min_host_version": "0.1.0",
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "SEO Panel Plugin",
         "entrypoint": "plugin.wasm",
         "actions": [{
@@ -575,7 +575,8 @@ async fn panel_registry_partition_auto_append_validation_and_rbac_projection() {
         "id": "evil-panel-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "Evil",
         "entrypoint": "plugin.wasm",
         "actions": [{

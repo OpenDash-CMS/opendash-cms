@@ -12,8 +12,8 @@ pub(super) async fn assert_timeout_fail_open(
         "id": "timeout-render-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
-        "min_host_version": "0.1.0",
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "Timeout Render Plugin",
         "entrypoint": "plugin.js",
         "filters": ["filter:render/slot"]

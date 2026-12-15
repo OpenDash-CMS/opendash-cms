@@ -1,8 +1,6 @@
 //! Isolated `--operations-worker snapshot` process with native 512MiB memory limit and lifeline (M8-S03-T01).
 pub(super) use opendash_core::backup_manifest_v2::validate_runtime_manifest as validate_manifest_v1;
 
-pub(super) use std::collections::HashSet;
-
 pub(super) use std::fs::{self, File};
 
 pub(super) use std::io::{self, Read, Write};
@@ -14,9 +12,8 @@ pub(super) use std::sync::Arc;
 pub(super) use std::sync::atomic::{AtomicBool, Ordering};
 
 pub(super) use opendash_core::backup::{
-    BACKUP_FORMAT_VERSION, BackupFileKind, BackupFileRecord, BackupManifestV1,
-    MAX_BACKUP_MANIFEST_BYTES, PortableRuntimeConfigV1, RESTORE_POLICY_VERSION,
-    format_flat_entry_name, is_valid_sha256_hex, validate_logical_key,
+    BackupFileKind, BackupFileRecord, BackupManifestV1, MAX_BACKUP_MANIFEST_BYTES,
+    PortableRuntimeConfigV1, format_flat_entry_name,
 };
 
 pub(super) use serde::{Deserialize, Serialize};

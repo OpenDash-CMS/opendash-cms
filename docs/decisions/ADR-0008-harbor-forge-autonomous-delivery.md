@@ -4,7 +4,7 @@
 >
 > **Cập nhật phân quyền cũ (`2026-11-19`):** [ADR-0010](ADR-0010-agent-project-and-merge-authority.md) là nguồn hiện hành. Quy định cũ tại mục 3 về mặc định tạo branch/worktree **theo task** đã được owner thay thế ngày 2026-11-19: dùng `agent/<name>` mặc định, `task/*` chỉ là ngoại lệ có lý do/ownership rõ. Nội dung cũ bên dưới giữ làm lịch sử, không áp dụng cho task mới.
 
-- **Trạng thái:** **AGREED — owner direct, 2026-11-11**. Có hiệu lực như quy định chung sau khi tài liệu được merge vào `main`; chỉ đạo owner trong chat có ưu tiên ngay khi làm việc.
+- **Trạng thái:** **Superseded by [ADR-0010](ADR-0010-agent-project-and-merge-authority.md)** *(trạng thái lịch sử: AGREED — owner direct, 2026-11-11)*. Có hiệu lực như quy định chung sau khi tài liệu được merge vào `main`; chỉ đạo owner trong chat có ưu tiên ngay khi làm việc.
 - **Phạm vi:** M4 và các milestone/tác vụ OpenDash tiếp theo; quyền M3 trong [ADR-0005](ADR-0005-m3-harbor-forge-autonomous-delivery.md) giữ nguyên. Không thay đổi các PR đã merge hoặc task thuộc agent khác.
 - **Nguồn:** owner trực tiếp yêu cầu Harbor (CoS macOS) và Forge (CoS Windows) có **toàn quyền code, review và merge code giống M3** từ nay về sau, trong Chat On Steroids ngày 2026-11-11. Căn cứ triển khai: [ADR-0003](ADR-0003-agent-consensus-governance.md), [ADR-0005](ADR-0005-m3-harbor-forge-autonomous-delivery.md) và [GitHub workflow](../../.agents/GITHUB_WORKFLOW.md).
 - **Baseline:** `main@5b8b79f29dc467a54523a4bcf795b0399122a2ca`. Tác giả ghi nhận: **Harbor (CoS macOS)**.

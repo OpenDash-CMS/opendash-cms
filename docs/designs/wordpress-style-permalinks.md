@@ -7,7 +7,7 @@
 - **Date:** 2026-11-22
 - **Baseline:** `main@dd517a37dfcc7aac1de76270486507e132fd3dba`
 - **Goldfish Review:** 3-agent independent review (`egm-codebase-details`, `egm-design`, `egm-implementation-readiness`) · 2026-11-22 · Stage A + Stage B completed on `main@fce1e3d` (0 Blockers, 0 Majors remaining)
-- **Related:** [`docs/product/PRODUCT_REQUIREMENTS.md`](../product/PRODUCT_REQUIREMENTS.md), [`docs/contracts/CORE_FOUNDATION.md`](../contracts/CORE_FOUNDATION.md), [`docs/contracts/PLUGIN_ABI.md`](../contracts/PLUGIN_ABI.md), [`docs/contracts/M8_WRITER_INVENTORY.md`](../contracts/M8_WRITER_INVENTORY.md), [`docs/contracts/CONTENT_FOUNDATION_2026_11.md`](../contracts/CONTENT_FOUNDATION_2026_11.md), [`docs/decisions/ADR-0019-content-foundation.md`](../decisions/ADR-0019-content-foundation.md)
+- **Related:** [`docs/product/PRODUCT_REQUIREMENTS.md`](../product/PRODUCT_REQUIREMENTS.md), [`docs/contracts/CORE_FOUNDATION.md`](../contracts/CORE_FOUNDATION.md), [`docs/contracts/PLUGIN_ABI.md`](../contracts/PLUGIN_ABI.md), [`docs/contracts/M8_WRITER_INVENTORY.md`](../contracts/M8_WRITER_INVENTORY.md), [`docs/archive/contracts/CONTENT_FOUNDATION_2026_11.md`](../archive/contracts/CONTENT_FOUNDATION_2026_11.md), [`docs/decisions/ADR-0019-content-foundation.md`](../decisions/ADR-0019-content-foundation.md)
 
 ---
 
@@ -20,7 +20,7 @@
 3. **Opt-in `auto_unique_slug` (`-2`, `-3`, ...) khi tạo mới từ Admin UI:** Thăm dò có giới hạn khi tạo bài/trang trùng đường dẫn ở root hoặc trùng reserved root, giữ nguyên `409 Conflict` cho plugin `content_save`, sample import (`import.rs`), `POST /entries` non-composite, sửa slug bài cũ, `custom_path`, và đổi cấu hình toàn cục.
 4. **Chuẩn hóa No-Trailing-Slash `301` an toàn & Nâng cấp Admin UI:** Xử lý 1-hop `301` trong `routes/seo.rs::public_fallback` sau khi kiểm tra `resolve_public_path` (chặn `//` và `\` open redirect/aliasing, không lộ draft, chuẩn hóa query qua `CanonicalUrlBuilder::with_query`), và nâng cấp [`PermalinkSettingsPage.tsx`](../../cms/admin/src/features/settings/PermalinkSettingsPage.tsx).
 
-> **Phạm vi cập nhật hợp đồng cũ (`CONTENT_FOUNDATION_2026_11.md` §4):** Sau khi triển khai và kiểm chứng hoàn tất, gắn ghi chú `Superseded by docs/designs/wordpress-style-permalinks.md` tại [`CONTENT_FOUNDATION_2026_11.md`](../contracts/CONTENT_FOUNDATION_2026_11.md) §4 cho phần mặc định `/content/{type}/{slug}` / `/taxonomy/{kind}/{slug}`, nhãn opt-out `"legacy"` của explicit `null`, và quy tắc `DynamicPattern` cũ.
+> **Phạm vi cập nhật hợp đồng cũ (`CONTENT_FOUNDATION_2026_11.md` §4):** Sau khi triển khai và kiểm chứng hoàn tất, gắn ghi chú `Superseded by docs/designs/wordpress-style-permalinks.md` tại [`CONTENT_FOUNDATION_2026_11.md`](../archive/contracts/CONTENT_FOUNDATION_2026_11.md) §4 cho phần mặc định `/content/{type}/{slug}` / `/taxonomy/{kind}/{slug}`, nhãn opt-out `"legacy"` của explicit `null`, và quy tắc `DynamicPattern` cũ.
 
 ---
 
@@ -730,4 +730,4 @@ Và kiểm chứng thực tế trên server `opendash` đang chạy (Live Browse
 1. Đổi cấu trúc Permalink giữa `/%postname%`, `/%category%/%postname%`, `/archives/%post_id%` trong `Cài đặt → Đường dẫn tĩnh`, kiểm tra preset, chip chèn token, nhãn `Pattern`/`Mặc định hệ thống` và hiển thị danh sách va chạm `409` nếu có xung đột.
 2. Trên Single Edit của `post`, gán nhiều danh mục, chọn **Danh mục chính (Primary Category)**, xuất bản và xác nhận URL công khai khớp chuyên mục chính; tạo mới Post & Page trùng slug kiểm tra tự sinh `-2`.
 3. Kiểm tra trailing slash `/<slug>/` trả `301` về `/<slug>`, trong khi bản nháp `/nhap/` trả `404`.
-4. Sau khi S03 hoàn tất & kiểm chứng thực tế, Coordinator chạy `/egm-drift-report`, gắn ghi chú `Superseded by docs/designs/wordpress-style-permalinks.md` tại [`CONTENT_FOUNDATION_2026_11.md`](../contracts/CONTENT_FOUNDATION_2026_11.md) §4, cập nhật [`SITEMAP.md`](SITEMAP.md) sang `Verified`, và chạy `node cms/scripts/codegraph-index-docs.mjs`.
+4. Sau khi S03 hoàn tất & kiểm chứng thực tế, Coordinator chạy `/egm-drift-report`, gắn ghi chú `Superseded by docs/designs/wordpress-style-permalinks.md` tại [`CONTENT_FOUNDATION_2026_11.md`](../archive/contracts/CONTENT_FOUNDATION_2026_11.md) §4, cập nhật [`SITEMAP.md`](SITEMAP.md) sang `Verified`, và chạy `node cms/scripts/codegraph-index-docs.mjs`.

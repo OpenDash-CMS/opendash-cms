@@ -22,10 +22,18 @@
               "block_id": "core/column",
               "children": [
                 {
+                  "id": "sf-pat-cat-h",
+                  "block_id": "core/heading",
+                  "props": {
+                    "level": "h2",
+                    "text": "Shop by Category",
+                    "size": "2xl"
+                  }
+                },
+                {
                   "id": "sf-pat-categories",
                   "block_id": "core/product-categories",
                   "props": {
-                    "title": "Shop by Category",
                     "layout": "cards",
                     "columns": 3,
                     "limit": 6,

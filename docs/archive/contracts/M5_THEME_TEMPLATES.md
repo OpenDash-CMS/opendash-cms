@@ -6,7 +6,7 @@
 
 > [!NOTE]
 > **Trạng thái hiện hành (2026-11-21):** **Implemented** (migrations `0015`, `0017`–`0021`; xem [`docs/designs/SITEMAP.md`](../../designs/SITEMAP.md)). Header `NOT_STARTED / NOT_RUN` bên dưới là snapshot lịch sử lúc chốt G2.
-> **Điểm đã được mở rộng/thay thế:** Quy tắc URL công khai & 404 khi đổi slug (Mục 2) và giới hạn taxonomy `category`/`tag` (Mục 5) đã được mở rộng bởi [`M7_SITE_FEATURES.md`](M7_SITE_FEATURES.md) (`0027`) và [`CONTENT_FOUNDATION_2026_11.md`](../../contracts/CONTENT_FOUNDATION_2026_11.md) (`0039`–`0041`, 301 redirect, custom taxonomy và provider `rewrite_base`).
+> **Điểm đã được mở rộng/thay thế:** Quy tắc URL công khai & 404 khi đổi slug (Mục 2) và giới hạn taxonomy `category`/`tag` (Mục 5) đã được mở rộng bởi [`M7_SITE_FEATURES.md`](M7_SITE_FEATURES.md) (`0027`) và [`CONTENT_FOUNDATION_2026_11.md`](CONTENT_FOUNDATION_2026_11.md) (`0039`–`0041`, 301 redirect, custom taxonomy và provider `rewrite_base`).
 > **Superseded by [`docs/designs/theme-format-and-template-resolver.md`](../../designs/theme-format-and-template-resolver.md):** Định dạng gói Theme ZIP v2 (Mục 1) và thứ tự ưu tiên override cũ / thẩm quyền `home_page` (Mục 3) đã được thay thế bởi Theme Format v3, Template Resolver 2 trục và Reading Settings (`0042`, đã kiểm chứng tại `d29704c`).
 > **Extended by [`docs/designs/unified-js-runtime-render-hooks-and-dev-mode.md`](../../designs/unified-js-runtime-render-hooks-and-dev-mode.md) (`0053`):** Bổ sung `functions.js` (khối `functions` trong `theme.json`, quyền đọc/KV công khai mặc định, Theme Secrets `database/secrets/themes/`, Theme Actions/Logs), directive `{{ od_hook("slot", expr?) }}`, `filter:render/{head,footer,slot}` có `ExtensionRenderCache`, scoped routes `/p/{pkg}/*`, và Dev Live-Edit overlay (`--dev-theme`, `dev-<64-hex>` `no-store`, `POST /api/admin/dev/sync`).
 > **Extended by [`docs/designs/open-theme-engine-and-p0-dx.md`](../../designs/open-theme-engine-and-p0-dx.md) (`0064`, [`ADR-0020`](../../decisions/ADR-0020-open-by-default-trusted-extensions.md)):** Mở rộng `TemplateTrustMode::Trusted` (`trusted_env.rs`, `extends`/`include`/`import`/`macro`/`tojson`/`tojson_attr`), auto-discover `assets/**`, `icons/*.svg`, Folder-Based Themes (`themes/<slug>/`), `template_overrides` cô lập theo `base_theme_scope`, `?preview_theme=`, graceful theme option upgrades (`option_warnings`), và `DELETE /api/admin/themes/*`.
@@ -127,7 +127,7 @@ M4 binding (`ADR-0009`) resolves one exact `type_key,entry_slug`; for single/pag
   restores200 only for content still eligible by publication/public policy.
   Canonical definitions, IDs, values, memberships and authenticated editing stay
   available as specified. This distinction follows
-  [C3/C4](../../contracts/CONTENT_FOUNDATION_2026_11.md#4-permalinks-and-route-authority-c3) and
+  [C3/C4](CONTENT_FOUNDATION_2026_11.md#4-permalinks-and-route-authority-c3) and
   was already implemented at pre-C3 baseline
   `49fcd730be526fee17b5a5f240d58f1cc919d626`. Old preservation tests must assert
   both inactive public denial and authenticated retention, then successful public

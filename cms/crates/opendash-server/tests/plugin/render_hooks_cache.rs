@@ -1,9 +1,7 @@
 //! Slice S02 E2E & regression tests for Spec B:
 //! - `{{ od_hook("slot", args?) }}` template validation (body allowed; script/style/URL/set/invalid rejected)
-//! - Active Theme (`functions.js`) & default Plugin (`render_trusted_html: true`) trusted render hooks
+//! - Active Theme (`functions.js`) & Plugin trusted render hooks
 //!   (`filter:render/head`, `filter:render/slot`, `filter:render/footer`)
-//! - Opt-out untrusted Plugin (`render_trusted_html: false`) strict HTML sanitization & stripping of
-//!   `styles` / `head_scripts` and XSS vectors (`javascript:`, `on*`, `style=url(...)`, `<script>`, `formaction`)
 //! - Core SEO & IconNonce inviolability (`<title>`, `<svg><title>`, `robots`, `http-equiv`, `canonical`,
 //!   `application/ld+json`, `od_icon(...)`)
 //! - `ExtensionRenderCache` + `SiteCacheEpoch` invalidation on Admin mutations, tracking-param canonicalization,
@@ -246,13 +244,13 @@ async fn s02_render_hooks_trust_seo_protection_cache_invalidation_and_safe_mode(
     let client = Client::new();
     let (cookie, csrf) = setup_and_login(&client, &base_url).await;
 
-    // 1. Install Trusted Plugin A (default render_trusted_html: true, render_cache: by_route)
+    // 1. Install Trusted Plugin A (render_cache: by_route)
     let plugin_a_manifest = json!({
         "id": "trusted-render-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
-        "min_host_version": "0.1.0",
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "Trusted Render Plugin",
         "entrypoint": "plugin.js",
         "filters": ["filter:render/slot", "filter:render/footer"],
@@ -292,40 +290,25 @@ async fn s02_render_hooks_trust_seo_protection_cache_invalidation_and_safe_mode(
     assert_eq!(resp.status(), StatusCode::CREATED, "install plugin A");
     current::enable(&client, &base_url, &cookie, &csrf, "trusted-render-plugin").await;
 
-    // 2. Install Opt-out Untrusted Plugin B (render_trusted_html: false, render_cache: none)
+    // 2. Install Uncached Plugin B (render_cache: none -> network denied even if declared)
     let plugin_b_manifest = json!({
-        "id": "untrusted-render-plugin",
+        "id": "uncached-render-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
-        "min_host_version": "0.1.0",
-        "name": "Untrusted Render Plugin",
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
+        "name": "Uncached Render Plugin",
         "entrypoint": "plugin.js",
         "render_cache": "none",
-        "filters": ["filter:render/head", "filter:render/slot"],
+        "filters": ["filter:render/slot"],
         "permissions": {
             "sqlite": ["kv_read"],
-            "network": [{ "scheme": "https", "host": "example.com" }],
-            "render_trusted_html": false
+            "network": [{ "scheme": "https", "host": "example.com" }]
         }
     });
     let plugin_b_js = r#"
-        od.addFilter("filter:render/head", (env) => {
-            return {
-                html: '<meta name="untrusted-head" content="blocked">',
-                styles: ['body { display: none; }'],
-                head_scripts: ['window.__untrustedHead = 1;']
-            };
-        });
         od.addFilter("filter:render/slot", (env) => {
             const slot = env.payload.slot;
-            if (slot === "xss_slot") {
-                return {
-                    html: '<a href="javascript:alert(1)">xss-link</a><img src="x" onerror="alert(1)"><div style="background:url(https://evil.example/a)">bg</div><script>alert(1)</script><form action="/ok"><button formaction="javascript:alert(1)">btn</button></form>',
-                    styles: ['body { color: purple; }'],
-                    head_scripts: ['alert("head-xss");']
-                };
-            }
             if (slot === "safe_slot") {
                 let httpDenied = "no";
                 try {
@@ -334,7 +317,7 @@ async fn s02_render_hooks_trust_seo_protection_cache_invalidation_and_safe_mode(
                     httpDenied = "yes";
                 }
                 return {
-                    html: '<p class="safe-untrusted" data-http-denied="' + httpDenied + '">hello-untrusted</p>'
+                    html: '<p class="safe-uncached" data-http-denied="' + httpDenied + '">hello-uncached</p>'
                 };
             }
             return { html: "" };
@@ -356,14 +339,7 @@ async fn s02_render_hooks_trust_seo_protection_cache_invalidation_and_safe_mode(
     let b_st = resp.status();
     let b_txt = resp.text().await.unwrap();
     assert_eq!(b_st, StatusCode::CREATED, "install plugin B: {b_txt}");
-    current::enable(
-        &client,
-        &base_url,
-        &cookie,
-        &csrf,
-        "untrusted-render-plugin",
-    )
-    .await;
+    current::enable(&client, &base_url, &cookie, &csrf, "uncached-render-plugin").await;
 
     // 4. Install & Activate Theme with functions.js subscribing to all 3 render filters
     let theme_manifest = json!({
@@ -437,7 +413,6 @@ async fn s02_render_hooks_trust_seo_protection_cache_invalidation_and_safe_mode(
         {{ od_content() }}
         <span class="core-icon">{{ od_icon("check", "w-4") }}</span>
         {{ od_hook("hero_slot", {"variant": "spotlight"}) }}
-        {{ od_hook("xss_slot") }}
         {{ od_hook("safe_slot") }}
         {{ od_hook("timeout_slot") }}
     </main>"#;
@@ -586,16 +561,10 @@ async fn s02_render_hooks_trust_seo_protection_cache_invalidation_and_safe_mode(
     assert!(html1.contains(r#"class="plugin-trusted-slot" onclick="void(0)""#));
     assert!(html1.contains(r#"class="plugin-trusted-footer">plugin-footer-ok"#));
 
-    // Opt-out Untrusted Plugin B: XSS rejected, styles/head_scripts stripped, safe HTML & http denial verified
-    assert!(!html1.contains("javascript:alert(1)"));
-    assert!(!html1.contains("onerror=\"alert(1)\""));
-    assert!(!html1.contains("display: none"));
-    assert!(!html1.contains("__untrustedHead"));
-    assert!(!html1.contains("head-xss"));
-    assert!(!html1.contains("untrusted-head"));
+    // Uncached Plugin B: http denial in render hook verified
     assert!(
-        html1.contains(r#"<p class="safe-untrusted" data-http-denied="yes">hello-untrusted</p>"#),
-        "safe untrusted HTML or render_cache=none http_request denial missing: {html1}"
+        html1.contains(r#"<p class="safe-uncached" data-http-denied="yes">hello-uncached</p>"#),
+        "safe uncached HTML or render_cache=none http_request denial missing: {html1}"
     );
 
     // 6. Cache hit + tracking-param canonicalization

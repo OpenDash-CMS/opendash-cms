@@ -289,9 +289,7 @@ pub fn register_core_icon_in_budget(
 
 pub(crate) fn new_icon_nonce() -> Result<String, &'static str> {
     let mut bytes = [0_u8; 16];
-    OsRng
-        .try_fill_bytes(&mut bytes)
-        .map_err(|_| "Could not generate icon nonce.")?;
+    fill_random_bytes(&mut bytes, "Could not generate icon nonce.")?;
     let mut nonce = ICON_NONCE_PREFIX.to_owned();
     for byte in bytes {
         use std::fmt::Write;
@@ -378,9 +376,7 @@ pub(crate) fn install_icon_function(
 
 pub(crate) fn new_hook_nonce() -> Result<String, &'static str> {
     let mut bytes = [0_u8; 16];
-    OsRng
-        .try_fill_bytes(&mut bytes)
-        .map_err(|_| "Could not generate hook nonce.")?;
+    fill_random_bytes(&mut bytes, "Could not generate hook nonce.")?;
     let mut nonce = HOOK_NONCE_PREFIX.to_owned();
     for byte in bytes {
         use std::fmt::Write;

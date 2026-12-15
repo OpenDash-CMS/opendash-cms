@@ -404,10 +404,10 @@ pub(crate) fn validate_plugin_manifest_rules(
     if manifest.api_version != PLUGIN_ABI_VERSION {
         return Err("Chỉ hỗ trợ api_version 1.");
     }
-    if !matches!(manifest.manifest_schema, 3..=4) {
-        return Err("Unsupported manifest_schema (only 3 and 4 are supported).");
+    if manifest.manifest_schema != 4 {
+        return Err("Unsupported manifest_schema (only schema 4 is supported).");
     }
-    if manifest.manifest_schema == 4 && manifest.min_host_version.is_none() {
+    if manifest.min_host_version.is_none() {
         return Err("manifest_schema 4 requires a min_host_version declaration.");
     }
     if let Some(domain) = manifest.text_domain.as_deref() {
@@ -416,14 +416,6 @@ pub(crate) fn validate_plugin_manifest_rules(
     }
     if manifest.editor_panels.len() > 16 {
         return Err("plugin.json không được khai báo quá 16 editor_panels.");
-    }
-    if (!manifest.permissions.content_read_private.is_empty()
-        || !manifest.permissions.content_write_private.is_empty())
-        && manifest.min_host_version.is_none()
-    {
-        return Err(
-            "content_read_private và content_write_private yêu cầu khai báo min_host_version.",
-        );
     }
     let uses_lifecycle_v011 = !manifest.permissions.content_trash_read.is_empty()
         || !manifest.permissions.content_restore.is_empty()
@@ -436,42 +428,6 @@ pub(crate) fn validate_plugin_manifest_rules(
                 )
             })
         });
-    let uses_v3_features = uses_lifecycle_v011
-        || manifest.entrypoint == "plugin.js"
-        || manifest.render_cache != RenderCachePolicy::ByRoute
-        || !manifest.routes.is_empty()
-        || !manifest.filters.is_empty()
-        || !manifest.settings_schema.is_empty()
-        || !manifest.cron.is_empty()
-        || manifest.permissions.content_read_all_public
-        || manifest.permissions.taxonomy_read
-        || manifest.permissions.media_read
-        || manifest.permissions.site_options_read
-        || manifest.permissions.plugin_settings_read
-        || manifest.permissions.customer_read
-        || manifest.permissions.customer_write
-        || !manifest.permissions.plugin_secrets_read.is_empty()
-        || !manifest.permissions.content_delete.is_empty()
-        || !manifest.declarations.options_pages.is_empty()
-        || manifest
-            .editor_panels
-            .iter()
-            .any(|ep| ep.mode == crate::content::EditorPanelMode::Metabox)
-        || manifest.hooks.iter().any(|h| {
-            !matches!(
-                h.core_event(),
-                Some(
-                    crate::hooks::HookEvent::PageAfterSave
-                        | crate::hooks::HookEvent::ContentBeforeSave
-                        | crate::hooks::HookEvent::ContentAfterSave
-                )
-            )
-        });
-    if uses_v3_features && (manifest.manifest_schema < 3 || manifest.min_host_version.is_none()) {
-        return Err(
-            "v3 extension features (plugin.js, filters, settings_schema, options_pages, v3 permissions, v3 lifecycle hooks) require manifest_schema >= 3 and a min_host_version declaration.",
-        );
-    }
     super::routes_actions::validate_v4_manifest_gate(manifest)?;
     validate_min_host_version(manifest.min_host_version.as_deref())?;
     crate::plugin::validate_cron_decls(&manifest.cron)?;

@@ -407,7 +407,17 @@ pub async fn verify_restored_db_references(db_path: &Path, site_root: &Path) -> 
         .await?;
 
     let inventory = crate::storage::backup::collect_backup_inventory(&pool).await?;
-    if !crate::storage::storage_layout::is_calendar(&pool).await? {
+    let has_layout: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='site_storage_layout')",
+    )
+    .fetch_one(&pool)
+    .await?;
+    if !has_layout
+        || crate::storage::storage_layout::layout_status(&pool)
+            .await?
+            .0
+            != 2
+    {
         return Err(ApiError::bad_request(
             "Storage layout format 2 is required.",
         ));

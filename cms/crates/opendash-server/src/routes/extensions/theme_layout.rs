@@ -12,7 +12,6 @@ pub(super) async fn render_extension_html_document(
     themes_root: Option<&std::path::Path>,
     body_fragment: &str,
     safe_title: &str,
-    render_trusted_html: bool,
     use_theme_layout: bool,
     allow_commerce_shell: bool,
     customer: Option<&crate::storage::customers::CustomerView>,
@@ -61,7 +60,7 @@ pub(super) async fn render_extension_html_document(
             &seo_view,
             &["od-route-extension"],
             &ResolvedEnqueuedAssets::default(),
-            render_trusted_html,
+            true,
         )
         .map_err(|_| {
             json_error_response(
@@ -326,7 +325,7 @@ pub(super) async fn render_extension_html_document(
         &seo_view,
         &["od-route-extension", "od-route-extension-theme-layout"],
         &enqueued,
-        render_trusted_html || active.is_some(),
+        true,
     )
     .and_then(|html| {
         let html = html.replace(content_render::HEAD_END_MARKER, "");

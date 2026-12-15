@@ -18,7 +18,6 @@ use crate::{
     storage::{
         package_installations::{PackageDraft, plugin_draft, plugin_files, theme_draft},
         plugin::scan_folder_plugins,
-        storage_layout,
         theme::scan_folder_themes,
     },
 };
@@ -42,13 +41,6 @@ pub(crate) async fn check_shared_preconditions(
             "Invalid package_id.",
         )
     })?;
-    if !storage_layout::is_calendar(&state.db).await? {
-        return Err(UpdatesActionError::simple(
-            StatusCode::CONFLICT,
-            "updates.storage_migration_required",
-            "Updates require storage format 2; migrate site storage first.",
-        ));
-    }
     if state.updates_service.is_safe_mode()
         || (!allow_when_disabled && state.updates_service.is_disabled())
     {

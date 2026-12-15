@@ -84,7 +84,6 @@ def run_suite(binary: pathlib.Path) -> dict:
                     "taxonomy_write": True,
                     "content_read": ["item"],
                     "jobs_enqueue": True,
-                    "render_trusted_html": True,
                 },
                 "routes": [
                     {"id": "demo-ui", "method": "GET", "path": "/demo", "access": "public", "mount": "scoped", "capabilities": ["custom_hooks", "content_read"]},

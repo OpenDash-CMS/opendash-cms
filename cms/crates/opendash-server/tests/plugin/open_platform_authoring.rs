@@ -299,8 +299,8 @@ async fn p2_rest_v1_and_mcp_plugin_authoring_and_zip_readonly() {
         "id": "zip-ro-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
-        "min_host_version": "0.1.0",
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "Zip RO",
         "entrypoint": "plugin.js"
     });

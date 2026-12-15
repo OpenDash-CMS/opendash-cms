@@ -296,8 +296,8 @@ async fn s03_copy_on_create_entry_translations_seo_terms_builder_and_lifecycle()
                         "props": {
                             "type_key": "post",
                             "taxonomy_key": "category",
-                            "term_id": cat_vi_id,
-                            "page_size": 5
+                            "term_ids": [cat_vi_id],
+                            "limit": 5
                         }
                     }]
                 }]
@@ -1252,7 +1252,7 @@ async fn s03_studio_preview_locale_and_binding_list_isolation() {
                             "block_id": "core/list",
                             "props": {
                                 "type_key": "post",
-                                "page_size": 10
+                                "limit": 10
                             }
                         }
                     ]

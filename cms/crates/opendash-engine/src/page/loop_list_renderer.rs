@@ -10,9 +10,7 @@ use super::{
     blocks_entry::aspect_ratio_class,
     blocks_layout::{responsive_str_cascade, str_prop},
     blocks_layout_grid::gap_classes_and_fallback_with_var,
-    blocks_layout_surface::{
-        block_spacing_wrappers, normalized_block_props, wrap_margin_if_needed,
-    },
+    blocks_layout_surface::{block_spacing_wrappers, wrap_margin_if_needed},
     cache_types::{BuilderDiagnostic, BuilderTemplateContext, ResolvedList},
     html_helpers::list_page_href,
     render::escape_html,
@@ -404,11 +402,11 @@ pub(super) fn render_list_default(
     diagnostics: &mut Vec<BuilderDiagnostic>,
 ) -> Option<String> {
     let l10n = core_l10n(&budget.locale);
-    let props = normalized_block_props(state, node);
-    let type_key = str_prop(&props, "type_key", "post");
+    let props = &node.props;
+    let type_key = str_prop(props, "type_key", "post");
     match lists.get(&node.id) {
         Some(ResolvedList::ScopeLimit | ResolvedList::Terms(_)) => {
-            super::term_directory::empty(node, &props, &l10n, is_preview, diagnostics)
+            super::term_directory::empty(node, props, &l10n, is_preview, diagnostics)
         }
         Some(ResolvedList::MissingConfig) => {
             diagnostics.push(BuilderDiagnostic::basic(
@@ -433,17 +431,17 @@ pub(super) fn render_list_default(
                 .as_deref()
                 .map_or(items.is_empty(), |e| e.is_empty());
             let body_html = if !*out_of_range && !is_empty {
-                let (_, d_layout, _, _) = responsive_str_cascade(&props, "layout", "grid");
+                let (_, d_layout, _, _) = responsive_str_cascade(props, "layout", "grid");
                 let (gap_cls, gap_style) =
-                    gap_classes_and_fallback_with_var(&props, "gap", 16, "--od-grid-gap");
+                    gap_classes_and_fallback_with_var(props, "gap", 16, "--od-grid-gap");
                 let mut list_cls = if d_layout == "list" {
                     vec!["flex".to_owned(), "flex-col".to_owned()]
                 } else {
-                    grid_cols_classes(&props, 3, 6)
+                    grid_cols_classes(props, 3, 6)
                 };
                 list_cls.extend(["list-none".to_owned(), "p-0".to_owned()]);
                 list_cls.extend(gap_cls);
-                let cfg = default_card_display_config(&props);
+                let cfg = default_card_display_config(props);
                 let mut cards = format!("<ul class=\"{}\"{gap_style}>", list_cls.join(" "));
                 if let Some(entries) = hydrated_entries.as_deref() {
                     for e in entries {
@@ -471,7 +469,7 @@ pub(super) fn render_list_default(
             };
             let env = ListShellEnv {
                 node,
-                props: &props,
+                props,
                 extra_cls: None,
                 type_attr: Some(type_key),
                 filter_bar: filter_bar.as_ref(),
@@ -513,11 +511,11 @@ pub(super) fn render_list_loop(
     diagnostics: &mut Vec<BuilderDiagnostic>,
 ) -> ApiResult<Option<String>> {
     let l10n = core_l10n(&budget.locale);
-    let props = normalized_block_props(state, node);
+    let props = &node.props;
     if matches!(lists.get(&node.id), Some(ResolvedList::ScopeLimit)) {
         return Ok(super::term_directory::empty(
             node,
-            &props,
+            props,
             &l10n,
             is_preview,
             diagnostics,
@@ -557,13 +555,13 @@ pub(super) fn render_list_loop(
             context,
             diagnostics,
         )?;
-        let mut grid_cls = if str_prop(&props, "layout", "grid") == "list" {
+        let mut grid_cls = if str_prop(props, "layout", "grid") == "list" {
             vec!["flex".to_owned(), "flex-col".to_owned()]
         } else {
-            grid_cols_classes(&props, 3, 6)
+            grid_cols_classes(props, 3, 6)
         };
         let (gap_cls, gap_style) =
-            gap_classes_and_fallback_with_var(&props, "gap", 16, "--od-grid-gap");
+            gap_classes_and_fallback_with_var(props, "gap", 16, "--od-grid-gap");
         grid_cls.extend(gap_cls);
         format!(
             "<div class=\"{}\"{gap_style}>{cards}</div>",
@@ -574,7 +572,7 @@ pub(super) fn render_list_loop(
     };
     let env = ListShellEnv {
         node,
-        props: &props,
+        props,
         extra_cls: Some("builder-list-loop"),
         type_attr: None,
         filter_bar: filter_bar.as_ref(),

@@ -3,7 +3,7 @@
 * **Status:** Verified (Tier-2 `--release` [2026-12-12](../verification/2026-12-12-v0-4-0-release-verified.md))
 * **Approved By:** Owner
 * **Approval Evidence:** Owner chat approval ("duyệt") on 2026-12-11
-* **Goldfish Review:** [Goldfish Rounds 1–2](reviews/section-container-tokens/goldfish_review_report.md) (`5` personas: `egm-structural` [`flash`], `egm-zoom-out`, `egm-implementation-readiness`, `egm-design`, `egm-codebase-details`; `0` Blocker / `0` Major remaining)
+* **Goldfish Review:** Goldfish Rounds 1–2 *(lịch sử review trong Git)* (`5` personas: `egm-structural` [`flash`], `egm-zoom-out`, `egm-implementation-readiness`, `egm-design`, `egm-codebase-details`; `0` Blocker / `0` Major remaining)
 * **Date:** 2026-12-11
 * **Author:** Orion / Elephant
 * **Feature Branch:** `feat/section-container-tokens` (từ `origin/main` @ `5f08711d`)

@@ -468,10 +468,7 @@ pub async fn load_active_oauth_access_token<'e>(
             totp_enabled,
         )| {
             Role::from_str(&role_str).map(|role| {
-                let scopes = parse_scopes_json(&scopes_json)
-                    .into_iter()
-                    .filter(|s| *s != ApiScope::LegacyAdmin)
-                    .collect();
+                let scopes = parse_scopes_json(&scopes_json);
                 LoadedBearerToken {
                     token_id,
                     token_prefix,

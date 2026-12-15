@@ -5,7 +5,6 @@ export function listTransition(block: string, before: Props, next: Props): Props
   const props = { ...next };
   const context = (source: unknown) => source === 'current_term' || source === 'entry_terms';
   if (props.query_mode === 'manual' || context(props.term_source) || context(before.term_source)) {
-    delete props.term_id;
     delete props.term_ids;
     delete props.taxonomy_filter;
     delete props.show_taxonomy_filter;

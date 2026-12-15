@@ -1,9 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use opendash_core::{
-    block_schema::normalize_legacy_block_props,
-    builder::{BlockNode, canonical_legacy_block_id},
-};
+use opendash_core::builder::BlockNode;
 use serde_json::Value;
 
 use super::{ProductCatalogQuery, main_catalog_hydration::MainCatalogNodeSpec};
@@ -81,24 +78,24 @@ fn extract_pos_id_vec(props: &BTreeMap<String, Value>, key: &str) -> Option<Vec<
 
 fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTargets<'a>) {
     for node in blocks {
-        let canonical = canonical_legacy_block_id(&node.block_id);
-        let mut props = node.props.clone();
-        normalize_legacy_block_props(canonical, &mut props);
+        let props = &node.props;
 
-        if matches!(canonical, "core/product-list" | "core/related-products")
-            && node
-                .children
-                .first()
-                .is_some_and(|c| c.block_id == "core/product-card")
+        if matches!(
+            node.block_id.as_str(),
+            "core/product-list" | "core/related-products"
+        ) && node
+            .children
+            .first()
+            .is_some_and(|c| c.block_id == "core/product-card")
         {
             out.card_lists.insert(&node.id);
         }
-        match canonical {
+        match node.block_id.as_str() {
             "core/product-filters" | "core/product-sort" | "core/product-active-filters" => {
                 out.needs_facets = true;
             }
             "core/product-list" => {
-                let query_mode = opt_trim_str(&props, "query_mode");
+                let query_mode = opt_trim_str(props, "query_mode");
                 let num_prop = |key: &str, default: i64| -> i64 {
                     props
                         .get(key)
@@ -116,13 +113,13 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
                     out.main_catalog_nodes.push((
                         node.id.as_str(),
                         MainCatalogNodeSpec {
-                            default_sort: opt_trim_str(&props, "sort"),
+                            default_sort: opt_trim_str(props, "sort"),
                             limit: num_prop("limit", 12).clamp(1, 48),
                         },
                     ));
                 } else {
                     let manual_mode = query_mode.as_deref() == Some("manual");
-                    let include_ids = extract_pos_id_vec(&props, "include_ids");
+                    let include_ids = extract_pos_id_vec(props, "include_ids");
                     let q = if manual_mode {
                         let ids = include_ids.unwrap_or_default();
                         let lim = ids.len().clamp(1, 24) as i64;
@@ -147,14 +144,14 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
                         let limit = num_prop("limit", 8).clamp(1, 48);
                         let offset = num_prop("offset", 0).clamp(0, 200);
                         ProductCatalogQuery {
-                            category: opt_trim_str(&props, "category"),
-                            tag: opt_trim_str(&props, "tag"),
-                            sort: opt_trim_str(&props, "sort"),
+                            category: opt_trim_str(props, "category"),
+                            tag: opt_trim_str(props, "tag"),
+                            sort: opt_trim_str(props, "sort"),
                             in_stock,
                             on_sale,
-                            category_ids: extract_pos_id_vec(&props, "category_ids"),
-                            tag_ids: extract_pos_id_vec(&props, "tag_ids"),
-                            exclude_ids: extract_pos_id_vec(&props, "exclude_ids"),
+                            category_ids: extract_pos_id_vec(props, "category_ids"),
+                            tag_ids: extract_pos_id_vec(props, "tag_ids"),
+                            exclude_ids: extract_pos_id_vec(props, "exclude_ids"),
                             query_mode,
                             include_ids,
                             limit: Some(limit),
@@ -202,7 +199,7 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
                 }
             }
             "core/product-card" | "core/product-gallery" | "core/product-buy-box" => {
-                let source_mode = opt_trim_str(&props, "source_mode");
+                let source_mode = opt_trim_str(props, "source_mode");
                 if source_mode.as_deref().is_none_or(|m| m == "specific")
                     && let Some(pid) = props.get("product_id").and_then(parse_pos_i64)
                 {
@@ -210,7 +207,7 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
                 }
             }
             "core/related-products" => {
-                let source_mode = opt_trim_str(&props, "source_mode");
+                let source_mode = opt_trim_str(props, "source_mode");
                 let explicit_pid = if source_mode.as_deref().is_none_or(|m| m == "specific") {
                     props.get("product_id").and_then(parse_pos_i64)
                 } else {
@@ -225,7 +222,7 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
                     .push((node.id.as_str(), explicit_pid, limit));
             }
             "core/product-reviews" => {
-                let source_mode = opt_trim_str(&props, "source_mode");
+                let source_mode = opt_trim_str(props, "source_mode");
                 let explicit_pid = if source_mode.as_deref().is_none_or(|m| m == "specific") {
                     props.get("product_id").and_then(parse_pos_i64)
                 } else {
@@ -239,11 +236,11 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
                 out.review_nodes.push((explicit_pid, limit));
             }
             "core/product-categories" => {
-                let query_mode = opt_trim_str(&props, "query_mode")
+                let query_mode = opt_trim_str(props, "query_mode")
                     .filter(|m| m == "manual")
                     .unwrap_or_else(|| "dynamic".to_owned());
                 let include_ids = if query_mode == "manual" {
-                    extract_pos_id_vec(&props, "include_ids").unwrap_or_default()
+                    extract_pos_id_vec(props, "include_ids").unwrap_or_default()
                 } else {
                     Vec::new()
                 };

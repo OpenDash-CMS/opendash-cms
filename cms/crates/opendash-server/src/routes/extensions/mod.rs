@@ -160,7 +160,6 @@ async fn execute_public_post(
                 None,
                 exec.output,
                 RouteOutputOptions {
-                    render_trusted_html: exec.render_trusted_html,
                     allow_html_document: false,
                     allow_theme_layout: false,
                     plugin_template_owner: None,

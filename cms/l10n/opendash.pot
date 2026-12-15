@@ -17689,7 +17689,7 @@ msgid "Unsupported HTTP method."
 msgstr ""
 
 #: server:error:plugin.unsupported_manifest_schema_only_3_and_4_are_supported
-msgid "Unsupported manifest_schema (only 3 and 4 are supported)."
+msgid "Unsupported manifest_schema (only schema 4 is supported)."
 msgstr ""
 
 #: server:error:request.unsupported_media_type
@@ -31753,7 +31753,7 @@ msgstr ""
 msgid "Storage metadata is only valid in V2"
 msgstr ""
 
-msgid "V2 requires storage format 2/schema >=0069"
+msgid "V2 requires storage format 2/schema >=0001"
 msgstr ""
 
 msgid "Unsupported backup format version"
@@ -42793,4 +42793,10 @@ msgid "Drag or use the arrow keys to reorder."
 msgstr ""
 
 msgid "Moved to position {{value1}}."
+msgstr ""
+
+msgid "An API permission preset or non-empty scopes list is required."
+msgstr ""
+
+msgid "Missing calendar media thumbnail"
 msgstr ""

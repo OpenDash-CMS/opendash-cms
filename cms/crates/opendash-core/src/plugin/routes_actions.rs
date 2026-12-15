@@ -214,8 +214,8 @@ impl PluginManifest {
                     .get("manifest_schema")
                     .and_then(serde_json::Value::as_u64)
                     .unwrap_or(0);
-                if schema < 3 {
-                    return Err("admin_extensions requires manifest_schema >= 3.");
+                if schema != 4 {
+                    return Err("Unsupported manifest_schema (only schema 4 is supported).");
                 }
                 let actions = obj
                     .get("actions")

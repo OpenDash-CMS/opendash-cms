@@ -12,7 +12,7 @@ use super::{
     blocks_entry::render_entry_block_with_context,
     blocks_interactive::{active_child_nodes, build_children_meta, scalar_parent_props},
     blocks_layout::{NativeParentInfo, render_native_container, spacing_classes_or_attr, str_prop},
-    blocks_layout_surface::{box_surface_classes, normalized_block_props},
+    blocks_layout_surface::box_surface_classes,
     blocks_leaf::render_native_leaf,
     cache_types::{BuilderDiagnostic, BuilderTemplateContext},
     loop_declarative::render_loop_declarative_node,
@@ -231,13 +231,13 @@ pub(super) fn render_loop_item_iterations(
     context: Option<&BuilderTemplateContext<'_>>,
     diagnostics: &mut Vec<BuilderDiagnostic>,
 ) -> ApiResult<String> {
-    let props = normalized_block_props(state, loop_item);
-    let layout = str_prop(&props, "layout", "vertical");
-    let surface = str_prop(&props, "surface", "bordered");
+    let props = &loop_item.props;
+    let layout = str_prop(props, "layout", "vertical");
+    let surface = str_prop(props, "surface", "bordered");
     let is_unstyled = surface == "none";
     let has_explicit_padding = props.contains_key("padding");
-    let card_link = bool_prop(&props, "card_link_to_entry", false);
-    let (surface_cls, has_bg) = box_surface_classes(&props, "bordered", "lg", true);
+    let card_link = bool_prop(props, "card_link_to_entry", false);
+    let (surface_cls, has_bg) = box_surface_classes(props, "bordered", "lg", true);
     let (pad_tw, pad_fb) = if is_unstyled && !has_explicit_padding {
         (Vec::new(), false)
     } else {
@@ -246,7 +246,7 @@ pub(super) fn render_loop_item_iterations(
             .get("core/loop-item")
             .map(|d| d.schema.schema.fields.as_slice())
             .unwrap_or(&[]);
-        spacing_classes_or_attr(fields, &props, "padding")
+        spacing_classes_or_attr(fields, props, "padding")
     };
     let padding_attr = if pad_fb {
         " data-od-spacing=\"padding\""
@@ -254,8 +254,6 @@ pub(super) fn render_loop_item_iterations(
         ""
     };
 
-    let normalized_children =
-        super::blocks_layout_surface::normalize_nodes_for_render(state, &loop_item.children);
     let mut out = String::new();
     let loop_count = entries.len();
     let item_scope = loop_node_scope(scope, Some(&loop_item.id), &loop_item.id);
@@ -274,7 +272,7 @@ pub(super) fn render_loop_item_iterations(
         let is_clone = idx > 0;
         let entry_json = super::theme_block_context::loop_entry_value(entry);
         let mut children_html = String::new();
-        for child in &normalized_children {
+        for child in &loop_item.children {
             children_html.push_str(&render_loop_subtree_node(
                 child,
                 &loop_item.id,

@@ -198,7 +198,7 @@ async fn sheet_config_auth_cas_validation_secret_cleanup_and_inbox_guards() {
         .header(header::ORIGIN, &srv.base_url)
         .header(header::COOKIE, &admin_cookie)
         .header("X-CSRF-Token", &admin_csrf)
-        .json(&json!({ "name": "pat-test", "expires_days": 7 }))
+        .json(&json!({ "name": "pat-test", "preset": "full_stack_developer", "expires_days": 7 }))
         .send()
         .await
         .unwrap();

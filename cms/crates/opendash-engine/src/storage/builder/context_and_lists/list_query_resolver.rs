@@ -133,22 +133,15 @@ pub(super) async fn resolve_lists_in_tx_for_locale_inner(
             results.insert(node.id.clone(), directory);
             continue;
         }
-        let mut props = node.props.clone();
-        opendash_core::block_schema::normalize_legacy_block_props("core/list", &mut props);
-
-        let type_key = opt_trimmed_str(&props, "type_key").unwrap_or_else(|| "post".to_owned());
-        let taxonomy_key = opt_trimmed_str(&props, "taxonomy_key");
+        let props = &node.props;
+        let type_key = opt_trimmed_str(props, "type_key").unwrap_or_else(|| "post".to_owned());
+        let taxonomy_key = opt_trimmed_str(props, "taxonomy_key");
         let source = props
             .get("term_source")
             .and_then(Value::as_str)
             .unwrap_or("explicit");
         let contextual = source != "explicit";
-        let mut raw_term_ids = extract_pos_id_vec(&props, "term_ids", 24);
-        if raw_term_ids.is_empty()
-            && let Some(single_tid) = parse_positive_i64_prop(props.get("term_id"))
-        {
-            raw_term_ids.push(single_tid);
-        }
+        let raw_term_ids = extract_pos_id_vec(props, "term_ids", 24);
         let include_descendants = props
             .get("include_descendants")
             .and_then(Value::as_bool)

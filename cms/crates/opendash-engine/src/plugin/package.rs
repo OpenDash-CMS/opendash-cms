@@ -386,31 +386,27 @@ impl PluginPackage {
             super::package_stored::expand_local_metadata(manifest_text, extra_files)?;
         let (manifest, public_assets) =
             PluginManifest::from_json_with_package_assets(&manifest_text)?;
-        if manifest.manifest_schema == 4 {
-            if files.iter().any(|(path, bytes)| {
-                matches!(path.as_str(), "blocks.json" | "admin-extensions.json")
-                    || opendash_core::backup::validate_safe_relative_key(path).is_err()
-                    || bytes.len() > crate::package::V2_MAX_RASTER_BYTES
-            }) {
-                return Err("Schema 4 plugin package contains an invalid file.");
+        if files.iter().any(|(path, bytes)| {
+            matches!(path.as_str(), "blocks.json" | "admin-extensions.json")
+                || opendash_core::backup::validate_safe_relative_key(path).is_err()
+                || bytes.len() > crate::package::V2_MAX_RASTER_BYTES
+        }) {
+            return Err("Schema 4 plugin package contains an invalid file.");
+        }
+        for (path, bytes) in &files {
+            if path.starts_with("assets/") {
+                super::package_asset_sec::validate_plugin_asset_entry(path, bytes)?;
             }
-            for (path, bytes) in &files {
-                if path.starts_with("assets/") {
-                    super::package_asset_sec::validate_plugin_asset_entry(path, bytes)?;
-                }
-            }
-            if !consistent_package_paths(files.keys().map(String::as_str)) {
-                return Err("Schema 4 plugin package contains conflicting paths.");
-            }
-            if public_assets.iter().any(|path| !files.contains_key(path)) {
-                return Err("Plugin package is missing a file declared in public_assets.");
-            }
-        } else if files.keys().any(|path| path.starts_with("assets/")) {
-            return Err("Plugin assets require manifest_schema 4.");
+        }
+        if !consistent_package_paths(files.keys().map(String::as_str)) {
+            return Err("Schema 4 plugin package contains conflicting paths.");
+        }
+        if public_assets.iter().any(|path| !files.contains_key(path)) {
+            return Err("Plugin package is missing a file declared in public_assets.");
         }
         let wasm_content = files.get("plugin.wasm").cloned();
         let js_content = files.get("plugin.js").cloned();
-        let accepted_files = (manifest.manifest_schema == 4).then_some(files);
+        let accepted_files = Some(files);
         if wasm_content.is_some() && js_content.is_some() {
             return Err("Plugin package must not contain both plugin.wasm and plugin.js.");
         }

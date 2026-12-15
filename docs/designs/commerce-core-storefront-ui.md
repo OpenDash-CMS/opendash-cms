@@ -3,7 +3,7 @@
 - **Status:** Approved
 - **Approved By:** Owner (chat)
 - **Approval Evidence:** Owner confirmed "duyệt" on 2026-12-10 following Step 3 natural-language summary and Goldfish Rounds 1–2
-- **Goldfish Review:** 4-agent Goldfish swarm (`egm-design`, `egm-codebase-details`, `egm-implementation-readiness`, `egm-structural`) · Round 1 completed & Round 2 targeted re-verification completed (`egm-codebase-details` & `egm-design`: `0` Blocker / `0` Major + `2` Nits; `egm-implementation-readiness`: `0` Blocker / `2` Major / `4` Minor surfaced & resolved in this revision; see [goldfish_review_report.md](reviews/commerce-core-storefront-ui/goldfish_review_report.md))
+- **Goldfish Review:** 4-agent Goldfish swarm (`egm-design`, `egm-codebase-details`, `egm-implementation-readiness`, `egm-structural`) · Round 1 completed & Round 2 targeted re-verification completed (`egm-codebase-details` & `egm-design`: `0` Blocker / `0` Major + `2` Nits; `egm-implementation-readiness`: `0` Blocker / `2` Major / `4` Minor surfaced & resolved in this revision; see `goldfish_review_report.md` *(lịch sử review trong Git)*)
 - **Date:** 2026-12-09
 - **Author:** Orion / Elephant
 - **Parent Specs:** [opendash-commerce-core.md](opendash-commerce-core.md) (Phase 1), [opendash-commerce-phase2.md](opendash-commerce-phase2.md) (Phase 2), [opendash-commerce-phase3.md](opendash-commerce-phase3.md) (Phase 3)

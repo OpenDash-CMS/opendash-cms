@@ -320,7 +320,6 @@ pub(crate) async fn try_dispatch_root_get(
                 themes_root,
                 exec.output,
                 RouteOutputOptions {
-                    render_trusted_html: exec.render_trusted_html,
                     allow_html_document: true,
                     allow_theme_layout: true,
                     plugin_template_owner: is_plugin.then_some(owner_id.as_str()),
@@ -451,7 +450,6 @@ pub(crate) async fn try_dispatch_root_mutation(
                     themes_root,
                     exec.output,
                     RouteOutputOptions {
-                        render_trusted_html: exec.render_trusted_html,
                         allow_html_document: true,
                         allow_theme_layout: true,
                         plugin_template_owner: is_plugin.then_some(owner_id.as_str()),
@@ -580,7 +578,6 @@ pub(crate) async fn try_dispatch_root_mutation(
                 themes_root,
                 exec.output,
                 RouteOutputOptions {
-                    render_trusted_html: exec.render_trusted_html,
                     allow_html_document: true,
                     allow_theme_layout: true,
                     plugin_template_owner: is_plugin.then_some(owner_id.as_str()),

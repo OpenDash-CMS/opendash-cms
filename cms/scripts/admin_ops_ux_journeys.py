@@ -14,7 +14,7 @@ PLUGIN = "admin-ops-fixture"
 def seed_plugin(root):
     folder = root / "plugins" / PLUGIN
     folder.mkdir(parents=True)
-    manifest = {"id": PLUGIN, "version": "1.0.0", "api_version": 1, "manifest_schema": 3, "min_host_version": "0.1.0", "name": "Admin Ops Fixture", "entrypoint": "plugin.js", "permissions": {"sqlite": ["kv_read", "kv_write"]},
+    manifest = {"id": PLUGIN, "version": "1.0.0", "api_version": 1, "manifest_schema": 4, "min_host_version": "0.4.0", "name": "Admin Ops Fixture", "entrypoint": "plugin.js", "permissions": {"sqlite": ["kv_read", "kv_write"]},
                 "actions": [{"id": "save_quantity", "title": "Save quantity", "required_role": "admin", "capabilities": ["kv_write"]}, {"id": "list_items", "title": "Load records", "required_role": "admin", "capabilities": []}],
                 "settings_schema": [{"key": "note", "label": "User note", "type": "text"}, {"key":"secondary","label":"Secondary note","type":"text","default":"Original secondary"}],
                 "declarations": {"content_types": [{"key": "ops_record", "label": "Ops Records"}], "field_groups": [{"local_key": "record_fields", "title": "Record Fields", "target_types": ["ops_record"], "fields": [{"key": "note", "label": "Note", "type": "text"}]}]}}

@@ -259,7 +259,7 @@ async fn pattern_references_are_synced_private_one_hop_and_cas_guarded() {
         StatusCode::BAD_REQUEST
     );
     let nested_list = document(json!({"id":"list","block_id":"core/list","props":{
-        "type_key":"post","include_descendants":false,"sort":"id_desc","page_size":5
+        "type_key":"post","include_descendants":false,"sort":"id_desc","limit":5
     }}));
     assert_eq!(
         put_builder(

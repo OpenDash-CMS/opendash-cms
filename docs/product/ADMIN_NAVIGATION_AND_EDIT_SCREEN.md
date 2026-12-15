@@ -1,6 +1,6 @@
 # Admin Navigation và Bố cục Màn hình Chỉnh sửa
 
-> Tài liệu này tổng hợp thiết kế sản phẩm đã triển khai trong [`AdminShell.tsx`](../../cms/admin/src/shell/AdminShell.tsx), [`router.ts`](../../cms/admin/src/shell/router.ts) và [`SingleEditWorkspace.tsx`](../../cms/admin/src/features/editor/SingleEditWorkspace.tsx). Các chi tiết hợp đồng API/schema xem tại [`ADMIN_NAVIGATION_AND_SINGLE_EDIT.md`](../contracts/ADMIN_NAVIGATION_AND_SINGLE_EDIT.md) và [`ADMIN_REVIEW_2026_11.md`](../contracts/ADMIN_REVIEW_2026_11.md).
+> Tài liệu này tổng hợp thiết kế sản phẩm đã triển khai trong [`AdminShell.tsx`](../../cms/admin/src/shell/AdminShell.tsx), [`router.ts`](../../cms/admin/src/shell/router.ts) và [`SingleEditWorkspace.tsx`](../../cms/admin/src/features/editor/SingleEditWorkspace.tsx). Các chi tiết hợp đồng API/schema xem tại [`ADMIN_NAVIGATION_AND_SINGLE_EDIT.md`](../archive/contracts/ADMIN_NAVIGATION_AND_SINGLE_EDIT.md) và [`ADMIN_REVIEW_2026_11.md`](../archive/contracts/ADMIN_REVIEW_2026_11.md).
 
 ## 1. Mục tiêu
 

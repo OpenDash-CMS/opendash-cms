@@ -556,7 +556,7 @@ async fn s02_secondary_routing_home_chain_builder_list_pagination_and_archive_is
                     "children": [{
                         "id": "list-1",
                         "block_id": "core/list",
-                        "props": { "type_key": "post", "page_size": 1, "sort": "id_desc" }
+                        "props": { "type_key": "post", "limit": 1, "sort": "id_desc" }
                     }]
                 }]
             }]

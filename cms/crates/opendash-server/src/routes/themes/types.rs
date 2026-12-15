@@ -31,9 +31,7 @@ pub(super) use crate::{
     package::{V2ZipError, is_valid_zip_content_type},
     storage::{
         overrides, patterns,
-        theme::{
-            self, RevisionActivationOutcome, RevisionInstallOutcome, ThemeList, ThemeRevisionRecord,
-        },
+        theme::{self, RevisionActivationOutcome, RevisionInstallOutcome, ThemeRevisionRecord},
     },
     theme::parse_theme_zip,
 };
@@ -98,16 +96,6 @@ pub struct ActivateInput {
     pub(super) revision_id: String,
     #[serde(default)]
     pub(super) theme_id: Option<String>,
-}
-
-#[derive(Serialize)]
-pub(super) struct ThemeInstallResponse {
-    pub(super) revision_id: String,
-    pub(super) theme_id: String,
-    pub(super) version: String,
-    pub(super) revision_digest: String,
-    pub(super) source_format: &'static str,
-    pub(super) activated: bool,
 }
 
 #[derive(Debug, Serialize)]

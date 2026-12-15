@@ -136,8 +136,7 @@ pub async fn plugin_detail(
     let mut body =
         crate::routes::themes::package_lifecycle::extend_plugin_view(&state.db, &root, &summary)
             .await?;
-    if crate::storage::storage_layout::is_calendar(&state.db).await?
-        && let Some(package) = packages::find(&state.db, "plugin", &id).await?
+    if let Some(package) = packages::find(&state.db, "plugin", &id).await?
         && let Some(slug) = &package.folder_slug
         && let Ok((manifest, paths)) =
             PluginManifest::from_json_with_package_assets(&package.manifest_json)

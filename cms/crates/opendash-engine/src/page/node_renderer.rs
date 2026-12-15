@@ -111,7 +111,7 @@ fn render_node(
 ) -> ApiResult<()> {
     let node_scope = loop_node_scope(env.scope, None, &node.id);
     let extra_classes = extra_classes_for(node);
-    let canonical_id = opendash_core::builder::canonical_legacy_block_id(&node.block_id);
+    let canonical_id = node.block_id.as_str();
     let Some(def) = env.state.declared_blocks.get(canonical_id).cloned() else {
         return push_unavailable_placeholder(
             env,
@@ -447,9 +447,7 @@ pub(super) fn render_document(
         used_entry_content: false,
         has_popup: false,
     };
-    let normalized_blocks =
-        super::blocks_layout_surface::normalize_nodes_for_render(state, &document.blocks);
-    for node in &normalized_blocks {
+    for node in &document.blocks {
         render_node(
             &mut env,
             node,

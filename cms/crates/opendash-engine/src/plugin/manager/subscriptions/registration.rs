@@ -209,7 +209,6 @@ impl PluginManager {
                     owner: RuntimeOwner::plugin(id),
                     revision_key,
                     render_cache: item.manifest.render_cache,
-                    render_trusted_html: item.manifest.permissions.render_trusted_html,
                 });
             }
         }
@@ -221,7 +220,6 @@ impl PluginManager {
                 owner: RuntimeOwner::theme(theme.theme_id),
                 revision_key: format!("{}:v{}", theme.revision_digest, theme.selection_version),
                 render_cache: theme.manifest.render_cache,
-                render_trusted_html: theme.manifest.permissions.render_trusted_html,
             });
         }
         subs.sort_by(|a, b| (a.priority, &a.owner).cmp(&(b.priority, &b.owner)));
@@ -635,11 +633,7 @@ impl PluginManager {
             })?;
             (wasm_blob, manifest, revision_generation)
         };
-        let input = if manifest.manifest_schema >= 3 {
-            v2_input.unwrap_or(legacy_input)
-        } else {
-            legacy_input
-        };
+        let input = v2_input.unwrap_or(legacy_input);
         let run_res = self
             .runtime
             .run_plugin_action_with_principal(

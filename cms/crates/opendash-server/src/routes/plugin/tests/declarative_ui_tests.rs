@@ -159,7 +159,7 @@ async fn plugin_settings_http_routes_enforce_cas_no_store_redaction_and_secret_l
         "id": "settings-e2e",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
         "min_host_version": opendash_core::plugin::CURRENT_HOST_VERSION,
         "name": "Settings E2E",
         "settings_schema": [

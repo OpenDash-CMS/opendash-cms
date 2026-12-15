@@ -179,7 +179,6 @@ mod tests {
             let list = content_list("post", Some("vi"), Some(10), Some(0), Some(true))?;
             assert_eq!(list.total, 1);
 
-            #[allow(deprecated)]
             let save_res = content_save(&ContentSaveInput {
                 type_key: "post".to_owned(),
                 entry_id: None,
@@ -187,7 +186,6 @@ mod tests {
                 locale: Some("en".to_owned()),
                 title: Some("Created Entry".to_owned()),
                 slug: Some("created-entry".to_owned()),
-                status: Some("published".to_owned()),
                 values: Map::from_iter([("note".to_owned(), json!("ok"))]),
                 term_ids: Some(vec![5]),
             })?;

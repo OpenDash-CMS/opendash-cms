@@ -4,8 +4,6 @@ use super::*;
 fn scroll_behavior_allowed_everywhere_while_ie_behavior_still_blocked() {
     let css_ok =
         "html { scroll-behavior: smooth; overscroll-behavior-y: contain; --my-behavior: 1; }";
-    validate_safe_css(css_ok).unwrap();
-    validate_safe_css_for_path(css_ok, Some("assets/main.css")).unwrap();
     validate_safe_scoped_block_css(&format!("[data-od-node-scope=\"a\"]{{{css_ok}}}"), false)
         .unwrap();
 
@@ -16,11 +14,6 @@ fn scroll_behavior_allowed_everywhere_while_ie_behavior_still_blocked() {
         "behavior: url(x);",
         "div { behavior : url(x); }",
     ] {
-        assert!(validate_safe_css(bad_css).is_err(), "{bad_css}");
-        assert!(
-            validate_safe_css_for_path(bad_css, Some("assets/main.css")).is_err(),
-            "{bad_css}"
-        );
         assert!(
             validate_safe_scoped_block_css(
                 &format!("[data-od-node-scope=\"a\"]{{{bad_css}}}"),

@@ -159,7 +159,7 @@ pub(crate) async fn init_db_with_options(
     let db = open_runtime_pool(&db_path, fast).await?;
 
     if !prepared_from_template {
-        // Must run before SQLx migration 0008: never overwrite an existing
+        // Must run before SQLx migration 0001_v1_baseline: never overwrite an existing
         // user/theme/plugin post/page descriptor during bootstrap.
         content::preflight_builtin_key_collisions(&db).await?;
         migrator().run(&db).await?;

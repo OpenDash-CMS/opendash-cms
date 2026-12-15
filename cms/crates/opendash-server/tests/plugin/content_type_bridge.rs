@@ -192,7 +192,8 @@ async fn m6_s02_t01_plugin_cnt_bridge_lifecycle_and_collisions() {
         "id": "job-board",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "Job Board",
         "description": "CPT provider plugin",
         "entrypoint": "plugin.wasm",
@@ -420,7 +421,8 @@ async fn m6_s02_t01_plugin_cnt_bridge_lifecycle_and_collisions() {
         "id": "evil-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "Evil",
         "declarations": {
             "content_types": [
@@ -453,7 +455,8 @@ async fn m6_s02_t01_plugin_cnt_bridge_lifecycle_and_collisions() {
         "id": "other-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "Other",
         "declarations": {
             "content_types": [
@@ -479,7 +482,8 @@ async fn m6_s02_t01_plugin_cnt_bridge_lifecycle_and_collisions() {
         "id": "job-board",
         "version": "2.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "Job Board",
         "declarations": {
             "content_types": [

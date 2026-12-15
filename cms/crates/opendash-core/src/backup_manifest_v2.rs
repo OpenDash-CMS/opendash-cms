@@ -19,17 +19,11 @@ pub fn parse_backup_manifest(bytes: &[u8]) -> Result<BackupManifestV1, &'static 
     let value: serde_json::Value =
         serde_json::from_slice(bytes).map_err(|_| "Invalid backup manifest JSON")?;
     match value.get("format_version").and_then(|n| n.as_u64()) {
-        Some(1) => {
-            let m: BackupManifestV1 =
-                serde_json::from_value(value).map_err(|_| "Invalid V1 manifest fields")?;
-            validate_manifest_v1(&m)?;
-            Ok(m)
-        }
         Some(2) => {
             let m: BackupManifestV2 =
                 serde_json::from_value(value).map_err(|_| "Invalid V2 manifest fields")?;
-            if m.storage_format != 2 || m.schema_version < 69 {
-                return Err("V2 requires storage format 2/schema >=0069");
+            if m.storage_format != 2 || m.schema_version < 1 {
+                return Err("V2 requires storage format 2/schema >=0001");
             }
             let m = BackupManifestV1 {
                 format_version: m.format_version,
@@ -50,19 +44,17 @@ pub fn parse_backup_manifest(bytes: &[u8]) -> Result<BackupManifestV1, &'static 
 pub fn serialize_backup_manifest(m: &BackupManifestV1) -> Result<Vec<u8>, &'static str> {
     validate_runtime_manifest(m)?;
     let mut v = serde_json::to_value(m).map_err(|_| "Invalid manifest")?;
-    if m.format_version == 2 {
-        v["storage_format"] = serde_json::json!(2);
-    }
+    v["storage_format"] = serde_json::json!(2);
     serde_json::to_vec_pretty(&v).map_err(|_| "Cannot serialize manifest")
 }
 pub fn validate_runtime_manifest(m: &BackupManifestV1) -> Result<(), &'static str> {
-    if !matches!(m.format_version, 1 | 2) {
+    if m.format_version != 2 {
         return Err("Unsupported archive version");
     }
-    if m.format_version == 2 && m.schema_version < 69 {
+    if m.schema_version < 1 {
         return Err("V2 requires current schema");
     }
-    crate::backup::validate_manifest_for_version(m, m.format_version)
+    crate::backup::validate_manifest_for_version(m, 2)
 }
 pub fn validate_logical_key_v2(kind: BackupFileKind, key: &str) -> Result<(), &'static str> {
     validate_safe_relative_key(key)?;
@@ -136,6 +128,13 @@ mod tests {
         assert!(
             validate_logical_key_v2(BackupFileKind::ThemePackageFile, "themes/../secret").is_err()
         );
+        assert!(parse_backup_manifest(br#"{"format_version":1}"#).is_err());
         assert!(parse_backup_manifest(br#"{"format_version":3}"#).is_err());
+        assert!(
+            parse_backup_manifest(
+                br#"{"format_version":2,"storage_format":2,"app_version":"1.0.0","source_sha":"dev","schema_version":0,"migration_checksums":[],"created_at":"1731600000","files":[],"restore_policy_version":2}"#
+            )
+            .is_err()
+        );
     }
 }

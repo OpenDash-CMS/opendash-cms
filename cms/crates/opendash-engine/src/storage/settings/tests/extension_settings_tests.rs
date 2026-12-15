@@ -69,186 +69,35 @@ fn sample_plugin_schema() -> Vec<FieldSpec> {
 }
 
 #[tokio::test]
-async fn migration_0055_schema_delta_is_zero() {
-    let temp = TempDirGuard::new("s02_m55_delta");
+async fn v1_baseline_schema_under_object_limit_with_owner_tables() {
     let db = sqlx::sqlite::SqlitePoolOptions::new()
         .max_connections(1)
         .connect("sqlite::memory:")
         .await
         .unwrap();
 
-    let migrations_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../migrations");
-    let pre_dir = temp.0.join("pre_0055");
-    let with_55_dir = temp.0.join("with_0055");
-    fs::create_dir_all(&pre_dir).unwrap();
-    fs::create_dir_all(&with_55_dir).unwrap();
-    for entry in fs::read_dir(&migrations_dir)
-        .unwrap()
-        .filter_map(Result::ok)
-    {
-        let name = entry.file_name().to_string_lossy().to_string();
-        if name.ends_with(".sql") && name.as_str() < "0055_" {
-            fs::copy(entry.path(), pre_dir.join(entry.file_name())).unwrap();
-            fs::copy(entry.path(), with_55_dir.join(entry.file_name())).unwrap();
-        } else if name.ends_with(".sql") && name.starts_with("0055_") {
-            fs::copy(entry.path(), with_55_dir.join(entry.file_name())).unwrap();
-        }
-    }
-
-    let pre_migrator = sqlx::migrate::Migrator::new(pre_dir.as_path())
-        .await
-        .unwrap();
-    pre_migrator.run(&db).await.unwrap();
-
-    let before_user_objects: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'")
-            .fetch_one(&db)
-            .await
-            .unwrap();
-
-    let with_55_migrator = sqlx::migrate::Migrator::new(with_55_dir.as_path())
-        .await
-        .unwrap();
-    with_55_migrator.run(&db).await.unwrap();
-
-    let after_user_objects: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'")
-            .fetch_one(&db)
-            .await
-            .unwrap();
-
     crate::storage::migrator().run(&db).await.unwrap();
     let total_objects: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_schema")
         .fetch_one(&db)
         .await
         .unwrap();
-    assert_eq!(after_user_objects - before_user_objects, 0);
     assert!(
         total_objects <= MAX_SCHEMA_OBJECTS,
         "schema={total_objects}"
     );
-}
-
-#[tokio::test]
-async fn migration_0050_schema_delta_is_plus_two_and_under_object_limit() {
-    let temp = TempDirGuard::new("s02_m50_delta");
-    let db = sqlx::sqlite::SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await
-        .unwrap();
-
-    let migrations_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../migrations");
-    let pre_dir = temp.0.join("pre_0050");
-    let with_50_dir = temp.0.join("with_0050");
-    fs::create_dir_all(&pre_dir).unwrap();
-    fs::create_dir_all(&with_50_dir).unwrap();
-    for entry in fs::read_dir(&migrations_dir)
-        .unwrap()
-        .filter_map(Result::ok)
-    {
-        let name = entry.file_name().to_string_lossy().to_string();
-        if name.ends_with(".sql") && name.as_str() < "0050_" {
-            fs::copy(entry.path(), pre_dir.join(entry.file_name())).unwrap();
-            fs::copy(entry.path(), with_50_dir.join(entry.file_name())).unwrap();
-        } else if name.ends_with(".sql") && name.starts_with("0050_") {
-            fs::copy(entry.path(), with_50_dir.join(entry.file_name())).unwrap();
-        }
+    for required in [
+        "plugin_entry_projections",
+        "theme_option_values",
+        "theme_option_media_refs",
+    ] {
+        let exists: Option<i64> =
+            sqlx::query_scalar("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?")
+                .bind(required)
+                .fetch_optional(&db)
+                .await
+                .unwrap();
+        assert!(exists.is_some(), "missing table {required}");
     }
-
-    let pre_migrator = sqlx::migrate::Migrator::new(pre_dir.as_path())
-        .await
-        .unwrap();
-    pre_migrator.run(&db).await.unwrap();
-
-    let before_user_objects: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'")
-            .fetch_one(&db)
-            .await
-            .unwrap();
-
-    let with_50_migrator = sqlx::migrate::Migrator::new(with_50_dir.as_path())
-        .await
-        .unwrap();
-    with_50_migrator.run(&db).await.unwrap();
-
-    let after_user_objects: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'")
-            .fetch_one(&db)
-            .await
-            .unwrap();
-
-    crate::storage::migrator().run(&db).await.unwrap();
-    let total_objects: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_schema")
-        .fetch_one(&db)
-        .await
-        .unwrap();
-    assert_eq!(after_user_objects - before_user_objects, 2);
-    assert!(
-        total_objects <= MAX_SCHEMA_OBJECTS,
-        "schema={total_objects}"
-    );
-}
-
-#[tokio::test]
-async fn migration_0053_schema_delta_is_zero() {
-    let temp = TempDirGuard::new("s01_m53_delta");
-    let db = sqlx::sqlite::SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await
-        .unwrap();
-
-    let migrations_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../migrations");
-    let pre_dir = temp.0.join("pre_0053");
-    let with_53_dir = temp.0.join("with_0053");
-    fs::create_dir_all(&pre_dir).unwrap();
-    fs::create_dir_all(&with_53_dir).unwrap();
-    for entry in fs::read_dir(&migrations_dir)
-        .unwrap()
-        .filter_map(Result::ok)
-    {
-        let name = entry.file_name().to_string_lossy().to_string();
-        if name.ends_with(".sql") && name.as_str() < "0053_" {
-            fs::copy(entry.path(), pre_dir.join(entry.file_name())).unwrap();
-            fs::copy(entry.path(), with_53_dir.join(entry.file_name())).unwrap();
-        } else if name.ends_with(".sql") && name.starts_with("0053_") {
-            fs::copy(entry.path(), with_53_dir.join(entry.file_name())).unwrap();
-        }
-    }
-
-    let pre_migrator = sqlx::migrate::Migrator::new(pre_dir.as_path())
-        .await
-        .unwrap();
-    pre_migrator.run(&db).await.unwrap();
-
-    let before_user_objects: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'")
-            .fetch_one(&db)
-            .await
-            .unwrap();
-
-    let with_53_migrator = sqlx::migrate::Migrator::new(with_53_dir.as_path())
-        .await
-        .unwrap();
-    with_53_migrator.run(&db).await.unwrap();
-
-    let after_user_objects: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'")
-            .fetch_one(&db)
-            .await
-            .unwrap();
-
-    crate::storage::migrator().run(&db).await.unwrap();
-    let total_objects: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_schema")
-        .fetch_one(&db)
-        .await
-        .unwrap();
-    assert_eq!(after_user_objects - before_user_objects, 0);
-    assert!(
-        total_objects <= MAX_SCHEMA_OBJECTS,
-        "schema={total_objects}"
-    );
 }
 
 #[tokio::test]
@@ -295,14 +144,16 @@ async fn theme_and_plugin_with_identical_ids_are_strictly_isolated() {
     .await
     .unwrap();
     sqlx::query(
-        "INSERT INTO theme_revisions (revision_id, theme_id, version, revision_digest, source_format, manifest_json, file_digests_json, provenance_json)
-         VALUES ('rev-shared', 'shared-id', '1.0.0', 'dig-shared', 'v1', ?, '{}', '{}')",
+        "INSERT INTO installed_packages
+            (kind, package_id, folder_slug, display_version, source_origin, manifest_json, file_digests_json, blocks_json, content_digest, install_generation, availability, last_transaction_id)
+         VALUES ('theme', 'shared-id', 'shared-id', '1.0.0', 'folder', ?, '{}', '{}', ?, 1, 'ready', 'tx-shared')",
     )
     .bind(&theme_manifest)
+    .bind("c".repeat(64))
     .execute(&db)
     .await
     .unwrap();
-    sqlx::query("UPDATE theme_active_selection SET revision_id = 'rev-shared' WHERE id = 1")
+    sqlx::query("UPDATE theme_active_selection SET theme_id = 'shared-id' WHERE id = 1")
         .execute(&db)
         .await
         .unwrap();
@@ -312,7 +163,8 @@ async fn theme_and_plugin_with_identical_ids_are_strictly_isolated() {
         "id": "shared-id",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "Shared Plugin",
         "settings_schema": plugin_schema
     })
@@ -453,7 +305,8 @@ async fn plugin_settings_storage_handles_redaction_cas_preserve_rotate_clear_and
         "id": "sec-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "Secret Plugin",
         "settings_schema": schema
     })

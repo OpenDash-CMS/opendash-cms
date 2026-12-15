@@ -192,8 +192,11 @@ fn build_encrypted_backup_from_db_bytes_for_version(
     manifest
         .files
         .sort_by(|a, b| a.logical_key.cmp(&b.logical_key));
-    let manifest_bytes =
-        opendash_core::backup_manifest_v2::serialize_backup_manifest(&manifest).unwrap();
+    let manifest_bytes = if format_version == 2 {
+        opendash_core::backup_manifest_v2::serialize_backup_manifest(&manifest).unwrap()
+    } else {
+        serde_json::to_vec(&manifest).unwrap()
+    };
     let mut zip_buf = std::io::Cursor::new(Vec::new());
     {
         let mut zw = ZipWriter::new(&mut zip_buf);

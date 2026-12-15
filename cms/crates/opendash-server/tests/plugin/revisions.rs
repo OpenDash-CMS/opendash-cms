@@ -210,7 +210,7 @@ async fn current_plugin_package_durability_cas_and_integrity_survive_restart() {
             "id": "rev-plugin",
             "version": "1.0.0",
             "api_version": 1,
-            "manifest_schema": 3,
+            "manifest_schema": 4,
             "min_host_version": "9.0.0",
             "name": "High Host"
         })
@@ -229,13 +229,13 @@ async fn current_plugin_package_durability_cas_and_integrity_survive_restart() {
         .unwrap();
     assert_eq!(resp.status(), 400);
 
-    // 2. Valid manifest_schema: 3 + min_host_version: 0.1.0 -> auto-enabled with revision & CAS
+    // 2. Valid manifest_schema: 4 + min_host_version: 0.4.0 -> auto-enabled with revision & CAS
     let valid_manifest = json!({
         "id": "rev-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
-        "min_host_version": "0.1.0",
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "Revision Plugin",
         "actions": [{ "id": "act", "title": "Act", "required_role": "admin" }]
     })

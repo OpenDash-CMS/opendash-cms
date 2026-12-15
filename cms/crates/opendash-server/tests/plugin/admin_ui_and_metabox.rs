@@ -55,7 +55,7 @@ async fn p3_admin_pages_csp_boundary_rbac_and_metabox_lifecycle() {
         "min_host_version": opendash_core::plugin::CURRENT_HOST_VERSION,
         "name": "Mini Shop",
         "entrypoint": "plugin.js",
-        "permissions": { "sqlite": ["db"], "render_trusted_html": true },
+        "permissions": { "sqlite": ["db"] },
         "declarations": {
             "content_types": [{ "key": "product", "label": "Product" }]
         },

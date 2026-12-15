@@ -993,7 +993,7 @@ async fn s03_metadata_prepare_save_scope_veto_sequential_and_projections() {
         &csrf,
         "s03-proj",
         json!({
-            "manifest_schema": 3,
+            "manifest_schema": 4,
             "api_version": 1,
             "min_host_version": "0.1.0",
             "id": "s03-proj",
@@ -1013,7 +1013,7 @@ async fn s03_metadata_prepare_save_scope_veto_sequential_and_projections() {
         &csrf,
         "s03-obs",
         json!({
-            "manifest_schema": 3,
+            "manifest_schema": 4,
             "api_version": 1,
             "min_host_version": "0.1.0",
             "id": "s03-obs",
@@ -1034,7 +1034,7 @@ async fn s03_metadata_prepare_save_scope_veto_sequential_and_projections() {
         &csrf,
         "s03-echo",
         json!({
-            "manifest_schema": 3,
+            "manifest_schema": 4,
             "api_version": 1,
             "min_host_version": "0.1.0",
             "id": "s03-echo",
@@ -1165,7 +1165,7 @@ async fn s03_metadata_prepare_save_scope_veto_sequential_and_projections() {
         &csrf,
         "s03-bad-body",
         json!({
-            "manifest_schema": 3,
+            "manifest_schema": 4,
             "api_version": 1,
             "min_host_version": "0.1.0",
             "id": "s03-bad-body",
@@ -1209,7 +1209,7 @@ async fn s03_metadata_prepare_save_scope_veto_sequential_and_projections() {
         &csrf,
         "s03-bad-status",
         json!({
-            "manifest_schema": 3,
+            "manifest_schema": 4,
             "api_version": 1,
             "min_host_version": "0.1.0",
             "id": "s03-bad-status",
@@ -1246,7 +1246,7 @@ async fn s03_metadata_prepare_save_scope_veto_sequential_and_projections() {
         &csrf,
         "s03-veto",
         json!({
-            "manifest_schema": 3,
+            "manifest_schema": 4,
             "api_version": 1,
             "min_host_version": "0.1.0",
             "id": "s03-veto",

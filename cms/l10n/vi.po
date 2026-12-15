@@ -17684,8 +17684,8 @@ msgid "Unsupported HTTP method."
 msgstr "Method HTTP không được hỗ trợ."
 
 #: server:error:plugin.unsupported_manifest_schema_only_3_and_4_are_supported
-msgid "Unsupported manifest_schema (only 3 and 4 are supported)."
-msgstr "manifest_schema không được hỗ trợ (chỉ hỗ trợ 3 và 4)."
+msgid "Unsupported manifest_schema (only schema 4 is supported)."
+msgstr "manifest_schema không được hỗ trợ (chỉ hỗ trợ schema 4)."
 
 #: server:error:request.unsupported_media_type
 msgid "Unsupported Media Type"
@@ -31796,8 +31796,8 @@ msgstr "Lịch sử phiên bản gói đã ngừng sử dụng. Hãy làm mới 
 msgid "Storage metadata is only valid in V2"
 msgstr "Metadata lưu trữ chỉ hợp lệ trong V2"
 
-msgid "V2 requires storage format 2/schema >=0069"
-msgstr "V2 yêu cầu định dạng lưu trữ 2/schema >=0069"
+msgid "V2 requires storage format 2/schema >=0001"
+msgstr "V2 yêu cầu định dạng lưu trữ 2/schema >=0001"
 
 msgid "Unsupported backup format version"
 msgstr "Phiên bản định dạng bản sao lưu không được hỗ trợ"
@@ -42835,3 +42835,9 @@ msgstr "Kéo hoặc dùng phím mũi tên để đổi thứ tự."
 
 msgid "Moved to position {{value1}}."
 msgstr "Đã chuyển đến vị trí {{value1}}."
+
+msgid "An API permission preset or non-empty scopes list is required."
+msgstr "Cần chọn preset quyền API hoặc danh sách scopes không rỗng."
+
+msgid "Missing calendar media thumbnail"
+msgstr "Thiếu ảnh thu nhỏ media trong cấu trúc theo lịch"

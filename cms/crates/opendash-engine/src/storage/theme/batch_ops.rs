@@ -131,7 +131,6 @@ pub async fn apply_theme_files_batch_with_binary_limit(
     let mut deleted_set = BTreeSet::new();
     for op in ops {
         let rel = sanitize_rel_path_str(&op.path)?;
-        crate::theme::validate_theme_write_path(&rel).map_err(BatchApplyError::Validation)?;
         if !seen.insert(rel.clone()) {
             return Err(
                 ApiError::bad_request(format!("Duplicate file path in batch: {rel}")).into(),

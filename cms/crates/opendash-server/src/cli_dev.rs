@@ -278,8 +278,8 @@ fn scaffold_plugin(dir: &Path, slug: &str, lang: &str) -> Result<(), String> {
                 "name": slug,
                 "version": "0.1.0",
                 "api_version": 1,
-                "manifest_schema": 3,
-                "min_host_version": "0.1.0",
+                "manifest_schema": 4,
+                "min_host_version": "0.4.0",
                 "entrypoint": "plugin.js",
                 "permissions": {
                     "sqlite": ["kv_write"]
@@ -304,8 +304,8 @@ fn scaffold_plugin(dir: &Path, slug: &str, lang: &str) -> Result<(), String> {
                 "name": slug,
                 "version": "0.1.0",
                 "api_version": 1,
-                "manifest_schema": 3,
-                "min_host_version": "0.1.0",
+                "manifest_schema": 4,
+                "min_host_version": "0.4.0",
                 "entrypoint": "plugin.wasm"
             });
             write_scaffold_file(

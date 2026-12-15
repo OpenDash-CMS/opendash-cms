@@ -17,7 +17,7 @@ from studio_template_regions_e2e import (
     install,
 )
 from e2e_helpers import api_json, admin_login, stop_server
-from commerce_transactions_e2e import ROUTES, document
+from commerce_transactions_e2e import ROUTES
 from theme_portability_e2e import blueprint, post
 
 
@@ -199,9 +199,12 @@ def exercise(ctx, base, root, binary):
         response = ctx.request.put(
             files + "/templates/commerce/" + route + ".json",
             headers={**headers, "If-None-Match": "*"},
-            data={"content": json.dumps(document(route, False))},
+            data={"content": json.dumps({"schema_version": 1, "blocks": []})},
         )
-        assert response.status == 422 and "commerce_layout_read_only" in response.text()
+        assert response.status == 400 and "outside the root or allowed directories" in response.text(), (
+            response.status,
+            response.text()[:200],
+        )
 
 
 def localized(ctx, base):
@@ -241,41 +244,31 @@ def localized(ctx, base):
     assert result.ok, (result.status, result.text()[:180])
     for suffix in ("", "vi/"):
         url = files + "/templates/commerce/" + suffix + "cart.json"
-        for obsolete in (False, True):
-            h = {**headers, "If-None-Match": "*"}
-            if obsolete:
-                h["X-OpenDash-Commerce-Create"] = "old"
-            result = ctx.request.put(url, data={"content": json.dumps(document("cart", False))}, headers=h)
-            assert result.status == (400 if obsolete else 422)
+        result = ctx.request.put(
+            url,
+            data={"content": json.dumps({"schema_version": 1, "blocks": []})},
+            headers={**headers, "If-None-Match": "*"},
+        )
+        assert result.status == 400, (
+            result.status,
+            result.text()[:200],
+        )
     assert ctx.request.get(path, headers=headers).json()["content"] == original
     assert original in ctx.request.get(base + "/cart").text()
-    print("PASS Vietnamese HTML override and legacy write protection")
-    # Use ZIP import to represent a pre-upgrade theme. Never bypass the editor via write tools.
-    for theme, legacy in (("legacy-priority", True), ("html-fallback", False)):
-        archive = io.BytesIO(fixture_theme(theme))
-        with zipfile.ZipFile(archive, "a", zipfile.ZIP_DEFLATED) as package:
-            package.writestr("commerce/cart.html", "<section>Old HTML</section>")
-            if legacy:
-                package.writestr("templates/commerce/cart.html", original)
-                for prefix, reverse in (("", False), ("en/", True)):
-                    package.writestr("templates/commerce/" + prefix + "cart.json",
-                                     json.dumps(document("cart", reverse)))
-        result = ctx.request.post(base + "/api/admin/themes", data=archive.getvalue(),
-                                  headers={**headers, "Content-Type": "application/zip"})
-        assert result.status == 201, result.text()[:200]
-        activate(ctx, base, csrf, {"theme_id": theme, "revision_id": result.json().get("revision_id")})
-        for prefix in ["", "/en"]:
-            response = ctx.request.get(base + prefix + "/cart")
-            assert response.status == 200
-            markup = response.text()
-            if legacy:
-                assert "Old HTML" not in markup and original not in markup
-                first = markup.index('data-od-component="cart-items"')
-                last = markup.index('data-od-component="cart-summary"')
-                assert (first > last) == bool(prefix)
-            else:
-                assert "Old HTML" in markup and "data-od-component" not in markup
-    print("PASS two locales, ZIP compatibility, HTML fallback and precedence")
+    print("PASS Vietnamese HTML override and disallowed JSON protection")
+    archive = io.BytesIO(fixture_theme("html-fallback"))
+    with zipfile.ZipFile(archive, "a", zipfile.ZIP_DEFLATED) as package:
+        package.writestr("commerce/cart.html", "<section>Old HTML</section>")
+    result = ctx.request.post(base + "/api/admin/themes", data=archive.getvalue(),
+                              headers={**headers, "Content-Type": "application/zip"})
+    assert result.status == 201, result.text()[:200]
+    activate(ctx, base, csrf, {"theme_id": "html-fallback", "revision_id": result.json().get("revision_id")})
+    for prefix in ["", "/en"]:
+        response = ctx.request.get(base + prefix + "/cart")
+        assert response.status == 200
+        markup = response.text()
+        assert "Old HTML" in markup and "data-od-component" not in markup
+    print("PASS two locales and HTML fallback")
 
 
 if __name__ == "__main__":

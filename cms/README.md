@@ -14,9 +14,9 @@
 
 ### Rust Crates
 - `crates/opendash-core`: [`./crates/opendash-core/README.md`](./crates/opendash-core/README.md) — Pure-Rust domain types, validators, redirects/CSV helpers, Builder AST/codec, declarative block schema, RichText sanitizer, icons, and backup contracts.
-- `crates/opendash-embedded-assets`: [`./crates/opendash-embedded-assets/README.md`](./crates/opendash-embedded-assets/README.md) — Leaf crate bundling `cms/admin/dist/` (`rust-embed` + `debug-embed`), compiled `.mo` translations (`vi.mo`, `opendash-starter-vi.mo`, `opendash-storefront-{vi,en}.mo`), built-in 69 core blocks, pre-installed `opendash-starter` (`v3.0.0`) & `opendash-storefront` (`v1.1.0`) theme assets, `error_codes.json`, and `opendash.pot`.
+- `crates/opendash-embedded-assets`: [`./crates/opendash-embedded-assets/README.md`](./crates/opendash-embedded-assets/README.md) — Leaf crate bundling `cms/admin/dist/` (`rust-embed` + `debug-embed`), compiled `.mo` translations (`vi.mo`, `opendash-starter-vi.mo`, `opendash-storefront-{vi,en}.mo`), built-in 99 core blocks, pre-installed `opendash-starter` (`v3.0.0`) & `opendash-storefront` (`v1.1.0`) theme assets, `error_codes.json`, and `opendash.pot`.
 - `crates/opendash-migrations`: [`./crates/opendash-migrations/README.md`](./crates/opendash-migrations/README.md) — Leaf crate isolating `sqlx::migrate!("../../migrations")` behind `migrator()`.
-- `crates/opendash-template-sec`: [`./crates/opendash-template-sec/README.md`](./crates/opendash-template-sec/README.md) — Pure MiniJinja template validation/rendering (`template_sec/`, Trusted default + strict Untrusted opt-out policy) and HTML5 document normalization (`document/`), free of SQLite, Axum, Tokio, Wasmi, Reqwest, and OS I/O.
+- `crates/opendash-template-sec`: [`./crates/opendash-template-sec/README.md`](./crates/opendash-template-sec/README.md) — Pure MiniJinja template validation/rendering (`template_sec/`, Trusted policy) and HTML5 document normalization (`document/`), free of SQLite, Axum, Tokio, Wasmi, Reqwest, and OS I/O.
 - `crates/opendash-engine`: [`./crates/opendash-engine/README.md`](./crates/opendash-engine/README.md) — Core CMS engine orchestrating `SiteCoordinator`, `SitePaths`, `AppState`, media/SMTP/backup/restore, [`src/storage/README.md`](./crates/opendash-engine/src/storage/README.md) (100% of `sqlx::query*`/`sqlx::raw_sql`), and [`src/plugin/README.md`](./crates/opendash-engine/src/plugin/README.md) (`--plugin-worker` Wasmi + Boa JS sandbox and DNS-pinned SSRF egress).
 - `crates/opendash-plugin-sdk`: [`./crates/opendash-plugin-sdk/README.md`](./crates/opendash-plugin-sdk/README.md) — Guest-side Rust SDK targeting `opendash_v1` ABI v1/v1.1 with `export_plugin!`, typed host wrappers, and native `MockHost`.
 - `crates/opendash-server`: [`./crates/opendash-server/README.md`](./crates/opendash-server/README.md) — Axum HTTP server library (`[lib]` `opendash_server`) + thin single-binary CLI entrypoint (`[[bin]]` `opendash`), raw built-in block/theme manifests, and integration `tests/`.
@@ -32,7 +32,7 @@
 - `admin/src/i18n`: [`./admin/src/i18n/README.md`](./admin/src/i18n/README.md) — GNU Gettext (`.pot`/`.po`/`.mo`) site-wide i18n provider (`__`, `_x`, `_n`, `_nx`) backed by `cms/l10n/` (`opendash.pot`, `vi.po`, `error_codes.json`) and `Intl` formatters.
 
 ### Database, SDK, Packages, Tooling & Deployment
-- `migrations/`: [`./migrations/README.md`](./migrations/README.md) — 78 embedded forward-only SQLite migrations (`0001`–`0081`, omitting `0016`, `0078`, `0079`).
+- `migrations/`: [`./migrations/README.md`](./migrations/README.md) — 1 squashed V1 baseline SQLite migration ([`0001_v1_baseline.sql`](migrations/0001_v1_baseline.sql), consolidating `0001`–`0086`).
 - `l10n/`: Canonical Gettext catalog (`opendash.pot`), Vietnamese translation (`vi.po`), and `error_codes.json` compiled into `opendash-embedded-assets`.
 - `packages/`: Distributable developer packages — [`./packages/opendash-sdk/README.md`](./packages/opendash-sdk/README.md) (`@opendash/sdk` TypeScript types & offline JS test harness) and [OpenDash Skills](https://github.com/OpenDash-CMS/opendash-skills) (separate repository).
 - `sdk/`: [`./sdk/README.md`](./sdk/README.md) — Canonical JS type contract (`sdk/js/opendash.d.ts`) for `globalThis.od.*` and Rust WASM ABI reference (`crates/opendash-plugin-sdk`).
@@ -41,7 +41,7 @@
 
 ### Examples & Fixtures
 - `examples/plugins/plugin-js-example`: Minimal JS plugin example (`Boa =0.22.0` runtime) with Gettext `.pot`/`.po`.
-- `examples/plugins/rust-seo-plugin`: [`./examples/plugins/rust-seo-plugin/README.md`](./examples/plugins/rust-seo-plugin/README.md) — Standalone Rust WASM plugin example (`manifest_schema: 3`) with `MockHost` tests.
+- `examples/plugins/rust-seo-plugin`: [`./examples/plugins/rust-seo-plugin/README.md`](./examples/plugins/rust-seo-plugin/README.md) — Standalone Rust WASM plugin example (`manifest_schema: 4`) with `MockHost` tests.
 - `examples/themes/theme-js-starter`: [`./examples/themes/theme-js-starter/README.md`](./examples/themes/theme-js-starter/README.md) — Theme Format V1 example with server-side `functions.js`.
 - `fixtures/`: [`./fixtures/README.md`](./fixtures/README.md) — Baseline SQLite upgrade fixture (`baseline_0001.sqlite`) and [`./fixtures/m7/README.md`](./fixtures/m7/README.md) (`video-avc-aac.mp4`) *(website corpus moved to `OpenDash-CMS/opendashcms-website`; Cloud Template catalog moved to `OpenDash-CMS/opendash-templates`; legacy `starter-blog` fixture retired to Git history)*.
 

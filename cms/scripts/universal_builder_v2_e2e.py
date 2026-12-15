@@ -349,7 +349,7 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                 {"id": "d-t", "block_id": "core/text", "props": {"content": "<h2>Đánh Giá Kiến Trúc</h2><h3>Chi Tiết Bento</h3><p>Verified Unicode TOC headings.</p>"}}
             ]}]}
             docs_info = create_published_builder_page(ctx, base, csrf, "Docs Demo", "docs-demo", docs_doc)
-            token = api_json(ctx, "POST", base, "/api/admin/tokens", {"name": "v2-mcp", "expires_days": 7}, csrf, expected=201)["token"]
+            token = api_json(ctx, "POST", base, "/api/admin/tokens", {"name": "v2-mcp", "preset": "full_stack_developer", "expires_days": 7}, csrf, expected=201)["token"]
             err, menu_res = mcp_http_tool(ctx, base, token, "manage_menu", {"action": "create", "menu_key": "nav-v2", "title": "Primary Nav"})
             assert not err, menu_res
             menu_id = menu_res["menu"]["id"]
@@ -410,7 +410,7 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                         "id": "reveal-sec", "block_id": "core/section",
                         "props": {"reveal": "fade_up", "spacing_y": "lg"},
                         "children": [
-                            {"id": "sl-5", "block_id": "core/slider", "props": {"slides_per_view": {"desktop": "5", "mobile": "2"}}, "children": [
+                            {"id": "sl-5", "block_id": "core/slider", "props": {"slides_per_view": {"desktop": 5, "mobile": 2}}, "children": [
                                 {"id": f"s-{i}", "block_id": "core/slide", "children": [{"id": f"st-{i}", "block_id": "core/text", "props": {"content": f"<p>Slide {i}</p>"}}]} for i in range(5)
                             ]},
                             {"id": "mq-1", "block_id": "core/logo-strip", "props": {"layout": "marquee", "speed": "fast", "items": [{"name": "Alpha"}, {"name": "Beta"}, {"name": "Gamma"}]}},

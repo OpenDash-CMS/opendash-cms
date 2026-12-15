@@ -1,7 +1,7 @@
 //! Read-only inventory of the exact documents admitted by the static audit.
 use super::source_media_graph::Catalog;
 use opendash_core::{
-    builder::{BlockNode, BuilderDocument, NodeEditPolicy, canonical_legacy_block_id},
+    builder::{BlockNode, BuilderDocument, NodeEditPolicy},
     field_schema::{FieldSpec, FieldType, SelectOptionsSource},
     registry::{DeclarationState, ProviderStatus},
 };
@@ -144,7 +144,7 @@ impl Inventory {
         } else {
             local.or(inherited)
         };
-        let id = canonical_legacy_block_id(&node.block_id);
+        let id = node.block_id.as_str();
         let reg = catalog.get(id);
         let active = reg.filter(|r| {
             r.status == ProviderStatus::Active && r.declaration_state == DeclarationState::Declared
@@ -177,16 +177,8 @@ impl Inventory {
         }
         if let Some(r) = active {
             for spec in &r.descriptor.schema.fields {
-                let key = if id == "core/list"
-                    && spec.key == "include_ids"
-                    && !node.props.contains_key("include_ids")
-                {
-                    "entry_ids"
-                } else {
-                    &spec.key
-                };
-                if let Some(value) = node.props.get(key) {
-                    self.field(index, spec, value, &format!("{path}.props.{key}"));
+                if let Some(value) = node.props.get(&spec.key) {
+                    self.field(index, spec, value, &format!("{path}.props.{}", spec.key));
                 }
             }
         }
@@ -376,11 +368,11 @@ mod tests {
         let sha = "b".repeat(64);
         let input = doc(json!([
             {"id":"private-node","block_id":"core/list","props":{
-                "include_ids":[4,4,-1,0,"3","$product:bowl",2.5],"entry_ids":[5],
+                "include_ids":[4,4,-1,0,"3","$product:bowl",2.5],
                 "nested":{"rows":[{"category":9,"gallery":[sha,sha,"bad"],"image":sha},{"category":10}]},
                 "menu":"primary_nav","slot":"primary_nav","form":"22","pattern":"45"
             }},
-            {"id":"second","block_id":"core/list","props":{"entry_ids":[3],"menu":"$menu:primary_nav","form":"0","pattern":"slug"}}
+            {"id":"second","block_id":"core/list","props":{"include_ids":[3],"menu":"$menu:primary_nav","form":"0","pattern":"slug"}}
         ]));
         inv.document(&input, &catalog());
         let kinds: Vec<_> = inv
@@ -409,7 +401,7 @@ mod tests {
             inv.references[4]["path"],
             "blocks[0].props.nested.rows[0].gallery[1]"
         );
-        assert_eq!(inv.references[10]["path"], "blocks[1].props.entry_ids[0]");
+        assert_eq!(inv.references[10]["path"], "blocks[1].props.include_ids[0]");
         let raw = inv.finish(base()).to_string();
         for hidden in ["primary_nav", "private-node", &sha] {
             assert!(!raw.contains(hidden));

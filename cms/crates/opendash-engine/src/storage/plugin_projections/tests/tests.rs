@@ -373,7 +373,8 @@ async fn public_seo_read_uses_projections_with_zero_wasm_and_monotonic_noindex()
         "id": "trap-seo-ext",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "Trap SEO Ext",
         "filters": ["filter:seo/head", "filter:entry/view"],
         "permissions": { "content_read": ["post"] }

@@ -269,7 +269,7 @@ fn checked(
         if let Some(node) = locate(&doc.blocks, fault.0, &mut i) {
             d.node_id = Some(node.id.clone());
             if d.code == "builder.invalid_field"
-                && let Some(reg) = catalog.get(canonical_legacy_block_id(&node.block_id))
+                && let Some(reg) = catalog.get(&node.block_id)
             {
                 let schema = &reg.descriptor.schema;
                 d.path.push_str(".props");

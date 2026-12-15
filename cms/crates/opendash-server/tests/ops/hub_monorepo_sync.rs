@@ -50,7 +50,7 @@ fn monorepo_template_json(
                         "block_id": "core/card",
                         "props": {
                             "image": "$media:shared_bg",
-                            "surface_style": "bordered",
+                            "surface": "bordered",
                             "radius": "md"
                         },
                         "children": [{

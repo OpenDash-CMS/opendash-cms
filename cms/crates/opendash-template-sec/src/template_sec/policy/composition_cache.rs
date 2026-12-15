@@ -202,7 +202,7 @@ impl CompiledTemplateComposition {
         }
         let nonce = if self.content_count == 1 {
             let mut bytes = [0_u8; 16];
-            OsRng.fill_bytes(&mut bytes);
+            fill_random_bytes(&mut bytes, "Không tạo được nonce.")?;
             let mut nonce = String::from("OD_CONTENT_");
             for byte in bytes {
                 use std::fmt::Write;

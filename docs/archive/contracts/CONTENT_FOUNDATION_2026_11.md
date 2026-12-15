@@ -2,10 +2,10 @@
 
 > **Lưu ý rà soát `v0.2.0`:** Các tham chiếu `Harbor`, `Section` và mô tả `C1/C3` ban đầu bên dưới đã được thay bằng Pattern CPT (`0044`), Generic CPT Builder (`0043`) và WordPress-style Permalinks (`0045`); giữ lại làm tham chiếu lịch sử cho Custom Taxonomies & `rewrite_base`.
 
-> **Superseded by [`docs/designs/cpt-content-builder-and-pattern-library.md`](../designs/cpt-content-builder-and-pattern-library.md):** [Spec 2](../designs/cpt-content-builder-and-pattern-library.md) (`Verified` 2026-11-22, [closure](../verification/2026-11-22-spec2-closure.md)) replaces the Editor/FeaturedImage-only support list and Page-only Builder scope with Generic CPT Builder, private Pattern CPT and Pattern Library in migrations 0043/0044. Unrelated contracts remain applicable (and §4 Permalinks is superseded by [`wordpress-style-permalinks.md`](../designs/wordpress-style-permalinks.md)).
+> **Superseded by [`docs/designs/cpt-content-builder-and-pattern-library.md`](../../designs/cpt-content-builder-and-pattern-library.md):** [Spec 2](../../designs/cpt-content-builder-and-pattern-library.md) (`Verified` 2026-11-22, [closure](../../verification/2026-11-22-spec2-closure.md)) replaces the Editor/FeaturedImage-only support list and Page-only Builder scope with Generic CPT Builder, private Pattern CPT and Pattern Library in migrations 0043/0044. Unrelated contracts remain applicable (and §4 Permalinks is superseded by [`wordpress-style-permalinks.md`](../../designs/wordpress-style-permalinks.md)).
 
 > [!NOTE]
-> **Trạng thái hiện hành (2026-11-20):** **Implemented** (migrations `0038`–`0041`, bao gồm `0041_provider_rewrite_defaults.sql` cho C4; xem [`docs/designs/SITEMAP.md`](../designs/SITEMAP.md)). Header `implementation NOT_STARTED, verification NOT_RUN` bên dưới là snapshot lịch sử lúc chốt thiết kế.
+> **Trạng thái hiện hành (2026-11-20):** **Implemented** (đã hợp nhất vào `0001_v1_baseline.sql`; xem [`docs/designs/SITEMAP.md`](../../designs/SITEMAP.md)). Header `implementation NOT_STARTED, verification NOT_RUN` bên dưới là snapshot lịch sử lúc chốt thiết kế.
 
 Decision owner/coordinator: Aster. Implementer: Harbor. Effective after merged
 ADR-0019; design AGREED then, implementation NOT_STARTED, verification NOT_RUN.
@@ -146,7 +146,7 @@ gate from this design clarification and premerge regression evidence.
 
 ## 4. Permalinks and route authority (C3)
 
-> **Superseded by [`docs/designs/wordpress-style-permalinks.md`](../designs/wordpress-style-permalinks.md) (Verified 2026-11-22):** Cơ chế mặc định `/content/{type}/{slug}` / `/taxonomy/{kind}/{slug}`, cấu hình `post_structure` mặc định `/content/post/%postname%`, Page giữ legacy `/content/page/{slug}`, nhãn opt-out `"legacy"` cho explicit `null`, và quy tắc `DynamicPattern` cũ trong mục này đã được thay thế bởi WordPress-Style Permalinks Phase 1 (mặc định `/{slug}`, `/{cpt}/{slug}`, `/{tax}/{slug}`, `/posts`, hỗ trợ `%category%` + Primary Category, opt-in `auto_unique_slug` và trailing-slash `301` an toàn trong `public_fallback`).
+> **Superseded by [`docs/designs/wordpress-style-permalinks.md`](../../designs/wordpress-style-permalinks.md) (Verified 2026-11-22):** Cơ chế mặc định `/content/{type}/{slug}` / `/taxonomy/{kind}/{slug}`, cấu hình `post_structure` mặc định `/content/post/%postname%`, Page giữ legacy `/content/page/{slug}`, nhãn opt-out `"legacy"` cho explicit `null`, và quy tắc `DynamicPattern` cũ trong mục này đã được thay thế bởi WordPress-Style Permalinks Phase 1 (mặc định `/{slug}`, `/{cpt}/{slug}`, `/{tax}/{slug}`, `/posts`, hỗ trợ `%category%` + Primary Category, opt-in `auto_unique_slug` và trailing-slash `301` an toàn trong `public_fallback`).
 
 One storage-backed resolver for entry/term/archive/home with stable target IDs,
 used by public matching, canonical/OG/sitemap, menus, Builder bindings/list items,

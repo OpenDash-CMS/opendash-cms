@@ -145,8 +145,9 @@ fn visible(fields: &[FieldSpec], values: &Values, root: &[FieldSpec], props: &Va
 impl Graph {
     fn walk(&mut self, key: &str, blocks: &[BlockNode], catalog: &Catalog, effective: bool) {
         for block in blocks {
-            let id = opendash_core::builder::canonical_legacy_block_id(&block.block_id);
-            let Some(def) = catalog.get(id) else { continue };
+            let Some(def) = catalog.get(&block.block_id) else {
+                continue;
+            };
             let schema = &def.descriptor.schema;
             let values = schema.apply_field_defaults(&block.props);
             let show = effective
@@ -173,7 +174,7 @@ impl Graph {
                 for part in schema.collect_template_part_keys(&props) {
                     self.edges.insert((key.into(), format!("part:{part}")));
                 }
-                if id == "core/template-part"
+                if block.block_id == "core/template-part"
                     && let Some(part) = props.get("part_key").and_then(Value::as_str)
                 {
                     self.edges.insert((key.into(), format!("part:{part}")));

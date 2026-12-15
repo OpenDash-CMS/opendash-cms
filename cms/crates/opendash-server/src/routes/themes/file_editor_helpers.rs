@@ -82,15 +82,6 @@ pub(crate) struct ThemeReloadOutcome {
     pub warnings: Vec<String>,
 }
 
-pub(crate) fn reject_retired_header(headers: &HeaderMap) -> Result<(), ApiError> {
-    if headers.contains_key("x-opendash-commerce-create") {
-        return Err(ApiError::bad_request(
-            "commerce_create_retired: Remove X-OpenDash-Commerce-Create. Use HTML or CSS for store pages.",
-        ));
-    }
-    Ok(())
-}
-
 pub(crate) async fn execute_single_theme_file_write(
     state: &AppState,
     themes_root: &Path,
@@ -100,9 +91,6 @@ pub(crate) async fn execute_single_theme_file_write(
     precondition_headers: Option<&HeaderMap>,
     audit_actor: &EditorAuditActor,
 ) -> Result<ThemeFileWriteOutcome, ThemeFileOpError> {
-    if let Some(headers) = precondition_headers {
-        reject_retired_header(headers)?;
-    }
     if is_mo_rel(rel_path).is_some() {
         return Err(ThemeFileOpError::Validation(
             ThemeValidationError::from_diag(
@@ -125,7 +113,6 @@ pub(crate) async fn execute_single_theme_file_write(
     )
     .await?;
     let (slug, dir) = ensure_writable(&resolved, state.recovery.is_safe_mode())?;
-    crate::theme::validate_theme_write_path(rel_path)?;
     let target = dir.join(rel_path);
     let sim_files = {
         let _guard = crate::package_fs::gate().read().await;
@@ -223,9 +210,6 @@ pub(crate) async fn execute_single_theme_file_delete(
     precondition_headers: Option<&HeaderMap>,
     audit_actor: &EditorAuditActor,
 ) -> Result<ThemeFileDeleteOutcome, ThemeFileOpError> {
-    if let Some(headers) = precondition_headers {
-        reject_retired_header(headers)?;
-    }
     if rel_path == "theme.json" {
         return Err(ApiError::conflict("Cannot delete theme.json.").into());
     }
@@ -237,7 +221,6 @@ pub(crate) async fn execute_single_theme_file_delete(
     )
     .await?;
     let (slug, dir) = ensure_writable(&resolved, state.recovery.is_safe_mode())?;
-    crate::theme::validate_theme_write_path(rel_path)?;
     let target = dir.join(rel_path);
     let sim_files = {
         let _guard = crate::package_fs::gate().read().await;

@@ -1465,8 +1465,13 @@ class RunTestsSelfTest(unittest.TestCase):
 
     def test_domain_migration_stays_targeted(self) -> None:
         all_tests = discover_integration_tests()
+        baseline_plan = build_plan_from_files(
+            ["cms/migrations/0001_v1_baseline.sql"],
+            all_tests,
+        )
+        self.assertTrue(baseline_plan.run_all_workspace)
         plan = build_plan_from_files(
-            ["cms/migrations/0053_theme_functions_runtime.sql"],
+            ["cms/migrations/0002_theme_functions_runtime.sql"],
             all_tests,
         )
         self.assertFalse(plan.run_all_workspace)
@@ -1498,7 +1503,7 @@ class RunTestsSelfTest(unittest.TestCase):
     def test_revisions_and_autosaves_routing(self) -> None:
         all_tests = discover_integration_tests()
         mig_plan = build_plan_from_files(
-            ["cms/migrations/0059_entry_revisions_and_autosaves.sql"],
+            ["cms/migrations/0002_entry_revisions_and_autosaves.sql"],
             all_tests,
         )
         self.assertFalse(mig_plan.run_all_workspace)
@@ -1655,25 +1660,25 @@ class RunTestsSelfTest(unittest.TestCase):
     def test_feature_migrations_stay_targeted(self) -> None:
         all_tests = discover_integration_tests()
         search_plan = build_plan_from_files(
-            ["cms/migrations/0059_public_site_search_fts5.sql"], all_tests
+            ["cms/migrations/0002_public_site_search_fts5.sql"], all_tests
         )
         self.assertFalse(search_plan.run_all_workspace)
         self.assertEqual(set(search_plan.groups), {"theme", "content"})
 
         rev_plan = build_plan_from_files(
-            ["cms/migrations/0060_entry_revisions_autosave.sql"], all_tests
+            ["cms/migrations/0003_entry_revisions_autosave.sql"], all_tests
         )
         self.assertFalse(rev_plan.run_all_workspace)
         self.assertEqual(set(rev_plan.groups), {"theme", "content"})
 
         media_plan = build_plan_from_files(
-            ["cms/migrations/0061_responsive_media_variants.sql"], all_tests
+            ["cms/migrations/0004_responsive_media_variants.sql"], all_tests
         )
         self.assertFalse(media_plan.run_all_workspace)
         self.assertEqual(set(media_plan.groups), {"theme", "site-media-seo"})
 
         acf_plan = build_plan_from_files(
-            ["cms/migrations/0061_acf_content_structure.sql"], all_tests
+            ["cms/migrations/0005_acf_content_structure.sql"], all_tests
         )
         self.assertFalse(acf_plan.run_all_workspace)
         self.assertEqual(set(acf_plan.groups), {"theme", "content", "site-media-seo"})
@@ -1722,7 +1727,7 @@ class RunTestsSelfTest(unittest.TestCase):
     def test_commerce_paths_route_to_commerce_group(self) -> None:
         all_tests = discover_integration_tests()
         for path in (
-            "cms/migrations/0082_commerce_core.sql",
+            "cms/migrations/0002_commerce_core.sql",
             "cms/crates/opendash-core/src/commerce/pricing.rs",
             "cms/crates/opendash-engine/src/storage/commerce/checkout.rs",
             "cms/crates/opendash-server/src/routes/commerce/public_checkout.rs",

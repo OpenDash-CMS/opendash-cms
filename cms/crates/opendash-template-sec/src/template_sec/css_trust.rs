@@ -1,4 +1,4 @@
-//! Trust-aware CSS, IE `behavior:`, `@import`, and empty `url('')` helpers for strict untrusted templates.
+//! CSS breakout guards, IE `behavior:` detection, and internal template marker helpers.
 
 /// Returns true only when `lower` contains an actual IE CSS `behavior:` property,
 /// NOT legitimate standard properties like `scroll-behavior:`, `overscroll-behavior:`,
@@ -33,6 +33,7 @@ pub(crate) fn has_css_ie_behavior_property(lower: &str) -> bool {
 /// Always blocks `</style`, `expression(`, `-moz-binding`, and token-boundary `behavior:`.
 /// `@import` is blocked unless `allow_trusted_theme_markup == true` AND every `@import`
 /// target passes trusted URL / path validation.
+#[cfg(test)]
 pub(crate) fn validate_css_banned_directives(
     raw: &str,
     lower: &str,
@@ -59,6 +60,7 @@ pub(crate) fn validate_css_banned_directives(
     Ok(())
 }
 
+#[cfg(test)]
 fn validate_trusted_css_imports(
     raw: &str,
     lower: &str,
@@ -110,6 +112,7 @@ fn validate_trusted_css_imports(
     Ok(())
 }
 
+#[cfg(test)]
 fn is_safe_trusted_import_target(target: &str, css_rel_path: Option<&str>) -> bool {
     if target.is_empty() || target.contains('\n') || target.contains('\r') || target.contains('\0')
     {
@@ -145,6 +148,7 @@ fn is_safe_trusted_import_target(target: &str, css_rel_path: Option<&str>) -> bo
 }
 
 /// Validates `<style>...</style>` CSS according to `allow_trusted_theme_markup`.
+#[cfg(test)]
 pub(crate) fn validate_style_tag_css(
     css: &str,
     allow_trusted_theme_markup: bool,
@@ -156,6 +160,7 @@ pub(crate) fn validate_style_tag_css(
 /// Decodes HTML5 character references first (browsers decode attribute entities like
 /// `&#x2f;` emitted by MiniJinja `AutoEscape::Html` before CSS parsing), then strips
 /// harmless empty `url('')` / `url("")` / `url()` before CSS validation.
+#[cfg(test)]
 pub(crate) fn validate_inline_style_attr_post_render(
     val: &str,
     allow_trusted_theme_markup: bool,
@@ -165,6 +170,7 @@ pub(crate) fn validate_inline_style_attr_post_render(
     validate_style_tag_css(&cleaned, allow_trusted_theme_markup)
 }
 
+#[cfg(test)]
 fn strip_empty_css_urls(css: &str) -> String {
     let lower = css.to_ascii_lowercase();
     let bytes = css.as_bytes();
@@ -203,6 +209,7 @@ fn strip_empty_css_urls(css: &str) -> String {
     out
 }
 
+#[cfg(test)]
 fn find_css_url_close_local(bytes: &[u8], start: usize) -> Option<usize> {
     let mut i = start;
     let mut quote: Option<u8> = None;
@@ -320,18 +327,7 @@ pub(crate) fn validate_trusted_rendered_style_tags(html: &str) -> Result<(), &'s
     Ok(())
 }
 
-/// Validates a CSS stylesheet in strict/untrusted context (blocks remote `https://` exfiltration).
-pub fn validate_safe_css(css: &str) -> Result<(), &'static str> {
-    validate_safe_css_for_path_and_trust(css, None, false)
-}
-
-pub fn validate_safe_css_for_path(
-    css: &str,
-    css_rel_path: Option<&str>,
-) -> Result<(), &'static str> {
-    validate_safe_css_for_path_and_trust(css, css_rel_path, true)
-}
-
+#[cfg(test)]
 fn find_css_url_close(bytes: &[u8], start: usize) -> Option<usize> {
     let mut i = start;
     let mut quote: Option<u8> = None;
@@ -355,6 +351,7 @@ fn find_css_url_close(bytes: &[u8], start: usize) -> Option<usize> {
     None
 }
 
+#[cfg(test)]
 fn safe_relative_css_url(css_rel_path: &str, url_ref: &str) -> bool {
     let path_only = url_ref.split(['?', '#']).next().unwrap_or("").trim();
     if path_only.is_empty() || path_only.starts_with('/') {
@@ -383,7 +380,8 @@ fn safe_relative_css_url(css_rel_path: &str, url_ref: &str) -> bool {
     !stack.is_empty()
 }
 
-pub fn validate_safe_css_for_path_and_trust(
+#[cfg(test)]
+fn validate_safe_css_for_path_and_trust(
     css: &str,
     css_rel_path: Option<&str>,
     allow_remote_https: bool,

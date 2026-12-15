@@ -110,7 +110,6 @@ pub struct HttpResponse {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[allow(deprecated)]
 pub struct ContentSaveInput {
     pub type_key: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -123,9 +122,6 @@ pub struct ContentSaveInput {
     pub title: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slug: Option<String>,
-    #[deprecated(note = "Ignored by server in Phase 1; use publication endpoints instead")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
     #[serde(default)]
     pub values: serde_json::Map<String, Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

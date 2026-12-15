@@ -50,4 +50,4 @@ Executed against release binary `620cc386...` on an isolated temporary site root
 ## Closure Outcome
 
 - **Spec Status:** `docs/designs/wordpress-style-permalinks.md` and `docs/designs/SITEMAP.md` promoted to **`Verified`**.
-- **Superseded Note Added:** Recorded `Superseded by docs/designs/wordpress-style-permalinks.md` at [`docs/contracts/CONTENT_FOUNDATION_2026_11.md`](../contracts/CONTENT_FOUNDATION_2026_11.md) §4 for legacy `/content/{type}/{slug}` & `/taxonomy/{kind}/{slug}` defaults, `"legacy"` label, and old `DynamicPattern` rules.
+- **Superseded Note Added:** Recorded `Superseded by docs/designs/wordpress-style-permalinks.md` at [`docs/contracts/CONTENT_FOUNDATION_2026_11.md`](../archive/contracts/CONTENT_FOUNDATION_2026_11.md) §4 for legacy `/content/{type}/{slug}` & `/taxonomy/{kind}/{slug}` defaults, `"legacy"` label, and old `DynamicPattern` rules.

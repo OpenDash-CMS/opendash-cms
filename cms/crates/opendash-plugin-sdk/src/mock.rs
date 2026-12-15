@@ -112,7 +112,6 @@ impl MockHost {
                 locale,
                 title,
                 slug,
-                status,
                 values,
                 term_ids,
             } => {
@@ -147,7 +146,6 @@ impl MockHost {
                     if let Some(s) = slug {
                         existing.slug = s;
                     }
-                    let _ = status;
                     for (k, v) in values {
                         existing.values.insert(k, v);
                     }
@@ -156,7 +154,6 @@ impl MockHost {
                     }
                     existing.version += 1;
                 } else {
-                    let _ = status;
                     let next_id = self
                         .entries
                         .keys()
@@ -458,8 +455,6 @@ enum MockOpRequest {
         #[serde(default)]
         slug: Option<String>,
         #[serde(default)]
-        status: Option<String>,
-        #[serde(default)]
         values: Map<String, Value>,
         #[serde(default)]
         term_ids: Option<Vec<i64>>,
@@ -692,11 +687,9 @@ pub(crate) fn abi_host_call(req_json: &[u8], resp_buf: &mut [u8]) -> Result<i32,
                     locale,
                     title,
                     slug,
-                    status,
                     values,
                     term_ids,
                 } => {
-                    #[allow(deprecated)]
                     let save_input = ContentSaveInput {
                         type_key,
                         entry_id,
@@ -704,7 +697,6 @@ pub(crate) fn abi_host_call(req_json: &[u8], resp_buf: &mut [u8]) -> Result<i32,
                         locale,
                         title,
                         slug,
-                        status,
                         values,
                         term_ids,
                     };

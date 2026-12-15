@@ -201,13 +201,13 @@ mod tests {
     }
 
     #[test]
-    fn manifest_json_conforms_to_v3_contract() {
+    fn manifest_json_conforms_to_v4_contract() {
         let raw: Value =
             serde_json::from_str(include_str!("../manifest.json")).expect("valid manifest JSON");
         assert_eq!(raw["id"], "rust-seo-plugin");
         assert_eq!(raw["api_version"], 1);
-        assert_eq!(raw["manifest_schema"], 3);
-        assert_eq!(raw["min_host_version"], "0.1.0");
+        assert_eq!(raw["manifest_schema"], 4);
+        assert_eq!(raw["min_host_version"], "0.4.0");
         assert_eq!(raw["entrypoint"], "plugin.wasm");
         assert_eq!(raw["hooks"], json!(["content/after_publish"]));
         assert_eq!(

@@ -149,7 +149,7 @@ fn v2_bento_section_hero_bg_video_and_reveal_gates_blocks_js() {
                             vec![node(
                                 "card-rev",
                                 "core/card",
-                                json!({ "surface_style": "glass", "reveal": "fade_in" }),
+                                json!({ "surface": "glass", "reveal": "fade_in" }),
                                 vec![node(
                                     "txt-1",
                                     "core/text",

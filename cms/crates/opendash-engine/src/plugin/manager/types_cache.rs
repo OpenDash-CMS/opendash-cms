@@ -77,7 +77,6 @@ pub struct RenderFilterSubscriber {
     pub owner: RuntimeOwner,
     pub revision_key: String,
     pub render_cache: opendash_core::plugin::RenderCachePolicy,
-    pub render_trusted_html: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -234,7 +233,6 @@ pub struct ResolvedExtensionRoute {
 #[derive(Debug, Clone)]
 pub struct ExtensionRouteExecOutput {
     pub output: Value,
-    pub render_trusted_html: bool,
     pub correlation_id: String,
     pub committed: Option<EntryCommitReceipt>,
 }

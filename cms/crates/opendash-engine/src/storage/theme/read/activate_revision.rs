@@ -366,11 +366,10 @@ pub(in crate::storage) async fn activate_verified_revision(
     }
     let res = sqlx::query(
         "UPDATE theme_active_selection
-         SET theme_id = CASE WHEN (SELECT format FROM site_storage_layout WHERE id=1)=2 THEN (SELECT theme_id FROM runtime_theme_revisions WHERE revision_id=?) ELSE theme_id END,
-             revision_id = CASE WHEN (SELECT format FROM site_storage_layout WHERE id=1)=1 THEN ? ELSE NULL END, version = version + 1
+         SET theme_id = (SELECT theme_id FROM runtime_theme_revisions WHERE revision_id=?),
+             revision_id = NULL, version = version + 1
          WHERE id = 1 AND version = ?",
     )
-    .bind(revision_id)
     .bind(revision_id)
     .bind(version)
     .execute(&mut *conn)

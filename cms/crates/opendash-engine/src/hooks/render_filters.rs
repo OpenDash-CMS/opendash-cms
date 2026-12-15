@@ -3,7 +3,6 @@ use super::*;
 pub(super) fn parse_and_sanitize_render_output(
     event: HookEvent,
     val: &Value,
-    allow_trusted_html: bool,
 ) -> Option<crate::cache::CachedRenderFragment> {
     let (raw_html, raw_styles, raw_scripts): (String, Vec<String>, Vec<String>) = match val {
         Value::Null => return Some(crate::cache::CachedRenderFragment::default()),
@@ -54,20 +53,6 @@ pub(super) fn parse_and_sanitize_render_output(
     }
 
     let mut fragment = crate::cache::CachedRenderFragment::default();
-    if !allow_trusted_html {
-        // Opt-out untrusted plugin: strip styles & head_scripts and enforce
-        // strict untrusted HTML/URL/CSS validation + non-trusted document normalizer.
-        if !raw_html.is_empty() {
-            crate::template_sec::validate_untrusted_extension_html_fragment(&raw_html).ok()?;
-            let parts = if event == HookEvent::FilterRenderHead {
-                crate::document::sanitize_render_head_fragment(&raw_html, false).ok()?
-            } else {
-                crate::document::normalize_public_document_with_options(&raw_html, false).ok()?
-            };
-            fragment.html = parts.body_fragment;
-        }
-        return Some(fragment);
-    }
 
     if !raw_html.is_empty() {
         let parts = if event == HookEvent::FilterRenderHead {

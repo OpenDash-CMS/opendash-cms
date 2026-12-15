@@ -154,12 +154,12 @@ async fn migration_0059_schema_count_and_restore_rebase_preserves_revisions_clea
     let ro_ver = crate::storage::restore::validate_restored_db_read_only(&copy_path)
         .await
         .expect("read-only restore validation");
-    assert!(ro_ver >= 58);
+    assert_eq!(ro_ver, 1);
 
     let rebased_ver = crate::storage::restore::validate_and_rebase_copy(&copy_path)
         .await
         .expect("rebase copy validation");
-    assert!(rebased_ver >= 58);
+    assert_eq!(rebased_ver, 1);
 
     let rebased_pool = init_db(&copy_path).await.unwrap();
     let rev_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM entry_revisions")

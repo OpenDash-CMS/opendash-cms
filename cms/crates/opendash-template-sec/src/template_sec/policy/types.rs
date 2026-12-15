@@ -1,12 +1,5 @@
 use super::*;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum TemplateTrustMode {
-    #[default]
-    Trusted,
-    Untrusted,
-}
-
 pub const MAX_RENDERED_HTML_BYTES: usize = 8 * 1024 * 1024;
 
 /// Mirrors `document::MAX_PUBLIC_DOCUMENT_BYTES` without coupling `template_sec.rs`

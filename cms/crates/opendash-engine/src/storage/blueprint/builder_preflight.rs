@@ -4,7 +4,7 @@ use opendash_core::{
     block_schema::RegisteredBlockSchema,
     builder::{
         BlockNode, BuilderContextTarget, BuilderDiagnostic as Issue, BuilderDocument,
-        canonical_legacy_block_id, validate_import_blocks,
+        validate_import_blocks,
     },
     builder_blocks::{parse_blocks_to_builder_document, serialize_builder_document_to_blocks},
     registry::{DeclarationState, OwnedDescriptor, ProviderStatus, RegistryCatalog, ResourceOwner},
@@ -154,7 +154,7 @@ fn inspect(
                     ));
                 }
             }
-            if let Some(reg) = schemas.get(canonical_legacy_block_id(&node.block_id))
+            if let Some(reg) = schemas.get(&node.block_id)
                 && reg.status == ProviderStatus::Active
                 && reg.declaration_state == DeclarationState::Declared
             {

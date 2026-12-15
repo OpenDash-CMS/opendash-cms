@@ -10,7 +10,7 @@
 * **New Dependencies:** None (`0` Cargo/npm dependencies added)
 * **Predecessor Spec:** [Block Field Sets Engine, 20 Core Field Sets & Core Blocks V4 Restructuring (Wave 1)](block-field-sets-wave1.md)
 * **Architecture Contracts:** [PRODUCT_REQUIREMENTS.md](../product/PRODUCT_REQUIREMENTS.md), [CORE_FOUNDATION.md](../contracts/CORE_FOUNDATION.md), [UNIFIED_FIELD_SCHEMA.md](../contracts/UNIFIED_FIELD_SCHEMA.md), [ADMIN_UI_STYLE_A.md](../contracts/ADMIN_UI_STYLE_A.md)
-* **Goldfish Review:** [Goldfish Rounds 1–2](reviews/block-field-sets-wave2/goldfish_review_report.md) (`4`-agent swarm: `egm-structural` [`flash`], `egm-design`, `egm-codebase-details`, `egm-implementation-readiness`; `0` Blocker / `0` Major remaining).
+* **Goldfish Review:** Goldfish Rounds 1–2 *(lịch sử review trong Git)* (`4`-agent swarm: `egm-structural` [`flash`], `egm-design`, `egm-codebase-details`, `egm-implementation-readiness`; `0` Blocker / `0` Major remaining).
 
 ---
 

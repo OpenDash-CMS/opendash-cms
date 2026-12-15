@@ -44,7 +44,6 @@ pub(super) fn take_public_assets(
         .and_then(serde_json::Value::as_u64)
         != Some(4)
     {
-        // Preserve the original unknown-field rule for earlier manifests.
         return Ok(Vec::new());
     }
     let Some(value) = fields.remove("public_assets") else {

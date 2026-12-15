@@ -7,10 +7,8 @@ use std::{
 };
 
 use age::secrecy::SecretString;
-use opendash_core::backup::{
-    BACKUP_FORMAT_VERSION, BackupFileKind, BackupFileRecord, BackupManifestV1,
-    RESTORE_POLICY_VERSION,
-};
+use opendash_core::backup::{BackupFileKind, BackupFileRecord, BackupManifestV1};
+use opendash_core::backup_manifest_v2::serialize_backup_manifest;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sqlx::{Connection as _, SqliteConnection, sqlite::SqliteConnectOptions};
@@ -266,7 +264,7 @@ async fn m8_s04_t01_encrypted_backup_codec_and_bounded_verifier() {
     let db_bytes = b"sqlite-dummy";
     let config_bytes = br#"{"version":1,"listen_ip":"127.0.0.1","port":18766,"trusted_public_origin":null,"log_level":"info","recovery_safe_mode":false}"#;
     let valid_manifest = BackupManifestV1 {
-        format_version: BACKUP_FORMAT_VERSION,
+        format_version: 2,
         app_version: "0.1.0".to_string(),
         source_sha: "dev".to_string(),
         schema_version: 1,
@@ -275,25 +273,25 @@ async fn m8_s04_t01_encrypted_backup_codec_and_bounded_verifier() {
         files: vec![
             BackupFileRecord {
                 entry_name: "00000001.bin".to_string(),
-                kind: BackupFileKind::Db,
-                logical_key: "database/opendash.sqlite".to_string(),
-                size: db_bytes.len() as u64,
-                sha256: sha256_hex(db_bytes),
-            },
-            BackupFileRecord {
-                entry_name: "00000002.bin".to_string(),
                 kind: BackupFileKind::PortableConfig,
                 logical_key: "config/site.json".to_string(),
                 size: config_bytes.len() as u64,
                 sha256: sha256_hex(config_bytes),
             },
+            BackupFileRecord {
+                entry_name: "00000002.bin".to_string(),
+                kind: BackupFileKind::Db,
+                logical_key: "db/main.sqlite".to_string(),
+                size: db_bytes.len() as u64,
+                sha256: sha256_hex(db_bytes),
+            },
         ],
-        restore_policy_version: RESTORE_POLICY_VERSION,
+        restore_policy_version: 2,
     };
-    let manifest_bytes = serde_json::to_vec(&valid_manifest).unwrap();
+    let manifest_bytes = serialize_backup_manifest(&valid_manifest).unwrap();
     let extra_zip = build_zip_bytes(&[
-        ("00000001.bin", db_bytes, CompressionMethod::Stored),
-        ("00000002.bin", config_bytes, CompressionMethod::Stored),
+        ("00000001.bin", config_bytes, CompressionMethod::Stored),
+        ("00000002.bin", db_bytes, CompressionMethod::Stored),
         ("00000003.bin", b"extra", CompressionMethod::Stored),
         ("manifest.json", &manifest_bytes, CompressionMethod::Stored),
     ]);
@@ -309,10 +307,10 @@ async fn m8_s04_t01_encrypted_backup_codec_and_bounded_verifier() {
     );
     assert_ne!(code, 0, "extra ZIP entry must be rejected");
 
-    // 11. Deflate-compressed ZIP rejected by format1 profile.
+    // 11. Deflate-compressed ZIP rejected by format2 profile.
     let deflate_zip = build_zip_bytes(&[
-        ("00000001.bin", db_bytes, CompressionMethod::Deflated),
-        ("00000002.bin", config_bytes, CompressionMethod::Stored),
+        ("00000001.bin", config_bytes, CompressionMethod::Stored),
+        ("00000002.bin", db_bytes, CompressionMethod::Deflated),
         ("manifest.json", &manifest_bytes, CompressionMethod::Stored),
     ]);
     let deflate_age = tmp.path().join("deflate.odbackup.age");
@@ -332,21 +330,21 @@ async fn m8_s04_t01_encrypted_backup_codec_and_bounded_verifier() {
     bad_manifest.files.push(BackupFileRecord {
         entry_name: "00000003.bin".to_string(),
         kind: BackupFileKind::MediaOriginal,
-        logical_key: "uploads/media/Abc.png".to_string(),
+        logical_key: "uploads/2026/11/Abc.png".to_string(),
         size: 3,
         sha256: sha256_hex(b"abc"),
     });
     bad_manifest.files.push(BackupFileRecord {
         entry_name: "00000004.bin".to_string(),
         kind: BackupFileKind::MediaOriginal,
-        logical_key: "uploads/media/abc.png".to_string(),
+        logical_key: "uploads/2026/11/abc.png".to_string(),
         size: 3,
         sha256: sha256_hex(b"abc"),
     });
     let bad_manifest_bytes = serde_json::to_vec(&bad_manifest).unwrap();
     let case_zip = build_zip_bytes(&[
-        ("00000001.bin", db_bytes, CompressionMethod::Stored),
-        ("00000002.bin", config_bytes, CompressionMethod::Stored),
+        ("00000001.bin", config_bytes, CompressionMethod::Stored),
+        ("00000002.bin", db_bytes, CompressionMethod::Stored),
         ("00000003.bin", b"abc", CompressionMethod::Stored),
         ("00000004.bin", b"abc", CompressionMethod::Stored),
         (
@@ -378,8 +376,8 @@ async fn m8_s04_t01_encrypted_backup_codec_and_bounded_verifier() {
     });
     let trav_manifest_bytes = serde_json::to_vec(&trav_manifest).unwrap();
     let trav_zip = build_zip_bytes(&[
-        ("00000001.bin", db_bytes, CompressionMethod::Stored),
-        ("00000002.bin", config_bytes, CompressionMethod::Stored),
+        ("00000001.bin", config_bytes, CompressionMethod::Stored),
+        ("00000002.bin", db_bytes, CompressionMethod::Stored),
         ("00000003.bin", b"abc", CompressionMethod::Stored),
         (
             "manifest.json",

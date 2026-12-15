@@ -122,7 +122,7 @@ pub(crate) fn classify_file(rel: &str) -> FileClassification {
     if crate::theme::is_loader_template_path(rel) {
         return FileClassification {
             kind: "loader_template",
-            editable: !crate::theme::is_legacy_commerce_layout(rel),
+            editable: true,
             binary: false,
         };
     }

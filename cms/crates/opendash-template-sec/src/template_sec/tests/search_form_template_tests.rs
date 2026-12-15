@@ -77,28 +77,4 @@ fn extension_and_block_search_form_validators() {
         )
         .is_ok()
     );
-    assert!(validate_html_and_css_context(form_src, true, false, false).is_err());
-    assert!(validate_html_and_css_context(form_src, true, false, true).is_ok());
-    assert!(
-        validate_html_and_css_context(
-            r#"<form method="post" action="/"></form>"#,
-            true,
-            false,
-            true
-        )
-        .is_err()
-    );
-    assert!(
-        validate_html_and_css_context(r#"<form action="/api/x"></form>"#, true, false, true)
-            .is_err()
-    );
-    assert!(
-        validate_html_and_css_context(
-            r#"<form method="post" action="/contact"><input type="email" name="email"></form>"#,
-            true,
-            true,
-            false
-        )
-        .is_ok()
-    );
 }

@@ -10,7 +10,7 @@
 * **New Dependencies:** None (`0` new Cargo crates or npm packages)
 * **Predecessor Specs:** [Wave 1](block-field-sets-wave1.md), [Wave 2](block-field-sets-wave2.md)
 * **Related Contracts:** [PRODUCT_REQUIREMENTS.md](../product/PRODUCT_REQUIREMENTS.md), [CORE_FOUNDATION.md](../contracts/CORE_FOUNDATION.md), [UNIFIED_FIELD_SCHEMA.md](../contracts/UNIFIED_FIELD_SCHEMA.md)
-* **Goldfish Review:** [Goldfish Rounds 1–2](reviews/block-field-sets-wave3/goldfish_review_report.md) (`4`-agent swarm: `egm-structural` [`flash`], `egm-design`, `egm-codebase-details`, `egm-implementation-readiness`; `0` Blocker / `0` Major remaining)
+* **Goldfish Review:** Goldfish Rounds 1–2 *(lịch sử review trong Git)* (`4`-agent swarm: `egm-structural` [`flash`], `egm-design`, `egm-codebase-details`, `egm-implementation-readiness`; `0` Blocker / `0` Major remaining)
 
 ---
 

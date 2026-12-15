@@ -8,7 +8,6 @@ use opendash_core::{
         BlueprintMenuItemSpec,
         references::{LogicalKey, parse_reference},
     },
-    builder::canonical_legacy_block_id,
     field_schema::{FieldSpec, FieldType, SelectOptionsSource},
 };
 use std::collections::BTreeSet;
@@ -154,16 +153,9 @@ impl Keys {
     ) -> Result<()> {
         for (i, b) in list.as_array_mut().into_iter().flatten().enumerate() {
             let path = format!("{base}[{i}]");
-            let id = canonical_legacy_block_id(b["block_id"].as_str().ok_or_else(|| bad(&path))?)
-                .to_owned();
-            let reg = catalog.get(&id).ok_or_else(|| bad(&path))?;
+            let id = b["block_id"].as_str().ok_or_else(|| bad(&path))?;
+            let reg = catalog.get(id).ok_or_else(|| bad(&path))?;
             if let Some(props) = b.get_mut("props") {
-                let legacy = id == "core/list"
-                    && props.get("entry_ids").is_some()
-                    && props.get("include_ids").is_none();
-                if legacy {
-                    rename(props, "entry_ids", "include_ids");
-                }
                 self.fields(
                     props,
                     &reg.descriptor.schema.fields,
@@ -171,9 +163,6 @@ impl Keys {
                     false,
                     visit,
                 )?;
-                if legacy {
-                    rename(props, "include_ids", "entry_ids");
-                }
             }
             if let Some(children) = b.get_mut("children") {
                 self.blocks(children, catalog, &format!("{path}.children"), visit)?;
@@ -246,13 +235,6 @@ impl Keys {
             }
         }
         Ok(())
-    }
-}
-fn rename(v: &mut Value, from: &str, to: &str) {
-    if let Some(o) = v.as_object_mut()
-        && let Some(a) = o.remove(from)
-    {
-        o.insert(to.into(), a);
     }
 }
 type Visitor<'a> = dyn FnMut(&Keys, &FieldSpec, &Value, &mut Value, &str) -> Result<()> + 'a;

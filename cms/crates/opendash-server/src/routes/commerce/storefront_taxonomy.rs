@@ -169,7 +169,6 @@ pub(crate) async fn render_commerce_taxonomy_shell_response(
         theme_opts,
         site_opts,
         services,
-        false,
     )
     .await;
     let fmt_cfg = RenderFormattingConfig {

@@ -1,26 +1,5 @@
 use super::*;
 
-pub(crate) fn find_html5_comment_end_in_template(bytes: &[u8], start: usize) -> Option<usize> {
-    let after_open = start + 4;
-    if bytes.get(after_open) == Some(&b'>') {
-        return Some(after_open + 1);
-    }
-    if bytes.get(after_open..after_open + 2) == Some(b"->") {
-        return Some(after_open + 2);
-    }
-    let mut j = after_open;
-    while j < bytes.len() {
-        if bytes[j..].starts_with(b"-->") {
-            return Some(j + 3);
-        }
-        if bytes[j..].starts_with(b"--!>") {
-            return Some(j + 4);
-        }
-        j += 1;
-    }
-    None
-}
-
 #[derive(Debug, Default, Clone, Copy)]
 pub(crate) struct ThemeTemplateUsageFlags {
     pub(crate) uses_related_entries: bool,
@@ -173,74 +152,6 @@ pub(crate) fn is_safe_theme_relative_path(raw: &str) -> bool {
         && raw
             .split('/')
             .all(|segment| !segment.is_empty() && segment != "." && segment != "..")
-}
-
-pub(crate) fn is_valid_theme_stylesheet_href(raw_val: &str) -> bool {
-    if raw_val.chars().any(|c| c.is_whitespace() || c.is_control()) {
-        return false;
-    }
-    let decoded = decode_html_entities_for_url(raw_val);
-    if decoded.starts_with("/themes/") {
-        return opendash_core::package_storage::parse_readable_theme_asset_path(&decoded)
-            .is_some_and(|(_, asset)| asset.ends_with(".css"));
-    }
-    if opendash_core::package_storage::valid_current_theme_asset_url(&decoded) {
-        return decoded
-            .split('?')
-            .next()
-            .is_some_and(|p| p.ends_with(".css"));
-    }
-    false
-}
-
-pub(crate) fn is_dangerous_attr_name(
-    tag_name: &str,
-    attr_name: &str,
-    allow_trusted_theme_markup: bool,
-    allow_search_form: bool,
-) -> bool {
-    if matches!(
-        attr_name,
-        "srcdoc" | "formaction" | "formmethod" | "formenctype" | "formtarget" | "form"
-    ) {
-        return true;
-    }
-    if tag_name == "form" && matches!(attr_name, "enctype" | "target") {
-        return true;
-    }
-    if tag_name == "input" && attr_name == "src" {
-        return true;
-    }
-    if matches!(attr_name, "action" | "method")
-        && !(tag_name == "form" && (allow_search_form || allow_trusted_theme_markup))
-    {
-        return true;
-    }
-    !allow_trusted_theme_markup
-        && (attr_name.starts_with("on")
-            || matches!(attr_name, "xmlns" | "xmlns:xlink" | "xlink:href"))
-}
-
-pub(crate) fn forbids_dynamic_interpolation(tag_name: &str, attr_name: &str) -> bool {
-    attr_name.starts_with("on")
-        || matches!(
-            attr_name,
-            "srcdoc"
-                | "formaction"
-                | "formmethod"
-                | "formenctype"
-                | "formtarget"
-                | "form"
-                | "xmlns"
-                | "xmlns:xlink"
-                | "xlink:href"
-        )
-        || matches!(
-            (tag_name, attr_name),
-            ("form", "method" | "enctype" | "target")
-                | ("input", "type" | "src")
-                | ("button", "type")
-        )
 }
 
 pub(crate) fn is_security_checked_attr(attr_name: &str) -> bool {

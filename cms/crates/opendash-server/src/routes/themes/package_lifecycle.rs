@@ -6,7 +6,7 @@ use crate::{
     error::{ApiError, ApiResult},
     operations::{AdmittedMutation, SiteCoordinator},
     plugin::PluginManager,
-    storage::{package_installations as packages, storage_layout},
+    storage::package_installations as packages,
 };
 use axum::{
     Json,
@@ -400,9 +400,6 @@ pub async fn extend_plugin_view(
     summary: &crate::plugin::PluginSummary,
 ) -> ApiResult<serde_json::Value> {
     let mut value = serde_json::to_value(summary)?;
-    if !storage_layout::is_calendar(db).await? {
-        return Ok(value);
-    }
     let current = packages::find(db, "plugin", &summary.id)
         .await?
         .filter(|p| p.availability != "removed");

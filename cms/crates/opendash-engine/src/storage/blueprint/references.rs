@@ -5,7 +5,6 @@ use opendash_core::{
         BlueprintEntrySpec,
         references::{LogicalKey as Key, parse_reference},
     },
-    builder::canonical_legacy_block_id,
     field_schema::{FieldSpec, FieldType},
 };
 use sqlx::SqliteConnection;
@@ -132,29 +131,15 @@ impl Node {
             let path = format!("{base}[{i}]");
             let p = format!("{ptr}/{i}");
             if let Some(id) = b["block_id"].as_str()
-                && let Some(reg) = catalog.get(canonical_legacy_block_id(id))
+                && let Some(reg) = catalog.get(id)
             {
-                let mut props = b["props"].clone();
-                let alias = canonical_legacy_block_id(id) == "core/list"
-                    && props.get("include_ids").is_none()
-                    && props.get("entry_ids").is_some();
-                let start = self.patches.len();
-                if alias {
-                    props["include_ids"] = props["entry_ids"].clone();
-                }
                 self.fields(
-                    &props,
+                    &b["props"],
                     &reg.descriptor.schema.fields,
                     locale,
                     &format!("{path}.props"),
                     &format!("{p}/props"),
                 )?;
-                if alias {
-                    for patch in &mut self.patches[start..] {
-                        patch.pointer = patch.pointer.replace("/include_ids/", "/entry_ids/");
-                        patch.path = patch.path.replace(".include_ids[", ".entry_ids[");
-                    }
-                }
             }
             self.blocks(
                 &b["children"],

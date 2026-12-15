@@ -199,10 +199,6 @@ pub(crate) fn headers(version: Option<i64>) -> HeaderMap {
     h
 }
 
-pub(crate) fn response(value: ThemeList) -> Response {
-    (headers(Some(value.version)), Json(value)).into_response()
-}
-
 /// Site-local catalog: Editors may list private Pattern metadata, while theme
 /// template descriptors remain Admin-only. Pattern AST is retrieved only through
 /// the generic authenticated entry Builder API.
@@ -275,12 +271,7 @@ pub async fn theme_list(
     request_headers: HeaderMap,
 ) -> ApiResult<Response> {
     require_admin(&request_headers, &db).await?;
-    if crate::storage::storage_layout::is_calendar(&db).await? {
-        return super::super::package_lifecycle::current_theme_list(&db, &themes_root.0).await;
-    }
-    Ok(response(
-        theme::list_with_folders(&db, Some(&themes_root.0)).await?,
-    ))
+    super::super::package_lifecycle::current_theme_list(&db, &themes_root.0).await
 }
 
 /// Editors can discover the current theme's available design choices without

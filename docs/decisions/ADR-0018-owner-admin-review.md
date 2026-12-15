@@ -7,7 +7,7 @@ ADR-0010; no peer discussion requested. Product implementation and runtime NOT_R
 
 ## Decision
 
-Adopt [Admin review contract](../contracts/ADMIN_REVIEW_2026_11.md): grouped navigation,
+Adopt [Admin review contract (archived)](../archive/contracts/ADMIN_REVIEW_2026_11.md): grouped navigation,
 one feature per route, single-editor taxonomy/publication repair, separate term editors,
 server-filtered list tables with declarative provider extension points, entry-scoped
 Page Builder, private Section CPT and local pattern library. React/Tailwind, Rust/SQLite,

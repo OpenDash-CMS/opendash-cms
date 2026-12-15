@@ -36,8 +36,7 @@ fn collect_builder_nodes_hydration_rec(
     term_ids: &mut BTreeSet<i64>,
 ) {
     for node in nodes {
-        let canonical = opendash_core::builder::canonical_legacy_block_id(&node.block_id);
-        let Some(def) = declared_blocks.get(canonical) else {
+        let Some(def) = declared_blocks.get(&node.block_id) else {
             continue;
         };
         if def.status != ProviderStatus::Active
@@ -45,24 +44,19 @@ fn collect_builder_nodes_hydration_rec(
         {
             continue;
         }
-        let mut props = node.props.clone();
-        opendash_core::block_schema::normalize_legacy_block_props_for_schema(
-            canonical,
-            &def.schema.schema,
-            &mut props,
-        );
-        if canonical == "core/list" {
+        let props = &node.props;
+        if node.block_id == "core/list" {
             let list_fields: Vec<_> = def
                 .schema
                 .schema
                 .fields
                 .iter()
-                .filter(|f| f.key != "include_ids" && f.key != "entry_ids")
+                .filter(|f| f.key != "include_ids")
                 .cloned()
                 .collect();
             crate::field_hydrate::collect_hydration_ids(
                 &list_fields,
-                &props,
+                props,
                 crate::field_hydrate::HydrationVisibility::All,
                 media_ids,
                 entry_ids,
@@ -71,7 +65,7 @@ fn collect_builder_nodes_hydration_rec(
         } else {
             crate::field_hydrate::collect_hydration_ids(
                 &def.schema.schema.fields,
-                &props,
+                props,
                 crate::field_hydrate::HydrationVisibility::All,
                 media_ids,
                 entry_ids,

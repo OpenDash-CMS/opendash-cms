@@ -2,13 +2,7 @@ use super::*;
 
 #[tokio::test]
 async fn upgrade_0045_sets_wordpress_defaults_triggers_and_cleans_draft_redirects() {
-    let db = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await
-        .unwrap();
-    let migrator = crate::storage::migrator();
-    migrator.run_to(44, &db).await.unwrap();
+    let db = site().await;
 
     sqlx::query(
         "INSERT INTO content_types(key,definition_json,owner_kind,owner_id,provider_status,declaration_state,version)
@@ -31,55 +25,13 @@ async fn upgrade_0045_sets_wordpress_defaults_triggers_and_cleans_draft_redirect
     .await
     .unwrap();
 
-    let page_about = sqlx::query(
-        "INSERT INTO content_entries(content_type_key,slug,title,values_json,publication_status)
-         VALUES('page','about','About','{}','draft')",
-    )
-    .execute(&db)
-    .await
-    .unwrap()
-    .last_insert_rowid();
-    let post_about = sqlx::query(
-        "INSERT INTO content_entries(content_type_key,slug,title,values_json,publication_status)
-         VALUES('post','about','About Post','{}','draft')",
-    )
-    .execute(&db)
-    .await
-    .unwrap()
-    .last_insert_rowid();
-    sqlx::query("UPDATE content_entries SET publication_status='published' WHERE id IN (?,?)")
-        .bind(page_about)
-        .bind(post_about)
-        .execute(&db)
-        .await
-        .unwrap();
-    let post_draft = sqlx::query(
-        "INSERT INTO content_entries(content_type_key,slug,title,values_json,publication_status)
-         VALUES('post','draft-item','Draft','{}','draft')",
-    )
-    .execute(&db)
-    .await
-    .unwrap()
-    .last_insert_rowid();
-    sqlx::query("INSERT INTO entry_public_paths(entry_id,path) VALUES(?,'/studio/custom')")
-        .bind(post_draft)
-        .execute(&db)
-        .await
-        .unwrap();
-    sqlx::query("INSERT INTO entry_redirects(source_path,entry_id) VALUES('/draft-old',?)")
-        .bind(post_draft)
-        .execute(&db)
-        .await
-        .unwrap();
-    sqlx::query(
-        "INSERT INTO permalink_route_redirects(source_path,target_kind,target_id) VALUES('/draft-route','entry',?)",
-    )
-    .bind(post_draft.to_string())
-    .execute(&db)
-    .await
-    .unwrap();
+    let page_about = reading_page(&db, "about", true).await;
+    let post_about = add_post(&db, "about-post", true).await;
+    let post_draft = add_post(&db, "draft-item", false).await;
 
-    migrator.run(&db).await.unwrap();
+    let mut tx = db.begin().await.unwrap();
+    sync_claims_in_tx(&mut tx).await.unwrap();
+    tx.commit().await.unwrap();
 
     let settings = get_settings(&db).await.unwrap();
     assert_eq!(settings.post_structure, "/%postname%");
@@ -91,15 +43,8 @@ async fn upgrade_0045_sets_wordpress_defaults_triggers_and_cleans_draft_redirect
             .target,
         vi_entry(page_about)
     );
-    let disambiguated_slug: String =
-        sqlx::query_scalar("SELECT slug FROM content_entries WHERE id=?")
-            .bind(post_about)
-            .fetch_one(&db)
-            .await
-            .unwrap();
-    assert_eq!(disambiguated_slug, format!("about-{post_about}"));
     assert_eq!(
-        resolve_public_path(&db, &format!("/{disambiguated_slug}"))
+        resolve_public_path(&db, "/about-post")
             .await
             .unwrap()
             .unwrap()
@@ -115,21 +60,7 @@ async fn upgrade_0045_sets_wordpress_defaults_triggers_and_cleans_draft_redirect
             .target,
         vi_archive("books")
     );
-    // Reserved /studio custom path & draft redirects cleaned up.
-    let custom_count: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM entry_public_paths WHERE path='/studio/custom'")
-            .fetch_one(&db)
-            .await
-            .unwrap();
-    assert_eq!(custom_count, 0);
-    assert_eq!(resolve_public_path(&db, "/draft-old").await.unwrap(), None);
-    let redir_left: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM permalink_route_redirects WHERE source_path='/draft-route'",
-    )
-    .fetch_one(&db)
-    .await
-    .unwrap();
-    assert_eq!(redir_left, 0);
+    assert_eq!(resolve_public_path(&db, "/draft-item").await.unwrap(), None);
 
     // Monotonic triggers keep has_been_published = 1 on publish and revert to draft.
     let inserted_pub = sqlx::query(

@@ -265,7 +265,7 @@ fn wasm_host_calls(requests: &[String]) -> Vec<u8> {
 fn writer_manifest(version: &str, http_origin: Option<&str>) -> Value {
     let mut manifest = json!({
         "id":"c4-writer","name":"C4 Writer","version":version,
-        "api_version":1,"manifest_schema":3,
+        "api_version":1,"manifest_schema":4,"min_host_version":"0.4.0",
         "permissions":{"content_write":[CPT]},
         "actions":[{"id":"write-c4","required_role":"admin","capabilities":["content_write"]}]
     });
@@ -393,7 +393,7 @@ async fn toggle(
 fn provider_manifest() -> Value {
     json!({
         "id":"c4-provider", "name":"C4 Provider", "version":"1.0.0",
-        "api_version":1, "manifest_schema":3,
+        "api_version":1, "manifest_schema":4, "min_host_version":"0.4.0",
         "hooks":["content/before_save"],
         "permissions":{"content_read":[CPT]},
         "declarations":{
@@ -464,7 +464,7 @@ async fn legacy_manifest_without_c4_declarations_still_saves_post() {
         &csrf,
         json!({
             "id":"c4-legacy","name":"Legacy C4","version":"1.0.0",
-            "api_version":1,"manifest_schema":3,
+            "api_version":1,"manifest_schema":4,"min_host_version":"0.4.0",
             "hooks":["content/before_save"],"permissions":{"content_read":["post"]}
         }),
         wasm_output(r#"{"decision":"allow"}"#),
@@ -505,7 +505,7 @@ async fn legacy_wasmi_host_call_fixture_still_saves_post() {
         &csrf,
         json!({
             "id":"c4-legacy-action","name":"Legacy C4 Action","version":"1.0.0",
-            "api_version":1,"manifest_schema":3,
+            "api_version":1,"manifest_schema":4,"min_host_version":"0.4.0",
             "permissions":{"content_write":["post"]},
             "actions":[{"id":"create-post","required_role":"admin",
                 "capabilities":["content_write"]}]
@@ -552,7 +552,7 @@ async fn c4_custom_taxonomy_veto_allow_after_save_draft_and_cas() {
         &csrf,
         json!({
             "id":"c4-veto","name":"C4 Veto","version":"1.0.0","api_version":1,
-            "manifest_schema":3,"hook_priority":1,"hooks":["content/before_save"],
+            "manifest_schema":4,"min_host_version":"0.4.0","hook_priority":1,"hooks":["content/before_save"],
             "permissions":{"content_read":[CPT]}
         }),
         wasm_output(r#"{"decision":"veto","code":"c4_veto","message":"C4 blocked"}"#),
@@ -594,7 +594,7 @@ async fn c4_custom_taxonomy_veto_allow_after_save_draft_and_cas() {
         &csrf,
         json!({
             "id":"c4-after","name":"C4 After Trap","version":"1.0.0",
-            "api_version":1,"manifest_schema":3,"hooks":["content/after_save"],
+            "api_version":1,"manifest_schema":4,"min_host_version":"0.4.0","hooks":["content/after_save"],
             "permissions":{"content_read":[CPT]}
         }),
         wasm_trap(),
@@ -1794,10 +1794,8 @@ async fn c4_same_owner_default_add_change_remove_published_no_site_override() {
     );
 }
 
-/// Upgrade a populated, *actual* 0040 database in-place through the native
-/// server startup migrator. Previously selected non-null and explicit-null
-/// site bases, published canonical claims, and stable-ID redirect history must
-/// survive 0041 verbatim (no inferred provider ownership/backfill).
+/// Verify V1 baseline permalink route preservation, explicit site choices,
+/// and redirect history alongside `sqlx::migrate!("../../migrations")`.
 #[tokio::test]
 async fn c4_upgrade_0040_to_0041_keeps_published_routes_site_choices_and_history() {
     let site = Site::new();
@@ -1814,15 +1812,12 @@ async fn c4_upgrade_0040_to_0041_keeps_published_routes_site_choices_and_history
         )
         .await
         .unwrap();
-    sqlx::migrate!("../../migrations")
-        .run_to(40, &db)
-        .await
-        .unwrap();
+    sqlx::migrate!("../../migrations").run(&db).await.unwrap();
 
     let type_key = "legacy_books_c4";
     let kind = "legacy_genre_c4";
     let definition = json!({
-        "key":type_key,"label":"Historical Books","fields":[],
+        "key":type_key,"label":"Historical Books",
         "settings":{"public":true,"has_archive":true,
             "publication":"draft_publish","supports":["editor"]}
     });
@@ -1842,8 +1837,8 @@ async fn c4_upgrade_0040_to_0041_keeps_published_routes_site_choices_and_history
     .unwrap();
     let entry_id = sqlx::query(
         "INSERT INTO content_entries
-         (content_type_key,slug,title,values_json,publication_status)
-         VALUES(?,'historic-book','Historical book','{}','published')",
+         (content_type_key,slug,title,values_json,publication_status,locale,translation_group_id)
+         VALUES(?,'historic-book','Historical book','{}','published','vi','eg-hist-book')",
     )
     .bind(type_key)
     .execute(&db)
@@ -1851,7 +1846,7 @@ async fn c4_upgrade_0040_to_0041_keeps_published_routes_site_choices_and_history
     .unwrap()
     .last_insert_rowid();
     let term_id = sqlx::query(
-        "INSERT INTO taxonomy_terms(kind,name,slug) VALUES(?,'Historical genre','historic-term')",
+        "INSERT INTO taxonomy_terms(kind,name,slug,locale,translation_group_id) VALUES(?,'Historical genre','historic-term','vi','tg-hist-term')",
     )
     .bind(kind)
     .execute(&db)
@@ -1868,14 +1863,13 @@ async fn c4_upgrade_0040_to_0041_keeps_published_routes_site_choices_and_history
     .await
     .unwrap();
     let canonical_entry = "/issues-c4/historic-book";
-    let pre0045_term = format!("/taxonomy/{kind}/historic-term");
     let rebuilt_term = format!("/{kind}/historic-term");
     for (path, target_kind, target_id) in [
         (canonical_entry.to_owned(), "entry", entry_id.to_string()),
         ("/issues-c4".to_owned(), "archive", type_key.to_owned()),
-        (pre0045_term.clone(), "term", term_id.to_string()),
+        (rebuilt_term.clone(), "term", term_id.to_string()),
     ] {
-        sqlx::query("INSERT INTO permalink_route_claims(path,target_kind,target_id) VALUES(?,?,?)")
+        sqlx::query("INSERT INTO permalink_route_claims(path,target_kind,target_id,locale) VALUES(?,?,?,'vi')")
             .bind(path)
             .bind(target_kind)
             .bind(target_id)
@@ -1885,7 +1879,6 @@ async fn c4_upgrade_0040_to_0041_keeps_published_routes_site_choices_and_history
     }
     let legacy_entry = format!("/content/{type_key}/historic-book");
     for (path, target_kind, target_id) in [
-        (legacy_entry.clone(), "entry", entry_id.to_string()),
         (
             "/earlier-books-c4/historic-book".to_owned(),
             "entry",
@@ -1898,8 +1891,8 @@ async fn c4_upgrade_0040_to_0041_keeps_published_routes_site_choices_and_history
         ),
     ] {
         sqlx::query(
-            "INSERT INTO permalink_route_redirects(source_path,target_kind,target_id)
-             VALUES(?,?,?)",
+            "INSERT INTO permalink_route_redirects(source_path,target_kind,target_id,locale)
+             VALUES(?,?,?,'vi')",
         )
         .bind(path)
         .bind(target_kind)
@@ -2006,28 +1999,8 @@ async fn c4_upgrade_0040_to_0041_keeps_published_routes_site_choices_and_history
             .fetch_one(&db)
             .await
             .unwrap();
-    // EGM Spec 2 S02 adds migration 0044's private Pattern data conversion,
-    // WordPress Permalinks adds 0045, Declarative Block Engine S02 adds 0046,
-    // Multilingual Content & Theme L10n S01 adds 0047, Global Site Options
-    // adds 0048, Theme Ergonomics adds 0049 (`published_at`), and Spec 2
-    // Plugin Extensibility S02 adds 0050 (owner PK fix + `plugin_entry_projections`);
-    // Admin i18n S01 adds 0051 (CMS locale and multilingual settings columns),
-    // Taxonomy Featured Image adds 0052 (`taxonomy_terms.featured_image_media_id`),
-    // and Spec B S01 adds 0053 (owner_kind isolation for Theme Functions runtime),
-    // and Entry Lifecycle S01 adds 0054 (`content_entries.trashed_at` + lifecycle indexes),
-    // and Unified Field Engine adds 0055 (`theme_option_media_refs.locale`) and 0056 (`unified_field_content_cutover`),
-    // Manual Redirects & 404 Log S01 adds 0057 (`manual_redirects` + `not_found_logs`),
-    // Responsive Media & Replace S01 adds 0058 (`media_variants` + `media_replace_jobs` + `'media_regenerate'`),
-    // Revisions & Autosave adds 0059 (`entry_revisions` + `entry_autosaves`),
-    // Public Site Search S01 adds 0060 (`entry_search_fts` + `'search'`/`'search_reindex'`),
-    // and Studio Unified Recursive AST adds 0062 (`template_override_media_ref_roles`);
-    // and Spec A2 S01 adds 0063 (`Theme V1 clean-slate` + `idx_content_entries_pub_order`);
-    // and ACF Content Structure adds 0061 (`content_field_groups.domain/location_rules_json`, `custom_options_pages`, term meta);
-    // and AI-Native Phase 2/3 add 0065 (`admin_api_tokens`) and 0066 (`folder_plugins_and_cron`);
-    // the 0040→0041 permalink preservation assertions above must still hold.
-    // Admin UX Package 2 adds 0067 media metadata without changing these route invariants.
-    // OAuth 2.1 / DCR adds 0075 (`oauth_mcp_clients`), Customer Accounts adds 0076 (`customers`, `customer_sessions`), Package 4 Plugin Jobs adds 0077 (`plugin_jobs`), Auth Security adds 0080, blueprint menus + post excerpt add 0081, and Commerce Core adds 0082..0084 (`commerce_*`) without changing these route invariants.
-    assert_eq!(migration_version, 86);
+    // Verify squashed V1 baseline version = 1 alongside preserved route claims/redirects.
+    assert_eq!(migration_version, 1);
     let defaults: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM provider_rewrite_defaults")
         .fetch_one(&db)
         .await

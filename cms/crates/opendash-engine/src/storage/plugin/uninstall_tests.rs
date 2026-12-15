@@ -8,6 +8,14 @@ async fn uninstall_keeps_entered_options_and_entries_and_enforces_cas() {
         .unwrap();
     crate::storage::migrator().run(&db).await.unwrap();
     sqlx::query("INSERT INTO plugins(id,version,name,manifest_json,wasm_blob,enabled) VALUES ('preserve-plugin','1.0.0','Preserve','{}',X'00',0)").execute(&db).await.unwrap();
+    sqlx::query(
+        "INSERT INTO installed_packages(kind,package_id,folder_slug,display_version,source_origin,manifest_json,file_digests_json,blocks_json,content_digest,install_generation,availability,last_transaction_id)
+         VALUES ('plugin','preserve-plugin','preserve-plugin','1.0.0','zip','{}','{}','{}',?,1,'ready','tx-preserve')",
+    )
+    .bind("0".repeat(64))
+    .execute(&db)
+    .await
+    .unwrap();
     sqlx::query("INSERT INTO theme_option_values(theme_id,owner_kind,owner_id,option_key,value_json) VALUES ('preserve-plugin','plugin','preserve-plugin','user_text','\"keep me\"')").execute(&db).await.unwrap();
     let root = std::env::temp_dir().join(format!(
         "od-uninstall-{}",
@@ -48,9 +56,9 @@ async fn package_publication_and_uninstall_wait_for_lifecycle_guard() {
         crate::auth::generate_random_token()
     ));
     std::fs::create_dir_all(&root).unwrap();
-    let raw = r#"{"id":"locked-plugin","version":"1.0.0","api_version":1,"manifest_schema":3,"min_host_version":"0.1.0","name":"Locked","entrypoint":"plugin.js","permissions":{}}"#;
+    let raw = r#"{"id":"locked-plugin","version":"1.0.0","api_version":1,"manifest_schema":4,"min_host_version":"0.4.0","name":"Locked","entrypoint":"plugin.js","permissions":{}}"#;
     let manifest = opendash_core::plugin::PluginManifest::from_json_str(raw).unwrap();
-    let guard = plugin_package_guard().lock().await;
+    let guard = crate::package_fs::gate().write().await;
     let mut install = Box::pin(install_plugin_revision(
         &db,
         &root,
@@ -68,13 +76,12 @@ async fn package_publication_and_uninstall_wait_for_lifecycle_guard() {
     );
     drop(guard);
     install.await.unwrap();
-    let digest: String = sqlx::query_scalar(
-        "SELECT revision_digest FROM plugin_revisions WHERE plugin_id='locked-plugin'",
-    )
-    .fetch_one(&db)
-    .await
-    .unwrap();
-    assert!(root.join("revisions").join(&digest).is_dir());
+    let installed = crate::storage::package_installations::find(&db, "plugin", "locked-plugin")
+        .await
+        .unwrap()
+        .unwrap();
+    let slug = installed.folder_slug.unwrap();
+    assert!(root.join(&slug).is_dir());
     sqlx::query("UPDATE plugins SET enabled=0 WHERE id='locked-plugin'")
         .execute(&db)
         .await
@@ -83,8 +90,15 @@ async fn package_publication_and_uninstall_wait_for_lifecycle_guard() {
         .fetch_one(&db)
         .await
         .unwrap();
-    let guard = plugin_package_guard().lock().await;
-    let mut uninstall = Box::pin(uninstall_plugin(&db, &root, &root, "locked-plugin", cas));
+    let guard = crate::package_fs::gate().write().await;
+    let mut uninstall = Box::pin(uninstall_plugin_with_files(
+        &db,
+        &root,
+        &root,
+        "locked-plugin",
+        cas,
+        true,
+    ));
     assert!(
         tokio::time::timeout(std::time::Duration::from_secs(1), &mut uninstall)
             .await
@@ -93,6 +107,6 @@ async fn package_publication_and_uninstall_wait_for_lifecycle_guard() {
     );
     drop(guard);
     uninstall.await.unwrap();
-    assert!(!root.join("revisions").join(&digest).exists());
+    assert!(!root.join(&slug).exists());
     let _ = std::fs::remove_dir_all(root);
 }

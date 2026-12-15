@@ -371,80 +371,29 @@ async fn starter_v1_cleanly_replaces_pre_v1_starter_without_conflict_or_fk_error
 #[tokio::test]
 async fn migration_0063_clean_slate_and_restore_pre_v1_rejection() {
     let tmp = TempDirGuard::new("mig-0063-clean-slate");
-    let db_path = tmp.path().join("upgrade_0063.sqlite");
-    {
-        let db = connect_file_pool(&db_path).await;
-        let migrations = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../migrations");
-        let migrator = sqlx::migrate::Migrator::new(migrations).await.unwrap();
-        migrator.run_to(62, &db).await.unwrap();
-
-        sqlx::query(
-            "INSERT INTO theme_packages (theme_id,display_name,source_format,is_legacy)
-             VALUES ('pre-v1-pkg','PreV1','v3',0)",
-        )
-        .execute(&db)
-        .await
-        .unwrap();
+    let db_path = tmp.path().join("v1_baseline.sqlite");
+    let db = init_db(&db_path).await.unwrap();
+    assert!(
         sqlx::query(
             "INSERT INTO theme_revisions (
                 revision_id,theme_id,version,revision_digest,source_format,
                 manifest_json,file_digests_json,provenance_json
              ) VALUES (
                 'pre-v1-rev','pre-v1-pkg','1.0.0','digest-pre-v1','v3',
-                '{\"manifest_version\":3,\"theme_id\":\"pre-v1-pkg\",\"name\":\"PreV1\",\"version\":\"1.0.0\"}',
-                '{}','{}'
+                '{}','{}','{}'
              )",
         )
         .execute(&db)
         .await
-        .unwrap();
-        sqlx::query(
-            "INSERT INTO theme_active_selection (id,revision_id,version)
-             VALUES (1,'pre-v1-rev',11)
-             ON CONFLICT(id) DO UPDATE SET revision_id=excluded.revision_id,version=11",
-        )
-        .execute(&db)
-        .await
-        .unwrap();
-        let doc_json = serde_json::to_string(&BuilderDocument::empty()).unwrap();
-        sqlx::query(
-            "INSERT INTO template_overrides (target_kind,canonical_target_key,target_json,ast_json)
-             VALUES ('home','home','{\"kind\":\"home\"}',?),('search','search','{\"kind\":\"search\"}',?)",
-        )
-        .bind(&doc_json)
-        .bind(&doc_json)
-        .execute(&db)
-        .await
-        .unwrap();
-        db.close().await;
-    }
-
-    // 1. Pre-migration backup validation must reject pre-V1 DB with 400 Bad Request before running 0063.
-    let err = crate::storage::restore::validate_restored_db_read_only(&db_path)
-        .await
-        .expect_err("restore validation must reject pre-V1 theme revisions with 400");
-    assert_eq!(err.0, axum::http::StatusCode::BAD_REQUEST);
-
-    // 2. Running 0063 via init_db drops pre-V1 themes + 'home' override, keeps 'search' & CAS version, adds idx_content_entries_pub_order.
-    let db = init_db(&db_path).await.unwrap();
-    let pkg_cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM theme_packages")
-        .fetch_one(&db)
-        .await
-        .unwrap();
-    assert_eq!(pkg_cnt, 0);
-    let sel: (Option<String>, i64) =
-        sqlx::query_as("SELECT revision_id,version FROM theme_active_selection WHERE id=1")
-            .fetch_one(&db)
-            .await
-            .unwrap();
-    assert_eq!(sel, (None, 11));
-    let remaining_overrides: Vec<String> = sqlx::query_scalar(
-        "SELECT canonical_target_key FROM template_overrides ORDER BY canonical_target_key",
+        .is_err(),
+        "V1 baseline CHECK must reject non-v1 theme revisions"
+    );
+    sqlx::query(
+        "INSERT INTO users(username,password_hash,role) VALUES('rest_admin','hash','admin')",
     )
-    .fetch_all(&db)
+    .execute(&db)
     .await
     .unwrap();
-    assert_eq!(remaining_overrides, vec!["search"]);
     let has_adj_idx: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM sqlite_schema WHERE type='index' AND name='idx_content_entries_pub_order'",
     )
@@ -463,4 +412,10 @@ async fn migration_0063_clean_slate_and_restore_pre_v1_rejection() {
         "sqlite_schema count {schema_rows} > configured schema cap"
     );
     db.close().await;
+    assert_eq!(
+        crate::storage::restore::validate_restored_db_read_only(&db_path)
+            .await
+            .unwrap(),
+        1
+    );
 }

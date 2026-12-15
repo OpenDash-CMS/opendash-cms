@@ -223,7 +223,7 @@ def run_seed(binary: pathlib.Path, site_root: pathlib.Path, seed_dir: pathlib.Pa
                                                 "props": {
                                                     "type_key": "bike",
                                                     "sort": "title_asc",
-                                                    "show_pagination": False,
+                                                    "pagination_mode": "none",
                                                     "gap": {"desktop": 20},
                                                     "columns": {"desktop": 2, "tablet": 2},
                                                 },
@@ -231,7 +231,7 @@ def run_seed(binary: pathlib.Path, site_root: pathlib.Path, seed_dir: pathlib.Pa
                                                     {
                                                         "id": "home-li",
                                                         "block_id": "core/loop-item",
-                                                        "props": {"surface_style": "unstyled"},
+                                                        "props": {"surface": "none"},
                                                         "children": [
                                                             {"id": "li-title", "block_id": "core/entry-title", "props": {"tag": "h3"}}
                                                         ],

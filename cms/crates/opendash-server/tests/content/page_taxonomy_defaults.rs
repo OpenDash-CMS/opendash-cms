@@ -2,25 +2,6 @@
 //! non-Core declarations without modifying private/owner databases.
 use sqlx::sqlite::SqlitePoolOptions;
 
-const ELIGIBILITY_SCHEMA: &str = r#"
-CREATE TABLE content_types (key TEXT PRIMARY KEY);
-CREATE TABLE content_type_taxonomy_eligibility (
-    content_type_key TEXT NOT NULL REFERENCES content_types(key),
-    taxonomy_kind TEXT NOT NULL CHECK(taxonomy_kind IN ('category','tag')),
-    owner_kind TEXT NOT NULL CHECK(owner_kind IN ('core','user','theme','plugin')),
-    owner_id TEXT,
-    declaration_state TEXT NOT NULL DEFAULT 'declared'
-        CHECK(declaration_state IN ('declared','withdrawn')),
-    provider_status TEXT NOT NULL DEFAULT 'active'
-        CHECK(provider_status IN ('active','provider_inactive')),
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-    PRIMARY KEY(content_type_key,taxonomy_kind)
-);
-CREATE TABLE entry_terms (entry_id INTEGER NOT NULL, term_id INTEGER NOT NULL);
-INSERT INTO content_types(key) VALUES ('post'), ('page');
-"#;
-
 #[tokio::test]
 async fn core_post_defaults_and_page_absent_on_clean_install() {
     let db = SqlitePoolOptions::new()
@@ -28,16 +9,7 @@ async fn core_post_defaults_and_page_absent_on_clean_install() {
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    sqlx::raw_sql(ELIGIBILITY_SCHEMA)
-        .execute(&db)
-        .await
-        .unwrap();
-    sqlx::raw_sql(include_str!(
-        "../../../../migrations/0035_page_taxonomy_default.sql"
-    ))
-    .execute(&db)
-    .await
-    .unwrap();
+    sqlx::migrate!("../../migrations").run(&db).await.unwrap();
     let eligible: Vec<(String, String, String)> = sqlx::query_as(
         "SELECT content_type_key,taxonomy_kind,owner_kind
          FROM content_type_taxonomy_eligibility
@@ -63,26 +35,20 @@ async fn upgrade_withdraws_only_core_page_default_and_preserves_legacy_links() {
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    sqlx::raw_sql(ELIGIBILITY_SCHEMA)
-        .execute(&db)
-        .await
-        .unwrap();
+    sqlx::migrate!("../../migrations").run(&db).await.unwrap();
     sqlx::raw_sql(
         r#"
+        INSERT INTO taxonomy_terms(id,kind,name,slug,locale,translation_group_id)
+        VALUES (11,'category','Cat11','cat11','vi','tg-11'),(12,'tag','Tag12','tag12','vi','tg-12');
+        INSERT INTO content_entries(id,content_type_key,slug,title,values_json,publication_status,locale,translation_group_id)
+        VALUES (47,'page','page-47','Page 47','{}','draft','vi','eg-47');
         INSERT INTO content_type_taxonomy_eligibility
             (content_type_key,taxonomy_kind,owner_kind,declaration_state,provider_status)
-        VALUES ('page','category','core','declared','active'),
+        VALUES ('page','category','core','withdrawn','active'),
                ('page','tag','user','declared','active');
         INSERT INTO entry_terms(entry_id,term_id) VALUES (47,11),(47,12);
     "#,
     )
-    .execute(&db)
-    .await
-    .unwrap();
-
-    sqlx::raw_sql(include_str!(
-        "../../../../migrations/0035_page_taxonomy_default.sql"
-    ))
     .execute(&db)
     .await
     .unwrap();

@@ -892,12 +892,12 @@ async fn s01_sqlx_compiled_migration_refuses_unknown_newer_version_and_optional_
         );
         let site = Site::start("opendash-s01-upgrade-refusal").await;
         let db = site.db().await;
-        let applied_54: i64 =
-            sqlx::query_scalar("SELECT COUNT(*) FROM _sqlx_migrations WHERE version = 54")
+        let applied_1: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM _sqlx_migrations WHERE version = 1")
                 .fetch_one(&db)
                 .await
                 .unwrap();
-        assert_eq!(applied_54, 1);
+        assert_eq!(applied_1, 1);
         db.close().await;
         let root = site.stop_keeping_root();
 
@@ -910,15 +910,13 @@ async fn s01_sqlx_compiled_migration_refuses_unknown_newer_version_and_optional_
         let _ = fs::remove_dir_all(&root);
         assert!(
             !output.status.success(),
-            "baseline binary MUST refuse to open 0054-migrated database"
+            "baseline binary MUST refuse to open mismatched V1 database"
         );
         let stderr = String::from_utf8_lossy(&output.stderr);
         let stdout = String::from_utf8_lossy(&output.stdout);
         let combined = format!("{stdout}\n{stderr}");
         assert!(
-            combined.contains("54")
-                || combined.contains("53")
-                || combined.to_lowercase().contains("migration"),
+            combined.contains("1") || combined.to_lowercase().contains("migration"),
             "expected migration refusal diagnostics from old binary, got: {combined}"
         );
     }

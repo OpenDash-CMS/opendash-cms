@@ -140,7 +140,8 @@ async fn async_hook_queue_drains_for_maintenance_and_survives_drop() {
         "id": "spin-after",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "Spin After",
         "hooks": ["content/after_save"],
         "permissions": { "content_read": ["post"] }
@@ -149,6 +150,7 @@ async fn async_hook_queue_drains_for_maintenance_and_survives_drop() {
     pm.install_plugin_checked(&build_zip(&spin_manifest, &spin_wasm))
         .await
         .unwrap();
+    pm.enable_plugin("spin-after").await.unwrap();
 
     let lease = coord.admit_mutation().unwrap();
     dispatcher.enqueue_async(AsyncHookJob {
@@ -214,7 +216,8 @@ async fn async_hook_queue_drains_for_maintenance_and_survives_drop() {
         "id": "kv-revive-after",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "KV Revive After",
         "hooks": ["content/after_save"],
         "permissions": { "content_read": ["post"], "sqlite": ["kv_write"] }
@@ -223,6 +226,7 @@ async fn async_hook_queue_drains_for_maintenance_and_survives_drop() {
     pm.install_plugin_checked(&build_zip(&kv_manifest, &kv_wasm))
         .await
         .unwrap();
+    pm.enable_plugin("kv-revive-after").await.unwrap();
 
     let post_lease = coord.admit_mutation().unwrap();
     dispatcher.enqueue_async(AsyncHookJob {

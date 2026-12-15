@@ -127,9 +127,9 @@ async fn storefront_routes_jsonld_vietqr_cache_discipline_and_studio_blocks() {
             "children": [
                 { "id": "cb-1", "block_id": "core/cart-badge", "props": { "label": "Bag", "href": "/cart" } },
                 { "id": "mc-1", "block_id": "core/mini-cart", "props": { "heading": "Quick Bag", "checkout_label": "Pay Now" } },
-                { "id": "pg-1", "block_id": "core/product-grid", "props": { "title": "Featured Goods", "columns": "3", "limit": 6 } },
-                { "id": "gal-1", "block_id": "core/product-gallery", "props": { "product_id": eid, "show_thumbnails": true } },
-                { "id": "buy-1", "block_id": "core/product-buy-box", "props": { "product_id": eid, "button_label": "Buy Mug", "show_sku": true, "show_stock": true } },
+                { "id": "pg-1", "block_id": "core/product-list", "props": { "columns": 3, "limit": 6 } },
+                { "id": "gal-1", "block_id": "core/product-gallery", "props": { "source_mode": "specific", "product_id": eid, "show_thumbnails": true } },
+                { "id": "buy-1", "block_id": "core/product-buy-box", "props": { "source_mode": "specific", "product_id": eid, "button_label": "Buy Mug", "show_sku": true, "show_stock": true } },
                 { "id": "buy-spec", "block_id": "core/product-buy-box", "props": { "source_mode": "specific", "product_id": eid, "surface": "bordered", "button_label": "Specific Buy", "show_sku": false, "show_stock": false } }
             ]
         }]
@@ -172,7 +172,6 @@ async fn storefront_routes_jsonld_vietqr_cache_discipline_and_studio_blocks() {
         "request without od_cart should stay cacheable: {anon_cc}"
     );
     let anon_html = anon_page.text().await.unwrap();
-    assert!(anon_html.contains("Featured Goods"));
     assert!(anon_html.contains("Ceramic Mug"));
     assert!(anon_html.contains("Buy Mug"));
     assert!(anon_html.contains("Specific Buy"));
@@ -216,7 +215,7 @@ async fn storefront_routes_jsonld_vietqr_cache_discipline_and_studio_blocks() {
         .unwrap();
     assert_eq!(off_page.status(), StatusCode::OK);
     let off_html = off_page.text().await.unwrap();
-    assert!(!off_html.contains("Featured Goods"));
+    assert!(!off_html.contains("Ceramic Mug"));
     assert!(!off_html.contains("Buy Mug"));
     assert!(!off_html.contains("data-od-cart-badge"));
 }
@@ -394,7 +393,7 @@ async fn storefront_ui_blocks_public_catalog_and_global_shell() {
         assert_eq!(ar.status(), StatusCode::OK, "asset {asset_path}");
     }
 
-    // 3. Builder page with new product-list (grid/row/slider), product-categories, product-search & legacy product-grid.
+    // 3. Builder page with product-list (grid/row/slider), product-categories, product-search.
     let ui_resp = site
         .admin_req(
             Method::POST,
@@ -414,13 +413,13 @@ async fn storefront_ui_blocks_public_catalog_and_global_shell() {
             "id": "sec-ui",
             "block_id": "core/section",
             "children": [
-                { "id": "cats-1", "block_id": "core/product-categories", "props": { "title": "Shop Cats", "layout": "cards", "columns": "3", "limit": 6 } },
+                { "id": "cats-1", "block_id": "core/product-categories", "props": { "layout": "cards", "columns": 3, "limit": 6 } },
                 { "id": "srch-1", "block_id": "core/product-search", "props": { "placeholder": "Find gear", "show_live_suggestions": true, "show_button": true } },
-                { "id": "pl-grid", "block_id": "core/product-list", "props": { "layout": "grid", "columns": "3", "show_quick_add": true, "show_badges": true, "show_category": true } },
-                { "id": "pl-row", "block_id": "core/product-list", "props": { "layout": "row", "columns": "4" } },
-                { "id": "pl-sld", "block_id": "core/product-list", "props": { "layout": "slider", "columns": "3" } },
+                { "id": "pl-grid", "block_id": "core/product-list", "props": { "layout": "grid", "columns": 3, "show_quick_add": true, "show_badges": true, "show_category": true } },
+                { "id": "pl-row", "block_id": "core/product-list", "props": { "layout": "row", "columns": 4 } },
+                { "id": "pl-sld", "block_id": "core/product-list", "props": { "layout": "slider", "columns": 3 } },
                 { "id": "pl-wave1", "block_id": "core/product-list", "props": { "layout": "slider", "on_sale_only": true, "autoplay_seconds": 5, "show_dots": true, "taxonomy_filter": { "show_taxonomy_filter": true, "filter_taxonomy": "product_cat" } } },
-                { "id": "pg-leg", "block_id": "core/product-grid", "props": { "title": "Legacy Alias Grid", "columns": "2", "limit": 4 } }
+                { "id": "pg-leg", "block_id": "core/product-list", "props": { "columns": 2, "limit": 4 } }
             ]
         }]
     });
@@ -464,7 +463,7 @@ async fn storefront_ui_blocks_public_catalog_and_global_shell() {
     );
     assert!(ui_html.contains("-25%") && ui_html.contains("data-od-quick-add"));
     assert!(ui_html.contains("data-autoplay=\"5\"") && ui_html.contains("od-archive-filters"));
-    assert!(ui_html.contains("Legacy Alias Grid"));
+    assert!(ui_html.contains("Trail Hoodie"));
 
     let on_prev = site
         .admin_req(
@@ -582,7 +581,7 @@ async fn storefront_ui_blocks_public_catalog_and_global_shell() {
         .text()
         .await
         .unwrap();
-    assert!(!off_ui.contains("Legacy Alias Grid"));
+    assert!(!off_ui.contains("Trail Hoodie"));
     assert!(!off_ui.contains("od-product-categories"));
     assert!(!off_ui.contains("data-od-product-search"));
     assert!(!off_ui.contains("/assets/opendash-commerce.css"));

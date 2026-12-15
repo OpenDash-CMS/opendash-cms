@@ -153,7 +153,7 @@ Thay vì khai báo lặp lại từng `FieldSpec` trong nhiều `block.json`, c�
   - *Query (4):* `core/entry_query`, `core/product_query`, `core/term_query`, `core/product_target`.
   - *Layout & Surface (7):* `core/grid_layout`, `core/carousel_controls`, `core/flex_alignment`, `core/box_spacing`, `core/box_surface`, `core/background_media`, `core/motion_reveal`.
   - *Content & Display (9):* `core/section_header`, `core/typography_style`, `core/cta_button`, `core/media_frame`, `core/product_card_display`, `core/entry_card_display`, `core/taxonomy_filter_bar`, `core/pagination_controls`, `core/empty_fallback`.
-  - Xem chi tiết hợp đồng & đại cấu trúc 69 core blocks tại [Wave 1](../designs/block-field-sets-wave1.md), [Wave 2](../designs/block-field-sets-wave2.md) và [Wave 3](../designs/block-field-sets-wave3.md).
+  - Xem chi tiết hợp đồng & đại cấu trúc 99 core blocks tại [Wave 1](../designs/block-field-sets-wave1.md), [Wave 2](../designs/block-field-sets-wave2.md) và [Wave 3](../designs/block-field-sets-wave3.md) (mở rộng cùng các block Commerce/Marketing).
 
 ---
 
@@ -204,7 +204,7 @@ Mọi bề mặt dùng chung **1 quy tắc hydrate chuẩn (Zero-N+1 batching)**
 - **Entry Template (`single*.html`, `archive*.html`, `page.html`):** `entry.fields.<key>` chứa toàn bộ custom field đã hydrate (chỉ `public_exposure == public`); `entry.field_list` là mảng có thứ tự phục vụ fallback template chung.
 - **Taxonomy Template (`taxonomy*.html`):** `term.description`, `term.featured_image` (`{ id, url, thumbnail_url, alt, width, height, kind }`), và `term.fields.<key>`.
 - **Theme & Global/Custom Options:** `options.<key>` (Theme Options `public: true`), `site_options.<key>` (Global Site Options), và `custom_options.<page_key>.<key>` (Custom Options Pages).
-- **URL Provenance & Trusted Templates:** Theo [ADR-0020](../decisions/ADR-0020-open-by-default-trusted-extensions.md), Theme và Declarative Block của Theme/Plugin chạy ở chế độ `TemplateTrustMode::Trusted` (`AutoEscape::Html`, không chặn tĩnh URL/CSS/JS); `opendash-template-sec` vẫn áp dụng kiểm tra provenance đường dẫn đầy đủ trên schema (ví dụ `image.url`, `cta.url`, `options.site_logo.url`, `entry.fields.cover.url`) cho đường `Untrusted` (opt-out hoặc user-untrusted).
+- **URL Provenance & Trusted Templates:** Theo [ADR-0020](../decisions/ADR-0020-open-by-default-trusted-extensions.md), Theme và Declarative Block của Theme/Plugin chạy qua MiniJinja `Trusted` (`AutoEscape::Html`, không chặn tĩnh URL/CSS/JS; `TemplateTrustMode` và cờ opt-out `render_trusted_html: false` đã được gỡ bỏ ở V1); đầu vào của khách vãng lai (`sanitize_richtext` v.v.) vẫn được kiểm tra/lọc nghiêm ngặt tại ranh giới công khai.
 - **Template Blocks theo ngữ cảnh (không còn `ElementBinding`):** Theo quyết định D1=1B của Luồng A, cơ chế `ElementBinding` & `storage/builder_binding.rs` cũ được loại bỏ ở Spec A1 và thay bằng các Template Block độc lập theo `allowed_contexts` dùng chung bộ `FieldSpec` và hydration chuẩn ở mục này.
 
 ---

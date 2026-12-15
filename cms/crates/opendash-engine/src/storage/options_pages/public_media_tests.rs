@@ -119,15 +119,17 @@ async fn public_theme_options_keep_unpinned_defaults_on_legacy_urls() {
     .await
     .unwrap();
     sqlx::query(
-        "INSERT INTO theme_revisions (revision_id, theme_id, version, revision_digest, source_format,
-                                      manifest_json, file_digests_json, provenance_json)
-         VALUES ('rev-media-public', 't-media-public', '1.0.0', 'digest-media-public', 'v1', ?, '{}', '{}')",
+        "INSERT INTO installed_packages
+            (kind, package_id, folder_slug, display_version, source_origin, manifest_json,
+             file_digests_json, blocks_json, content_digest, install_generation, availability, last_transaction_id)
+         VALUES ('theme', 't-media-public', 't-media-public', '1.0.0', 'folder', ?, '{}', '{}', ?, 1, 'ready', 'tx-media-public')",
     )
     .bind(&manifest)
+    .bind("c".repeat(64))
     .execute(&db)
     .await
     .unwrap();
-    sqlx::query("UPDATE theme_active_selection SET revision_id = 'rev-media-public' WHERE id = 1")
+    sqlx::query("UPDATE theme_active_selection SET theme_id = 't-media-public' WHERE id = 1")
         .execute(&db)
         .await
         .unwrap();

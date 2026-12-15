@@ -17,13 +17,7 @@ pub(super) struct Calls {
 }
 
 fn overrides_shop(path: &str) -> bool {
-    matches!(
-        path,
-        "commerce/shop.html" | "templates/commerce/shop.html" | "templates/commerce/shop.json"
-    ) || path
-        .strip_prefix("templates/commerce/")
-        .and_then(|s| s.strip_suffix("/shop.json"))
-        .is_some_and(|locale| !locale.is_empty() && !locale.contains('/'))
+    matches!(path, "commerce/shop.html" | "templates/commerce/shop.html")
 }
 
 pub(super) fn classify(shell: &str, key: &str, theme: &ActiveTheme) -> Calls {
@@ -231,14 +225,10 @@ mod tests {
 
     #[test]
     fn excluded_calls_remain_auditable() {
-        for path in [
-            "commerce/shop.html",
-            "templates/commerce/shop.html",
-            "templates/commerce/shop.json",
-            "templates/commerce/vi/shop.json",
-        ] {
+        for path in ["commerce/shop.html", "templates/commerce/shop.html"] {
             assert!(overrides_shop(path));
         }
+        assert!(!overrides_shop("templates/commerce/shop.json"));
         assert!(!overrides_shop("templates/commerce/cart.html"));
         let s = page("{{ od_part('cover') }}{{ od_part('missing') }}");
         let c = classify_shell(&s, "page", false, |_| true);

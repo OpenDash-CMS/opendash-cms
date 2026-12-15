@@ -10,229 +10,48 @@ pub async fn install_plugin_revision_with_l10n_and_templates(
     l10n_files: &BTreeMap<String, Vec<u8>>,
     template_files: &BTreeMap<String, Vec<u8>>,
 ) -> Result<i64, PluginStorageError> {
-    if crate::storage::storage_layout::is_calendar(db_pool)
-        .await
-        .map_err(|e| PluginStorageError::Internal(e.1.into_owned()))?
-    {
-        let pkg = crate::plugin::PluginPackage {
-            manifest: manifest.clone(),
-            admin_extensions: extensions.cloned(),
-            wasm_bytes: wasm_bytes.to_vec(),
-            blocks: blocks.to_vec(),
-            l10n_files: l10n_files.clone(),
-            template_files: template_files.clone(),
-            public_assets: Vec::new(),
-            accepted_files: None,
-        };
-        return crate::storage::package_installations::install_current_plugin(
-            db_pool,
-            plugins_root,
-            &pkg,
-        )
-        .await
-        .map_err(crate::storage::plugin::map_cnt_err);
-    }
-    let _package_guard = crate::storage::plugin::plugin_package_guard().lock().await;
-    let blocks_json = canonical_blocks_json(&manifest.id, blocks)?;
-    // Fail combined-cap checks before publishing a durable ZIP revision.
-    crate::storage::admin_extensions::require_capacity(db_pool, "plugin", &manifest.id, extensions)
-        .await
-        .map_err(|e| {
-            if e.0 == axum::http::StatusCode::CONFLICT {
-                PluginStorageError::Conflict(e.1.into_owned())
-            } else {
-                PluginStorageError::Internal(e.1.into_owned())
-            }
-        })?;
-    let revision_digest =
-        super::super::revision_templates::compute_plugin_revision_digest_with_l10n_and_templates(
-            manifest_json,
-            wasm_bytes,
-            extensions,
-            blocks_json.as_deref(),
-            (!l10n_files.is_empty()).then_some(l10n_files),
-            (!template_files.is_empty()).then_some(template_files),
-        );
-    let run_uuid = crate::auth::generate_random_token();
-    // Check version collision before staging on disk
-    let existing_by_version: Option<(i64, String)> = sqlx::query_as(
-        "SELECT id, revision_digest FROM runtime_plugin_revisions WHERE plugin_id = ? AND version = ?",
-    )
-    .bind(&manifest.id)
-    .bind(&manifest.version)
-    .fetch_optional(db_pool)
-    .await
-    .map_err(|e| PluginStorageError::Internal(format!("Error querying plugin_revisions: {e}")))?;
-    if let Some((_, existing_digest)) = &existing_by_version {
-        if existing_digest != &revision_digest {
-            return Err(PluginStorageError::Conflict(format!(
-                "Version '{}' of plugin '{}' already exists with different content.",
-                manifest.version, manifest.id
-            )));
-        }
-    }
-    // Catch ownership conflicts before staging an immutable directory. The
-    // transaction below repeats the check atomically with the registry write.
-    for (schema, _) in blocks {
-        let existing: Option<(String, String)> = sqlx::query_as(
-            "SELECT owner_kind, owner_id FROM builder_block_definitions WHERE block_id = ?",
-        )
-        .bind(&schema.id)
-        .fetch_optional(db_pool)
-        .await
-        .map_err(|e| PluginStorageError::Internal(e.to_string()))?;
-        if let Some((kind, owner_id)) = existing
-            && (kind != "plugin" || owner_id != manifest.id)
-        {
-            return Err(PluginStorageError::Conflict(
-                "ID block đã thuộc quyền sở hữu của gói khác.".into(),
-            ));
-        }
-    }
-
-    super::write::stage_and_publish_plugin_revision_with_l10n_and_templates(
-        plugins_root,
-        &run_uuid,
-        &revision_digest,
-        manifest_json,
-        wasm_bytes,
-        extensions,
-        blocks_json.as_deref(),
-        l10n_files,
-        template_files,
-    )
-    .map_err(PluginStorageError::Internal)?;
-
-    let mut tx = db_pool.begin().await.map_err(|e| {
-        PluginStorageError::Internal(format!("Error opening plugin transaction: {e}"))
-    })?;
-    // Upsert plugin row first so FK plugin_revisions(plugin_id) -> plugins(id) is satisfied.
-    sqlx::query(
-        "INSERT INTO plugins (id, version, name, description, manifest_json, wasm_blob, enabled, last_error, revision_generation, cas_version, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, 1, NULL, 1, 1, datetime('now'))
-         ON CONFLICT(id) DO UPDATE SET
-             version = excluded.version,
-             name = excluded.name,
-             description = excluded.description,
-             manifest_json = excluded.manifest_json,
-             wasm_blob = excluded.wasm_blob,
-             enabled = 1,
-             last_error = NULL,
-             revision_generation = plugins.revision_generation + 1,
-             cas_version = plugins.cas_version + 1,
-             updated_at = excluded.updated_at",
-    )
-    .bind(&manifest.id)
-    .bind(&manifest.version)
-    .bind(&manifest.name)
-    .bind(&manifest.description)
-    .bind(manifest_json)
-    .bind(wasm_bytes)
-    .execute(&mut *tx)
-    .await
-    .map_err(|e| PluginStorageError::Internal(format!("Lỗi lưu plugin vào database: {e}")))?;
-
-    let existing_rev: Option<(i64, String)> = sqlx::query_as(
-        "SELECT id, revision_digest FROM runtime_plugin_revisions WHERE plugin_id = ? AND version = ?",
-    )
-    .bind(&manifest.id)
-    .bind(&manifest.version)
-    .fetch_optional(&mut *tx)
-    .await
-    .map_err(|e| PluginStorageError::Internal(format!("Plugin revision check error: {e}")))?;
-
-    let revision_id = if let Some((rev_id, existing_digest)) = existing_rev {
-        if existing_digest != revision_digest {
-            return Err(PluginStorageError::Conflict(format!(
-                "Version '{}' of plugin '{}' already exists with different content.",
-                manifest.version, manifest.id
-            )));
-        }
-        rev_id
+    let mut files = BTreeMap::new();
+    let manifest_bytes = if let Some(ext) = extensions {
+        let mut raw = serde_json::from_str::<serde_json::Value>(manifest_json)
+            .or_else(|_| serde_json::to_value(manifest))
+            .map_err(|e| PluginStorageError::Internal(e.to_string()))?;
+        raw["admin_extensions"] =
+            serde_json::to_value(ext).map_err(|e| PluginStorageError::Internal(e.to_string()))?;
+        serde_json::to_vec(&raw).map_err(|e| PluginStorageError::Internal(e.to_string()))?
+    } else if !manifest_json.trim().is_empty() {
+        manifest_json.as_bytes().to_vec()
     } else {
-        let res = sqlx::query(
-            "INSERT INTO plugin_revisions (plugin_id, version, revision_digest, manifest_schema, manifest_json, blocks_json)
-             VALUES (?, ?, ?, ?, ?, ?)",
-        )
-        .bind(&manifest.id)
-        .bind(&manifest.version)
-        .bind(&revision_digest)
-        .bind(manifest.manifest_schema as i64)
-        .bind(manifest_json)
-        .bind(blocks_json.as_deref().unwrap_or("{}"))
-        .execute(&mut *tx)
-        .await
-        .map_err(|e| PluginStorageError::Internal(format!("Error creating plugin_revisions: {e}")))?;
-        res.last_insert_rowid()
+        serde_json::to_vec(manifest).map_err(|e| PluginStorageError::Internal(e.to_string()))?
     };
+    files.insert("manifest.json".to_owned(), manifest_bytes);
+    files.insert(manifest.entrypoint.clone(), wasm_bytes.to_vec());
+    for (schema, template) in blocks {
+        let slug = schema.id.rsplit('/').next().unwrap_or(&schema.id);
+        files.insert(
+            format!("blocks/{slug}/block.json"),
+            serde_json::to_vec(schema).map_err(|e| PluginStorageError::Internal(e.to_string()))?,
+        );
+        files.insert(
+            format!("blocks/{slug}/render.html"),
+            template.as_bytes().to_vec(),
+        );
+    }
+    files.extend(l10n_files.clone());
+    files.extend(template_files.clone());
 
-    sqlx::query("UPDATE plugins SET active_revision_id = ? WHERE id = ?")
-        .bind(revision_id)
-        .bind(&manifest.id)
-        .execute(&mut *tx)
+    let pkg = crate::plugin::PluginPackage {
+        manifest: manifest.clone(),
+        admin_extensions: extensions.cloned(),
+        wasm_bytes: wasm_bytes.to_vec(),
+        blocks: blocks.to_vec(),
+        l10n_files: l10n_files.clone(),
+        template_files: template_files.clone(),
+        public_assets: Vec::new(),
+        accepted_files: Some(files),
+    };
+    crate::storage::package_installations::install_current_plugin(db_pool, plugins_root, &pkg)
         .await
-        .map_err(|e| {
-            PluginStorageError::Internal(format!("Error updating active_revision_id: {e}"))
-        })?;
-
-    crate::storage::content::sync_plugin_cnt_declarations_in_tx(
-        &mut tx,
-        &manifest.id,
-        &manifest.declarations,
-    )
-    .await
-    .map_err(map_cnt_err)?;
-    crate::storage::admin_extensions::require_capacity_in_conn(
-        &mut tx,
-        "plugin",
-        &manifest.id,
-        extensions,
-    )
-    .await
-    .map_err(map_cnt_err)?;
-    crate::storage::admin_extensions::sync_owner_in_conn(
-        &mut tx,
-        "plugin",
-        &manifest.id,
-        extensions,
-        "active",
-        &manifest
-            .actions
-            .iter()
-            .map(|action| action.id.clone())
-            .collect::<Vec<_>>(),
-    )
-    .await
-    .map_err(map_cnt_err)?;
-
-    crate::storage::page::sync_owner_blocks_in_tx(
-        &mut tx,
-        "plugin",
-        &manifest.id,
-        ProviderStatus::Active,
-        &revision_digest,
-        blocks,
-    )
-    .await
-    .map_err(map_cnt_err)?;
-    crate::storage::page::resync_plugin_block_acls_in_tx(&mut tx)
-        .await
-        .map_err(map_cnt_err)?;
-    crate::storage::search::sync_builder_entries_in_conn(&mut tx)
-        .await
-        .map_err(map_cnt_err)?;
-    crate::storage::plugin_projections::delete_plugin_projections_in_tx(&mut tx, &manifest.id)
-        .await
-        .map_err(|e| {
-            PluginStorageError::Internal(format!("Error deleting old plugin projections: {e}"))
-        })?;
-
-    tx.commit().await.map_err(|e| {
-        PluginStorageError::Internal(format!("Plugin installation commit error: {e}"))
-    })?;
-    crate::cache::SiteCacheEpoch::global().bump();
-
-    Ok(revision_id)
+        .map_err(crate::storage::plugin::map_cnt_err)
 }
 
 pub async fn list_plugins(db_pool: &SqlitePool) -> Result<Vec<PluginSummary>, String> {
@@ -364,16 +183,10 @@ pub async fn set_plugin_enabled_cas(
         }
     }
 
-    let format: i64 = sqlx::query_scalar("SELECT format FROM site_storage_layout WHERE id=1")
-        .fetch_one(&mut *tx)
-        .await
-        .map_err(|e| PluginStorageError::Internal(e.to_string()))?;
-    if format == 2 {
-        crate::package_fs::require_no_pending_transaction(plugins_root, "plugin", id)
-            .map_err(crate::storage::plugin::map_cnt_err)?;
-        sqlx::query("UPDATE installed_packages SET install_generation=install_generation+1,last_transaction_id=?,updated_at=datetime('now') WHERE kind='plugin' AND package_id=? AND availability='ready'").bind(crate::auth::generate_random_token()).bind(id).execute(&mut *tx).await.map_err(|e|PluginStorageError::Internal(e.to_string()))?;
-        sqlx::query("UPDATE plugins SET revision_generation=(SELECT install_generation-1 FROM installed_packages WHERE kind='plugin' AND package_id=?),active_revision_id=(SELECT install_generation FROM installed_packages WHERE kind='plugin' AND package_id=?) WHERE id=?").bind(id).bind(id).bind(id).execute(&mut *tx).await.map_err(|e|PluginStorageError::Internal(e.to_string()))?;
-    }
+    crate::package_fs::require_no_pending_transaction(plugins_root, "plugin", id)
+        .map_err(crate::storage::plugin::map_cnt_err)?;
+    sqlx::query("UPDATE installed_packages SET install_generation=install_generation+1,last_transaction_id=?,updated_at=datetime('now') WHERE kind='plugin' AND package_id=? AND availability='ready'").bind(crate::auth::generate_random_token()).bind(id).execute(&mut *tx).await.map_err(|e|PluginStorageError::Internal(e.to_string()))?;
+    sqlx::query("UPDATE plugins SET revision_generation=(SELECT install_generation-1 FROM installed_packages WHERE kind='plugin' AND package_id=?),active_revision_id=(SELECT install_generation FROM installed_packages WHERE kind='plugin' AND package_id=?) WHERE id=?").bind(id).bind(id).bind(id).execute(&mut *tx).await.map_err(|e|PluginStorageError::Internal(e.to_string()))?;
     let flag: i64 = if enabled { 1 } else { 0 };
     sqlx::query(
         "UPDATE plugins SET enabled = ?, last_error = CASE WHEN ? = 1 THEN NULL ELSE last_error END, revision_generation = revision_generation + 1, cas_version = cas_version + 1, updated_at = datetime('now') WHERE id = ?",
@@ -442,7 +255,7 @@ pub async fn load_plugin_executable_with_generation(
     let row_opt = sqlx::query(
         "SELECT p.wasm_blob, p.manifest_json, p.enabled, p.revision_generation, r.revision_digest
          FROM plugins p
-         LEFT JOIN runtime_plugin_revisions r ON r.plugin_id = p.id AND (r.id = p.active_revision_id OR (SELECT format FROM site_storage_layout WHERE id=1)=2)
+         LEFT JOIN runtime_plugin_revisions r ON r.plugin_id = p.id
          WHERE p.id = ?",
     )
     .bind(id)
@@ -514,7 +327,7 @@ pub async fn list_enabled_plugin_revision_digests(
     let rows = sqlx::query(
         "SELECT p.id, p.manifest_json, COALESCE(r.revision_digest, '') AS revision_digest
          FROM plugins p
-         LEFT JOIN runtime_plugin_revisions r ON r.plugin_id = p.id AND (r.id = p.active_revision_id OR (SELECT format FROM site_storage_layout WHERE id=1)=2)
+         LEFT JOIN runtime_plugin_revisions r ON r.plugin_id = p.id
          WHERE p.enabled = 1
          ORDER BY p.id",
     )

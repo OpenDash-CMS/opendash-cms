@@ -72,7 +72,6 @@ pub(super) struct AdminFrameContext<'a> {
 
 #[derive(Clone, Copy)]
 pub(super) struct RouteOutputOptions<'a> {
-    pub(super) render_trusted_html: bool,
     pub(super) allow_html_document: bool,
     pub(super) allow_theme_layout: bool,
     pub(super) plugin_template_owner: Option<&'a str>,

@@ -362,9 +362,6 @@ fn manifest_permission_tokens(manifest: &PluginManifest) -> BTreeSet<String> {
     for h in &p.custom_hooks_emit {
         out.insert(format!("custom_hooks_emit:{h}"));
     }
-    if !p.render_trusted_html {
-        out.insert("render_trusted_html:false".into());
-    }
     out
 }
 

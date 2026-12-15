@@ -17,10 +17,9 @@ pub async fn theme_install(
     }
 
     let pkg = parse_theme_zip(&bytes).map_err(map_v2_zip_error)?;
-    if crate::storage::storage_layout::is_calendar(&db).await?
-        && crate::storage::package_installations::find(&db, "theme", &pkg.manifest.theme_id)
-            .await?
-            .is_some_and(|p| p.availability != "removed")
+    if crate::storage::package_installations::find(&db, "theme", &pkg.manifest.theme_id)
+        .await?
+        .is_some_and(|p| p.availability != "removed")
     {
         return Err(ApiError::conflict("package_already_installed"));
     }
@@ -47,32 +46,16 @@ pub async fn theme_install(
         RevisionInstallOutcome::Installed(rec) => (StatusCode::CREATED, rec),
         RevisionInstallOutcome::AlreadyExists(rec) => (StatusCode::OK, rec),
     };
-    if crate::storage::storage_layout::is_calendar(&db).await? {
-        let current = crate::storage::package_installations::find(&db, "theme", &rec.theme_id)
-            .await?
-            .ok_or_else(|| ApiError::internal("Installed theme metadata missing"))?;
-        let mut body =
-            serde_json::to_value(super::package_lifecycle::view(current, &themes_root.0))?;
-        body["revision_id"] = serde_json::json!(rec.revision_id);
-        body["revision_digest"] = serde_json::json!(rec.revision_digest);
-        body["theme_id"] = serde_json::json!(rec.theme_id);
-        body["source_format"] = serde_json::json!("v1");
-        body["activated"] = serde_json::json!(false);
-        return Ok((status, headers(None), Json(body)).into_response());
-    }
-    Ok((
-        status,
-        headers(None),
-        Json(ThemeInstallResponse {
-            revision_id: rec.revision_id,
-            theme_id: rec.theme_id,
-            version: rec.version,
-            revision_digest: rec.revision_digest,
-            source_format: "v1",
-            activated: false,
-        }),
-    )
-        .into_response())
+    let current = crate::storage::package_installations::find(&db, "theme", &rec.theme_id)
+        .await?
+        .ok_or_else(|| ApiError::internal("Installed theme metadata missing"))?;
+    let mut body = serde_json::to_value(super::package_lifecycle::view(current, &themes_root.0))?;
+    body["revision_id"] = serde_json::json!(rec.revision_id);
+    body["revision_digest"] = serde_json::json!(rec.revision_digest);
+    body["theme_id"] = serde_json::json!(rec.theme_id);
+    body["source_format"] = serde_json::json!("v1");
+    body["activated"] = serde_json::json!(false);
+    Ok((status, headers(None), Json(body)).into_response())
 }
 
 pub async fn theme_activate(
@@ -96,63 +79,56 @@ pub async fn theme_activate(
     input: Result<Json<ActivateInput>, JsonRejection>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&request_headers, &db).await?;
-    let version = if crate::storage::storage_layout::is_calendar(&db).await? {
-        request_headers
-            .get("if-match")
-            .and_then(|v| v.to_str().ok())
-            .and_then(|v| v.trim_matches('"').strip_prefix("theme-selection-"))
-            .and_then(|v| v.parse().ok())
-            .ok_or_else(|| ApiError::precondition_required("Theme selection If-Match required"))?
-    } else {
-        parse_version(&request_headers)?
-    };
+    let version = request_headers
+        .get("if-match")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.trim_matches('"').strip_prefix("theme-selection-"))
+        .and_then(|v| v.parse().ok())
+        .ok_or_else(|| ApiError::precondition_required("Theme selection If-Match required"))?;
     let Json(mut input) =
         input.map_err(|_| ApiError::bad_request("Dữ liệu kích hoạt không hợp lệ."))?;
 
-    if crate::storage::storage_layout::is_calendar(&db).await? {
-        let Some(id) = input.theme_id.as_deref() else {
-            return Ok(super::package_lifecycle::retired());
-        };
-        let mut installed = crate::storage::package_installations::find(&db, "theme", id).await?;
+    let Some(id) = input.theme_id.as_deref() else {
+        return Ok(super::package_lifecycle::retired());
+    };
+    let mut installed = crate::storage::package_installations::find(&db, "theme", id).await?;
+    if installed
+        .as_ref()
+        .is_none_or(|p| p.availability == "removed")
+    {
+        let _registration = crate::package_fs::gate().write().await;
+        installed = crate::storage::package_installations::find(&db, "theme", id).await?;
         if installed
             .as_ref()
             .is_none_or(|p| p.availability == "removed")
         {
-            let _registration = crate::package_fs::gate().write().await;
-            installed = crate::storage::package_installations::find(&db, "theme", id).await?;
-            if installed
-                .as_ref()
-                .is_none_or(|p| p.availability == "removed")
-            {
-                let discovered = theme::scan_folder_themes(&themes_root.0)
-                    .into_iter()
-                    .find(|f| f.theme_id == id && f.manifest.is_some())
-                    .ok_or_else(|| ApiError::not_found("Theme not found"))?;
-                let (pkg, _, _) =
-                    theme::read_folder_theme_package(&themes_root.0, &discovered.slug)?;
-                if pkg.manifest.theme_id != id {
-                    return Err(ApiError::conflict("Discovered theme identity changed"));
-                }
-                crate::package_fs::require_no_pending_transaction(&themes_root.0, "theme", id)?;
-                let draft = crate::storage::package_installations::theme_draft(
-                    &pkg,
-                    &discovered.slug,
-                    "folder",
-                )?;
-                installed = Some(
-                    crate::storage::package_installations::register(
-                        &db,
-                        &draft,
-                        installed.as_ref().map(|p| p.install_generation),
-                        &crate::auth::generate_random_token(),
-                    )
-                    .await?,
-                );
+            let discovered = theme::scan_folder_themes(&themes_root.0)
+                .into_iter()
+                .find(|f| f.theme_id == id && f.manifest.is_some())
+                .ok_or_else(|| ApiError::not_found("Theme not found"))?;
+            let (pkg, _, _) = theme::read_folder_theme_package(&themes_root.0, &discovered.slug)?;
+            if pkg.manifest.theme_id != id {
+                return Err(ApiError::conflict("Discovered theme identity changed"));
             }
+            crate::package_fs::require_no_pending_transaction(&themes_root.0, "theme", id)?;
+            let draft = crate::storage::package_installations::theme_draft(
+                &pkg,
+                &discovered.slug,
+                "folder",
+            )?;
+            installed = Some(
+                crate::storage::package_installations::register(
+                    &db,
+                    &draft,
+                    installed.as_ref().map(|p| p.install_generation),
+                    &crate::auth::generate_random_token(),
+                )
+                .await?,
+            );
         }
-        let current = installed.unwrap();
-        input.revision_id = format!("current:{}:{}", id, current.install_generation);
     }
+    let current = installed.unwrap();
+    input.revision_id = format!("current:{}:{}", id, current.install_generation);
     match input.revision_id {
         revision_id if !revision_id.trim().is_empty() => {
             let (option_warnings, outcome) = if let Some(slug) = revision_id.strip_prefix("folder:")
@@ -249,17 +225,15 @@ pub async fn theme_activate(
                     let mut body = serde_json::to_value(&selection).map_err(|_| {
                         ApiError::internal("Could not serialize the theme activation result.")
                     })?;
-                    if crate::storage::storage_layout::is_calendar(&db).await? {
-                        body["selection_version"] = serde_json::json!(sel_ver);
-                        let current = crate::storage::package_installations::find(
-                            &db,
-                            "theme",
-                            selection.theme_id.as_deref().unwrap_or(""),
-                        )
-                        .await?;
-                        body["package_generation"] =
-                            serde_json::json!(current.map(|p| p.install_generation));
-                    }
+                    body["selection_version"] = serde_json::json!(sel_ver);
+                    let current = crate::storage::package_installations::find(
+                        &db,
+                        "theme",
+                        selection.theme_id.as_deref().unwrap_or(""),
+                    )
+                    .await?;
+                    body["package_generation"] =
+                        serde_json::json!(current.map(|p| p.install_generation));
                     if let Some(obj) = body.as_object_mut() {
                         obj.insert(
                             "option_warnings".to_string(),

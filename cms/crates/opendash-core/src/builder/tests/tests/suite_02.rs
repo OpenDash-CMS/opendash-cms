@@ -173,7 +173,7 @@ fn list_cross_fields_and_positive_i64_parser_enforce_validity() {
         blocks: vec![node(
             "bad-list",
             "core/list",
-            json!({ "type_key": "post", "term_id": 7 }),
+            json!({ "type_key": "post", "term_ids": [7] }),
             vec![],
         )],
     };
@@ -218,9 +218,11 @@ fn list_cross_fields_and_positive_i64_parser_enforce_validity() {
             vec![],
         )],
     };
-    legacy_list
-        .validate_for_save(&catalog, &entry_ctx(), None)
-        .unwrap();
+    assert!(
+        legacy_list
+            .validate_for_save(&catalog, &entry_ctx(), None)
+            .is_err()
+    );
 }
 
 #[test]
@@ -550,7 +552,7 @@ fn manual_list_and_six_column_validation_rules() {
     };
     manual_ok.validate_for_save(&catalog, &entry, None).unwrap();
 
-    let manual_legacy_ok = BuilderDocument {
+    let manual_legacy_rejected = BuilderDocument {
         schema_version: 1,
         blocks: vec![node(
             "manual-legacy",
@@ -559,9 +561,11 @@ fn manual_list_and_six_column_validation_rules() {
             vec![],
         )],
     };
-    manual_legacy_ok
-        .validate_for_save(&catalog, &entry, None)
-        .unwrap();
+    assert!(
+        manual_legacy_rejected
+            .validate_for_save(&catalog, &entry, None)
+            .is_err()
+    );
 
     let stripped_dyn = BuilderDocument {
         schema_version: 1,

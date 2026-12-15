@@ -127,7 +127,7 @@ pub(super) async fn render_trusted_layout_doc(
             );
         }
     };
-    let (raw_body_owned, effective_trusted) = if let Some(tpl_name) = tpl_opt {
+    let raw_body_owned = if let Some(tpl_name) = tpl_opt {
         let Some(plugin_id) = opts.plugin_template_owner else {
             return json_error_response(
                 StatusCode::BAD_GATEWAY,
@@ -154,7 +154,7 @@ pub(super) async fn render_trusted_layout_doc(
                 return json_error_response(err.0, "template_render_failed", err.1.as_ref());
             }
         };
-        (rendered.html, true)
+        rendered.html
     } else {
         let raw_body = obj.get("body").and_then(Value::as_str).unwrap_or_default();
         if raw_body.len() > MAX_EXTENSION_ROUTE_RESPONSE_BYTES {
@@ -164,16 +164,7 @@ pub(super) async fn render_trusted_layout_doc(
                 "HTML response from the extension route exceeds the 4 MiB limit.",
             );
         }
-        if !opts.render_trusted_html
-            && crate::template_sec::validate_untrusted_extension_html_fragment(raw_body).is_err()
-        {
-            return json_error_response(
-                StatusCode::BAD_GATEWAY,
-                "unsafe_html_output",
-                "HTML returned by an untrusted route was rejected by the security filter.",
-            );
-        }
-        (raw_body.to_owned(), opts.render_trusted_html)
+        raw_body.to_owned()
     };
     if raw_body_owned.len() > MAX_EXTENSION_ROUTE_RESPONSE_BYTES {
         return json_error_response(
@@ -182,19 +173,17 @@ pub(super) async fn render_trusted_layout_doc(
             "HTML response from the extension route exceeds the 4 MiB limit.",
         );
     }
-    let normalized_body = match document::normalize_public_document_with_options(
-        &raw_body_owned,
-        effective_trusted,
-    ) {
-        Ok(h) => h,
-        Err(_) => {
-            return json_error_response(
-                StatusCode::BAD_GATEWAY,
-                "invalid_html_output",
-                "Could not normalize HTML returned by the extension route.",
-            );
-        }
-    };
+    let normalized_body =
+        match document::normalize_public_document_with_options(&raw_body_owned, true) {
+            Ok(h) => h,
+            Err(_) => {
+                return json_error_response(
+                    StatusCode::BAD_GATEWAY,
+                    "invalid_html_output",
+                    "Could not normalize HTML returned by the extension route.",
+                );
+            }
+        };
     let raw_title = obj
         .get("title")
         .and_then(Value::as_str)
@@ -205,7 +194,6 @@ pub(super) async fn render_trusted_layout_doc(
         themes_root,
         &normalized_body.body_fragment,
         &safe_title,
-        effective_trusted,
         use_theme_layout,
         opts.admin_frame.is_none(),
         opts.customer,
@@ -368,7 +356,6 @@ pub(super) async fn handle_public_get_inner(
                 themes_dir,
                 exec.output,
                 RouteOutputOptions {
-                    render_trusted_html: exec.render_trusted_html,
                     allow_html_document: true,
                     allow_theme_layout: true,
                     plugin_template_owner: is_plugin.then_some(owner_id.as_str()),

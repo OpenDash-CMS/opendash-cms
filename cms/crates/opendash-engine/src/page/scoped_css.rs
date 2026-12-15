@@ -368,12 +368,7 @@ fn collect_block_css_rec(
         };
         if valid_package_id(&node.id) {
             let node_scope = loop_node_scope(scope, active_loop_id, &node.id);
-            let mut props = node.props.clone();
-            opendash_core::block_schema::normalize_legacy_block_props_for_schema(
-                &node.block_id,
-                &def.schema.schema,
-                &mut props,
-            );
+            let props = &node.props;
             let mut desktop_props = String::new();
             let mut tablet_props = String::new();
             let mut mobile_props = String::new();

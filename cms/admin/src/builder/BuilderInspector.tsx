@@ -22,7 +22,6 @@ import {
   locate,
   nodeTitle,
   nodeTypeTitle,
-  normalizeLegacyBlockProps,
   pruneEmptyFieldSetAccordions,
 } from './document.ts';
 
@@ -97,7 +96,7 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
   const source = policySource(document.blocks, node.id);
   const fixed = source?.meta?.edit_policy === 'locked';
   const schema = findActiveCatalogItem(blockSchemas, node.block_id)?.schema;
-  const effectiveProps = normalizeLegacyBlockProps(node.block_id, node.props ?? {}, schema);
+  const effectiveProps = node.props ?? {};
   const deletable = canDeleteNode(document, node.id, { requiresContentSlot, blockCatalog: blockSchemas });
   const inLoopItem = isInsideLoopItem(document, node.id);
   const enclosingList = findEnclosingList(document, node.id);

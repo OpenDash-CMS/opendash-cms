@@ -1,6 +1,6 @@
 use serde_json::json;
 
-use super::{build_inline_demo_js_zip, create_test_db};
+use super::{PluginTestTempDir, build_inline_demo_js_zip, create_test_db};
 use crate::plugin::PluginManager;
 
 #[tokio::test]
@@ -8,8 +8,9 @@ async fn test_sample_plugin_full_execution() {
     use crate::plugin::host_ops::RuntimeOwner;
     use opendash_core::hooks::{EnvelopeKind, ExecutionPrincipal, HookExecutionMode};
     let _serial_plugin_test = crate::plugin::PLUGIN_TEST_SERIAL.acquire().await.unwrap();
+    let tmp = PluginTestTempDir::new("od_js_dispatch");
     let db = create_test_db().await;
-    let manager = PluginManager::new(db.clone(), true);
+    let manager = PluginManager::with_plugins_root(db.clone(), true, tmp.plugins_root());
     let zip_bytes = build_inline_demo_js_zip("demo-plugin");
 
     // 1. Install
@@ -18,7 +19,11 @@ async fn test_sample_plugin_full_execution() {
         .await
         .expect("Cài đặt plugin thành công");
     assert_eq!(summary.id, "demo-plugin");
-    assert!(summary.enabled);
+    assert!(!summary.enabled);
+    manager
+        .enable_plugin("demo-plugin")
+        .await
+        .expect("Bật plugin thành công");
 
     // 2. Run first time
     let input1 = json!({ "text": "hello opendash" });
@@ -91,10 +96,12 @@ async fn test_sample_plugin_full_execution() {
 #[tokio::test]
 async fn test_complex_json_input_and_escaping() {
     let _serial_plugin_test = crate::plugin::PLUGIN_TEST_SERIAL.acquire().await.unwrap();
+    let tmp = PluginTestTempDir::new("od_js_dispatch_json");
     let db = create_test_db().await;
-    let manager = PluginManager::new(db.clone(), true);
+    let manager = PluginManager::with_plugins_root(db.clone(), true, tmp.plugins_root());
     let zip_bytes = build_inline_demo_js_zip("demo-plugin");
     manager.install_plugin(&zip_bytes).await.unwrap();
+    manager.enable_plugin("demo-plugin").await.unwrap();
 
     // Complex JSON input containing escaped quotes, newlines, backslashes and unicode
     let complex_text = "Hello \"World\"\nLine 2\\Backslash \u{0041}";

@@ -2166,10 +2166,10 @@ dependencies = [
 name = "opendash-template-sec"
 version = "0.4.0"
 dependencies = [
- "argon2",
  "jiff",
  "minijinja",
  "opendash-core",
+ "ring",
  "serde",
  "serde_json",
  "sha2 0.10.9",

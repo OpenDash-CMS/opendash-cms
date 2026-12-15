@@ -322,7 +322,7 @@ async fn cloud_library_exporter_zip_cli_rbac_and_validation() {
                     "block_id": "core/column",
                     "children": [
                         { "id": "pimg-1", "block_id": "core/image", "props": { "image": png_id, "alt": "Page hero" } },
-                        { "id": "plist-1", "block_id": "core/list", "props": { "type_key": "post", "page_size": 3 } }
+                        { "id": "plist-1", "block_id": "core/list", "props": { "type_key": "post", "limit": 3 } }
                     ]
                 }]
             }]
