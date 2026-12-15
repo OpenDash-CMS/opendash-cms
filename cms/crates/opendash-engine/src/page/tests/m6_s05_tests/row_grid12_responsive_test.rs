@@ -146,7 +146,10 @@ fn stack_below_none_preserves_grid_with_reverse_and_blank_tablet_cascade() {
         json!({ "layout_mode": "equal", "columns": 2, "stack_below": "none", "reverse_mobile": true }),
         vec![json!({}), json!({})],
     );
-    assert!(eq_rev.contains("od-row builder-row grid grid-cols-2"), "{eq_rev}");
+    assert!(
+        eq_rev.contains("od-row builder-row grid grid-cols-2"),
+        "{eq_rev}"
+    );
     assert!(!eq_rev.contains("flex-col-reverse"), "{eq_rev}");
 
     // 2. Desktop 3, blank tablet, mobile 1 with stack_below="none" yields 3/3/1 (grid-cols-1 md:grid-cols-3).
@@ -168,9 +171,18 @@ fn stack_below_none_preserves_grid_with_reverse_and_blank_tablet_cascade() {
             json!({ "span": { "desktop": 4, "mobile": 12 } }),
         ],
     );
-    assert!(g12_none.contains("od-row builder-row grid grid-cols-12"), "{g12_none}");
-    assert!(g12_none.contains("col-span-full md:col-span-8"), "{g12_none}");
-    assert!(g12_none.contains("col-span-full md:col-span-4"), "{g12_none}");
+    assert!(
+        g12_none.contains("od-row builder-row grid grid-cols-12"),
+        "{g12_none}"
+    );
+    assert!(
+        g12_none.contains("col-span-full md:col-span-8"),
+        "{g12_none}"
+    );
+    assert!(
+        g12_none.contains("col-span-full md:col-span-4"),
+        "{g12_none}"
+    );
     assert!(!g12_none.contains("lg:col-span-8"), "{g12_none}");
 
     // 4. Legacy document omitting layout_mode infers grid_12 from child span and preserves row_span tablet cascade.
@@ -181,7 +193,16 @@ fn stack_below_none_preserves_grid_with_reverse_and_blank_tablet_cascade() {
             json!({ "span": { "desktop": 4, "mobile": 12 } }),
         ],
     );
-    assert!(legacy_inferred.contains("grid-cols-12"), "{legacy_inferred}");
-    assert!(legacy_inferred.contains("col-span-full md:col-span-8"), "{legacy_inferred}");
-    assert!(legacy_inferred.contains("row-span-1 md:row-span-2"), "{legacy_inferred}");
+    assert!(
+        legacy_inferred.contains("grid-cols-12"),
+        "{legacy_inferred}"
+    );
+    assert!(
+        legacy_inferred.contains("col-span-full md:col-span-8"),
+        "{legacy_inferred}"
+    );
+    assert!(
+        legacy_inferred.contains("row-span-1 md:row-span-2"),
+        "{legacy_inferred}"
+    );
 }
