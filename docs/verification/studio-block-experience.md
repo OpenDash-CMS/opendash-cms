@@ -19,8 +19,15 @@
 | BX08 | Bộ chọn sơ đồ 8 mẫu `core/row` (`equal` vs `grid_12`) và 1-step Undo | Automated TS unit | Kiểm chứng E2E trình duyệt chạy ở đợt cuối S12 |
 | BX09 | 6 icon Layout phân biệt (`CORE_ICONS`), tìm kiếm tiếng Việt/tỷ lệ, Q06 Gần đây theo phiên | Automated TS unit | Kiểm chứng E2E trình duyệt chạy ở đợt cuối S12 |
 | BX10 | Kiểm kê 99 Core ID, tách marker/input, nested fields, defaults, conditions, consumers | PASS (`check-studio-blocks.py`) | Đối chiếu `--live-url` chạy trong S12 |
-| BX11 | Fixture CSS theme tổng hợp, quy chuẩn Skills & xử lý theme nội bộ riêng | NOT RUN (S11 pending) | Thực hiện tại S11; đối chiếu site thật sau khi merge `main` |
+| BX11 | Fixture CSS theme tổng hợp, quy chuẩn Skills & xử lý theme nội bộ riêng | Partial (`studio-block-theme.css` + Skills) | Kiểm chứng E2E CSS tốt/xấu chạy ở S12; đối chiếu site thật sau khi merge `main` |
 | BX12 | Bộ Playwright E2E chống tái phát và đợt nghiệm thu tổng hợp | NOT RUN (S12 pending) | Chạy 1 đợt cuối sau S12 |
+
+## Fixture CSS theme tổng hợp (BX11)
+
+- Tệp fixture công khai: [`cms/scripts/fixtures/studio-block-theme.css`](../../cms/scripts/fixtures/studio-block-theme.css)
+- Bao gồm hai miền lớp giả lập hoàn toàn tách biệt:
+  - `.od-fixture-bad-theme`: selector rộng ghi đè `.od-row`, `.od-section`, `.od-stack` toàn trang để kiểm tra khả năng phát hiện xung đột trong E2E.
+  - `.od-fixture-good-theme`: selector giới hạn chặt theo wrapper vùng riêng của theme (`.od-theme-band--catalog > ...`), bảo toàn tỷ lệ cột, nhịp dọc và khoảng cách của Core Block được khách hàng chèn thêm sau bàn giao.
 
 ## Đo lường & Đối chiếu Q08 (cập nhật ở S12)
 
