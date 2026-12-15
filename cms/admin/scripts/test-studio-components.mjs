@@ -192,3 +192,67 @@ test('BX03 layout field policy handles row mode, contextual fields, h_align, tag
   assert.equal(secPol.tagDisabled, true);
   assert.equal(secPol.fields[0].options.length, 1);
 });
+
+test('BX05 organizeLayoutBlockFields standardizes all 6 Core layout blocks and keeps synthetic accordions intact', async () => {
+  const { readFileSync } = await import('node:fs');
+  const catalogJson = JSON.parse(readFileSync(fileURLToPath(new URL('../../contracts/core-catalog.json', import.meta.url)), 'utf8'));
+  const bundle = await build({
+    entryPoints: [fileURLToPath(new URL('../src/builder/layoutFieldPolicy.ts', import.meta.url))],
+    bundle: true,
+    write: false,
+    platform: 'node',
+    format: 'esm',
+  });
+  const policy = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+  const labels = {
+    backgroundOverlay: 'Background & Overlay',
+    borderEffects: 'Border & Effects',
+    htmlTagSticky: 'HTML Tag & Sticky',
+    mobileOrder: 'Mobile & Order',
+    gridPosition: 'Grid Position',
+    surfaceRadius: 'Surface & Radius',
+    stickyLayer: 'Sticky & Layer',
+    surfaceBox: 'Surface & Box',
+    spacing: 'Spacing',
+  };
+
+  for (const id of ['core/section', 'core/row', 'core/column', 'core/stack', 'core/divider', 'core/spacer']) {
+    const schemaFields = catalogJson.blocks[id].schema.fields;
+    const pol = policy.applyStudioContextualFieldPolicy({
+      node: { id: 'n1', block_id: id, props: {} },
+      parentNode: { id: 'p1', block_id: 'core/row', props: { layout_mode: 'grid_12' } },
+      fields: schemaFields,
+      isRoot: true,
+    });
+    const organized = policy.organizeLayoutBlockFields(id, pol.fields, labels);
+    const openByDefaultAcc = organized.filter(f => f.type === 'accordion' && !f.endpoint && f.open_by_default);
+    assert.equal(openByDefaultAcc.length, 0, id);
+    if (id === 'core/section') {
+      assert.deepEqual(organized.slice(0, 3).map(f => f.key), ['content_width', 'spacing_y', 'surface']);
+      assert.ok(organized.some(f => f.key === 'od_layout_bg'));
+      assert.ok(organized.some(f => f.key === 'od_layout_spacing'));
+    } else if (id === 'core/row') {
+      assert.deepEqual(organized.slice(0, 5).map(f => f.key), ['layout_mode', 'columns', 'gap', 'stack_below', 'v_align']);
+    } else if (id === 'core/column') {
+      assert.deepEqual(organized.slice(0, 4).map(f => f.key), ['span', 'v_align', 'surface', 'text_align']);
+    } else if (id === 'core/stack') {
+      assert.deepEqual(organized.slice(0, 5).map(f => f.key), ['direction', 'gap', 'justify', 'align', 'wrap']);
+    } else if (id === 'core/divider') {
+      assert.deepEqual(organized.slice(0, 5).map(f => f.key), ['line_style', 'thickness', 'width_pct', 'align', 'color']);
+    } else if (id === 'core/spacer') {
+      assert.deepEqual(organized.map(f => f.key), ['height']);
+    }
+  }
+
+  // Synthetic core/section fixture with non-generated devices accordion and tab stays intact.
+  const synth = [
+    { key: 'title', type: 'text', label: 'Title' },
+    { key: 'devices', type: 'accordion', label: 'Devices', open_by_default: true },
+    { key: 'padding', type: 'spacing', property: 'padding', label: 'Padding' },
+    { key: 'color', type: 'color', label: 'Color' },
+    { key: 'style_tab', type: 'tab', label: 'Style' },
+    { key: 'scale', type: 'range', label: 'Scale' },
+  ];
+  const synthOrg = policy.organizeLayoutBlockFields('core/section', synth, labels);
+  assert.deepEqual(synthOrg.map(f => f.key), ['title', 'devices', 'padding', 'color', 'style_tab', 'scale']);
+});

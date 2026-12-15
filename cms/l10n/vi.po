@@ -42871,3 +42871,24 @@ msgstr "Chưa đặt"
 
 msgid "Mixed"
 msgstr "Nhiều giá trị"
+
+msgid "Border & Effects"
+msgstr "Viền & Hiệu ứng"
+
+msgid "HTML Tag & Sticky"
+msgstr "Thẻ HTML & Cố định"
+
+msgid "Mobile & Order"
+msgstr "Di động & Thứ tự"
+
+msgid "Grid Position"
+msgstr "Vị trí lưới"
+
+msgid "Surface & Radius"
+msgstr "Nền & Bo góc"
+
+msgid "Sticky & Layer"
+msgstr "Cố định & Lớp hiển thị"
+
+msgid "Surface & Box"
+msgstr "Nền & Khung"

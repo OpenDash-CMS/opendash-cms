@@ -42830,3 +42830,24 @@ msgstr ""
 
 msgid "Mixed"
 msgstr ""
+
+msgid "Border & Effects"
+msgstr ""
+
+msgid "HTML Tag & Sticky"
+msgstr ""
+
+msgid "Mobile & Order"
+msgstr ""
+
+msgid "Grid Position"
+msgstr ""
+
+msgid "Surface & Radius"
+msgstr ""
+
+msgid "Sticky & Layer"
+msgstr ""
+
+msgid "Surface & Box"
+msgstr ""

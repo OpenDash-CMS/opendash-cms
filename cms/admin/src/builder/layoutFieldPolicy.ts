@@ -210,3 +210,177 @@ export function applyStudioContextualFieldPolicy({
     tagRestrictionReason,
   };
 }
+
+export interface LayoutGroupLabels {
+  backgroundOverlay: string;
+  borderEffects: string;
+  htmlTagSticky: string;
+  mobileOrder: string;
+  gridPosition: string;
+  surfaceRadius: string;
+  stickyLayer: string;
+  surfaceBox: string;
+  spacing: string;
+}
+
+interface LayoutSpecPlan {
+  primary: readonly string[];
+  accordions: ReadonlyArray<{ key: string; labelKey: keyof LayoutGroupLabels; keys: readonly string[] }>;
+}
+
+const LAYOUT_SPECS: Readonly<Record<string, LayoutSpecPlan>> = {
+  'core/section': {
+    primary: ['content_width', 'spacing_y', 'surface'],
+    accordions: [
+      {
+        key: 'od_layout_bg',
+        labelKey: 'backgroundOverlay',
+        keys: ['bg_color', 'bg_gradient', 'bg_image', 'bg_video', 'bg_overlay', 'bg_focal_x', 'bg_focal_y', 'text_scheme'],
+      },
+      { key: 'od_layout_border', labelKey: 'borderEffects', keys: ['border', 'bleed', 'reveal', 'reveal_delay'] },
+      { key: 'od_layout_spacing', labelKey: 'spacing', keys: ['padding', 'margin'] },
+      { key: 'od_layout_tag', labelKey: 'htmlTagSticky', keys: ['tag', 'sticky'] },
+    ],
+  },
+  'core/row': {
+    primary: ['layout_mode', 'columns', 'gap', 'stack_below', 'v_align'],
+    accordions: [
+      { key: 'od_layout_mobile', labelKey: 'mobileOrder', keys: ['reverse_mobile', 'equal_rows'] },
+      { key: 'od_layout_spacing', labelKey: 'spacing', keys: ['padding', 'margin'] },
+    ],
+  },
+  'core/column': {
+    primary: ['span', 'v_align', 'surface', 'text_align'],
+    accordions: [
+      { key: 'od_layout_grid_pos', labelKey: 'gridPosition', keys: ['row_span', 'order'] },
+      { key: 'od_layout_surface', labelKey: 'surfaceRadius', keys: ['tone', 'bg_color', 'radius', 'hover_effect'] },
+      { key: 'od_layout_sticky', labelKey: 'stickyLayer', keys: ['sticky', 'sticky_offset', 'z_index'] },
+      { key: 'od_layout_spacing', labelKey: 'spacing', keys: ['padding', 'margin'] },
+    ],
+  },
+  'core/stack': {
+    primary: ['direction', 'gap', 'justify', 'align', 'wrap'],
+    accordions: [
+      {
+        key: 'od_layout_stack_surface',
+        labelKey: 'surfaceBox',
+        keys: ['surface', 'tone', 'bg_color', 'radius', 'hover_effect', 'max_width', 'center_box', 'z_index'],
+      },
+      { key: 'od_layout_spacing', labelKey: 'spacing', keys: ['padding', 'margin'] },
+    ],
+  },
+  'core/divider': {
+    primary: ['line_style', 'thickness', 'width_pct', 'align', 'color'],
+    accordions: [
+      { key: 'od_layout_spacing', labelKey: 'spacing', keys: ['padding', 'margin'] },
+    ],
+  },
+  'core/spacer': {
+    primary: ['height'],
+    accordions: [],
+  },
+};
+
+export function isStandardizedLayoutBlock(blockId: string): boolean {
+  return Object.prototype.hasOwnProperty.call(LAYOUT_SPECS, blockId);
+}
+
+/**
+ * Reorders and groups fields for the 6 Core Layout blocks into focused primary controls plus
+ * collapsed secondary accordions, while keeping any custom/synthetic tabs or accordions intact.
+ */
+export function organizeLayoutBlockFields(
+  blockId: string,
+  fields: readonly FieldSpec[],
+  labels: LayoutGroupLabels,
+): FieldSpec[] {
+  const plan = LAYOUT_SPECS[blockId];
+  if (!plan || fields.length === 0) return [...fields];
+
+  const preservedTail: FieldSpec[] = [];
+  const layoutCandidates: FieldSpec[] = [];
+  let keepingCustom = false;
+  let keepingTab = false;
+  let skipGeneratedAcc = false;
+
+  for (const f of fields) {
+    if (f.type === 'tab') {
+      keepingTab = true;
+      keepingCustom = false;
+      skipGeneratedAcc = false;
+      preservedTail.push(f);
+      continue;
+    }
+    if (keepingTab) {
+      preservedTail.push(f);
+      continue;
+    }
+    if (f.type === 'accordion') {
+      if (f.endpoint) {
+        if (keepingCustom) preservedTail.push(f);
+        keepingCustom = false;
+        skipGeneratedAcc = false;
+      } else if (f.key.startsWith('od_fs_acc_')) {
+        skipGeneratedAcc = true;
+        keepingCustom = false;
+      } else {
+        keepingCustom = true;
+        skipGeneratedAcc = false;
+        preservedTail.push(f);
+      }
+      continue;
+    }
+    if (keepingCustom) {
+      preservedTail.push(f);
+    } else {
+      layoutCandidates.push(f);
+    }
+  }
+  void skipGeneratedAcc;
+
+  return buildOrganizedLayout(plan, layoutCandidates, preservedTail, labels);
+}
+
+function buildOrganizedLayout(
+  plan: LayoutSpecPlan,
+  concrete: readonly FieldSpec[],
+  preservedTail: readonly FieldSpec[],
+  labels: LayoutGroupLabels,
+): FieldSpec[] {
+  const byKey = new Map(concrete.map(f => [f.key, f]));
+  const used = new Set<string>();
+  const out: FieldSpec[] = [];
+
+  for (const key of plan.primary) {
+    const f = byKey.get(key);
+    if (f) {
+      out.push(f);
+      used.add(key);
+    }
+  }
+
+  const secondarySections: FieldSpec[] = [];
+  for (const sec of plan.accordions) {
+    const matched: FieldSpec[] = [];
+    for (const key of sec.keys) {
+      const f = byKey.get(key);
+      if (f && !used.has(key)) {
+        matched.push(f);
+        used.add(key);
+      }
+    }
+    if (matched.length > 0) {
+      secondarySections.push(
+        { key: sec.key, type: 'accordion', label: labels[sec.labelKey], open_by_default: false },
+        ...matched,
+        { key: `${sec.key}_end`, type: 'accordion', label: '', endpoint: true },
+      );
+    }
+  }
+
+  for (const f of concrete) {
+    if (!used.has(f.key)) out.push(f);
+  }
+  out.push(...preservedTail, ...secondarySections);
+  return out;
+}

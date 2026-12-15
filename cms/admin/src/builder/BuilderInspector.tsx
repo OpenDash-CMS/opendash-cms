@@ -1,5 +1,5 @@
 import { AccordionBindingFields, accordionControls } from './AccordionBindingFields.tsx';
-import { applyStudioContextualFieldPolicy } from './layoutFieldPolicy.ts';
+import { applyStudioContextualFieldPolicy, organizeLayoutBlockFields } from './layoutFieldPolicy.ts';
 import { SectionHeightControl } from './SectionHeightControl.tsx';
 import { listTransition } from './document/listTransition.ts';
 import { inheritMetadataDisplay } from '../i18n/metadata.ts';
@@ -130,12 +130,32 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
     : contextualPolicy.tagRestrictionReason === 'policy_restricted'
       ? __("Tag options are restricted by the current template policy.")
       : undefined;
-  const visibleFields = contextualPolicy.fields.map(field =>
+  const labeledFields = contextualPolicy.fields.map(field =>
     field.key === 'tag' && tagHint
       ? inheritMetadataDisplay({ ...field, instructions: tagHint }, field)
       : field,
   );
+  const visibleFields = organizeLayoutBlockFields(node.block_id, labeledFields, {
+    backgroundOverlay: __("Background & Overlay"),
+    borderEffects: __("Border & Effects"),
+    htmlTagSticky: __("HTML Tag & Sticky"),
+    mobileOrder: __("Mobile & Order"),
+    gridPosition: __("Grid Position"),
+    surfaceRadius: __("Surface & Radius"),
+    stickyLayer: __("Sticky & Layer"),
+    surfaceBox: __("Surface & Box"),
+    spacing: __("Spacing"),
+  });
   const readOnlyFieldKeys = contextualPolicy.tagDisabled ? new Set(['tag']) : undefined;
+  const sectionHeightSlot = contextualPolicy.hasSectionHeightControls ? (
+    <SectionHeightControl
+      nodeId={node.id}
+      props={effectiveProps}
+      viewport={viewport}
+      onChange={nextProps => onChangeProps(node.id, nextProps)}
+    />
+  ) : null;
+  const injectSectionHeightInline = Boolean(sectionHeightSlot && visibleFields.some(f => f.key === 'spacing_y'));
 
   const commitTextMeta = (
     field: 'name' | 'html_id' | 'class_name',
@@ -232,14 +252,7 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
             <AccordionBindingFields key={node.id} values={effectiveProps}
               typeKey={inLoopItem ? undefined : effectiveContextTypeKey}
               change={values => onChangeProps(node.id, values)} />}
-          {contextualPolicy.hasSectionHeightControls && (
-            <SectionHeightControl
-              nodeId={node.id}
-              props={effectiveProps}
-              viewport={viewport}
-              onChange={nextProps => onChangeProps(node.id, nextProps)}
-            />
-          )}
+          {contextualPolicy.hasSectionHeightControls && !injectSectionHeightInline && sectionHeightSlot}
           {contextualPolicy.legacyRowHAlign && (
             <div className="flex items-center justify-between gap-2 rounded border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-amber-950" data-testid="studio-legacy-row-halign">
               <span className="min-w-0 truncate">{__("Legacy horizontal alignment: {{value}}", { value: contextualPolicy.legacyRowHAlign })}</span>
@@ -272,6 +285,7 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
               viewport={viewport}
               values={effectiveProps}
               readOnlyKeys={readOnlyFieldKeys}
+              injectedControl={injectSectionHeightInline && sectionHeightSlot ? { afterKey: 'spacing_y', node: sectionHeightSlot } : undefined}
               onChange={nextProps => onChangeProps(node.id, listTransition(node.block_id, effectiveProps, nextProps))}
               csrfToken={csrfToken}
               siteTimezone={siteTimezone}

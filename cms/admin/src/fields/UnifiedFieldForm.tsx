@@ -74,6 +74,7 @@ export interface UnifiedFieldFormProps {
   rootValues?: Record<string, unknown>;
   bodyRichTextHideLabel?: boolean;
   bodyRichTextTrailingTab?: React.ReactNode;
+  injectedControl?: { afterKey: string; node: React.ReactNode };
   onApiError: (error: unknown, fallback: string) => void;
 }
 
@@ -159,6 +160,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   rootValues,
   bodyRichTextHideLabel = false,
   bodyRichTextTrailingTab,
+  injectedControl,
   onApiError,
 }) => {
   const { __, metadataEpoch } = useI18n();
@@ -440,7 +442,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
       const useLeftLabel =
         labelPlacement === 'left' && layoutMode !== 'sidebar' && !LEFT_LABEL_EXEMPT_TYPES.has(field.type);
 
-      return (
+      const shell = (
         <FieldShell key={field.key} path={fullKey} statePath={statePath} label={metadataLabel(field, 'label', field.label)}
           className={spanClass} leftLabel={useLeftLabel}
           hint={field.type !== 'group' && field.instructions ? metadataLabel(field, 'instructions', field.instructions) : undefined}
@@ -450,6 +452,15 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
           {renderControl()}
         </FieldShell>
       );
+      if (injectedControl && field.key === injectedControl.afterKey) {
+        return (
+          <React.Fragment key={field.key}>
+            {shell}
+            {injectedControl.node}
+          </React.Fragment>
+        );
+      }
+      return shell;
     };
 
     const hasFieldError = (field: FieldSpec) => {
@@ -563,7 +574,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   const rendered = useMemo(
     () => scopeRenderer(displayMetadata(fields), values, onChange, disabled, ''),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [onChange, metadataEpoch, __, context, fields, values, richTextPresentation, layoutMode, viewport, siteTimezone, csrfToken, contextTypeKey, locale, disabled, readOnlyKeys, fieldErrors, savedValues, rootSpecs, rootValues, activeTabKey, openAccordions, labelPlacement, effectiveVariant],
+    [onChange, metadataEpoch, __, context, fields, values, richTextPresentation, layoutMode, viewport, siteTimezone, csrfToken, contextTypeKey, locale, disabled, readOnlyKeys, fieldErrors, savedValues, rootSpecs, rootValues, activeTabKey, openAccordions, labelPlacement, effectiveVariant, injectedControl],
   );
   return (
     <FieldVariantContext.Provider value={effectiveVariant}>
