@@ -42824,3 +42824,9 @@ msgstr ""
 
 msgid "Tag options are restricted by the current template policy."
 msgstr ""
+
+msgid "Unset"
+msgstr ""
+
+msgid "Mixed"
+msgstr ""

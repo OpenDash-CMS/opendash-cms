@@ -43,6 +43,7 @@ transpileTsFile(path.resolve(__dirname, '../src/i18n/markers.ts'), 'i18n/markers
 const typesUrl = transpileTsFile(path.join(SRC_FIELDS_DIR, 'types.ts'), 'fields/types');
 const iconsUrl = transpileTsFile(path.join(SRC_FIELDS_DIR, 'icons.ts'), 'fields/icons');
 const helpersUrl = transpileTsFile(path.join(SRC_FIELDS_DIR, 'helpers.ts'), 'fields/helpers');
+const spacingEdgesUrl = transpileTsFile(path.join(SRC_FIELDS_DIR, 'spacingEdges.ts'), 'fields/spacingEdges');
 const conditionsUrl = transpileTsFile(path.join(SRC_FIELDS_DIR, 'conditions.ts'), 'fields/conditions');
 const locEvalUrl = transpileTsFile(path.join(SRC_FIELD_GROUPS_DIR, 'locationRulesEvaluator.ts'), 'features/field-groups/locationRulesEvaluator');
 const builderHelpersUrl = transpileTsFile(path.join(SRC_FIELD_GROUPS_DIR, 'fieldBuilderHelpers.ts'), 'features/field-groups/fieldBuilderHelpers');
@@ -55,6 +56,7 @@ const draftStoreUrl = transpileTsFile(path.resolve(__dirname, '../src/features/e
 await import(typesUrl);
 const icons = await import(iconsUrl);
 const helpers = await import(helpersUrl);
+const spacingEdges = await import(spacingEdgesUrl);
 const conditions = await import(conditionsUrl);
 const locEval = await import(locEvalUrl);
 const builderHelpers = await import(builderHelpersUrl);
@@ -490,4 +492,76 @@ it('keeps shared widgets independent from the Studio inspector', () => {
       assert.doesNotMatch(source,/from ['"][^'"]*builder\/StudioFieldControls/,file);
     }
   }
+});
+
+describe('BX04 spacingEdges.ts partial-side & collapsed Spacing group', () => {
+  it('patches partial sides without zeroing siblings, keeps 0 vs unset distinct, and promotes flat -> responsive only for narrower viewports', () => {
+    assert.deepEqual(spacingEdges.patchSpacingBox(undefined, { top: 20 }), { top: 20 });
+    assert.deepEqual(spacingEdges.patchSpacingBox({ top: 20 }, { bottom: 0 }), { top: 20, bottom: 0 });
+    assert.deepEqual(spacingEdges.patchSpacingBox({ top: 20, bottom: 0 }, { top: undefined }), { bottom: 0 });
+    assert.equal(spacingEdges.patchSpacingBox({ bottom: 0 }, { bottom: undefined }), undefined);
+
+    // Desktop edit on flat value keeps flat shape; mobile edit promotes flat -> { desktop, mobile }.
+    assert.deepEqual(spacingEdges.patchResponsiveSpacingBox({ top: 16 }, 'desktop', { top: 24 }), { top: 24 });
+    assert.deepEqual(
+      spacingEdges.patchResponsiveSpacingBox({ top: 16 }, 'mobile', { top: 20 }),
+      { desktop: { top: 16 }, mobile: { top: 20 } },
+    );
+    assert.deepEqual(
+      spacingEdges.patchResponsiveSpacingBox({ desktop: { top: 16 }, mobile: { top: 20 } }, 'mobile', undefined),
+      { desktop: { top: 16 } },
+    );
+
+    // Inherited per-side resolution and mixed-value detection.
+    assert.deepEqual(
+      spacingEdges.resolveSpacingInheritedBox({ desktop: { top: 16, left: 8 }, tablet: { top: 0 } }, 'mobile'),
+      { top: 0, left: 8 },
+    );
+    assert.equal(spacingEdges.hasMixedDefinedValues([16, 8, 16, 16]), true);
+    assert.equal(spacingEdges.hasMixedDefinedValues([16, undefined, 16, 16]), true);
+    assert.equal(spacingEdges.hasMixedDefinedValues([16, 16, 16, 16]), false);
+  });
+
+  it('normalizes Section Gap / spacing-only accordions into one collapsed Spacing accordion while preserving mixed accordions', () => {
+    const sectionFields = [
+      { key: 'surface', type: 'select', label: 'Surface' },
+      { key: 'od_fs_acc_1', type: 'accordion', label: 'Gap', open_by_default: true },
+      { key: 'padding', type: 'spacing', property: 'padding', label: 'Padding' },
+      { key: 'margin', type: 'spacing', property: 'margin', label: 'Margin' },
+      { key: 'od_fs_end_1', type: 'accordion', label: '', endpoint: true },
+    ];
+    const normalized = spacingEdges.normalizeStudioSpacingGroups(sectionFields, 'Spacing');
+    assert.equal(normalized.filter(f => f.type === 'accordion' && !f.endpoint).length, 1);
+    assert.equal(normalized[1].key, spacingEdges.STUDIO_SPACING_ACCORDION_KEY);
+    assert.equal(normalized[1].label, 'Spacing');
+    assert.equal(normalized[1].open_by_default, false);
+
+    // Preserves mixed non-spacing accordions (e.g. devices containing [padding, color]).
+    const mixedFields = [
+      { key: 'devices', type: 'accordion', label: 'Devices', open_by_default: true },
+      { key: 'padding', type: 'spacing', property: 'padding', label: 'Padding' },
+      { key: 'color', type: 'color', label: 'Color' },
+    ];
+    const untouched = spacingEdges.normalizeStudioSpacingGroups(mixedFields, 'Spacing');
+    assert.deepEqual(untouched.map(f => f.key), ['devices', 'padding', 'color']);
+
+    // Omits Spacing group if no spacing fields exist.
+    const spacerFields = [{ key: 'height', type: 'range', label: 'Height' }];
+    assert.deepEqual(spacingEdges.normalizeStudioSpacingGroups(spacerFields, 'Spacing'), spacerFields);
+
+    // Summary reflects Unset vs configured spacing.
+    assert.equal(
+      spacingEdges.summarizeSpacingGroup(sectionFields, {}, 'desktop', { unset: 'Unset', padding: 'Padding', margin: 'Margin' }),
+      'Unset',
+    );
+    assert.equal(
+      spacingEdges.summarizeSpacingGroup(
+        sectionFields,
+        { padding: { top: 16, right: 16, bottom: 16, left: 16 }, margin: { mobile: { top: 8 } } },
+        'mobile',
+        { unset: 'Unset', padding: 'Padding', margin: 'Margin' },
+      ),
+      'Padding 16px · Margin',
+    );
+  });
 });

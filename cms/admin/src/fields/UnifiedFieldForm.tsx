@@ -3,7 +3,16 @@ import { ResponsiveActions } from './controls/ResponsiveActions.tsx';
 import { FieldShell } from './controls/FieldShell.tsx';
 import { metadataLabel } from '../i18n/metadata.ts';
 import { displayMetadata } from '../i18n/metadata.ts';
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
+import {
+  extractOwnViewportSpacing,
+  normalizeStudioSpacingGroups,
+  parseSpacingBox,
+  patchResponsiveSpacingBox,
+  resolveSpacingInheritedBox,
+  STUDIO_SPACING_ACCORDION_KEY,
+  summarizeSpacingGroup,
+} from './spacingEdges.ts';
 import { useI18n } from '../i18n/index.tsx';
 import { evaluateConditions } from './conditions.ts';
 import { FieldVariantContext, LEFT_LABEL_EXEMPT_TYPES } from './fieldControlTheme.ts';
@@ -355,9 +364,16 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
             return (
               <SpacingControl
                 field={field}
-                value={effectiveVal}
+                value={isResp ? extractOwnViewportSpacing(rawValue, viewport) : parseSpacingBox(rawValue)}
+                fallbackValue={isResp ? resolveSpacingInheritedBox(rawValue, viewport, field.default) : parseSpacingBox(field.default)}
                 disabled={isFieldDisabled}
-                onChange={emitValue}
+                onChange={nextBox => {
+                  if (!isResp) {
+                    commit(nextBox ?? {});
+                    return;
+                  }
+                  commit(patchResponsiveSpacingBox(rawValue, viewport, nextBox));
+                }}
               />
             );
           case 'entry_ref':
@@ -442,7 +458,10 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
       return Object.keys(fieldErrors).some(key => key === path || key.startsWith(path + '.') || key.startsWith(path + '['));
     };
     const renderItemList = (items: readonly FieldSpec[]): React.ReactNode => {
-      const segments = groupItemsIntoSegments(items);
+      const normalizedItems = context === 'studio_block' && !fieldPathPrefix
+        ? normalizeStudioSpacingGroups(items, __("Spacing"))
+        : items;
+      const segments = groupItemsIntoSegments(normalizedItems);
       return (
         <div className="od-field-grid-scope space-y-3">
           {segments.map((seg, idx) => {
@@ -475,12 +494,20 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                   const accKey = `${statePrefix}:${section.header.key}`;
                   const hasError = section.items.some(hasFieldError);
                   const isOpen = hasError || (openAccordions[accKey] ?? Boolean(section.header.open_by_default));
+                    const summaryText = section.header.key === STUDIO_SPACING_ACCORDION_KEY
+                    ? summarizeSpacingGroup(section.items, scopeValues, viewport, {
+                        unset: __("Unset"),
+                        padding: __("Padding"),
+                        margin: __("Margin"),
+                      })
+                    : undefined;
                   return (
                     <FieldAccordionGroup
                       key={section.header.key}
                       header={section.header}
                       open={isOpen}
                       hasError={hasError}
+                      summary={summaryText}
                       onToggle={() => {
                         setOpenAccordions(prev => {
                           const next: Record<string, boolean> = { ...prev };
@@ -525,6 +552,13 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
       </div>
     );
   };
+
+  const errorSig = fieldErrors ? Object.keys(fieldErrors).sort().join('|') : '';
+  useEffect(() => {
+    if (!errorSig || !surface.current) return;
+    const target = surface.current.querySelector<HTMLElement>('[aria-invalid="true"], input, select');
+    target?.focus();
+  }, [errorSig, surface]);
 
   const rendered = useMemo(
     () => scopeRenderer(displayMetadata(fields), values, onChange, disabled, ''),

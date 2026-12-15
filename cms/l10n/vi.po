@@ -42865,3 +42865,9 @@ msgstr "Chỉ cho phép thẻ <section> cho phần lồng bên trong hoặc vùn
 
 msgid "Tag options are restricted by the current template policy."
 msgstr "Tùy chọn thẻ HTML bị giới hạn bởi chính sách mẫu hiện tại."
+
+msgid "Unset"
+msgstr "Chưa đặt"
+
+msgid "Mixed"
+msgstr "Nhiều giá trị"
