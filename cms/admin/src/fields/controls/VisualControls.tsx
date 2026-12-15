@@ -247,7 +247,7 @@ export const IconPickerControl: React.FC<{
             {status !== 'ready' ? <p role="status" className="text-xs">{status === 'error' ? __("Could not load builder icons.") : __("Loading…")}</p> : filtered.length === 0 ? (
               <p className="text-xs text-zinc-500">{__("No matching icon found.")}</p>
             ) : (
-              <div ref={grid} className="grid max-h-56 grid-cols-[repeat(auto-fill,minmax(32px,1fr))] gap-1 overflow-y-auto p-1">
+              <div ref={grid} className="grid max-h-56 grid-cols-[repeat(auto-fill,minmax(40px,1fr))] gap-1 overflow-y-auto p-1">
                 {filtered.slice(index * size, (index + 1) * size).map(icon => {
                   const selected = icon.name === current;
                   const title = [icon.label, icon.name, icon.source === 'plugin' ? [__("Plugin"), icon.owner_id].join(' · ') : icon.source === 'theme' ? __("Theme") : __("Core"), icon.override ? '↪ ' + __("Core") : ''].filter(Boolean).join(' · ');

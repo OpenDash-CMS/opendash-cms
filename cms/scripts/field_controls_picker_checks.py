@@ -1,5 +1,7 @@
 """Chrome checks for FC07. Only the picker APIs use fixture data."""
 import json
+import re
+from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import expect
@@ -12,7 +14,10 @@ def check_pickers(page, base, artifacts):
         {'id': 21, 'name': 'Store', 'parent_id': None},
         {'id': 22, 'name': 'Tea', 'parent_id': 21},
     ]
-    icons = [{'source': 'core', 'name': f'icon-{i}'} for i in range(60)]
+    catalog = (Path(__file__).parents[1] / 'admin/src/fields/icons.ts').read_text()
+    names = re.findall(r"name: '([^']+)', paths:", catalog)[:60]
+    assert len(names) == 60
+    icons = [{'source': 'core', 'name': name} for name in names]
     icons.append({'source': 'plugin', 'name': 'shop:parcel', 'owner_id': 'shop',
                   'metadata': {'category': 'commerce', 'keywords': ['đóng gói']}})
     fail = {'terms', 'entry'}
@@ -40,6 +45,15 @@ def check_pickers(page, base, artifacts):
     for pattern in ['**/taxonomy/terms?*', '**/taxonomy/definitions/category',
                     '**/builder/icons', '**/entry-table?*']:
         page.route(pattern, respond)
+    # Keep one old response pending even if the caller aborts its request.
+    page.add_init_script('''const originalFetch = window.fetch;
+      window.fetch = async (url, init) => {
+        if (!String(url).includes('q=first')) return originalFetch(url, init);
+        const old = await originalFetch(url, {...init, signal: undefined});
+        await new Promise(resolve => window.setTimeout(resolve, 750));
+        window.lateResult = true;
+        return old;
+      };''')
     page.goto(base + '/scripts/field-control-harness.html?pickers')
 
     def field(key):
@@ -66,9 +80,12 @@ def check_pickers(page, base, artifacts):
     expect(trigger).to_be_focused()
     assert values()['link'] == old
     trigger.click()
-    search.fill('first')
+    with page.expect_request(lambda req: 'entry-table?' in req.url and 'q=first' in req.url):
+        search.fill('first')
     search.fill('final')
     result = link.locator('[data-link-result]')
+    expect(result).to_contain_text('final')
+    page.wait_for_function('window.lateResult === true')
     expect(result).to_contain_text('final')
     result.click()
     expect(trigger).to_be_focused()
@@ -125,6 +142,6 @@ def check_pickers(page, base, artifacts):
         if width == 307:
             page.locator('#pickers').screenshot(path=str(artifacts / 'pickers.png'))
     results.first.click()
-    assert values()['icon'] == 'icon-0'
+    assert values()['icon'] == names[0]
     expect(opener).to_be_focused()
     print('PASS icon sources, paging, unavailable selection, retry and widths', flush=True)

@@ -138,13 +138,15 @@ export const TermRefControl: React.FC<{
   const options = [...index.values()];
   const missing = selectedIds.filter(tid => !index.has(tid));
   const summary = tags || !data || data.failed ? selectedIds : missing;
-  const canClear = !multiple && !field.required && selectedIds.length && !missing.length && !select;
+  const canClear = !multiple && !field.required && selectedIds.length > 0 && !missing.length && !select;
 
   return (
     <div className={FIELD_CONTROL_GRID_CLASS} data-testid={`field-term-ref-${field.key}`}>
-      <FieldLabelHeader htmlFor={id} label={label} required={field.required} />
-      {!!canClear && <button type="button" disabled={disabled} onClick={() => onChange(null)}
-        className="justify-self-end text-xs font-medium text-od-accent hover:underline">{__('Clear')}</button>}
+      <div className="col-span-full flex min-w-0 flex-wrap items-center justify-between gap-1.5">
+        <FieldLabelHeader htmlFor={id} label={label} required={field.required} />
+        {canClear && <button type="button" disabled={disabled} onClick={() => onChange(null)}
+          className="rounded border border-zinc-200 bg-white px-2 text-xs text-zinc-700 hover:bg-zinc-50">{__('Clear')}</button>}
+      </div>
       <div className="col-span-full min-w-0 space-y-1.5">
         {summary.length > 0 && (!select || !data || data.failed) && (
           <div className="flex flex-wrap gap-1">
