@@ -1,9 +1,10 @@
-import { createContext, useMemo, type ReactNode } from 'react';
+import { FieldThemeColors } from '../fields/fieldControlTheme.ts';
+import { useMemo, type ReactNode } from 'react';
 import type { ThemeDesignTokens } from '../api/designTokens.ts';
 import type { ThemeOptionsSnapshot } from '../api/themes.ts';
 import type { FieldSpec } from '../fields/types.ts';
 
-export const StudioThemeColors = createContext<Array<{ value: string; title: string }>>([]);
+export const StudioThemeColors = FieldThemeColors;
 export function StudioThemeColorsProvider({ snapshot, values, designTokens, children }: {
   snapshot: ThemeOptionsSnapshot | null; values: Record<string, unknown> | null; designTokens?: ThemeDesignTokens | null; children: ReactNode;
 }) {

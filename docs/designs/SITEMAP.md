@@ -12,7 +12,7 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 | Design Document | Date | Author | Status | Components | Description |
 | --- | --- | --- | --- | --- | --- |
 | [Pre-V1 Compatibility Layer Retirement, Format-1 Branch Removal & Documentation Hygiene (`pre-v1-legacy-retirement`)](pre-v1-legacy-retirement.md) | 2026-12-15 | Orion | Implemented | Core, Engine | Gỡ bỏ các lớp tương thích. |
-| [OpenDash Field Controls UI/UX Master Plan](field-controls-master-plan.md) | 2026-12-15 | Codex | Implemented | Admin, Studio, F… | FC01–FC09, Link, Icon & Repeater. |
+| [OpenDash Field Controls UI/UX Master Plan](field-controls-master-plan.md) | 2026-12-15 | Codex | Implemented ([Verif](../verification/field-controls.md)) | Admin, Studio, F… | FC01–FC11 shared field controls & RichText. |
 | [OpenDash Dynamic Data Binding Master Plan](dynamic-data-binding-master-plan.md) | 2026-12-15 | Codex | Implemented ([Verif](../verification/dynamic-data-binding.md)) | Engine, Core blo… | F09 linked term fields and. |
 | [Tùy biến Đường dẫn Ecommerce (`Settings → Permalinks → Ecommerce`), Dựng Trang `/shop` Kéo-Thả Builder & Chọn Nhanh Link Cửa Hàng Trong Menu Studio (`storefront-shop-builder-and-permalinks`)](storefront-shop-builder-and-permalinks.md) | 2026-12-14 | Orion | Implemented | Core, Engine | Cho phép cấu hình 7 slug. |
 | [Tái cấu trúc Customize Studio 4 Nhóm, Live Design Tokens Editor & Preview Switcher (`studio-customizer-ia-and-design-tokens`)](studio-customizer-ia-and-design-tokens.md) | 2026-12-14 | Orion | Implemented | Core, Engine | Tái cấu trúc Studio 4 nhóm. |

@@ -18,39 +18,18 @@ export const GalleryControl: React.FC<{
   onApiError: (error: unknown, fallback: string) => void;
 }> = ({ field, value, csrfToken, disabled = false, onChange, onApiError }) => {
   const { __, _x, _n } = useI18n();
-  const [announcement, announce] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement | null>(null);
-  const list = useRef<HTMLUListElement>(null);
   const close = () => {
     setPickerOpen(false);
     requestAnimationFrame(() => trigger.current?.focus());
   };
-  const focusItem = (index: number) => requestAnimationFrame(() => {
-    const item = list.current?.children[index] as HTMLElement | undefined;
-    (item?.querySelector<HTMLButtonElement>('[data-sort]') ?? trigger.current)?.focus();
-  });
   const ids = Array.isArray(value)
     ? value.filter((v): v is string => typeof v === 'string' && v.length > 0)
     : [];
   const maxItems = Math.max(1, Math.min(50, field.max_items ?? 50));
   const acceptKind: MediaKind | 'any' =
     field.media_kind === 'video' ? 'video' : field.media_kind === 'any' ? 'any' : 'image';
-
-  const sort = useGallerySort(ids, disabled, (from, to) => {
-    if (disabled || from === to || to < 0 || to >= ids.length) return;
-    const copy = [...ids];
-    copy.splice(to, 0, ...copy.splice(from, 1));
-    onChange(copy);
-    announce(__('Moved to position {{value1}}.', { value1: to + 1 }));
-    focusItem(to);
-  });
-  const hint = __('Drag or use the arrow keys to reorder.');
-
-  const remove = (index: number) => {
-    onChange(ids.filter((_, i) => i !== index));
-    focusItem(Math.min(index, ids.length - 2));
-  };
 
   return (
     <div className={FIELD_CONTROL_GRID_CLASS + " od-gallery"} data-testid={`field-gallery-${field.key}`}>
@@ -81,35 +60,12 @@ export const GalleryControl: React.FC<{
       </div>
 
       <div className="col-span-full">
-        <span role="status" className="sr-only">{announcement}</span>
-        {ids.length === 0 ? (
+        {ids.length === 0 && (
           <div className="rounded-lg border border-dashed border-zinc-300 bg-zinc-50/70 px-3 py-4 text-center text-xs text-zinc-500">
             {__("No media items selected yet.")}
           </div>
-        ) : (
-          <ul ref={list} className="od-gallery-list">
-            {ids.map((id, idx) => (
-              <li key={id} className="od-gallery-item">
-                <button type="button" data-sort="" disabled={disabled} {...sort(idx)}
-                  aria-label={'#' + (idx + 1) + ' · ' + hint} title={hint}
-                  aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End"
-                  className="od-gallery-handle rounded-lg">
-                  <GalleryPreview id={id} video={acceptKind === 'video'} />
-                  <span aria-hidden="true" className="absolute bottom-1 left-1 rounded bg-black/65 px-1.5 text-[11px] font-medium leading-5 text-white">
-                    {idx + 1}
-                  </span>
-                </button>
-                <button type="button" disabled={disabled} aria-label={__('Remove')} title={__('Remove')}
-                  onClick={() => remove(idx)}
-                  className="absolute right-0 top-0 size-8 rounded-full text-zinc-700 hover:text-rose-700 disabled:opacity-50">
-                  <span className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-white/95 shadow-sm">
-                    <CoreIconSvg name="x" size={15} />
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
         )}
+        <GalleryGrid ids={ids} video={acceptKind === 'video'} disabled={disabled} onChange={onChange} trigger={trigger} />
       </div>
 
       {pickerOpen && (
@@ -130,6 +86,65 @@ export const GalleryControl: React.FC<{
     </div>
   );
 };
+
+export function GalleryGrid({ ids, video = false, disabled, onChange, trigger, removeLabel }: {
+  ids: string[];
+  video?: boolean;
+  disabled: boolean;
+  onChange: (ids: string[]) => void;
+  trigger: React.RefObject<HTMLButtonElement>;
+  removeLabel?: string;
+}) {
+  const { __ } = useI18n();
+  const [announcement, announce] = useState('');
+  const list = useRef<HTMLUListElement>(null);
+  const focusItem = (index: number) => requestAnimationFrame(() => {
+    const item = list.current?.children[index] as HTMLElement | undefined;
+    (item?.querySelector<HTMLButtonElement>('[data-sort]') ?? trigger.current)?.focus();
+  });
+  const sort = useGallerySort(ids, disabled, (from, to) => {
+    if (disabled || from === to || to < 0 || to >= ids.length) return;
+    const copy = [...ids];
+    copy.splice(to, 0, ...copy.splice(from, 1));
+    onChange(copy);
+    announce(__('Moved to position {{value1}}.', { value1: to + 1 }));
+    focusItem(to);
+  });
+  const hint = __('Drag or use the arrow keys to reorder.');
+
+  const remove = (index: number) => {
+    onChange(ids.filter((_, i) => i !== index));
+    focusItem(Math.min(index, ids.length - 2));
+  };
+
+  return <>
+    <span role="status" className="sr-only">{announcement}</span>
+    {ids.length > 0 && (
+      <ul ref={list} className="od-gallery-list">
+        {ids.map((id, idx) => (
+          <li key={id} className="od-gallery-item">
+            <button type="button" data-sort="" disabled={disabled} {...sort(idx)}
+              aria-label={'#' + (idx + 1) + ' · ' + hint} title={hint}
+              aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End"
+              className="od-gallery-handle rounded-lg">
+              <GalleryPreview id={id} video={video} />
+              <span aria-hidden="true" className="absolute bottom-1 left-1 rounded bg-black/65 px-1.5 text-[11px] font-medium leading-5 text-white">
+                {idx + 1}
+              </span>
+            </button>
+            <button type="button" disabled={disabled} aria-label={removeLabel ?? __('Remove')} title={removeLabel ?? __('Remove')}
+              onClick={() => remove(idx)}
+              className="absolute right-0 top-0 size-8 rounded-full text-zinc-700 hover:text-rose-700 disabled:opacity-50">
+              <span className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-white/95 shadow-sm">
+                <CoreIconSvg name="x" size={15} />
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    )}
+  </>;
+}
 
 function GalleryPreview({ id, video }: { id: string; video: boolean }) {
   const [missing, setMissing] = useState(false);

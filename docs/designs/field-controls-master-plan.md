@@ -2,14 +2,14 @@
 
 **Status:** Approved
 **Approved By:** Owner
-**Approval Evidence:** 2026-12-15 — Owner duyệt A, B, D, E, F và triển khai FC01–FC04 cùng phần Choose entry của FC07. Owner tiếp tục yêu cầu FC05–FC06, sửa focus của Choose entry, chỉnh nút mở Editor và chuyển thông báo bỏ autosave thành toast. Sau nghiệm thu #788, Owner yêu cầu sửa lỗi 500 khi bỏ bản tự lưu và triển khai phần còn lại của FC07 cùng FC08. Sau nghiệm thu #789, Owner yêu cầu hiện lỗi 500 bị ẩn trong Studio và tiếp tục FC09. Trong lúc review #790, Owner yêu cầu dùng icon cho bốn thao tác Repeater, chỉ mở danh sách taxonomy khi chọn ô và xếp Gallery ba cột có kéo thả. FC10–FC11 thuộc lộ trình.
+**Approval Evidence:** 2026-12-15 — Owner duyệt A, B, D, E, F và triển khai FC01–FC04 cùng phần Choose entry của FC07. Owner tiếp tục yêu cầu FC05–FC06, sửa focus của Choose entry, chỉnh nút mở Editor và chuyển thông báo bỏ autosave thành toast. Sau nghiệm thu #788, Owner yêu cầu sửa lỗi 500 khi bỏ bản tự lưu và triển khai phần còn lại của FC07 cùng FC08. Sau nghiệm thu #789, Owner yêu cầu hiện lỗi 500 bị ẩn trong Studio và tiếp tục FC09. Trong lúc review #790, Owner yêu cầu dùng icon cho bốn thao tác Repeater, chỉ mở danh sách taxonomy khi chọn ô và xếp Gallery ba cột có kéo thả. Sau nghiệm thu #790, Owner yêu cầu triển khai FC10 và FC11.
 **Goldfish Review:** Một vòng design_critic và implementation_readiness tại 161668b5. Gộp 10 nhận xét thành 6 quyết định. Giữ HTML thay cho C theo yêu cầu Owner sau review.
 
 **Date:** 2026-12-15
 
 **Author:** Codex
 
-**Baseline:** `26efa5a4` · React Admin · 0 migration · 0 dependency mới · chưa triển khai
+**Baseline:** `26efa5a4` · React Admin · 0 migration · 0 dependency mới
 
 **Phạm vi:** FC01–FC11. Một bộ điều khiển cho năm ngữ cảnh FieldSpec. Không gắn kế hoạch với lịch phát hành.
 
@@ -333,7 +333,7 @@ Sửa lỗi hồi quy khi bỏ bản tự lưu trước khi chỉnh các nhóm. 
 
 ### Verification Plan
 
-**Ma trận sau khi triển khai.** Các hàng dưới đây chưa được chứng nhận trên UI mới.
+**Ma trận sau khi triển khai.** Xem [phạm vi đã chạy và các giới hạn](../verification/field-controls.md).
 
 | Nhóm | Điều kiện đạt |
 | --- | --- |
@@ -350,7 +350,7 @@ python3 cms/scripts/run-tests.py --check
 npm --prefix cms/admin run typecheck
 ```
 
-**Tầng 1** trên feature worktree sau khi hoàn tất, đồng bộ main một lần trước đợt kiểm chứng. Biến `BINARY` và `ARTIFACTS` chỉ tới binary của worktree kiểm thử và thư mục bằng chứng riêng. Mỗi kịch bản dùng binary tạo site tạm. Ma trận đối chiếu danh sách loại field từ API thật trước khi thử giao diện với dữ liệu mô phỏng trên cổng Vite riêng. Dùng bài kiểm thử vùng template cho Studio vì `studio_ux_polish_e2e.py` còn yêu cầu `selection.revision_id` của API theme cũ. Bài vùng template không kiểm tra cài đặt theme đời cũ.
+**Tầng 1** trên feature worktree sau khi hoàn tất, đồng bộ main một lần trước đợt kiểm chứng. Biến `BINARY` và `ARTIFACTS` chỉ tới binary kiểm thử và thư mục bằng chứng riêng. Khi chỉ sửa Admin có thể dùng debug main cùng phiên bản backend, nạp index và asset của nhánh qua Playwright trên site tạm. Mỗi kịch bản dùng binary tạo site tạm. Ma trận đối chiếu danh sách loại field từ API thật trước khi thử giao diện với dữ liệu mô phỏng trên cổng Vite riêng. Dùng bài kiểm thử vùng template cho Studio vì `studio_ux_polish_e2e.py` còn yêu cầu `selection.revision_id` của API theme cũ. Bài vùng template không kiểm tra cài đặt theme đời cũ.
 
 ```bash
 python3 cms/scripts/check-tier1-fast.py
@@ -370,3 +370,21 @@ git diff --check
 ```
 
 **Tầng 2** theo lịch gom tính năng hoặc yêu cầu riêng, `python3 cms/scripts/run-tests.py --group all --release` chỉ bao phủ Rust. Ghi riêng kết quả Admin, trình duyệt và những mục chưa chạy. Không đóng gói hoặc phát hành trong kế hoạch này.
+
+## FC10 · Bảng tích hợp và ngoại lệ
+
+Tất cả đường dẫn giao diện bên dưới tính từ `cms/admin/src/`. Danh mục khả dụng do `FieldContext::supports_type` và schema hiệu lực trên máy chủ quyết định. Mỗi nơi giữ cách tải, quyền và thao tác lưu của chính nó. Không chuyển cấu hình thành Theme Options mới.
+
+| Ngữ cảnh | Chủ sở hữu và điểm lưu | Phần dùng chung và lý do giữ ngoại lệ |
+| --- | --- | --- |
+| Block | `builder/BuilderInspector`, `studio/StudioWorkspace`, `studio/studioHeaderActions` và `features/revisions/useStudioMode2Actions` | 27 loại. Block dùng một luồng cuộn, không vẽ tab. Khóa theo node và locale. Các giá trị responsive thuộc block. Entry theo quy trình nháp và xuất bản, template và part theo cơ chế lưu trực tiếp. |
+| Nội dung | `features/editor/PanelFieldSliceForm`, `SingleEditWorkspace`, `features/revisions/useEntryAutosave` | 26 loại. Giữ TinyMCE và trường body có marker, quyền theo trường hiệu lực, thao tác xóa giá trị, thứ tự panel và lưu nháp theo loại bài. |
+| Danh mục | `features/taxonomy/TermMetaFieldGroups`, `TermEditPage` | 26 loại. Giữ ngôn ngữ, nhóm thu gọn, điều kiện và token phiên bản schema khi tạo hoặc sửa. |
+| Tùy chọn | `features/options-pages/CustomOptionsPageView`, `studio/StudioOptionsPanel`, `StudioIdentityAndContactPanel`, `useStudioOptionsState`, `features/shared/OwnerOptionsForm` cho theme | 27 loại theo capability. Giữ bản dịch, giá trị kế thừa và khóa trường chung. Admin dùng grid theo chiều rộng nhóm, căn nhãn theo từng ô. Sidebar Studio dùng HTML, form Admin dùng editor nội tuyến. Các tab ngoài block vẫn hoạt động. |
+| Cấu hình chủ sở hữu | `features/plugins/PluginSettingsTab`, `PluginsPanel`, `features/themes/ThemeFunctionsSection` và `features/shared/OwnerOptionsForm` | 16 loại gồm 3 loại UI và secret chỉ ở cấp đầu. Chỉ nhập thay thế trong ô mật khẩu. Giữ, thay thế và xóa là ba nhánh payload riêng. Không đưa secret vào khôi phục. Tải nhật ký không tải lại bản nháp. |
+| Khai báo schema | `features/field-groups/FieldSpecEditorCard` | Giữ tab thiết kế, outline, thao tác sắp xếp và kiểm tra định nghĩa. Nút và vùng nhập theo Admin, tên dài xuống hàng. Đây là công cụ khai báo. |
+| Settings | `features/settings/ReadingSettingsPanel`, `MultilingualSettingsPage`, `PermalinkSettingsPage`, `ApiTokensPanel`, `OAuthAppsPanel` | Giữ các form Admin riêng cho lựa chọn trang, locale, đường dẫn và cấp quyền có bước xác nhận. Token chỉ hiển thị khi cấp, không áp dụng lưu nháp FieldSpec. |
+| Commerce | `features/commerce/ProductGallerySidebarCard`, `CommerceMoneyInput`, `VariantMatrixEditor`, `CommerceShippingZonesSection`, `CommerceToggleCard` | Thư viện ảnh dùng chung GalleryGrid, giữ MediaPicker và thứ tự ID trên sản phẩm. Tiền, biến thể, vận chuyển và bật tắt module có quy tắc tính, xác nhận và API riêng. |
+| Quản lý plugin | `features/plugins/PluginsPanel` | Cài đặt, bật tắt, thực thi và nhật ký là thao tác quản trị. Chỉ cấu hình theo schema dùng form chủ sở hữu. |
+
+Các control nhập liệu dùng widget tại `fields/widgets/` và bảng màu qua context. Giữ export tương thích tại `builder/StudioFieldControls/` cùng adapter soạn HTML mở rộng. Kiểm tra riêng quyền và lưu của host trước khi chuyển thêm form viết tay.

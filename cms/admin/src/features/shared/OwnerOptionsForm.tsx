@@ -148,6 +148,7 @@ export const OwnerOptionsForm: React.FC<OwnerOptionsFormProps> = ({
 
   const renderFields = () => (
     <UnifiedFieldForm
+      key={JSON.stringify([ownerKind, ownerId, locale, version])}
       fields={fields}
       context={ownerKind === 'theme' ? 'options' : 'owner_settings'}
       layoutMode={hideSubmitButton ? 'sidebar' : 'grid'}
@@ -160,7 +161,7 @@ export const OwnerOptionsForm: React.FC<OwnerOptionsFormProps> = ({
       siteTimezone={resolvedTimezone}
       csrfToken={csrfToken}
       locale={locale}
-      disabled={saving}
+      disabled={saving || !csrfToken}
       onApiError={onApiError}
     />
   );
@@ -188,7 +189,7 @@ export const OwnerOptionsForm: React.FC<OwnerOptionsFormProps> = ({
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (!prepareFields()) return;
+        if (!csrfToken || saving || !dirty || !prepareFields('save', event.currentTarget)) return;
         onSubmit?.();
       }}
       data-testid={testId}
