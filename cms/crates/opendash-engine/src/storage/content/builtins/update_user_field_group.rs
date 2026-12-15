@@ -4,8 +4,8 @@ use crate::storage::content::builtins::sync_field_groups::{
     verify_snapshots_after_write_in_tx,
 };
 
-pub async fn create_user_field_group(
-    db: &SqlitePool,
+pub(in crate::storage) async fn create_user_field_group_in_tx(
+    tx: &mut SqliteConnection,
     input: &UserFieldGroupInput,
 ) -> ApiResult<FieldGroupRecord> {
     let (scoped_id, norm) = input
@@ -19,7 +19,6 @@ pub async fn create_user_field_group(
     let presentation_json = serde_json::to_string(&norm.presentation)?;
     let domain_str = domain_to_db(norm.domain);
 
-    let mut tx = begin_content_write_tx(db).await?;
     let existing: Option<String> =
         sqlx::query_scalar("SELECT group_id FROM content_field_groups WHERE group_id = ?")
             .bind(&group_id)
@@ -31,7 +30,7 @@ pub async fn create_user_field_group(
         ));
     }
 
-    let snapshots = collect_target_snapshots_in_tx(&mut tx, norm.domain, &targets, false).await?;
+    let snapshots = collect_target_snapshots_in_tx(tx, norm.domain, &targets, false).await?;
 
     sqlx::query(
         "INSERT INTO content_field_groups
@@ -55,18 +54,23 @@ pub async fn create_user_field_group(
     .execute(&mut *tx)
     .await?;
 
-    upsert_group_targets_in_tx(&mut tx, &group_id, &[], &targets, &[], false).await?;
-    verify_snapshots_after_write_in_tx(&mut tx, &snapshots, true).await?;
+    upsert_group_targets_in_tx(tx, &group_id, &[], &targets, &[], false).await?;
+    verify_snapshots_after_write_in_tx(tx, &snapshots, true).await?;
 
-    let created = load_field_group_in_tx(&mut tx, &group_id)
+    let created = load_field_group_in_tx(tx, &group_id)
         .await?
         .ok_or_else(|| ApiError::internal("Không thể tải field group vừa tạo."))?;
-    super::sync_field_groups::sync_search_for_field_group_targets_in_tx(
-        &mut tx,
-        norm.domain,
-        &targets,
-    )
-    .await?;
+    super::sync_field_groups::sync_search_for_field_group_targets_in_tx(tx, norm.domain, &targets)
+        .await?;
+    Ok(created)
+}
+
+pub async fn create_user_field_group(
+    db: &SqlitePool,
+    input: &UserFieldGroupInput,
+) -> ApiResult<FieldGroupRecord> {
+    let mut tx = begin_content_write_tx(db).await?;
+    let created = create_user_field_group_in_tx(&mut tx, input).await?;
     tx.commit().await?;
     crate::cache::SiteCacheEpoch::global().bump();
     Ok(created)

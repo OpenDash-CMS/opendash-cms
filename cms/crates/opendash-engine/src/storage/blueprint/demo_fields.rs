@@ -271,3 +271,96 @@ pub(super) fn check_value(
     }
     Ok(())
 }
+
+pub(super) fn rewrite_term_media_values(
+    values: &mut BTreeMap<String, Value>,
+    specs: &[FieldSpec],
+    media_map: &BTreeMap<String, String>,
+    reverse_keys: &BTreeMap<String, String>,
+    export: bool,
+    base: &str,
+) -> Result<()> {
+    for (k, v) in values.iter_mut() {
+        let path = format!("{base}.{k}");
+        let Some(spec) = specs.iter().find(|s| !s.is_ui_only() && &s.key == k) else {
+            return Err(bad(&path));
+        };
+        rewrite_term_field_value(spec, v, media_map, reverse_keys, export, &path)?;
+    }
+    Ok(())
+}
+
+fn rewrite_term_field_value(
+    spec: &FieldSpec,
+    val: &mut Value,
+    media_map: &BTreeMap<String, String>,
+    reverse_keys: &BTreeMap<String, String>,
+    export: bool,
+    path: &str,
+) -> Result<()> {
+    match spec.field_type {
+        FieldType::Media => {
+            let s = val.as_str().ok_or_else(|| bad(path))?;
+            if s.is_empty() {
+                return Ok(());
+            }
+            if export {
+                let key = reverse_keys.get(s).ok_or_else(|| bad(path))?;
+                *val = json!(format!("$media:{key}"));
+            } else {
+                let key = s.strip_prefix("$media:").ok_or_else(|| bad(path))?;
+                let id = media_map.get(key).ok_or_else(|| bad(path))?;
+                *val = json!(id);
+            }
+        }
+        FieldType::Gallery => {
+            let arr = val.as_array_mut().ok_or_else(|| bad(path))?;
+            let mut seen = BTreeSet::new();
+            for (i, item) in arr.iter_mut().enumerate() {
+                let at = format!("{path}[{i}]");
+                let s = item.as_str().ok_or_else(|| bad(&at))?;
+                if export {
+                    if !seen.insert(s.to_owned()) {
+                        return Err(bad(&at));
+                    }
+                    let key = reverse_keys.get(s).ok_or_else(|| bad(&at))?;
+                    *item = json!(format!("$media:{key}"));
+                } else {
+                    let key = s.strip_prefix("$media:").ok_or_else(|| bad(&at))?;
+                    let id = media_map.get(key).ok_or_else(|| bad(&at))?;
+                    if !seen.insert(id.clone()) {
+                        return Err(bad(&at));
+                    }
+                    *item = json!(id);
+                }
+            }
+        }
+        FieldType::Group => {
+            let obj = val.as_object_mut().ok_or_else(|| bad(path))?;
+            for (k, child) in obj.iter_mut() {
+                let at = format!("{path}.{k}");
+                let Some(sub) = spec.fields.iter().find(|s| !s.is_ui_only() && &s.key == k) else {
+                    return Err(bad(&at));
+                };
+                rewrite_term_field_value(sub, child, media_map, reverse_keys, export, &at)?;
+            }
+        }
+        FieldType::Repeater => {
+            let arr = val.as_array_mut().ok_or_else(|| bad(path))?;
+            for (i, row) in arr.iter_mut().enumerate() {
+                let row_path = format!("{path}[{i}]");
+                let obj = row.as_object_mut().ok_or_else(|| bad(&row_path))?;
+                for (k, child) in obj.iter_mut() {
+                    let at = format!("{row_path}.{k}");
+                    let Some(sub) = spec.fields.iter().find(|s| !s.is_ui_only() && &s.key == k)
+                    else {
+                        return Err(bad(&at));
+                    };
+                    rewrite_term_field_value(sub, child, media_map, reverse_keys, export, &at)?;
+                }
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}

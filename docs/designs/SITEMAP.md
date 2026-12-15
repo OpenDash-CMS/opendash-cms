@@ -11,6 +11,7 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 
 | Design Document | Date | Author | Status | Components | Description |
 | --- | --- | --- | --- | --- | --- |
+| [Portable taxonomy data for theme demos](demo-taxonomy.md) | 2026-12-16 | Codex | Implemented ([Verification](../verification/demo-taxonomy.md)) | Core, Engine, CLI | Package selected public term fields and descriptions. |
 | [OpenDash Studio Block Experience Master Plan](studio-block-experience-master-plan.md) | 2026-12-15 | Codex | Implemented ([Verification](../verification/studio-block-experience.md)) | Engine, Admin, Studio, Themes | BX01–BX12 · Layout responsive, Spacing, Add block, kiểm kê Core và QA theme. |
 | [Blueprint Homepage and Posts Page](blueprint-posts-page.md) | 2026-12-16 | Codex | Implemented ([Verification](../verification/blueprint-posts-page.md)) | Core, Engine, Blueprint | Select both Reading Pages by slug when importing site content. |
 | [OpenDash V1 Database Migrator](v1-database-migrator.md) | 2026-12-15 | Codex | Implemented | CLI, Engine, Core | Offline conversion of verified pre-V1 snapshots into separate, reconciled V1 sites. |

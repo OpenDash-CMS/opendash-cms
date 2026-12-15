@@ -1,6 +1,6 @@
 //! Offline only. Resolve the explicit site before opening the existing database.
 use super::*;
-use crate::storage::blueprint::demo::{Action, run_demo};
+use crate::storage::blueprint::demo::{Action, ExportRequest, run_demo};
 use serde_json::{Value, json};
 
 pub(super) fn run(args: &[OsString]) -> i32 {
@@ -11,11 +11,16 @@ pub(super) fn run(args: &[OsString]) -> i32 {
 fn request(args: &[OsString]) -> Result<Value, &'static str> {
     let mut it = args.iter().map(|v| v.to_str().unwrap_or(""));
     let verb = it.next().ok_or("missing_action")?;
-    let dir = it
-        .next()
-        .filter(|s| !s.is_empty() && !s.starts_with('-'))
-        .ok_or("missing_directory")?;
+    let dir = if verb == "capabilities" {
+        ""
+    } else {
+        it.next()
+            .filter(|s| !s.is_empty() && !s.starts_with('-'))
+            .ok_or("missing_directory")?
+    };
     let mut targets = vec![];
+    let mut term_descriptions = vec![];
+    let mut term_groups = vec![];
     let mut expect = None;
     let mut json = false;
     while let Some(arg) = it.next() {
@@ -35,11 +40,37 @@ fn request(args: &[OsString]) -> Result<Value, &'static str> {
                     .ok_or("missing_target")?
                     .to_owned(),
             ),
+            "--term-description" if verb == "export" && term_descriptions.len() < 64 => {
+                term_descriptions.push(
+                    it.next()
+                        .filter(|k| !k.starts_with('-') && !k.is_empty())
+                        .ok_or("missing_term_description")?
+                        .to_owned(),
+                )
+            }
+            "--term-group" if verb == "export" && term_groups.len() < 64 => term_groups.push(
+                it.next()
+                    .filter(|k| !k.starts_with('-') && !k.is_empty())
+                    .ok_or("missing_term_group")?
+                    .to_owned(),
+            ),
             _ => return Err("invalid_argument"),
         }
     }
+    if verb == "capabilities" {
+        return Ok(json!({
+            "ok": true,
+            "demo_versions": [1, 2],
+            "term_descriptions": true,
+            "term_groups": true
+        }));
+    }
     let action = match verb {
-        "export" => Action::Export(targets),
+        "export" => Action::Export(ExportRequest {
+            targets,
+            term_descriptions,
+            term_groups,
+        }),
         "preview" => Action::Preview,
         "apply" => Action::Apply(expect.ok_or("missing_digest")?),
         _ => return Err("invalid_action"),
