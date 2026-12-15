@@ -11,7 +11,7 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 
 | Design Document | Date | Author | Status | Components | Description |
 | --- | --- | --- | --- | --- | --- |
-| [OpenDash V1 Database Migrator](v1-database-migrator.md) | 2026-12-15 | Codex | Approved | CLI, Engine, Core | Offline conversion of verified pre-V1 snapshots into separate, reconciled V1 sites. |
+| [OpenDash V1 Database Migrator](v1-database-migrator.md) | 2026-12-15 | Codex | Implemented | CLI, Engine, Core | Offline conversion of verified pre-V1 snapshots into separate, reconciled V1 sites. |
 | [Pre-V1 Compatibility Layer Retirement, Format-1 Branch Removal & Documentation Hygiene (`pre-v1-legacy-retirement`)](pre-v1-legacy-retirement.md) | 2026-12-15 | Orion | Implemented | Core, Engine | Gỡ bỏ các lớp tương thích. |
 | [OpenDash Field Controls UI/UX Master Plan](field-controls-master-plan.md) | 2026-12-15 | Codex | Implemented ([Verif](../verification/field-controls.md)) | Admin, Studio, F… | FC01–FC11 shared field controls & RichText. |
 | [OpenDash Dynamic Data Binding Master Plan](dynamic-data-binding-master-plan.md) | 2026-12-15 | Codex | Implemented ([Verif](../verification/dynamic-data-binding.md)) | Engine, Core blo… | F09 linked term fields and. |
