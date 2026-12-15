@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 
-// Valid edits reach onChange immediately. Only incomplete text lives in the mounted field.
+// Valid edits reach onChange immediately. Incomplete text stays local to the editing session.
 // Never place typed values or credentials in a shared draft, log or storage.
 const pending = new Set<HTMLInputElement>();
 const resumed = new Set<() => void>();

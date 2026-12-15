@@ -1,4 +1,4 @@
-import { FieldUiSession } from '../fields/fieldUiState.ts';
+import { FieldUiSession, IncompleteFields } from '../fields/fieldUiState.ts';
 import { prepareFields } from '../fields/usePendingInput.ts';
 import { useBuilderShortcuts } from './useBuilderShortcuts.ts';
 import { allowsChange } from '../builder/document/nodePolicy.ts';
@@ -240,6 +240,7 @@ export const StudioWorkspace: React.FC<Props> = ({
 
   // Undo / Redo stack for active BuilderDocument
   const documentScope = JSON.stringify([siteInstanceId, user?.id, user?.role, resetToken, activeThemeId, selectedTargetKey, effectivePreviewLocale, isMode2 ? [entryTypeKey, entryId] : null]);
+  const incomplete = useMemo(() => new Map(), [documentScope]);
   const fieldUi = useMemo(() => new Map(), [documentScope]);
   const { undoStackRef, redoStackRef, historyCounts, setHistoryCounts, resetHistory, clearHistory } = useStudioHistory<HistorySnapshot>(
     documentScope,
@@ -993,6 +994,7 @@ export const StudioWorkspace: React.FC<Props> = ({
   });
 
   return (
+    <IncompleteFields.Provider value={incomplete}>
     <FieldUiSession.Provider value={fieldUi}>
     <StudioMenuSaveContext.Provider value={menuSave}>
     <StudioThemeColorsProvider snapshot={optionsState.themeSnapshot} values={optionsState.themeDraft} designTokens={designTokens.effectiveDraft}>
@@ -1336,5 +1338,6 @@ export const StudioWorkspace: React.FC<Props> = ({
     </StudioThemeColorsProvider>
     </StudioMenuSaveContext.Provider>
     </FieldUiSession.Provider>
+    </IncompleteFields.Provider>
   );
 };

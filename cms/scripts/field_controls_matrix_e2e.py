@@ -129,7 +129,12 @@ def check(page, base, artifacts):
     color.locator('input[type=text]').fill('#badvalue')
     page.get_by_text('desktop',exact=True).click()
     expect(color.locator('input[type=text]')).to_have_value('#badvalue')
-    page.keyboard.press('Escape')
+    previous = color.locator('input[type=text]').element_handle()
+    page.evaluate('window.remount()')
+    previous.wait_for_element_state('hidden')
+    expect(color.locator('input[type=text]')).to_have_value('#badvalue')
+    color.locator('input[type=text]').press('Escape')
+    expect(color.locator('input[type=text]')).not_to_have_value('#badvalue')
     assert props()['color']=='#11335580'
     scroll.evaluate('el=>el.scrollTop=el.scrollHeight')
     assert abs(header.bounding_box()['y']-scroll.bounding_box()['y']) < 12

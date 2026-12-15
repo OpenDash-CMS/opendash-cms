@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useFieldText } from '../fieldUiState.ts';
 import { useI18n } from '../../i18n/index.tsx';
 import { usePendingInput } from '../usePendingInput.ts';
 
@@ -7,10 +7,9 @@ export function SpacingInput({ value, min, max, unit, disabled, label, testId, u
   testId?: string; update: (n: number) => void; className: string;
 }) {
   const { __ } = useI18n();
-  const [raw, setRaw] = useState<string | null>(null);
+  const [raw, setRaw] = useFieldText(value, testId ?? label, disabled);
   const revert = () => setRaw(null);
   const pending = usePendingInput(raw !== null, revert);
-  useEffect(() => setRaw(null), [value]);
   return <>
     <input {...pending} aria-label={label} data-testid={testId} disabled={disabled}
       type="text" inputMode={min < 0 ? 'text' : 'decimal'} value={raw ?? value}

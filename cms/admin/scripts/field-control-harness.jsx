@@ -5,12 +5,14 @@ import { I18nProvider } from '../src/i18n/index.tsx';
 import { AdminConfirmProvider } from '../src/components/AdminConfirmProvider.tsx';
 import { UnifiedFieldForm } from '../src/fields/UnifiedFieldForm.tsx';
 import { BuilderEditorCore } from '../src/builder/BuilderEditorCore.tsx';
-import { FieldUiSession } from '../src/fields/fieldUiState.ts';
+import { FieldUiSession, IncompleteFields } from '../src/fields/fieldUiState.ts';
 import { prepareFields } from '../src/fields/usePendingInput.ts';
 import '../src/styles.css';
 
 const ignore = () => {};
 function Workspace() {
+  const [revision, remount] = useState(0);
+  React.useEffect(() => { window.remount = () => remount(r=>r+1); }, []);
   const [view, setView] = useState('properties');
   const [viewport, setViewport] = useState('desktop');
   const [doc, change] = useState({schema_version:1,blocks:[{
@@ -24,7 +26,7 @@ function Workspace() {
       <button onClick={()=>{if (prepareFields()) window.saved=doc.blocks[0].props}}>Save</button>
     </div>
     <div data-studio-field-scroll="" id="scroll" className="overflow-y-auto" style={{height:610,width:307}}>
-      <BuilderEditorCore builderView={view} onBuilderViewChange={setView} document={doc}
+      <BuilderEditorCore key={revision} builderView={view} onBuilderViewChange={setView} document={doc}
         selectedId="hero" onSelect={ignore} clipboard={null} onClipboardChange={ignore}
         onChangeDocument={next=>{change(next);return true}} viewport={viewport}
         addTargetParentId={null} onAddTargetParentIdChange={ignore} themeRevision={1}
@@ -47,6 +49,6 @@ function AdminFixture() {
 }
 createRoot(document.getElementById('app')).render(
   <I18nProvider loadBootstrap={async()=>({effective_locale:'en',configured_locale:'en',catalog_etag:'test'})}>
-    <AdminConfirmProvider><FieldUiSession.Provider value={new Map()}>{location.search === '?admin' ? <AdminFixture/> : <Workspace/>}</FieldUiSession.Provider></AdminConfirmProvider>
+    <AdminConfirmProvider><IncompleteFields.Provider value={new Map()}><FieldUiSession.Provider value={new Map()}>{location.search === '?admin' ? <AdminFixture/> : <Workspace/>}</FieldUiSession.Provider></IncompleteFields.Provider></AdminConfirmProvider>
   </I18nProvider>
 );

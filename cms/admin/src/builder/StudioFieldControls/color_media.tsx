@@ -1,3 +1,4 @@
+import { useFieldText } from '../../fields/fieldUiState.ts';
 import { usePendingInput } from '../../fields/usePendingInput.ts';
 import { metadataLabel } from '../../i18n/metadata.ts';
 import { ADMIN_CONTROL_CLASS, AdminButton } from '../../components/AdminPrimitives.tsx';
@@ -48,10 +49,9 @@ export function ColorSwatchControl({
   ];
   const autoId = useId();
   const inputId = id ?? autoId;
-  const [typedColor, setTypedColor] = useState(value);
-  const [invalidColor, setInvalidColor] = useState(false);
-  const draft = usePendingInput(invalidColor, () => { setTypedColor(value); setInvalidColor(false); });
-  useEffect(() => { setTypedColor(value); setInvalidColor(false); }, [value]);
+  const [typedColor, setTypedColor] = useFieldText(value, 'color', disabled);
+  const invalidColor = typedColor !== null;
+  const draft = usePendingInput(invalidColor, () => setTypedColor(null));
   const alpha = allowAlpha && /^#[0-9a-f]{8}$/i.test(value) ? value.slice(7) : '';
   const hexValue = /^#[0-9a-f]{3}$/i.test(value) ? '#' + [...value.slice(1)].map(c => c+c).join('')
     : /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value) ? value.slice(0,7) : (themeColors.find(color => /^#[0-9a-fA-F]{6}$/.test(color.value))?.value ?? '#000000');
@@ -122,14 +122,15 @@ export function ColorSwatchControl({
           id={inputId}
           type="text"
           {...draft}
-          value={typedColor}
+          value={typedColor ?? value}
           disabled={disabled}
           aria-invalid={invalidColor}
           placeholder={__("#hex or var(--od-token-...)")}
           onChange={e => {
-            const next = e.target.value; setTypedColor(next);
+            const next = e.target.value;
             const valid = (allowAlpha || !/^#[0-9a-f]{8}$/i.test(next)) && /^(?:|transparent|#[0-9a-f]{3}|#[0-9a-f]{6}|#[0-9a-f]{8}|var\(--od-token-[a-z0-9-]+\))$/i.test(next);
-            setInvalidColor(!valid); if (valid) onChange(next);
+            setTypedColor(valid ? null : next);
+            if (valid) onChange(next);
           }}
           className={
             isAdmin
@@ -139,7 +140,7 @@ export function ColorSwatchControl({
         />
 
         {invalidColor && <p role="alert" className="text-xs text-rose-700">{__('Invalid color. Press Escape to revert.')}
-          <button type="button" data-revert-field="" onClick={() => { setTypedColor(value); setInvalidColor(false); }} className="underline">{__('Undo')}</button>
+          <button type="button" data-revert-field="" onClick={() => setTypedColor(null)} className="underline">{__('Undo')}</button>
         </p>}
         {showTokens && (
           <div className="flex flex-wrap gap-1 pt-0.5">

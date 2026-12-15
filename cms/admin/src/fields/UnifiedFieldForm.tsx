@@ -1,4 +1,4 @@
-import { useFieldUiState } from './fieldUiState.ts';
+import { FieldScope, useFieldUiState } from './fieldUiState.ts';
 import { ResponsiveActions } from './controls/ResponsiveActions.tsx';
 import { FieldShell } from './controls/FieldShell.tsx';
 import { metadataLabel } from '../i18n/metadata.ts';
@@ -529,7 +529,9 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   );
   return (
     <FieldVariantContext.Provider value={effectiveVariant}>
-      <div ref={surface} className="od-field-surface">{rendered}</div>
+      <FieldScope.Provider value={nodeKey ? JSON.stringify([nodeKey, viewport]) : ''}>
+        <div ref={surface} className="od-field-surface">{rendered}</div>
+      </FieldScope.Provider>
     </FieldVariantContext.Provider>
   );
 };
