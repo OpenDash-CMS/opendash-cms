@@ -1,3 +1,4 @@
+import { NumericInput } from '../../fields/controls/NumericInput.tsx';
 import { metadataLabel } from '../../i18n/metadata.ts';
 import {
   FIELD_CONTROL_GRID_CLASS,
@@ -23,8 +24,8 @@ export function ToggleSwitchControl({
   const controlId = id ?? autoId;
   const isAdmin = variant === 'admin';
   return (
-    <div className="flex items-center justify-between gap-3 py-0.5">
-      <label htmlFor={controlId} className="min-w-0 flex-1 cursor-pointer select-none">
+    <div className="flex min-h-9 items-center justify-between gap-3 py-0.5">
+      <label htmlFor={controlId} className="flex min-h-8 min-w-0 flex-1 cursor-pointer select-none flex-col justify-center">
         <span className={`block ${isAdmin ? 'text-sm font-medium text-zinc-800' : 'text-xs font-medium text-zinc-800'}`}>{label}</span>
         {description && <span className="block text-[11px] text-zinc-500">{description}</span>}
       </label>
@@ -36,7 +37,7 @@ export function ToggleSwitchControl({
         disabled={disabled}
         data-testid={testId}
         onClick={() => onChange(!checked)}
-        className={'relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors disabled:cursor-not-allowed disabled:opacity-45 ' +
+        className={'relative before:absolute before:-inset-y-2 before:-left-2 before:right-0 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors disabled:cursor-not-allowed disabled:opacity-45 ' +
           (isAdmin ? 'focus-visible:outline-2 focus-visible:outline-od-accent ' : 'focus-visible:outline-2 focus-visible:outline-sky-600 ') +
           (checked ? (isAdmin ? 'bg-od-accent' : 'bg-sky-600') : 'bg-zinc-300')}
       >
@@ -124,7 +125,7 @@ export function RangeNumberControl({
       )}
       <div className="col-span-full space-y-1.5">
         {min === 1 && max === 12 && step === 1 && (
-          <div className="grid grid-cols-12 gap-0.5 pt-0.5" role="group" aria-label={label}>
+          <div className="od-column-options grid grid-cols-12 gap-0.5 pt-0.5" role="group" aria-label={label}>
             {Array.from({ length: 12 }, (_, idx) => idx + 1).map(col => (
               <button
                 key={col}
@@ -157,34 +158,12 @@ export function RangeNumberControl({
             }}
             className={`h-1.5 min-w-0 flex-1 cursor-pointer ${isAdmin ? 'accent-od-accent' : 'accent-sky-600'}`}
           />
-          <div
-            className={
-              isAdmin
-                ? 'flex h-9 items-center rounded-md border border-zinc-300 bg-white px-2.5 focus-within:border-od-accent'
-                : 'flex h-7 items-center rounded-md border border-zinc-300 bg-white px-1.5'
-            }
-          >
-            <input
-              id={inputId}
-              type="number"
-              min={min}
-              max={max}
-              step={step}
-              value={value ?? ''}
+          <div className="flex max-w-[48%] flex-wrap items-center justify-end gap-1">
+            <NumericInput id={inputId} min={min} max={max} step={step} value={value}
               placeholder={placeholder ?? (fallbackValue !== undefined ? String(fallbackValue) : '')}
-              disabled={disabled}
-              onChange={e => {
-                const raw = e.target.value;
-                if (raw === '') {
-                  onChange(undefined);
-                  return;
-                }
-                const n = Number(raw);
-                if (Number.isFinite(n)) onChange(n);
-              }}
-              className={`${isAdmin ? 'w-14 text-sm' : 'w-11 text-xs'} bg-transparent text-right font-mono text-zinc-900 tabular-nums focus:outline-none`}
-            />
-            {unit && <span className="ml-1 text-[10px] font-medium text-zinc-500">{unit}</span>}
+              disabled={disabled} onChange={n => onChange(n ?? undefined)}
+              className={`min-w-0 max-w-full rounded-md border border-zinc-300 bg-white px-2 text-right font-mono tabular-nums focus-visible:outline-2 focus-visible:outline-od-accent ${isAdmin ? 'h-9 w-24 text-sm' : 'h-8 w-20 text-xs'}`} />
+            {unit && <span className="text-xs text-zinc-600">{unit}</span>}
           </div>
         </div>
       </div>

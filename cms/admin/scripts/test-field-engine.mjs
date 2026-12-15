@@ -432,3 +432,28 @@ it('distinguishes fallback, legacy values and resettable device overrides', () =
   assert.equal(state({desktop:4,mobile:4},'mobile').source,'own');
   assert.deepEqual(raw,{desktop:4,tablet:0,mobile:null});
 });
+
+const typed = await import(transpileTsFile(path.join(SRC_FIELDS_DIR, 'typedValues.ts'), 'fields/typedValues'));
+it('preserves unfinished numbers and separates empty, zero, bounds and decimal steps', () => {
+  const parse = raw => typed.parseTypedNumber(raw, {min:-1, max:3, step:0.1});
+  for (const bad of ['-', '.', '1.', '1.01', '1e', 'Infinity', '-2', '4', '0x10']) assert.equal(parse(bad), undefined);
+  assert.equal(parse(''), null);
+  assert.equal(parse('0'), 0);
+  assert.equal(parse('-0,5'), -0.5);
+  assert.equal(parse('0.3'), 0.3);
+  assert.equal(parse('3'), 3);
+  assert.equal(typed.parseTypedNumber('1.25', {min:1.05,step:0.1}), 1.25);
+});
+it('accepts site paths, anchors, phone and mail links and rejects invalid URLs and email', () => {
+  for (const s of ['/danh-mục', '#main', '#', 'https://example.org', 'mailto:a@b.org', 'tel:+84111']) assert.ok(typed.validFieldUrl(s),s);
+  for (const s of ['//host','/a/../b','javascript:foo','https://a:b@host','mailto:a@b','tel:abc','/a b']) assert.ok(!typed.validFieldUrl(s),s);
+  for (const s of ['a@b.c', 'a@b', 'a..b@example.org', 'a@b-.org']) assert.ok(!typed.validFieldEmail(s),s);
+  assert.ok(typed.validFieldEmail('hello+news@example.org'));
+});
+it('rejects a skipped wall time and round-trips repeated times using the established offset policy', () => {
+  const zone = 'America/New_York';
+  assert.equal(helpers.parseSiteTzToUtcIso('2026-03-08T02:30',zone),'');
+  const repeated = '2026-11-01T01:30';
+  assert.equal(helpers.formatDateTimeForSiteTz(helpers.parseSiteTzToUtcIso(repeated,zone),zone),repeated);
+  assert.equal(helpers.parseSiteTzToUtcIso('2026-12-01T00:00:01','Asia/Ho_Chi_Minh'),'2026-11-30T17:00:01Z');
+});

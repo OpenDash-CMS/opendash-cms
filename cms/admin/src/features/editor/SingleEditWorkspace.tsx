@@ -1,3 +1,4 @@
+import { useDiscardToast } from '../revisions/useDiscardToast.tsx';
 import { prepareFields } from '../../fields/usePendingInput.ts';
 import { reconcileSeoAcceptance } from "./seoDraft.ts";
 import { useEditorSaveShortcut } from './useEditorSaveShortcut.ts';
@@ -341,7 +342,9 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     setDirty(hasDiff || themeKeyDirtyRef.current || metaboxDirtyRef.current || nextSourceDirty);
   }, []);
 
+  const discard = useDiscardToast(JSON.stringify([siteInstanceId, authGeneration, typeKey, entryId]));
   const revisions = useSingleEditRevisions({
+    onAutosaveDiscarded: discard.show,
     typeKey,
     mode,
     entryId,
@@ -1037,6 +1040,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
           }}
         />
       )}
+      {discard.toast}
       {statusNote && (
         <AdminAlert
           tone={hasStaleConflict || statusNote.includes('(412)') || statusNote.includes('(409)') ? 'error' : 'success'}

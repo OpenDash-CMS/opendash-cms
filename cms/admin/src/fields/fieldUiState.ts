@@ -32,7 +32,7 @@ export const IncompleteFields = createContext<Map<string, Incomplete> | null>(nu
 export const FieldScope = createContext('');
 export const FieldPath = createContext('');
 
-/** Only used by spacing and color. Keep partial text out of the document and undo stack. */
+/** Keep partial text out of the document and undo stack. */
 export function useFieldText(baseline: string | number, slot: string, disabled: boolean) {
   const store = useContext(IncompleteFields);
   const scope = useContext(FieldScope);

@@ -1,5 +1,9 @@
 import { FieldDescription } from './FieldShell.tsx';
-import { useContext } from 'react';
+import { useContext, useLayoutEffect, useState } from 'react';
+import { NumericInput } from './NumericInput.tsx';
+import { useFieldText } from '../fieldUiState.ts';
+import { usePendingInput } from '../usePendingInput.ts';
+import { validFieldEmail, validFieldUrl } from '../typedValues.ts';
 import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useId } from 'react';
 import { RangeNumberControl, ResponsiveDot } from '../../builder/StudioFieldControls.tsx';
@@ -89,26 +93,44 @@ export function TextControl({
   const variant = useFieldVariant();
   const str = typeof value === 'string' ? value : '';
   const descriptionId = useContext(FieldDescription);
-  const inputType = field.type === 'email' ? 'email' : field.type === 'url' ? 'url' : 'text';
+  const { __ } = useI18n();
+  const [partial, setPartial] = useFieldText(str, field.type, !!disabled);
+  const [touched, setTouched] = useState(false);
+  const pending = usePendingInput(partial !== null, () => setPartial(null));
   const maxLen = field.max_chars ?? (field.type === 'email' ? 254 : field.type === 'url' ? 2048 : 512);
-
+  const text = partial ?? str;
+  const size = Array.from(text).length;
+  const invalid = partial !== null && touched;
+  const help = id + '-help';
   return (
     <div className={FIELD_CONTROL_GRID_CLASS}>
-      <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} />
+      <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required}
+        badge={size >= maxLen * .8 ? size + ' / ' + maxLen : undefined} />
       <div className="col-span-full">
         <AffixWrap prepend={field.prepend} append={field.append}>
-          <input
-            id={id}
-            aria-describedby={descriptionId}
-            type={inputType}
-            value={str}
-            maxLength={maxLen}
-            placeholder={metadataLabel(field, 'placeholder', field.placeholder)}
-            disabled={disabled}
-            onChange={e => onChange(e.target.value)}
-            className={fieldInputClass(variant)}
-          />
+          <input {...pending} id={id} aria-invalid={invalid}
+            aria-describedby={[descriptionId, (invalid || field.type === 'url') && help].filter(Boolean).join(' ') || undefined}
+            type={field.type === 'email' ? 'email' : 'text'} inputMode={field.type === 'url' ? 'url' : undefined}
+            value={text} placeholder={metadataLabel(field, 'placeholder', field.placeholder)}
+            disabled={disabled} onBlur={() => setTouched(true)}
+            onChange={e => {
+              const next = e.currentTarget.value;
+              const ok = Array.from(next).length <= maxLen && (!next || (field.type === 'email'
+                ? validFieldEmail(next) : field.type !== 'url' || validFieldUrl(next)));
+              setPartial(ok ? null : next);
+              if (ok) { onChange(next); setTouched(false); }
+            }}
+            onKeyDown={event => {
+              if (event.key === 'Enter' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's')) setTouched(true);
+              pending.onKeyDown(event);
+            }}
+            className={fieldInputClass(variant)} />
         </AffixWrap>
+        {invalid ? <p id={help} role="alert" className="mt-1 text-xs text-rose-700">
+          {size > maxLen ? size + ' / ' + maxLen : field.type === 'email' ? __('Invalid email address.') :
+            __('Invalid URL (use /..., https://..., http://..., #..., mailto: or tel:).')} {' '}
+          <button type="button" data-revert-field="" onClick={() => setPartial(null)} className="underline">{__('Undo')}</button>
+        </p> : field.type === 'url' && <p id={help} className="mt-1 text-xs text-zinc-500">{__('https://... or /path')}</p>}
       </div>
     </div>
   );
@@ -131,20 +153,56 @@ export function TextareaControl({
   const rows = field.rows ?? 4;
   const maxLen = field.max_chars ?? 4000;
   const isCode = field.key === 'html' || maxLen > 65536;
-
+  const { __ } = useI18n();
+  const [partial, setPartial] = useFieldText(str, field.type, !!disabled);
+  const text = partial ?? str;
+  const { ref, ...pending } = usePendingInput<HTMLTextAreaElement>(partial !== null, () => setPartial(null));
+  const [expanded, setExpanded] = useState(false);
+  const [long, setLong] = useState(false);
+  const help = useContext(FieldDescription);
+  const size = Array.from(text).length;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    function fit(input: HTMLTextAreaElement) {
+      const top = input.scrollTop;
+      input.style.height = 'auto';
+      const height = Math.max(input.offsetHeight, input.scrollHeight + 2);
+      input.style.height = Math.min(expanded ? window.innerHeight * .68 : 200, height) + 'px';
+      input.scrollTop = top;
+      setLong(height > 200);
+    }
+    fit(el);
+    let width = el.clientWidth;
+    const resize = new ResizeObserver(() => {
+      if (width !== el.clientWidth) { width = el.clientWidth; fit(el); }
+    });
+    resize.observe(el);
+    return () => resize.disconnect();
+  }, [text, rows, expanded, ref]);
   return (
     <div className={FIELD_CONTROL_GRID_CLASS}>
-      <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} />
-      <textarea
-        id={id}
-        rows={rows}
-        value={str}
-        maxLength={maxLen}
-        placeholder={metadataLabel(field, 'placeholder', field.placeholder)}
-        disabled={disabled}
-        onChange={e => onChange(e.target.value)}
-        className={`col-span-full ${fieldTextareaClass(variant, isCode)}`}
-      />
+      <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required}
+        badge={size >= maxLen * .8 ? size + ' / ' + maxLen : undefined} />
+      {long && <button type="button" aria-controls={id} aria-expanded={expanded}
+        onClick={() => setExpanded(v => !v)} className="rounded px-1 text-xs text-od-accent hover:underline">
+        {expanded ? __('Collapse') : __('Expand')}
+      </button>}
+      <textarea {...pending} ref={ref} id={id} aria-invalid={partial !== null}
+        aria-describedby={[help, partial !== null && id + '-error'].filter(Boolean).join(' ') || undefined}
+        rows={rows} value={text}
+        placeholder={metadataLabel(field, 'placeholder', field.placeholder)} disabled={disabled}
+        onChange={e => {
+          const next = e.currentTarget.value;
+          if (Array.from(next).length > maxLen) { setPartial(next); return; }
+          setPartial(null);
+          onChange(next);
+        }}
+        className={`col-span-full ${fieldTextareaClass(variant, isCode)}`} />
+      {partial !== null && <p id={id + '-error'} role="alert" className="col-span-full text-xs text-rose-700">
+        {size} / {maxLen}{' '}
+        <button type="button" data-revert-field="" onClick={() => setPartial(null)} className="underline">{__('Undo')}</button>
+      </p>}
     </div>
   );
 }
@@ -168,26 +226,9 @@ export function NumberControl({
   const badge = field.unit ? field.unit : undefined;
   const inputNode = (
     <AffixWrap prepend={field.prepend} append={field.append}>
-      <input
-        id={id}
-        type="number"
-        min={field.min}
-        max={field.max}
-        step={field.step ?? 'any'}
-        placeholder={metadataLabel(field, 'placeholder', field.placeholder)}
-        disabled={disabled}
-        value={numVal}
-        onChange={e => {
-          const raw = e.target.value.trim();
-          if (!raw) {
-            onChange(null);
-            return;
-          }
-          const parsed = Number(raw);
-          if (Number.isFinite(parsed)) onChange(parsed);
-        }}
-        className={fieldInputClass(variant)}
-      />
+      <NumericInput id={id} min={field.min} max={field.max} step={field.step}
+        placeholder={metadataLabel(field, 'placeholder', field.placeholder)} disabled={disabled}
+        value={numVal === '' ? undefined : numVal} onChange={onChange} className={fieldInputClass(variant)} />
     </AffixWrap>
   );
 
