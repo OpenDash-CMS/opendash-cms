@@ -66,8 +66,8 @@ impl Input {
     }
     fn read_strict(&mut self, name: &str, cap: usize) -> Result<(Vec<u8>, Value)> {
         let bytes = self.read_raw(name, cap)?;
-        let value = parse_json_no_duplicate_keys(&bytes, name)
-            .map_err(BlueprintApplyError::Validation)?;
+        let value =
+            parse_json_no_duplicate_keys(&bytes, name).map_err(BlueprintApplyError::Validation)?;
         Ok((bytes, value))
     }
     fn create(&mut self, name: &str, value: &Value) -> Result<()> {
@@ -128,9 +128,7 @@ async fn run(
     let has_layouts = input.root.join("layouts.json").symlink_metadata().is_ok();
     let has_terms = input.root.join("terms.json").symlink_metadata().is_ok();
     if export
-        && (has_layouts
-            || has_terms
-            || input.root.join("demo.json").symlink_metadata().is_ok())
+        && (has_layouts || has_terms || input.root.join("demo.json").symlink_metadata().is_ok())
     {
         return Err(bad("directory"));
     }
@@ -159,7 +157,9 @@ async fn run(
         None
     };
     let is_v2 = export_selection.as_ref().is_some_and(|s| !s.is_empty())
-        || actual_manifest.as_ref().is_some_and(|m| m.demo_version == 2);
+        || actual_manifest
+            .as_ref()
+            .is_some_and(|m| m.demo_version == 2);
     let raw_terms = if !export && is_v2 {
         Some(input.read_raw("terms.json", MAX_TERM_SIDECAR_BYTES)?)
     } else {

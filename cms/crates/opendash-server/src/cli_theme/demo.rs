@@ -11,25 +11,13 @@ pub(super) fn run(args: &[OsString]) -> i32 {
 fn request(args: &[OsString]) -> Result<Value, &'static str> {
     let mut it = args.iter().map(|v| v.to_str().unwrap_or(""));
     let verb = it.next().ok_or("missing_action")?;
-    if verb == "capabilities" {
-        let mut json_flag = false;
-        for arg in it {
-            match arg {
-                "--json" if !json_flag => json_flag = true,
-                _ => return Err("invalid_argument"),
-            }
-        }
-        return Ok(json!({
-            "ok": true,
-            "demo_versions": [1, 2],
-            "term_descriptions": true,
-            "term_groups": true
-        }));
-    }
-    let dir = it
-        .next()
-        .filter(|s| !s.is_empty() && !s.starts_with('-'))
-        .ok_or("missing_directory")?;
+    let dir = if verb == "capabilities" {
+        ""
+    } else {
+        it.next()
+            .filter(|s| !s.is_empty() && !s.starts_with('-'))
+            .ok_or("missing_directory")?
+    };
     let mut targets = vec![];
     let mut term_descriptions = vec![];
     let mut term_groups = vec![];
@@ -68,6 +56,14 @@ fn request(args: &[OsString]) -> Result<Value, &'static str> {
             ),
             _ => return Err("invalid_argument"),
         }
+    }
+    if verb == "capabilities" {
+        return Ok(json!({
+            "ok": true,
+            "demo_versions": [1, 2],
+            "term_descriptions": true,
+            "term_groups": true
+        }));
     }
     let action = match verb {
         "export" => Action::Export(ExportRequest {

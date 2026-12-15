@@ -10,9 +10,9 @@ use opendash_engine::storage::{
     content::create_user_field_group,
     taxonomy::{create_term_full, new_term_editor_config},
 };
-use sha2::{Digest, Sha256};
 use reqwest::{Client, StatusCode, header};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use sqlx::{SqlitePool, sqlite::SqliteConnectOptions};
 use std::{
     collections::BTreeMap,
@@ -97,10 +97,21 @@ async fn setup_site(site: &Path, commerce: bool) -> (SqlitePool, u16) {
         .env_remove("OPENDASH_SITE_ROOT")
         .args(["init"])
         .arg(site)
-        .args(["--port", &port.to_string(), "--lang", "en", "--title", "DemoTest"])
+        .args([
+            "--port",
+            &port.to_string(),
+            "--lang",
+            "en",
+            "--title",
+            "DemoTest",
+        ])
         .output()
         .unwrap();
-    assert!(init_out.status.success(), "{}", String::from_utf8_lossy(&init_out.stderr));
+    assert!(
+        init_out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&init_out.stderr)
+    );
     super::blueprint_offline_seeding_v2::install_wave1_theme(&site.join("themes"));
     let setup_bp = site.join("_setup_bp.json");
     fs::write(
@@ -117,10 +128,24 @@ async fn setup_site(site: &Path, commerce: bool) -> (SqlitePool, u16) {
     let bp_out = Command::new(bin())
         .env_remove("OPENDASH_DB_PATH")
         .env_remove("OPENDASH_SITE_ROOT")
-        .args(["--site", site.to_str().unwrap(), "blueprint", "apply", setup_bp.to_str().unwrap(), "--mode", "upsert", "--json"])
+        .args([
+            "--site",
+            site.to_str().unwrap(),
+            "blueprint",
+            "apply",
+            setup_bp.to_str().unwrap(),
+            "--mode",
+            "upsert",
+            "--json",
+        ])
         .output()
         .unwrap();
-    assert!(bp_out.status.success(), "{}{}", String::from_utf8_lossy(&bp_out.stdout), String::from_utf8_lossy(&bp_out.stderr));
+    assert!(
+        bp_out.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&bp_out.stdout),
+        String::from_utf8_lossy(&bp_out.stderr)
+    );
     let _ = fs::remove_file(&setup_bp);
     (open_ro(site).await, port)
 }
@@ -290,14 +315,38 @@ async fn capabilities_spec_fixture_nested_repeater_and_roundtrip() {
         .schema_token;
 
     create_term_full(
-        &adb, &actor, "category", "News", "same-slug", None, Some("  Cat News  "), None, None,
-        None, None, None, None, None,
+        &adb,
+        &actor,
+        "category",
+        "News",
+        "same-slug",
+        None,
+        Some("  Cat News  "),
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
     )
     .await
     .unwrap();
     create_term_full(
-        &adb, &actor, "category", "Empty Desc", "empty-desc", None, Some(""), None, None, None,
-        None, None, None, None,
+        &adb,
+        &actor,
+        "category",
+        "Empty Desc",
+        "empty-desc",
+        None,
+        Some(""),
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
     )
     .await
     .unwrap();
@@ -315,14 +364,38 @@ async fn capabilities_spec_fixture_nested_repeater_and_roundtrip() {
     }))
     .unwrap();
     create_term_full(
-        &adb, &actor, "product_cat", "Cups", "same-slug", None, Some("Prod Desc"), None, None,
-        None, None, Some(&vals), Some(&token), None,
+        &adb,
+        &actor,
+        "product_cat",
+        "Cups",
+        "same-slug",
+        None,
+        Some("Prod Desc"),
+        None,
+        None,
+        None,
+        None,
+        Some(&vals),
+        Some(&token),
+        None,
     )
     .await
     .unwrap();
     create_term_full(
-        &adb, &actor, "product_cat", "Blank", "blank", None, Some("Ignored Desc"), None, None,
-        None, None, Some(&BTreeMap::new()), Some(&token), None,
+        &adb,
+        &actor,
+        "product_cat",
+        "Blank",
+        "blank",
+        None,
+        Some("Ignored Desc"),
+        None,
+        None,
+        None,
+        None,
+        Some(&BTreeMap::new()),
+        Some(&token),
+        None,
     )
     .await
     .unwrap();
@@ -355,8 +428,10 @@ async fn capabilities_spec_fixture_nested_repeater_and_roundtrip() {
 
     let author_before = Sha256::digest(fs::read(author.join("database/opendash.sqlite")).unwrap());
     let sel = [
-        "--term-description", "category",
-        "--term-group", "product_cat:faqs",
+        "--term-description",
+        "category",
+        "--term-group",
+        "product_cat:faqs",
     ];
     let exp = demo(&author, &pkg, "export", &sel, true);
     let author_after = Sha256::digest(fs::read(author.join("database/opendash.sqlite")).unwrap());
@@ -369,24 +444,46 @@ async fn capabilities_spec_fixture_nested_repeater_and_roundtrip() {
         json!({"descriptions":["category"],"groups":["product_cat:faqs"]})
     );
 
-    let manifest: Value = serde_json::from_slice(&fs::read(pkg.join("demo.json")).unwrap()).unwrap();
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(pkg.join("demo.json")).unwrap()).unwrap();
     assert_eq!(manifest["demo_version"], 2);
-    let sidecar: Value = serde_json::from_slice(&fs::read(pkg.join("terms.json")).unwrap()).unwrap();
+    let sidecar: Value =
+        serde_json::from_slice(&fs::read(pkg.join("terms.json")).unwrap()).unwrap();
     assert_eq!(sidecar["terms"].as_array().unwrap().len(), 4); // implicit-cat NOT exported
     let cup_row = &sidecar["terms"][3];
     assert_eq!(cup_row["slug"], "same-slug");
     assert_eq!(cup_row["taxonomy"], "product_cat");
     assert!(cup_row.get("description").is_none()); // product_cat description not selected
     assert_eq!(cup_row["values"]["cover"], "$media:a_key"); // lexicographically smallest alias
-    assert_eq!(cup_row["values"]["shots"], json!(["$media:b_key", "$media:a_key"]));
+    assert_eq!(
+        cup_row["values"]["shots"],
+        json!(["$media:b_key", "$media:a_key"])
+    );
     assert_eq!(cup_row["values"]["faq_items"][0]["q"], "First?");
     assert_eq!(cup_row["values"]["faq_items"][1]["q"], "Second?");
     assert!(cup_row["values"].get("intro").is_none()); // unstored default NOT materialized
     assert_eq!(sidecar["terms"][2]["values"], json!({})); // blank has {}
 
     // Export-only flags rejected on preview/apply
-    demo(&dest, &pkg, "preview", &["--term-description", "category"], false);
-    demo(&dest, &pkg, "apply", &["--expect", &"0".repeat(64), "--term-group", "product_cat:faqs"], false);
+    demo(
+        &dest,
+        &pkg,
+        "preview",
+        &["--term-description", "category"],
+        false,
+    );
+    demo(
+        &dest,
+        &pkg,
+        "apply",
+        &[
+            "--expect",
+            &"0".repeat(64),
+            "--term-group",
+            "product_cat:faqs",
+        ],
+        false,
+    );
 
     let preview = demo(&dest, &pkg, "preview", &[], true);
     let digest = preview["digest"].as_str().unwrap().to_string();
@@ -394,7 +491,10 @@ async fn capabilities_spec_fixture_nested_repeater_and_roundtrip() {
 
     // Preview must leave zero durable changes
     let ro = open_ro(&dest).await;
-    let cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM taxonomy_terms").fetch_one(&ro).await.unwrap();
+    let cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM taxonomy_terms")
+        .fetch_one(&ro)
+        .await
+        .unwrap();
     assert_eq!(cnt, 0);
     ro.close().await;
 
@@ -412,7 +512,12 @@ async fn capabilities_spec_fixture_nested_repeater_and_roundtrip() {
     .await
     .unwrap();
     assert_eq!(refs, 4); // cover(1) + shots(2) + faq_items(1) = 4 distinct (field_key, media_id) refs
-    let ver: i64 = sqlx::query_scalar("SELECT version FROM taxonomy_terms WHERE kind='product_cat' AND slug='same-slug'").fetch_one(&ro2).await.unwrap();
+    let ver: i64 = sqlx::query_scalar(
+        "SELECT version FROM taxonomy_terms WHERE kind='product_cat' AND slug='same-slug'",
+    )
+    .fetch_one(&ro2)
+    .await
+    .unwrap();
     assert_eq!(ver, 1);
     ro2.close().await;
 
@@ -423,7 +528,10 @@ async fn capabilities_spec_fixture_nested_repeater_and_roundtrip() {
     }
     fs::write(pkg2.join("blueprint.json"), bp.to_string()).unwrap();
     demo(&dest, &pkg2, "export", &sel, true);
-    assert_eq!(fs::read(pkg.join("terms.json")).unwrap(), fs::read(pkg2.join("terms.json")).unwrap());
+    assert_eq!(
+        fs::read(pkg.join("terms.json")).unwrap(),
+        fs::read(pkg2.join("terms.json")).unwrap()
+    );
 }
 
 #[tokio::test]
@@ -447,7 +555,11 @@ async fn rejections_conflicts_required_implicit_and_cleanup() {
     fs::write(pkg.join("blueprint.json"), base_bp.to_string()).unwrap();
 
     // V1 with extra terms.json rejected
-    fs::write(pkg.join("terms.json"), r#"{"version":1,"descriptions":["product_cat"],"groups":[],"terms":[]}"#).unwrap();
+    fs::write(
+        pkg.join("terms.json"),
+        r#"{"version":1,"descriptions":["product_cat"],"groups":[],"terms":[]}"#,
+    )
+    .unwrap();
     let v1_m = json!({"demo_version":1,"theme_id":"wave1-demo","theme_version":"1.0.0","theme_digest":get_digest(&ddb).await,"default_locale":"en","requires_commerce":false});
     fs::write(pkg.join("demo.json"), v1_m.to_string()).unwrap();
     demo(&dest, &pkg, "preview", &[], false);
@@ -467,8 +579,17 @@ async fn rejections_conflicts_required_implicit_and_cleanup() {
     fs::write(pkg.join("demo.json"), format!(r#"{{"demo_version":2,"demo_version":2,"theme_id":"wave1-demo","theme_version":"1.0.0","theme_digest":"{}","default_locale":"en","requires_commerce":false}}"#, v1_m["theme_digest"].as_str().unwrap())).unwrap();
     demo(&dest, &pkg, "preview", &[], false);
 
-    fs::write(pkg.join("demo.json"), v2_m.to_string().replace("\"demo_version\":3", "\"demo_version\":2")).unwrap();
-    fs::write(pkg.join("terms.json"), r#"{"version":1,"descriptions":[],"groups":[],"terms":[],"terms":[]}"#).unwrap();
+    fs::write(
+        pkg.join("demo.json"),
+        v2_m.to_string()
+            .replace("\"demo_version\":3", "\"demo_version\":2"),
+    )
+    .unwrap();
+    fs::write(
+        pkg.join("terms.json"),
+        r#"{"version":1,"descriptions":[],"groups":[],"terms":[],"terms":[]}"#,
+    )
+    .unwrap();
     demo(&dest, &pkg, "preview", &[], false);
 
     // >32 selectors rejected on export
@@ -515,7 +636,13 @@ async fn rejections_conflicts_required_implicit_and_cleanup() {
     demo(&dest, &pkg, "preview", &[], false);
 
     // Description-only fails when destination group has required field; unrelated terms permitted otherwise
-    create_group(&ddb, "category", "dest_req", json!([{"type":"text","key":"must","label":"Must","required":true}])).await;
+    create_group(
+        &ddb,
+        "category",
+        "dest_req",
+        json!([{"type":"text","key":"must","label":"Must","required":true}]),
+    )
+    .await;
     let actor = admin_actor(&ddb).await;
     ddb.close().await;
 
@@ -533,7 +660,24 @@ async fn rejections_conflicts_required_implicit_and_cleanup() {
     let ddb = open_ro(&dest).await;
     sqlx::query("UPDATE content_field_groups SET fields_json = json_replace(fields_json, '$[0].required', json('false')) WHERE group_id = 'user:dest_req'")
         .execute(&ddb).await.unwrap();
-    create_term_full(&ddb, &actor, "category", "Existing", "existing-cat", None, None, None, None, None, None, None, None, None).await.unwrap();
+    create_term_full(
+        &ddb,
+        &actor,
+        "category",
+        "Existing",
+        "existing-cat",
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+    )
+    .await
+    .unwrap();
     ddb.close().await;
 
     let prev = demo(&dest, &pkg, "preview", &[], true);
@@ -541,10 +685,17 @@ async fn rejections_conflicts_required_implicit_and_cleanup() {
 
     // Stale preview check when destination group changes
     let ddb = open_ro(&dest).await;
-    sqlx::query("UPDATE content_field_groups SET version = version + 1 WHERE group_id = 'user:dest_req'")
-        .execute(&ddb).await.unwrap();
+    sqlx::query(
+        "UPDATE content_field_groups SET version = version + 1 WHERE group_id = 'user:dest_req'",
+    )
+    .execute(&ddb)
+    .await
+    .unwrap();
     ddb.close().await;
-    assert_eq!(demo(&dest, &pkg, "apply", &["--expect", &digest], false)["code"], "demo_preview_stale");
+    assert_eq!(
+        demo(&dest, &pkg, "apply", &["--expect", &digest], false)["code"],
+        "demo_preview_stale"
+    );
 
     // Re-preview, arm late abort trigger, apply -> SQL rollback & staged upload file deleted
     let prev2 = demo(&dest, &pkg, "preview", &[], true);
@@ -555,20 +706,34 @@ async fn rejections_conflicts_required_implicit_and_cleanup() {
     ddb.close().await;
 
     let failed = demo(&dest, &pkg, "apply", &["--expect", &digest2], false);
-    assert!(failed.get("cleanup_error").is_none(), "cleanup failed: {failed}");
-    let uploads_left = fs::read_dir(dest.join("uploads")).map(|d| d.count()).unwrap_or(0);
+    assert!(
+        failed.get("cleanup_error").is_none(),
+        "cleanup failed: {failed}"
+    );
+    let uploads_left = fs::read_dir(dest.join("uploads"))
+        .map(|d| d.count())
+        .unwrap_or(0);
     assert_eq!(uploads_left, 0);
 
     let ddb = open_ro(&dest).await;
-    sqlx::query("DROP TRIGGER fail_late").execute(&ddb).await.unwrap();
+    sqlx::query("DROP TRIGGER fail_late")
+        .execute(&ddb)
+        .await
+        .unwrap();
     assert_sqlite_clean(&ddb).await;
-    let terms_cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM taxonomy_terms").fetch_one(&ddb).await.unwrap();
+    let terms_cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM taxonomy_terms")
+        .fetch_one(&ddb)
+        .await
+        .unwrap();
     assert_eq!(terms_cnt, 1); // only pre-existing "existing-cat"
     ddb.close().await;
 
     // Group conflict when taxonomy already has pre-existing term
     fs::write(pkg.join("terms.json"), r#"{"version":1,"descriptions":[],"groups":[{"taxonomy":"category","local_key":"extra","title":"E","fields":[{"type":"text","key":"x","label":"X"}]}],"terms":[{"taxonomy":"category","locale":"en","slug":"news","values":{"x":"1"}}]}"#).unwrap();
-    assert_eq!(demo(&dest, &pkg, "preview", &[], false)["code"], "demo_conflict");
+    assert_eq!(
+        demo(&dest, &pkg, "preview", &[], false)["code"],
+        "demo_conflict"
+    );
 
     // Wrong locale, unknown/unselected key, implicit-only selection, private taxonomy, and 15 KiB+1 byte rejected
     fs::write(pkg.join("terms.json"), r#"{"version":1,"descriptions":[],"groups":[{"taxonomy":"product_cat","local_key":"g","title":"G","fields":[{"type":"text","key":"k","label":"K"}]}],"terms":[{"taxonomy":"product_cat","locale":"fr","slug":"cups","values":{"k":"1"}}]}"#).unwrap();
@@ -586,7 +751,13 @@ async fn rejections_conflicts_required_implicit_and_cleanup() {
     let exp_only_implicit = root.join("exp-imp");
     fs::create_dir_all(&exp_only_implicit).unwrap();
     fs::write(exp_only_implicit.join("blueprint.json"), json!({"blueprint_version":1,"commerce":{"products":[{"slug":"p","title":"P","categories":["only-imp"],"commerce":{"product_kind":"simple","variants":[{"sku":"S9","price_minor":1,"stock_qty":1}]}}]}}).to_string()).unwrap();
-    demo(&dest, &exp_only_implicit, "export", &["--term-description", "product_cat"], false);
+    demo(
+        &dest,
+        &exp_only_implicit,
+        "export",
+        &["--term-description", "product_cat"],
+        false,
+    );
 
     let ddb = open_ro(&dest).await;
     sqlx::query("INSERT INTO taxonomy_definitions (key, label, hierarchical, public, owner_kind, provider_status, declaration_state) VALUES ('priv_tax', 'Priv', 0, 0, 'user', 'active', 'declared')").execute(&ddb).await.unwrap();
@@ -594,7 +765,13 @@ async fn rejections_conflicts_required_implicit_and_cleanup() {
     let exp_priv = root.join("exp-priv");
     fs::create_dir_all(&exp_priv).unwrap();
     fs::write(exp_priv.join("blueprint.json"), json!({"blueprint_version":1,"terms":[{"taxonomy":"priv_tax","locale":"en","slug":"p1","name":"P1"}]}).to_string()).unwrap();
-    demo(&dest, &exp_priv, "export", &["--term-description", "priv_tax"], false);
+    demo(
+        &dest,
+        &exp_priv,
+        "export",
+        &["--term-description", "priv_tax"],
+        false,
+    );
 }
 
 #[tokio::test]
@@ -662,27 +839,73 @@ async fn near_limit_admin_repeater_edit_save_and_reopen() {
     let _srv = ServerGuard { child };
     let client = Client::new();
     for _ in 0..400 {
-        if client.get(format!("{origin}/api/health")).send().await.is_ok_and(|r| r.status().is_success()) {
+        if client
+            .get(format!("{origin}/api/health"))
+            .send()
+            .await
+            .is_ok_and(|r| r.status().is_success())
+        {
             break;
         }
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
     assert_eq!(
-        client.post(format!("{origin}/auth/setup")).header(header::ORIGIN, &origin)
-            .json(&json!({"username":"admin","password":"Password123!"})).send().await.unwrap().status(),
+        client
+            .post(format!("{origin}/auth/setup"))
+            .header(header::ORIGIN, &origin)
+            .json(&json!({"username":"admin","password":"Password123!"}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
         StatusCode::CREATED
     );
-    let login = client.post(format!("{origin}/auth/login")).header(header::ORIGIN, &origin)
-        .json(&json!({"username":"admin","password":"Password123!"})).send().await.unwrap();
-    let cookie = login.headers().get(header::SET_COOKIE).unwrap().to_str().unwrap().split(';').next().unwrap().to_string();
-    let csrf = login.json::<Value>().await.unwrap()["csrf_token"].as_str().unwrap().to_string();
+    let login = client
+        .post(format!("{origin}/auth/login"))
+        .header(header::ORIGIN, &origin)
+        .json(&json!({"username":"admin","password":"Password123!"}))
+        .send()
+        .await
+        .unwrap();
+    let cookie = login
+        .headers()
+        .get(header::SET_COOKIE)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap()
+        .to_string();
+    let csrf = login.json::<Value>().await.unwrap()["csrf_token"]
+        .as_str()
+        .unwrap()
+        .to_string();
 
-    let list: Value = client.get(format!("{origin}/api/admin/taxonomy/terms?kind=product_cat"))
-        .header(header::COOKIE, &cookie).send().await.unwrap().json().await.unwrap();
+    let list: Value = client
+        .get(format!(
+            "{origin}/api/admin/taxonomy/terms?kind=product_cat"
+        ))
+        .header(header::COOKIE, &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
     let tid = list["items"][0]["id"].as_i64().unwrap();
     let ver = list["items"][0]["version"].as_i64().unwrap();
-    let cfg: Value = client.get(format!("{origin}/api/admin/taxonomy/terms/{tid}/effective-editor-config"))
-        .header(header::COOKIE, &cookie).send().await.unwrap().json().await.unwrap();
+    let cfg: Value = client
+        .get(format!(
+            "{origin}/api/admin/taxonomy/terms/{tid}/effective-editor-config"
+        ))
+        .header(header::COOKIE, &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
     let stoken = cfg["schema_token"].as_str().unwrap();
 
     let edited_body = json!({
@@ -690,17 +913,29 @@ async fn near_limit_admin_repeater_edit_save_and_reopen() {
         "schema_token": stoken
     });
     assert!(serde_json::to_vec(&edited_body).unwrap().len() <= MAX_ADMIN_TERM_PATCH_BYTES + 1024);
-    let patch_resp = client.patch(format!("{origin}/api/admin/taxonomy/terms/{tid}"))
+    let patch_resp = client
+        .patch(format!("{origin}/api/admin/taxonomy/terms/{tid}"))
         .header(header::COOKIE, &cookie)
         .header(header::ORIGIN, &origin)
         .header("x-csrf-token", &csrf)
         .header(header::IF_MATCH, format!("\"v{ver}\""))
         .json(&edited_body)
-        .send().await.unwrap();
+        .send()
+        .await
+        .unwrap();
     assert_eq!(patch_resp.status(), StatusCode::OK);
 
-    let reopened: Value = client.get(format!("{origin}/api/admin/taxonomy/terms/{tid}/effective-editor-config"))
-        .header(header::COOKIE, &cookie).send().await.unwrap().json().await.unwrap();
+    let reopened: Value = client
+        .get(format!(
+            "{origin}/api/admin/taxonomy/terms/{tid}/effective-editor-config"
+        ))
+        .header(header::COOKIE, &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
     assert_eq!(reopened["values"]["faq"][0]["q"], "Q1 updated");
 }
 

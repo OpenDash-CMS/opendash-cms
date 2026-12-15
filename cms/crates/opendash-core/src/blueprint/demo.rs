@@ -261,15 +261,55 @@ mod tests {
         assert!(normalize_term_description("a\rb").is_err());
 
         let vals: BTreeMap<String, Value> = BTreeMap::from([("intro".into(), json!(""))]);
-        let base_len = serde_json::to_vec(&json!({"values":vals,"schema_token":token})).unwrap().len();
+        let base_len = serde_json::to_vec(&json!({"values":vals,"schema_token":token}))
+            .unwrap()
+            .len();
         let exact_rem = MAX_ADMIN_TERM_PATCH_BYTES - base_len;
         let exact_15k = "x".repeat(exact_rem);
         let exact_mb = format!("{}{}", "ế".repeat(exact_rem / 3), "a".repeat(exact_rem % 3));
         assert_eq!(exact_mb.len(), exact_rem);
-        assert!(check_admin_term_patch_size(None, Some(&BTreeMap::from([("intro".into(), json!(exact_15k))])), &token, "terms[0]").is_ok());
-        assert!(check_admin_term_patch_size(None, Some(&BTreeMap::from([("intro".into(), json!(exact_mb))])), &token, "terms[0]").is_ok());
-        assert!(check_admin_term_patch_size(None, Some(&BTreeMap::from([("intro".into(), json!(format!("{exact_15k}y")))])), &token, "terms[0]").is_err());
-        assert!(check_admin_term_patch_size(None, Some(&BTreeMap::from([("intro".into(), json!(format!("{exact_mb}y")))])), &token, "terms[0]").is_err());
+        assert!(
+            check_admin_term_patch_size(
+                None,
+                Some(&BTreeMap::from([("intro".into(), json!(exact_15k))])),
+                &token,
+                "terms[0]"
+            )
+            .is_ok()
+        );
+        assert!(
+            check_admin_term_patch_size(
+                None,
+                Some(&BTreeMap::from([("intro".into(), json!(exact_mb))])),
+                &token,
+                "terms[0]"
+            )
+            .is_ok()
+        );
+        assert!(
+            check_admin_term_patch_size(
+                None,
+                Some(&BTreeMap::from([(
+                    "intro".into(),
+                    json!(format!("{exact_15k}y"))
+                )])),
+                &token,
+                "terms[0]"
+            )
+            .is_err()
+        );
+        assert!(
+            check_admin_term_patch_size(
+                None,
+                Some(&BTreeMap::from([(
+                    "intro".into(),
+                    json!(format!("{exact_mb}y"))
+                )])),
+                &token,
+                "terms[0]"
+            )
+            .is_err()
+        );
 
         let mut big_group: DemoTermGroup = sidecar.groups[0].clone();
         big_group.fields = (0..40)

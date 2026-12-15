@@ -4,9 +4,7 @@ use crate::content::{
     FieldGroupDomain, FieldGroupPresentation, FieldRole, LocationOp, LocationParam, LocationRule,
     NormalizedFieldGroup, UserFieldGroupInput,
 };
-use crate::field_schema::{
-    FieldSpec, FieldType, MediaFieldKind, PublicExposure, valid_safe_url,
-};
+use crate::field_schema::{FieldSpec, FieldType, MediaFieldKind, PublicExposure, valid_safe_url};
 use crate::id::valid_snake_key;
 use serde::de::{DeserializeSeed, MapAccess, SeqAccess, Visitor};
 use serde_json::json;
@@ -193,7 +191,9 @@ impl TermSelection {
     }
 
     pub fn has_description(&self, taxonomy: &str) -> bool {
-        self.descriptions.binary_search(&taxonomy.to_owned()).is_ok()
+        self.descriptions
+            .binary_search(&taxonomy.to_owned())
+            .is_ok()
     }
 
     pub fn has_groups(&self, taxonomy: &str) -> bool {
@@ -315,13 +315,7 @@ fn check_portable_spec(spec: &FieldSpec, path: &str) -> TermResult<()> {
     {
         return Err(invalid(path, "Unsupported term field specification"));
     }
-    if spec.effective_acl()
-        != (
-            FieldRole::Editor,
-            FieldRole::Editor,
-            PublicExposure::Public,
-        )
-    {
+    if spec.effective_acl() != (FieldRole::Editor, FieldRole::Editor, PublicExposure::Public) {
         return Err(invalid(path, "Restricted term field ACL is not portable"));
     }
     if matches!(spec.field_type, FieldType::Media | FieldType::Gallery)
@@ -404,7 +398,10 @@ pub fn check_admin_term_patch_size(
     }
     if let Some(vals) = resolved_values.filter(|m| !m.is_empty()) {
         body.insert("values".into(), json!(vals));
-        body.insert("schema_token".into(), Value::String(schema_token.to_owned()));
+        body.insert(
+            "schema_token".into(),
+            Value::String(schema_token.to_owned()),
+        );
     }
     let bytes = serde_json::to_vec(&Value::Object(body))
         .map_err(|_| invalid(row_path, "Invalid term PATCH payload"))?;

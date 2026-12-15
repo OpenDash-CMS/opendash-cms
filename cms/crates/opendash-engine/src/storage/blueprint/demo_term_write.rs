@@ -183,10 +183,7 @@ pub(super) async fn write_terms(
                 .execute(&mut **tx)
                 .await?;
         }
-        let token = tokens
-            .get(&row.taxonomy)
-            .map(String::as_str)
-            .unwrap_or("");
+        let token = tokens.get(&row.taxonomy).map(String::as_str).unwrap_or("");
         let patch = if let Some(vals) = &row.values {
             let specs = plan.specs_for_taxonomy(&row.taxonomy);
             let mut resolved = vals.clone();
@@ -199,8 +196,13 @@ pub(super) async fn write_terms(
                 &format!("{row_path}.values"),
             )?;
             check_strict_urls(&specs, &resolved, &format!("{row_path}.values"))?;
-            check_admin_term_patch_size(row.description.as_deref(), Some(&resolved), token, &row_path)
-                .map_err(BlueprintApplyError::Validation)?;
+            check_admin_term_patch_size(
+                row.description.as_deref(),
+                Some(&resolved),
+                token,
+                &row_path,
+            )
+            .map_err(BlueprintApplyError::Validation)?;
             resolved
         } else {
             BTreeMap::new()
@@ -217,11 +219,7 @@ pub(super) async fn write_terms(
         )
         .await
         .map_err(|e| map_api_err(&row_path, e))?;
-        handled.insert((
-            row.taxonomy.clone(),
-            row.locale.clone(),
-            row.slug.clone(),
-        ));
+        handled.insert((row.taxonomy.clone(), row.locale.clone(), row.slug.clone()));
     }
 
     let selected = plan.selection.all_taxonomies();

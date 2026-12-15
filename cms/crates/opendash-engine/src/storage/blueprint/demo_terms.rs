@@ -9,9 +9,7 @@ use crate::storage::{
     content::load_field_group_in_tx,
     fields::verify_collected_media_ids_in_conn,
     settings::validate_url_or_link_spec_strict,
-    taxonomy::{
-        compute_term_schema_token, definition_in_conn, load_effective_term_schema_in_tx,
-    },
+    taxonomy::{compute_term_schema_token, definition_in_conn, load_effective_term_schema_in_tx},
 };
 use opendash_core::{
     blueprint::demo::terms::{
@@ -119,8 +117,8 @@ impl Plan {
             }
             let mut fields = rec.fields.clone();
             canonicalize_field_specs(&mut fields);
-            let presentation = (rec.presentation != FieldGroupPresentation::default())
-                .then_some(rec.presentation);
+            let presentation =
+                (rec.presentation != FieldGroupPresentation::default()).then_some(rec.presentation);
             let demo_grp = DemoTermGroup {
                 taxonomy: sel_grp.taxonomy.clone(),
                 local_key: rec.local_key.clone(),
@@ -259,8 +257,7 @@ impl Plan {
         images: &Images,
         raw_bytes: &[u8],
     ) -> Result<Self> {
-        let sidecar =
-            parse_sidecar_bytes(raw_bytes).map_err(BlueprintApplyError::Validation)?;
+        let sidecar = parse_sidecar_bytes(raw_bytes).map_err(BlueprintApplyError::Validation)?;
         let selection = validate_sidecar_coverage(&sidecar, bp, default_locale)
             .map_err(BlueprintApplyError::Validation)?;
         for tax in selection.all_taxonomies() {
@@ -379,7 +376,8 @@ fn check_url_defaults(specs: &[FieldSpec], path: &str) -> Result<()> {
         if spec.field_type == FieldType::Url
             && let Some(def) = &spec.default
         {
-            validate_url_or_link_spec_strict(spec, def).map_err(|_| bad(&format!("{at}.default")))?;
+            validate_url_or_link_spec_strict(spec, def)
+                .map_err(|_| bad(&format!("{at}.default")))?;
         }
         if !spec.fields.is_empty() {
             check_url_defaults(&spec.fields, &at)?;
