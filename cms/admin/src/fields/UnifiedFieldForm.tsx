@@ -1,3 +1,4 @@
+import { FieldShell } from './controls/FieldShell.tsx';
 import { metadataLabel } from '../i18n/metadata.ts';
 import { displayMetadata } from '../i18n/metadata.ts';
 import React, { useId, useMemo, useState } from 'react';
@@ -460,24 +461,12 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
         labelPlacement === 'left' && layoutMode !== 'sidebar' && !LEFT_LABEL_EXEMPT_TYPES.has(field.type);
 
       return (
-        <div
-          key={field.key}
+        <FieldShell key={field.key} path={fullKey} label={metadataLabel(field, 'label', field.label)}
           className={`${spanClass} space-y-1 ${useLeftLabel ? 'od-label-left' : ''}`.trim()}
-          data-field-key={fullKey}
-          data-testid={`unified-field-${fullKey}`}
-        >
+          hint={field.type !== 'group' && field.instructions ? metadataLabel(field, 'instructions', field.instructions) : undefined}
+          error={errMsg}>
           {renderControl()}
-          {field.instructions && field.type !== 'group' && (
-            <p className="od-field-instructions text-[11px] leading-snug text-zinc-500">
-              {metadataLabel(field, 'instructions', field.instructions)}
-            </p>
-          )}
-          {errMsg && (
-            <p role="alert" className="od-field-error text-[11px] font-medium text-rose-600">
-              {errMsg}
-            </p>
-          )}
-        </div>
+        </FieldShell>
       );
     };
 
@@ -573,7 +562,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   );
   return (
     <FieldVariantContext.Provider value={effectiveVariant}>
-      {rendered}
+      <div className="od-field-surface">{rendered}</div>
     </FieldVariantContext.Provider>
   );
 };

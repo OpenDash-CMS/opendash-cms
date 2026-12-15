@@ -1,3 +1,5 @@
+import { FieldDescription } from './FieldShell.tsx';
+import { useContext } from 'react';
 import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useId } from 'react';
 import { RangeNumberControl, ResponsiveDot } from '../../builder/StudioFieldControls.tsx';
@@ -86,6 +88,7 @@ export function TextControl({
   const id = useId();
   const variant = useFieldVariant();
   const str = typeof value === 'string' ? value : '';
+  const descriptionId = useContext(FieldDescription);
   const inputType = field.type === 'email' ? 'email' : field.type === 'url' ? 'url' : 'text';
   const maxLen = field.max_chars ?? (field.type === 'email' ? 254 : field.type === 'url' ? 2048 : 512);
 
@@ -96,6 +99,7 @@ export function TextControl({
         <AffixWrap prepend={field.prepend} append={field.append}>
           <input
             id={id}
+            aria-describedby={descriptionId}
             type={inputType}
             value={str}
             maxLength={maxLen}

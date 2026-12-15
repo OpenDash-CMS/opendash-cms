@@ -400,3 +400,16 @@ describe('Field group prefill & validation (S05)', () => {
     assert.equal(res.fieldErrors['2.0']?.tab, 'general');
   });
 });
+
+import { matrix, fixture } from './field-control-matrix.mjs';
+it('covers the exact block control matrix, including nested selects and non-persisted UI', () => {
+  const types = 'text textarea richtext email url link date time datetime number range boolean select radio_buttons checkbox media gallery icon entry_ref term_ref color spacing group repeater tab accordion message'.split(' ');
+  const expected = types.map(t => t+'/single/static/base');
+  for (const t of ['number','range','select','radio_buttons','spacing']) expected.push(t+'/single/static/responsive');
+  for (const t of ['select','entry_ref','term_ref']) expected.push(t+'/many/static/base');
+  expected.push('select/single/content_types/base','select/many/content_types/base');
+  assert.deepEqual(matrix.map(c=>c.id).sort(),expected.sort());
+  assert.equal(new Set(matrix.map(c=>c.path)).size,37);
+  assert.equal(fixture.filter(f=>!['accordion','tab','message'].includes(f.type)).length,32);
+  for (const c of matrix) assert.equal(c.expected===undefined,c.operation==='navigate');
+});

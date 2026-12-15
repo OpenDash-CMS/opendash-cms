@@ -236,7 +236,7 @@
     overscroll-behavior: contain;
     background: rgba(9, 9, 11, 0.5);
   }
-  @media (min-width: 768px) {
+  @container controls (min-width: 560px) {
     .od-label-left {
       display: grid;
       grid-template-columns: minmax(9rem, 28%) minmax(0, 1fr);
@@ -256,4 +256,26 @@
       grid-column: 2;
     }
   }
+}
+
+.od-field-surface { container: controls / inline-size; min-width: 0; }
+.od-field-shell {
+  container: field / inline-size;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  scroll-margin-block: 56px;
+}
+.od-field-shell .od-field-control { min-width: 0; row-gap: 6px; }
+.od-field-shell :where(input, select, textarea) { max-width: 100%; min-width: 0; }
+.od-field-shell [role="alert"] { scroll-margin-block: 56px; }
+.od-field-shell :focus-visible { scroll-margin-block: 56px; }
+.od-field-shell .od-field-control > :first-child { min-width: 0; }
+.od-field-shell .od-field-control button { min-height: 28px; min-width: 28px; }
+.od-field-shell .od-field-control button:focus-visible { outline: 2px solid var(--color-od-accent); outline-offset: 1px; }
+@container field (width < 320px) {
+  .od-field-control { grid-template-columns: minmax(0, 1fr); }
+  .od-field-control > :nth-child(2) { justify-self: stretch; flex-wrap: wrap; }
+}
+@media (pointer: coarse) {
+  .od-field-shell .od-field-control button { min-height: 40px; min-width: 40px; }
 }
