@@ -42878,3 +42878,6 @@ msgstr ""
 
 msgid "Equal columns"
 msgstr ""
+
+msgid "Recent"
+msgstr ""

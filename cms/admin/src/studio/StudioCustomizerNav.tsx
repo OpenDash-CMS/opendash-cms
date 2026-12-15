@@ -83,6 +83,7 @@ interface Props {
   templateDirty: boolean;
   viewport: BuilderViewport;
   themeRevision: number;
+  recentScopeKey?: string | null;
   templateDiagnostics?: Array<{ node_id: string; code: string }>;
   onBuilderMessage: (msg: string, failed?: boolean) => void;
   onApiError: (error: unknown, fallback: string) => void;
@@ -192,6 +193,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
   canvasPickSeq,
   openPatternSeq,
   previewEntryTypeKey = null,
+  recentScopeKey = null,
 }) => {
   const { __, _x } = useI18n();
   const selectedTarget = selectedTargetKey
@@ -532,6 +534,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
               csrfToken={csrfToken}
               viewport={viewport}
               themeRevision={themeRevision}
+              recentScopeKey={recentScopeKey}
               contextTarget={selectedTarget.target.kind === 'part' ? { kind: 'part', part_key: selectedTarget.target.part_key, data_context: templateSnapshot?.edit_policy.data_context } : contextTargetForTemplate(selectedTarget.target)}
               contextTypeKey={contextTypeKey}
               locale={previewLocale ?? localeState?.defaultLocale?.code ?? null}

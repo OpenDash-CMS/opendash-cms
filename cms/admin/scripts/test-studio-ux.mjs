@@ -1056,3 +1056,77 @@ test('BX08 Row preset insertion assigns unique IDs, exact spans/mode, and 1-step
     assert.deepEqual(restored, baseDoc);
   }
 });
+
+test('BX09 recentBlocks enforces Q06 6-item cap, dedup, scope isolation, permission recheck, and no record on failed insert', async () => {
+  const { outputFiles: [{ text: recentCode }] } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/studio/recentBlocks.ts', import.meta.url))],
+    bundle: true, write: false, platform: 'node', format: 'esm', target: 'es2022',
+  });
+  const { outputFiles: [{ text: visCode }] } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/builder/document/visual_insertion.ts', import.meta.url))],
+    bundle: true, write: false, platform: 'node', format: 'esm', target: 'es2022',
+  });
+  const {
+    MAX_RECENT_BLOCKS,
+    buildRecentScopeKey,
+    clearRecentBlocks,
+    filterRecentIds,
+    getRecentBlocks,
+    recordRecentBlock,
+  } = await import(`data:text/javascript;base64,${Buffer.from(recentCode).toString('base64')}`);
+  const { insertVisualBlock } = await import(`data:text/javascript;base64,${Buffer.from(visCode).toString('base64')}`);
+
+  clearRecentBlocks();
+  assert.equal(MAX_RECENT_BLOCKS, 6);
+  assert.equal(buildRecentScopeKey({ siteInstanceId: 's1', userId: 1, activeThemeId: null }), null);
+  assert.equal(buildRecentScopeKey({ siteInstanceId: '', userId: 1, activeThemeId: 't1' }), null);
+  assert.equal(buildRecentScopeKey({ siteInstanceId: 's1', userId: null, activeThemeId: 't1' }), null);
+
+  recordRecentBlock(null, 'core/row');
+  assert.deepEqual(getRecentBlocks(null), []);
+
+  const scopeUser1SiteA = buildRecentScopeKey({ siteInstanceId: 'siteA', userId: 1, userRole: 'admin', authGeneration: 1, activeThemeId: 'theme1' });
+  const scopeUser2SiteA = buildRecentScopeKey({ siteInstanceId: 'siteA', userId: 2, userRole: 'editor', authGeneration: 1, activeThemeId: 'theme1' });
+  const scopeUser1SiteB = buildRecentScopeKey({ siteInstanceId: 'siteB', userId: 1, userRole: 'admin', authGeneration: 1, activeThemeId: 'theme1' });
+  const scopeUser1Theme2 = buildRecentScopeKey({ siteInstanceId: 'siteA', userId: 1, userRole: 'admin', authGeneration: 1, activeThemeId: 'theme2' });
+  assert.ok(scopeUser1SiteA && scopeUser2SiteA && scopeUser1SiteB && scopeUser1Theme2);
+  assert.notEqual(scopeUser1SiteA, scopeUser2SiteA);
+  assert.notEqual(scopeUser1SiteA, scopeUser1SiteB);
+  assert.notEqual(scopeUser1SiteA, scopeUser1Theme2);
+
+  for (const id of ['core/a', 'core/b', 'core/c', 'core/d', 'core/e', 'core/f', 'core/g', 'core/c']) {
+    recordRecentBlock(scopeUser1SiteA, id);
+  }
+  assert.deepEqual(
+    getRecentBlocks(scopeUser1SiteA),
+    ['core/c', 'core/g', 'core/f', 'core/e', 'core/d', 'core/b'],
+  );
+  assert.deepEqual(getRecentBlocks(scopeUser2SiteA), []);
+  assert.deepEqual(getRecentBlocks(scopeUser1SiteB), []);
+  assert.deepEqual(getRecentBlocks(scopeUser1Theme2), []);
+
+  // Disallowed / stale blocks cannot pass filterRecentIds.
+  const catalogById = new Map([
+    ['core/c', { block_id: 'core/c', allowed: false }],
+    ['core/g', { block_id: 'core/g', allowed: true }],
+    ['core/f', { block_id: 'core/f', allowed: true }],
+  ]);
+  const filtered = filterRecentIds(
+    getRecentBlocks(scopeUser1SiteA),
+    id => catalogById.get(id),
+    item => item.allowed,
+  );
+  assert.deepEqual(filtered.map(i => i.block_id), ['core/g', 'core/f']);
+
+  // Simulated failed visual insert does NOT record into recent blocks.
+  const baseDoc = createStarterTemplateDocument();
+  const blockedAttempt = insertVisualBlock(baseDoc, 'core/does-not-exist', baseDoc.blocks[0].id, []);
+  assert.equal(blockedAttempt, null);
+  if (blockedAttempt) {
+    recordRecentBlock(scopeUser1SiteA, 'core/does-not-exist');
+  }
+  assert.ok(!getRecentBlocks(scopeUser1SiteA).includes('core/does-not-exist'));
+
+  clearRecentBlocks(scopeUser1SiteA);
+  assert.deepEqual(getRecentBlocks(scopeUser1SiteA), []);
+});

@@ -418,3 +418,63 @@ test('BX08 StudioBlockPresets distinguishes equal vs grid_12 across all 8 Row pr
   );
   assert.equal(describePresetPreview('core/archive-loop', { key: 'card_grid_3', title: 'Grid 3' }).kind, 'generic');
 });
+
+test('BX09 blockCatalogSearch gives 6 distinct layout icons, safe SVG fallback, and Vietnamese+ratio search', async () => {
+  const { readFileSync } = await import('node:fs');
+  const catalogJson = JSON.parse(readFileSync(fileURLToPath(new URL('../../contracts/core-catalog.json', import.meta.url)), 'utf8'));
+  const bundle = await build({
+    entryPoints: [fileURLToPath(new URL('../src/studio/blockCatalogSearch.ts', import.meta.url))],
+    bundle: true,
+    write: false,
+    platform: 'node',
+    format: 'esm',
+  });
+  const {
+    resolveCatalogIcon,
+    normalizeCatalogSearch,
+    matchesCatalogSearch,
+  } = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+
+  const layoutIds = ['core/section', 'core/row', 'core/column', 'core/stack', 'core/divider', 'core/spacer'];
+  const resolved = layoutIds.map(id => resolveCatalogIcon(id, catalogJson.blocks[id].schema.icon));
+  assert.equal(new Set(resolved.map(r => r.iconName)).size, 6);
+  assert.equal(new Set(resolved.map(r => r.paths)).size, 6);
+  for (const r of resolved) {
+    assert.equal(r.isFallback, false);
+    assert.ok(r.paths.length > 0 && !r.paths.includes('<svg'));
+  }
+
+  const unsafe = resolveCatalogIcon('plugin/evil', '<svg onload="alert(1)">');
+  assert.equal(unsafe.isFallback, true);
+  assert.equal(unsafe.iconName, 'box');
+  assert.ok(!unsafe.paths.includes('onload'));
+
+  const items = Object.entries(catalogJson.blocks).map(([block_id, entry]) => ({
+    block_id,
+    owner_kind: 'core',
+    owner_id: 'core',
+    status: 'active',
+    declaration_state: 'declared',
+    schema: entry.schema,
+  }));
+  const findMatches = (q) => {
+    const nq = normalizeCatalogSearch(q);
+    return items.filter(it => matchesCatalogSearch(it, nq)).map(it => it.block_id);
+  };
+
+  const rowMatches = findMatches('hàng');
+  assert.ok(rowMatches.includes('core/row'));
+  assert.equal(rowMatches.filter(id => id === 'core/row').length, 1);
+
+  assert.ok(findMatches('cot').includes('core/column'));
+  assert.ok(findMatches('cột').includes('core/column'));
+  assert.ok(findMatches('khoảng cách').includes('core/spacer'));
+  assert.ok(findMatches('duong ke').includes('core/divider'));
+
+  const productMatches = findMatches('sản phẩm');
+  assert.ok(productMatches.includes('core/product-gallery'));
+  assert.ok(productMatches.includes('core/product-buy-box'));
+  assert.ok(productMatches.includes('core/related-products'));
+
+  assert.ok(findMatches('7 / 5').includes('core/row'));
+});

@@ -42919,3 +42919,6 @@ msgstr "Tất cả các block đều bị chặn tại vị trí này."
 
 msgid "Equal columns"
 msgstr "Số cột bằng nhau"
+
+msgid "Recent"
+msgstr "Gần đây"

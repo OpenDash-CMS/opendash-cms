@@ -2,8 +2,7 @@ import { metadataLabel } from '../i18n/metadata.ts';
 import type { TemplateEditPolicy } from '../api/studio.ts';
 import { useI18n } from '../i18n/index.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getBuilderIcons } from '../api/builder.ts';
-import type { BlockCatalogItemDto, BlockCategory } from '../types.ts';
+import type { BlockCatalogItemDto } from '../types.ts';
 import {
   type CatalogGroupId,
   pickInitialOpenGroup,
@@ -11,7 +10,9 @@ import {
   resolveContextCatalogPlan,
   sortGroupItemsForContext,
 } from './blockCatalogGroups.ts';
-import { createInsertionChoiceEvaluator } from './blockInsertionChoices.ts';
+import { matchesCatalogSearch, normalizeCatalogSearch, resolveCatalogIcon } from './blockCatalogSearch.ts';
+import { type BlockChoiceEvaluation, createInsertionChoiceEvaluator } from './blockInsertionChoices.ts';
+import { filterRecentIds, getRecentBlocks } from './recentBlocks.ts';
 import { StudioBlockPresets } from './StudioBlockPresets.tsx';
 import {
   type BuilderContextTarget,
@@ -36,21 +37,12 @@ export interface StudioBlockCatalogProps {
   blockSchemas: BlockCatalogItemDto[];
   contextTarget?: BuilderContextTarget | null;
   editPolicy?: TemplateEditPolicy | null;
+  recentScopeKey?: string | null;
   disabled?: boolean;
   onInsertBlock: (parentId: string | null, blockId: string, presetKey?: string) => void;
   onOpenPatternLibrary: () => void;
   onOpenMediaPicker: (parentId: string | null) => void;
 }
-
-const SYMBOL_BY_CATEGORY: Record<BlockCategory, string> = {
-  layout: '▤',
-  content: 'T',
-  media: '▣',
-  interactive: '⚡',
-  marketing: '★',
-  template: '◈',
-  plugin: '❖',
-};
 
 export function StudioBlockCatalog({
   document,
@@ -58,6 +50,7 @@ export function StudioBlockCatalog({
   blockSchemas,
   contextTarget = null,
   editPolicy = null,
+  recentScopeKey = null,
   disabled = false,
   onInsertBlock,
   onOpenPatternLibrary,
@@ -65,27 +58,13 @@ export function StudioBlockCatalog({
 }: StudioBlockCatalogProps) {
   const { __, _x } = useI18n();
   const [query, setQuery] = useState('');
-  const [iconMap, setIconMap] = useState<Map<string, string>>(() => new Map());
   const [presetItemId, setPresetItemId] = useState<string | null>(null);
+  const [recentOpen, setRecentOpen] = useState(true);
   const [manualOpenGroups, setManualOpenGroups] = useState<Set<CatalogGroupId> | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const rootSectionRef = useRef<HTMLElement | null>(null);
   const savedScrollTopRef = useRef(0);
   const returnFocusBlockIdRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void getBuilderIcons(controller.signal)
-      .then(res => {
-        const next = new Map<string, string>();
-        for (const item of res.icons) {
-          next.set(item.name, item.svg);
-        }
-        setIconMap(next);
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
 
   const groupTitles: Readonly<Record<CatalogGroupId, string>> = {
     layout: __("Layout"),
@@ -125,17 +104,7 @@ export function StudioBlockCatalog({
     cannotAdd: __("Cannot add at this location"),
   };
 
-  const normalized = query.trim().toLocaleLowerCase();
-  const matchesQuery = (item: BlockCatalogItemDto): boolean => {
-    if (!normalized) return true;
-    if (
-      metadataLabel(item.schema, 'title', item.schema.title).toLocaleLowerCase().includes(normalized)
-      || item.block_id.toLocaleLowerCase().includes(normalized)
-    ) {
-      return true;
-    }
-    return Boolean(item.schema.presets?.some(p => p.title.toLocaleLowerCase().includes(normalized)));
-  };
+  const normalized = normalizeCatalogSearch(query);
 
   const insideLoop = parentId !== null && isInsideLoopItem(document, parentId);
   const catalogPlan = resolveContextCatalogPlan({
@@ -163,8 +132,15 @@ export function StudioBlockCatalog({
 
   const catalogContext = insideLoop ? ({ kind: 'loop_item' } as const) : contextTarget;
   const compatibleItems = blockSchemas.filter(
-    item => evaluator.isCompatibleWithContext(item) && matchesQuery(item),
+    item => evaluator.isCompatibleWithContext(item) && matchesCatalogSearch(item, normalized),
   );
+  const recentEntries = !normalized && recentScopeKey
+    ? filterRecentIds(
+      getRecentBlocks(recentScopeKey),
+      blockId => findActiveCatalogItem(blockSchemas, blockId),
+      item => evaluator.isCompatibleWithContext(item) && evaluator.evaluateBlock(item).blockedReason === null,
+    ).map(item => ({ item, choice: evaluator.evaluateBlock(item) }))
+    : [];
 
   const groupedSections = catalogPlan.groupOrder
     .map(key => {
@@ -222,7 +198,10 @@ export function StudioBlockCatalog({
       const scroller = rootSectionRef.current?.closest<HTMLElement>('[data-studio-field-scroll], .overflow-y-auto');
       if (scroller) scroller.scrollTop = scrollTop;
       if (blockId) {
-        rootSectionRef.current?.querySelector<HTMLElement>(`[data-block-id="${CSS.escape(blockId)}"]`)?.focus();
+        const selector = `[data-catalog-group]:not([data-catalog-group="recent"]) [data-block-id="${CSS.escape(blockId)}"]`;
+        const target = rootSectionRef.current?.querySelector<HTMLElement>(selector)
+          ?? rootSectionRef.current?.querySelector<HTMLElement>(`[data-block-id="${CSS.escape(blockId)}"]`);
+        target?.focus();
       }
     });
   };
@@ -260,6 +239,58 @@ export function StudioBlockCatalog({
     + 'text-left text-xs font-medium text-slate-800 hover:border-sky-300 hover:bg-sky-50 '
     + 'focus-visible:outline-2 focus-visible:outline-sky-600 disabled:cursor-not-allowed disabled:opacity-45';
   const allBlocked = groupedSections.length > 0 && groupedSections.every(s => !s.hasValidChoice);
+
+  const renderCatalogCard = (
+    item: BlockCatalogItemDto,
+    choice: BlockChoiceEvaluation,
+    keyPrefix: string,
+  ) => {
+    const icon = resolveCatalogIcon(item.block_id, item.schema.icon);
+    const hasPresets = (item.schema.presets?.length ?? 0) > 0;
+    const blocked = choice.blockedReason;
+    return (
+      <button
+        key={keyPrefix + item.block_id}
+        type="button"
+        disabled={disabled || !!blocked}
+        title={blocked ?? item.block_id}
+        data-block-id={item.block_id}
+        data-has-presets={hasPresets ? 'true' : undefined}
+        onClick={() => {
+          if (hasPresets) {
+            const scroller = rootSectionRef.current?.closest<HTMLElement>('[data-studio-field-scroll], .overflow-y-auto');
+            savedScrollTopRef.current = scroller?.scrollTop ?? 0;
+            returnFocusBlockIdRef.current = item.block_id;
+            setPresetItemId(item.block_id);
+          } else {
+            onInsertBlock(parentId, item.block_id);
+          }
+        }}
+        className="flex min-w-0 items-center gap-2 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-left hover:border-sky-300 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-sky-600 disabled:cursor-not-allowed disabled:opacity-45"
+      >
+        <span
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-sky-50 text-sky-700"
+          data-icon-name={icon.iconName}
+          aria-hidden="true"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="h-3.5 w-3.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            dangerouslySetInnerHTML={{ __html: icon.paths }}
+          />
+        </span>
+        <span className="min-w-0 flex-1 truncate text-xs font-medium text-slate-800">
+          {metadataLabel(item.schema, 'title', item.schema.title)}
+        </span>
+        {hasPresets && <span aria-hidden="true" className="shrink-0 text-[11px] text-slate-400">›</span>}
+      </button>
+    );
+  };
 
   return (
     <section ref={rootSectionRef} className="min-w-0 space-y-2.5 p-2.5" aria-label={_x("Add block", "studio.add_block_61")}>
@@ -323,6 +354,28 @@ export function StudioBlockCatalog({
       )}
 
       <div className="space-y-1.5">
+        {recentEntries.length > 0 && (
+          <div data-catalog-group="recent" className="rounded-lg border border-slate-200 bg-white">
+            <button
+              type="button"
+              aria-expanded={recentOpen}
+              aria-controls="od-cat-group-recent"
+              onClick={() => setRecentOpen(prev => !prev)}
+              className="flex min-h-9 w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left text-xs font-semibold text-slate-800 hover:bg-slate-50"
+            >
+              <span className="truncate">{__("Recent")}</span>
+              <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-normal text-slate-500">
+                <span className="rounded-full bg-slate-100 px-1.5 py-0.5 tabular-nums">{recentEntries.length}</span>
+                <span aria-hidden="true">{recentOpen ? '▾' : '▸'}</span>
+              </span>
+            </button>
+            {recentOpen && (
+              <div id="od-cat-group-recent" className="grid grid-cols-2 gap-1.5 border-t border-slate-100 p-2">
+                {recentEntries.map(({ item, choice }) => renderCatalogCard(item, choice, 'recent:'))}
+              </div>
+            )}
+          </div>
+        )}
         {groupedSections.map(section => {
           const isOpen = effectiveOpenGroups.has(section.key);
           const panelId = `od-cat-group-${section.key}`;
@@ -344,50 +397,7 @@ export function StudioBlockCatalog({
 
               {isOpen && (
                 <div id={panelId} className="grid grid-cols-2 gap-1.5 border-t border-slate-100 p-2">
-                  {section.items.map(({ item, choice }) => {
-                    const symbol = SYMBOL_BY_CATEGORY[item.schema.category];
-                    const customSvg = item.schema.icon ? iconMap.get(item.schema.icon) : undefined;
-                    const presets = item.schema.presets ?? [];
-                    const hasPresets = presets.length > 0;
-                    const blocked = choice.blockedReason;
-                    return (
-                      <button
-                        key={item.block_id}
-                        type="button"
-                        disabled={disabled || !!blocked}
-                        title={blocked ?? item.block_id}
-                        data-block-id={item.block_id}
-                        data-has-presets={hasPresets ? 'true' : undefined}
-                        onClick={() => {
-                          if (hasPresets) {
-                            const scroller = rootSectionRef.current?.closest<HTMLElement>('[data-studio-field-scroll], .overflow-y-auto');
-                            savedScrollTopRef.current = scroller?.scrollTop ?? 0;
-                            returnFocusBlockIdRef.current = item.block_id;
-                            setPresetItemId(item.block_id);
-                          } else {
-                            onInsertBlock(parentId, item.block_id);
-                          }
-                        }}
-                        className="flex min-w-0 items-center gap-2 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-left hover:border-sky-300 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-sky-600 disabled:cursor-not-allowed disabled:opacity-45"
-                      >
-                        {customSvg ? (
-                          <span
-                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-sky-50 text-sky-700 [&>svg]:h-3.5 [&>svg]:w-3.5"
-                            aria-hidden="true"
-                            dangerouslySetInnerHTML={{ __html: customSvg }}
-                          />
-                        ) : (
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-sky-50 text-xs font-semibold text-sky-700" aria-hidden="true">
-                            {symbol}
-                          </span>
-                        )}
-                        <span className="min-w-0 flex-1 truncate text-xs font-medium text-slate-800">
-                          {metadataLabel(item.schema, 'title', item.schema.title)}
-                        </span>
-                        {hasPresets && <span aria-hidden="true" className="shrink-0 text-[11px] text-slate-400">›</span>}
-                      </button>
-                    );
-                  })}
+                  {section.items.map(({ item, choice }) => renderCatalogCard(item, choice, ''))}
                 </div>
               )}
             </div>
