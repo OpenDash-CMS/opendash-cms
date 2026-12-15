@@ -217,7 +217,13 @@ def run(pw, site, binary, base, context=False, attributes=False, transactions=Fa
             else {}
         )
         if k == "core/related-products":
-            props["title"] = "Related probe"
+            blocks.append(
+                dict(
+                    id="probe-related-h",
+                    block_id="core/heading",
+                    props={"level": "h2", "text": "Related probe"},
+                )
+            )
         blocks.append(dict(id="probe-" + str(len(blocks)), block_id=k, props=props))
     if context:
         from commerce_context_e2e import component_tree

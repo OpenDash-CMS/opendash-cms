@@ -201,7 +201,10 @@ def exercise(ctx, base, root, binary):
             headers={**headers, "If-None-Match": "*"},
             data={"content": json.dumps({"schema_version": 1, "blocks": []})},
         )
-        assert response.status == 422 and "disallowed_path" in response.text()
+        assert response.status == 400 and "outside the root or allowed directories" in response.text(), (
+            response.status,
+            response.text()[:200],
+        )
 
 
 def localized(ctx, base):
@@ -246,7 +249,10 @@ def localized(ctx, base):
             data={"content": json.dumps({"schema_version": 1, "blocks": []})},
             headers={**headers, "If-None-Match": "*"},
         )
-        assert result.status == 422
+        assert result.status == 400, (
+            result.status,
+            result.text()[:200],
+        )
     assert ctx.request.get(path, headers=headers).json()["content"] == original
     assert original in ctx.request.get(base + "/cart").text()
     print("PASS Vietnamese HTML override and disallowed JSON protection")

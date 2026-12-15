@@ -410,7 +410,7 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                         "id": "reveal-sec", "block_id": "core/section",
                         "props": {"reveal": "fade_up", "spacing_y": "lg"},
                         "children": [
-                            {"id": "sl-5", "block_id": "core/slider", "props": {"slides_per_view": {"desktop": "5", "mobile": "2"}}, "children": [
+                            {"id": "sl-5", "block_id": "core/slider", "props": {"slides_per_view": {"desktop": 5, "mobile": 2}}, "children": [
                                 {"id": f"s-{i}", "block_id": "core/slide", "children": [{"id": f"st-{i}", "block_id": "core/text", "props": {"content": f"<p>Slide {i}</p>"}}]} for i in range(5)
                             ]},
                             {"id": "mq-1", "block_id": "core/logo-strip", "props": {"layout": "marquee", "speed": "fast", "items": [{"name": "Alpha"}, {"name": "Beta"}, {"name": "Gamma"}]}},
