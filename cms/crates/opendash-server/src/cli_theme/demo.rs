@@ -21,9 +21,9 @@ fn request(args: &[OsString]) -> Result<Value, &'static str> {
         }
         return Ok(json!({
             "ok": true,
-            "demo_versions": [1],
-            "term_descriptions": false,
-            "term_groups": false
+            "demo_versions": [1, 2],
+            "term_descriptions": true,
+            "term_groups": true
         }));
     }
     let dir = it

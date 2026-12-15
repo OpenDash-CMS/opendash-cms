@@ -160,9 +160,6 @@ async fn run(
     };
     let is_v2 = export_selection.as_ref().is_some_and(|s| !s.is_empty())
         || actual_manifest.as_ref().is_some_and(|m| m.demo_version == 2);
-    if !export && actual_manifest.as_ref().is_some_and(|m| m.demo_version == 2) {
-        return Err(bad("demo.json"));
-    }
     let raw_terms = if !export && is_v2 {
         Some(input.read_raw("terms.json", MAX_TERM_SIDECAR_BYTES)?)
     } else {
@@ -244,7 +241,10 @@ async fn run(
             demo_terms::Plan::prepare_export(&mut tx, &bp, default, images, sel.clone()).await?,
         ),
         (None, Some(bytes)) => {
-            Some(demo_terms::Plan::prepare_import(&mut tx, &bp, default, images, bytes).await?)
+            let plan =
+                demo_terms::Plan::prepare_import(&mut tx, &bp, default, images, bytes).await?;
+            demo_term_write::check_destination(&mut tx, &plan).await?;
+            Some(plan)
         }
         _ => None,
     };
@@ -309,17 +309,21 @@ async fn run(
     )
     .fetch_all(&mut *tx)
     .await?;
-    let state = json!([
-        layouts.fences,
-        fields,
-        site,
-        guard,
-        commerce,
-        registry,
-        blocks,
-        images.identity,
-        default
-    ]);
+    let mut state_items = vec![
+        json!(layouts.fences),
+        json!(fields),
+        json!(site),
+        json!(guard),
+        json!(commerce),
+        json!(registry),
+        json!(blocks),
+        json!(images.identity),
+        json!(default),
+    ];
+    if let Some(tp) = &terms_plan {
+        state_items.push(demo_term_write::destination_state_snapshot(&mut tx, tp).await?);
+    }
+    let state = Value::Array(state_items);
     let receipt = digest(
         &json!([manifest, bp, layouts.data]),
         &input.inventory,
@@ -333,10 +337,22 @@ async fn run(
     report["digest"] = json!(receipt);
     // Rehearse the real writers and final native IDs under a savepoint before any file promotion.
     let mut trial = tx.begin().await?;
+    if let Some(tp) = &terms_plan {
+        demo_term_write::create_groups(&mut trial, tp).await?;
+    }
     images
         .materialize(&mut trial, &bp, &paths.uploads_dir(), true)
         .await?;
-    demo_content::write(&mut trial, &bp, &tid, default, &images.mapped, &bindings).await?;
+    demo_content::write(
+        &mut trial,
+        &bp,
+        &tid,
+        default,
+        &images.mapped,
+        &bindings,
+        terms_plan.as_ref(),
+    )
+    .await?;
     layouts
         .save(&mut trial, &themes, &active, &keys, &images.mapped)
         .await?;
@@ -354,10 +370,23 @@ async fn run(
         return Err(stale());
     }
     demo_content::check(&mut tx, &bp, &tid, default, false).await?;
+    if let Some(tp) = &terms_plan {
+        demo_term_write::check_destination(&mut tx, tp).await?;
+        demo_term_write::create_groups(&mut tx, tp).await?;
+    }
     images
         .materialize(&mut tx, &bp, &paths.uploads_dir(), false)
         .await?;
-    demo_content::write(&mut tx, &bp, &tid, default, &images.mapped, &bindings).await?;
+    demo_content::write(
+        &mut tx,
+        &bp,
+        &tid,
+        default,
+        &images.mapped,
+        &bindings,
+        terms_plan.as_ref(),
+    )
+    .await?;
     layouts
         .save(&mut tx, &themes, &active, &keys, &images.mapped)
         .await?;
