@@ -4,8 +4,9 @@ import { useFieldVariant } from '../fieldControlTheme.ts';
 
 export const FieldDescription = createContext<string | undefined>(undefined);
 
-export function FieldShell({ path, label, hint, error, className, children }: {
+export function FieldShell({ path, statePath = path, label, hint, error, className, children }: {
   path: string;
+  statePath?: string;
   label: string;
   hint?: string | null;
   error?: string;
@@ -18,7 +19,7 @@ export function FieldShell({ path, label, hint, error, className, children }: {
     <div role="group" aria-label={label} aria-describedby={describedBy} aria-invalid={error ? true : undefined}
       className={'od-field-shell ' + className} data-density={useFieldVariant()}
       data-field-key={path} data-testid={'unified-field-' + path}>
-      <FieldPath.Provider value={path}>
+      <FieldPath.Provider value={statePath}>
         <FieldDescription.Provider value={describedBy}>{children}</FieldDescription.Provider>
       </FieldPath.Provider>
       {hint && <p id={id + '-hint'} className="od-field-instructions text-xs leading-snug text-zinc-600">{hint}</p>}

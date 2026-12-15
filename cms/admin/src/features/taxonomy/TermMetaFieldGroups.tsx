@@ -51,7 +51,9 @@ export const TermMetaFieldGroups: React.FC<TermMetaFieldGroupsProps> = ({
   return (
     <div className="space-y-4" aria-label={__("Term custom fields")} data-testid="term-meta-field-groups">
       {sortedGroups.map(grp => {
-        const isCollapsed = grp.presentation.collapsible && Boolean(collapsed[grp.group_id]);
+        const hasErrors = grp.fields.some(field => Object.keys(fieldErrors ?? {}).some(path =>
+          path === field.key || path.startsWith(field.key + '.') || path.startsWith(field.key + '[')));
+        const isCollapsed = !hasErrors && grp.presentation.collapsible && Boolean(collapsed[grp.group_id]);
         const readOnlySet = new Set(grp.read_only_keys);
         const isSeamless = grp.presentation.style === 'seamless';
         const header = (
@@ -69,6 +71,7 @@ export const TermMetaFieldGroups: React.FC<TermMetaFieldGroupsProps> = ({
                   type="button"
                   variant="secondary"
                   size="sm"
+                  disabled={hasErrors}
                   aria-expanded={!isCollapsed}
                   onClick={() => setCollapsed(prev => ({ ...prev, [grp.group_id]: !prev[grp.group_id] }))}
                 >

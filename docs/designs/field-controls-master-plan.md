@@ -313,8 +313,8 @@ Một phép phân giải trả về giá trị hiển thị, nguồn, khả năn
 Sửa lỗi hồi quy khi bỏ bản tự lưu trước khi chỉnh các nhóm. Trong Studio, lỗi 500 hoặc mất kết nối xuất hiện cạnh thao tác khôi phục của đúng bản tự lưu, kể cả bản từ Editor. Khi thử lại thành công hoặc chuyển bản, xóa lỗi cũ. Giữ xử lý 401, 404 và xung đột. Kiểm tra thông báo thực sự nhìn thấy được trên màn hình cùng trạng thái sau khi thử lại.
 
 - **Dependencies:** FC02, FC05–FC08.
-- **File Ownership:** StructureControls, UnifiedFieldForm và fieldUiState.
-- **Acceptance Criteria:** Dùng UID dòng trong phiên, không dùng vị trí làm danh tính. Thử các layout hợp lệ, lỗi lồng, thêm, nhân đôi, đổi chỗ, xóa và undo. Không tạo UID trong JSON. Thử dữ liệu FAQ ở taxonomy và nội dung dưới Group.
+- **File Ownership:** StructureControls, UnifiedFieldForm, FieldShell, rowIdentity, fieldErrors, useFieldValidation, bản sao tài liệu Studio và các form Editor, Term, Options nhận lỗi.
+- **Acceptance Criteria:** Dùng UID dòng trong phiên, không dùng vị trí làm danh tính. Thử các layout hợp lệ, lỗi lồng, thêm, nhân đôi, đổi chỗ, xóa và undo. Không tạo UID trong JSON. Thử dữ liệu FAQ ở taxonomy và nội dung dưới Group. Chạy field_controls_matrix_e2e.py để kiểm tra ba layout, bản sao JSON, giới hạn, lỗi trả chậm và bàn phím, cùng autosave_discard_e2e.py để kiểm tra lỗi và thử lại.
 - **Rollback:** Trả logic trình bày dòng cũ, giữ nguyên thứ tự đã lưu.
 
 ### Slice S10: FC10 · P2 · Tích hợp toàn CMS

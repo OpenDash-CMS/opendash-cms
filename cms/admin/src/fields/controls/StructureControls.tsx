@@ -1,6 +1,6 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
-import { useRowUids } from '../../components/useRowUids.ts';
-import React, { useState } from 'react';
+import { rowIds, newRowId, identifyRows } from '../rowIdentity.ts';
+import React, { useState, useLayoutEffect, useRef } from 'react';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { fieldMicroButtonClass, useFieldVariant } from '../fieldControlTheme.ts';
@@ -14,6 +14,7 @@ export type NestedFieldsRenderer = (props: {
   onScopeChange: (next: Record<string, unknown>) => void;
   disabled?: boolean;
   fieldPathPrefix: string;
+  rowId?: string;
 }) => React.ReactNode;
 
 export const GroupControl: React.FC<{
@@ -38,10 +39,10 @@ export const GroupControl: React.FC<{
 
   return (
     <fieldset
-      className="space-y-3 rounded-lg border border-zinc-200 bg-zinc-50/50 p-3"
+      className="min-w-0 space-y-3 border-t border-zinc-200 pt-2"
       data-testid={`field-group-${field.key}`}
     >
-      <legend className="px-1 text-xs font-semibold text-zinc-900">
+      <legend className="max-w-full pr-2 text-xs font-semibold text-zinc-900">
         {metadataLabel(field, 'label', field.label)}
         {field.required && <span className="ml-0.5 text-rose-600">*</span>}
       </legend>
@@ -64,13 +65,16 @@ function resolveRowSummary(
   field: FieldSpec,
   index: number,
 ): string {
+  const visible = (key: string) => field.fields?.some(child => child.key === key &&
+    ['text', 'textarea', 'number', 'date', 'time', 'select'].includes(child.type));
   const key = field.item_label_field;
-  if (key) {
+  if (key && visible(key)) {
     const raw = row[key];
     if (typeof raw === 'string' && raw.trim()) return `#${index + 1} · ${raw.trim()}`;
     if (typeof raw === 'number' && Number.isFinite(raw)) return `#${index + 1} · ${String(raw)}`;
   }
-  for (const val of Object.values(row)) {
+  for (const [name, val] of Object.entries(row)) {
+    if (!visible(name)) continue;
     if (typeof val === 'string' && val.trim() && !/^[0-9a-f]{64}$/i.test(val.trim())) {
       return `#${index + 1} · ${val.trim()}`;
     }
@@ -81,6 +85,7 @@ function resolveRowSummary(
 export const RepeaterControl: React.FC<{
   field: FieldSpec;
   value: unknown;
+  errors?: Record<string, string>;
   contextMaxItems: number;
   disabled?: boolean;
   fieldPathPrefix: string;
@@ -89,212 +94,154 @@ export const RepeaterControl: React.FC<{
 }> = ({
   field,
   value,
+  errors,
   contextMaxItems,
   disabled = false,
   fieldPathPrefix,
   renderNestedFields,
   onChange,
 }) => {
-  const { __, _x, _n } = useI18n();
-  const variant = useFieldVariant();
-  const microBtnClass = fieldMicroButtonClass(variant);
-  const rows: Record<string, unknown>[] = Array.isArray(value)
-    ? value.map(item =>
-        item && typeof item === 'object' && !Array.isArray(item)
-          ? (item as Record<string, unknown>)
-          : {},
-      )
-    : [];
-  const rowUids = useRowUids(rows);
+  const { __, _n } = useI18n();
+  const source = Array.isArray(value) ? value : [];
+  const rows: Record<string, unknown>[] = source.map(item =>
+    item && typeof item === 'object' && !Array.isArray(item) ? item : {});
+  const ids = rowIds(source);
   const subFields = field.fields ?? [];
-  const maxItems = Math.max(1, Math.min(contextMaxItems, field.max_items ?? contextMaxItems));
-  const minItems = Math.max(0, field.min_items ?? 0);
+  const max = Math.min(contextMaxItems, field.max_items ?? contextMaxItems);
+  const min = field.min_items ?? 0;
   const layout = field.layout ?? 'accordion';
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const add = useRef<HTMLButtonElement>(null);
+  const anchors = useRef(new Map<string, HTMLElement>());
+  const focus = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (!focus.current) return;
+    const target = anchors.current.get(focus.current) ?? add.current;
+    focus.current = null;
+    target?.focus();
+  });
 
-  const addRow = () => {
-    if (rows.length >= maxItems) return;
-    const fresh = initialValuesFromFields(subFields, undefined);
-    onChange([...rows, fresh]);
-  };
+  function insert(index: number, row: Record<string, unknown>) {
+    if (disabled || rows.length >= max) return;
+    const id = newRowId();
+    focus.current = id;
+    setCollapsed(prev => ({ ...prev, [id]: false }));
+    onChange(identifyRows([...rows.slice(0, index), row, ...rows.slice(index)],
+      [...ids.slice(0, index), id, ...ids.slice(index)]));
+  }
 
-  const updateRow = (idx: number, nextRow: Record<string, unknown>) => {
-    onChange(rows.map((r, i) => (i === idx ? nextRow : r)));
-  };
+  function remove(index: number) {
+    if (disabled || rows.length <= min) return;
+    focus.current = ids[index + 1] ?? ids[index - 1] ?? 'add';
+    onChange(identifyRows(rows.filter((_, i) => i !== index), ids.filter((_, i) => i !== index)));
+  }
 
-  const removeRow = (idx: number) => {
-    if (rows.length <= minItems) return;
-    onChange(rows.filter((_, i) => i !== idx));
-  };
-
-  const duplicateRow = (idx: number) => {
-    if (rows.length >= maxItems) return;
-    const copy = structuredClone(rows[idx]);
-    onChange([...rows.slice(0, idx + 1), copy, ...rows.slice(idx + 1)]);
-  };
-
-  const moveRow = (idx: number, delta: -1 | 1) => {
-    const nextIdx = idx + delta;
-    if (nextIdx < 0 || nextIdx >= rows.length) return;
+  function move(index: number, delta: number) {
+    const to = index + delta;
+    if (disabled || !ids[to]) return;
     const next = [...rows];
-    [next[idx], next[nextIdx]] = [next[nextIdx], next[idx]];
-    onChange(next);
-  };
+    const keys = [...ids];
+    [next[index], next[to]] = [next[to], next[index]];
+    [keys[index], keys[to]] = [keys[to], keys[index]];
+    focus.current = ids[index];
+    onChange(identifyRows(next, keys));
+  }
 
   return (
-    <div className="space-y-2" data-testid={`field-repeater-${field.key}`}>
+    <div className="min-w-0 space-y-2" data-testid={`field-repeater-${field.key}`} data-layout={layout}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <FieldLabelHeader
-          label={metadataLabel(field, 'label', field.label)}
-          required={field.required}
-          badge={_n("{{count}} / {{max}} row", "{{count}} / {{max}} rows", rows.length, { max: maxItems })}
-        />
-        <AdminButton
-          size="sm"
-          variant="secondary"
-          disabled={disabled || rows.length >= maxItems}
-          onClick={addRow}
-        >
+        <FieldLabelHeader label={metadataLabel(field, 'label', field.label)} required={field.required}
+          badge={_n("{{count}} / {{max}} row", "{{count}} / {{max}} rows", rows.length, { max })} />
+        <AdminButton ref={add} size="sm" variant="secondary" disabled={disabled || rows.length >= max}
+          onClick={() => insert(rows.length, initialValuesFromFields(subFields, undefined))}>
           + {field.button_label || __("Add item")}
         </AdminButton>
       </div>
-
-      {rows.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-zinc-300 bg-zinc-50/70 px-3 py-3 text-center text-xs text-zinc-500">
-          {__("No items added yet.")}
-        </div>
-      ) : layout === 'table' ? (
-        <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
-          <div className="divide-y divide-zinc-200">
-            {rows.map((row, idx) => (
-              <div key={rowUids[idx]} className="flex flex-col gap-2 p-2.5 md:flex-row md:items-start">
-                <div className="flex shrink-0 items-center gap-1 pt-1 text-[11px] font-semibold text-zinc-500 md:w-10">
-                  #{idx + 1}
-                </div>
-                <div className="min-w-0 flex-1">
-                  {renderNestedFields({
-                    fields: subFields,
-                    scopeValues: row,
-                    onScopeChange: nextRow => updateRow(idx, nextRow),
-                    disabled,
-                    fieldPathPrefix: `${fieldPathPrefix || field.key}[${idx}]`,
-                  })}
-                </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  <button
-                    type="button"
-                    disabled={disabled || idx === 0}
-                    aria-label={_x("Move up", "fields.common")}
-                    onClick={() => moveRow(idx, -1)}
-                    className={microBtnClass}
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    disabled={disabled || idx === rows.length - 1}
-                    aria-label={_x("Move down", "fields.common")}
-                    onClick={() => moveRow(idx, 1)}
-                    className={microBtnClass}
-                  >
-                    ↓
-                  </button>
-                  <button
-                    type="button"
-                    disabled={disabled || rows.length <= minItems}
-                    aria-label={__("Remove")}
-                    onClick={() => removeRow(idx)}
-                    className={`${microBtnClass} text-rose-600 hover:bg-rose-50 hover:text-rose-700`}
-                  >
-                    ✕
-                  </button>
-                </div>
+      {!rows.length && <p className="rounded-lg border border-dashed border-zinc-300 p-3 text-center text-xs text-zinc-500">
+        {__("No items added yet.")}
+      </p>}
+      {rows.map((row, idx) => {
+        const uid = ids[idx];
+        const path = (fieldPathPrefix || field.key) + '[' + idx + ']';
+        const hasError = Object.keys(errors ?? {}).some(key => key.startsWith(path + '.'));
+        const accordion = layout === 'accordion';
+        const closed = accordion && !hasError && (collapsed[uid] ?? rows.length > 1);
+        const summary = resolveRowSummary(row, field, idx);
+        const anchor = (el: HTMLElement | null) => {
+          if (el) anchors.current.set(uid, el);
+          else anchors.current.delete(uid);
+        };
+        const title = 'min-w-0 flex-1 text-left text-xs font-semibold text-zinc-800 rounded focus-visible:outline-od-accent';
+        return (
+          <div key={uid} data-testid={`field-repeater-row-${field.key}-${idx}`} data-row-id={uid}
+            className="od-repeat-row min-w-0 rounded-lg border border-zinc-200 bg-white">
+            <div className="od-repeat-head flex flex-wrap items-center gap-1 rounded-lg bg-zinc-50 px-2 py-1">
+              {accordion ? (
+                <button type="button" ref={anchor} aria-expanded={!closed}
+                  className={title + ' flex min-h-8 items-center gap-1.5'}
+                  aria-disabled={hasError} onClick={() => !hasError && setCollapsed(prev => ({ ...prev, [uid]: !closed }))}>
+                  <span aria-hidden="true" className="text-zinc-500">{closed ? '▸' : '▾'}</span>
+                  <span title={summary} className="line-clamp-2 break-all">{summary}</span>
+                </button>
+              ) : (
+                <span ref={anchor} tabIndex={-1} title={summary} className={title + ' line-clamp-2 break-all'}>
+                  {layout === 'table' ? '#' + (idx + 1) : summary}
+                </span>
+              )}
+              <RowActions disabled={disabled} first={idx === 0} last={idx === rows.length - 1}
+                canRemove={rows.length > min} canDuplicate={rows.length < max}
+                move={delta => move(idx, delta)} remove={() => remove(idx)}
+                duplicate={() => insert(idx + 1, structuredClone(row))} />
+            </div>
+            {!closed && (
+              <div className="min-w-0 p-2">
+                {renderNestedFields({
+                  fields: subFields, scopeValues: row, disabled, fieldPathPrefix: path, rowId: uid,
+                  onScopeChange: next => onChange(identifyRows(rows.map((item, i) => i === idx ? next : item), ids)),
+                })}
               </div>
-            ))}
+            )}
           </div>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {rows.map((row, idx) => {
-            const isCollapsed = layout === 'accordion' && (collapsed[rowUids[idx]] ?? rows.length > 1);
-            const summary = resolveRowSummary(row, field, idx);
-            return (
-              <div
-                key={rowUids[idx]}
-                className="rounded-lg border border-zinc-200 bg-white"
-                data-testid={`field-repeater-row-${field.key}-${idx}`}
-              >
-                <div className="flex items-center justify-between gap-2 border-b border-zinc-100 bg-zinc-50/70 px-2.5 py-1.5">
-                  {layout === 'accordion' ? (
-                    <button
-                      type="button"
-                      aria-expanded={!isCollapsed}
-                      onClick={() => setCollapsed(prev => ({ ...prev, [rowUids[idx]]: !isCollapsed }))}
-                      className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-xs font-semibold text-zinc-800"
-                    >
-                      <span className="font-mono text-zinc-500">{isCollapsed ? '▸' : '▾'}</span>
-                      <span className="truncate">{summary}</span>
-                    </button>
-                  ) : (
-                    <span className="min-w-0 flex-1 truncate text-xs font-semibold text-zinc-800">
-                      {summary}
-                    </span>
-                  )}
-                  <div className="flex shrink-0 items-center gap-1">
-                    <button
-                      type="button"
-                      disabled={disabled || idx === 0}
-                      aria-label={_x("Move up", "fields.common")}
-                      onClick={() => moveRow(idx, -1)}
-                      className={microBtnClass}
-                    >
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      disabled={disabled || idx === rows.length - 1}
-                      aria-label={_x("Move down", "fields.common")}
-                      onClick={() => moveRow(idx, 1)}
-                      className={microBtnClass}
-                    >
-                      ↓
-                    </button>
-                    <button
-                      type="button"
-                      disabled={disabled || rows.length >= maxItems}
-                      aria-label={__("Duplicate row")}
-                      onClick={() => duplicateRow(idx)}
-                      className={microBtnClass}
-                    >
-                      ⧉
-                    </button>
-                    <button
-                      type="button"
-                      disabled={disabled || rows.length <= minItems}
-                      aria-label={__("Remove")}
-                      onClick={() => removeRow(idx)}
-                      className={`${microBtnClass} text-rose-600 hover:bg-rose-50 hover:text-rose-700`}
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </div>
-                {!isCollapsed && (
-                  <div className="p-3">
-                    {renderNestedFields({
-                      fields: subFields,
-                      scopeValues: row,
-                      onScopeChange: nextRow => updateRow(idx, nextRow),
-                      disabled,
-                      fieldPathPrefix: `${fieldPathPrefix || field.key}[${idx}]`,
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
+        );
+      })}
     </div>
   );
 };
+
+function RowActions({ disabled, first, last, canRemove, canDuplicate, move, duplicate, remove }: {
+  disabled: boolean; first: boolean; last: boolean; canRemove: boolean; canDuplicate: boolean;
+  move: (delta: number) => void; remove: () => void; duplicate: () => void;
+}) {
+  const { __, _x } = useI18n();
+  const button = fieldMicroButtonClass(useFieldVariant());
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const actions = [
+    { label: _x("Move up", "fields.common"), icon: '↑', blocked: first, run: () => move(-1) },
+    { label: _x("Move down", "fields.common"), icon: '↓', blocked: last, run: () => move(1) },
+    { label: __("Duplicate row"), icon: '⧉', blocked: !canDuplicate, run: duplicate },
+    { label: __("Remove"), icon: '×', blocked: !canRemove, run: remove },
+  ];
+  return (
+    <div className="od-row-actions" data-open={open && !disabled}
+      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
+      onKeyDown={e => {
+        if (e.key !== 'Escape' || !open) return;
+        e.stopPropagation();
+        setOpen(false);
+        trigger.current?.focus();
+      }}>
+      <button type="button" ref={trigger} className={button + ' od-row-more'} aria-expanded={open}
+        aria-label={__('More actions')} disabled={disabled} onClick={() => setOpen(!open)}>•••</button>
+      <div className="od-row-buttons">
+        {actions.map(action => (
+          <button key={action.icon} type="button" disabled={disabled || action.blocked}
+            className={button + (action.run === remove ? ' text-rose-700' : '')}
+            aria-label={action.label} title={action.label} onClick={() => { setOpen(false); action.run(); }}>
+            <span aria-hidden="true">{action.icon}</span><span className="od-row-caption">{action.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -259,6 +259,26 @@
 }
 
 @layer utilities {
+  .od-row-actions { display: contents; }
+  .od-row-buttons { display: flex; gap: 4px; }
+  .od-row-more, .od-row-caption { display: none; }
+  @container field (width < 420px) {
+    .od-row-more { display: inline-flex; }
+    .od-row-buttons { display: none; }
+    .od-row-actions[data-open="true"] > .od-row-buttons {
+      display: grid;
+      flex: 1 0 100%;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
+      padding-block: 4px;
+    }
+    .od-row-caption { display: inline; }
+    .od-row-buttons button { width: 100%; height: auto; min-height: 32px; padding: 4px; gap: 6px; }
+  }
+  @container field (width >= 560px) {
+    [data-layout="table"] > .od-repeat-row { display: grid; grid-template-columns: minmax(0, 1fr) 176px; }
+    [data-layout="table"] > .od-repeat-row > .od-repeat-head { grid-column: 2; grid-row: 1; align-content: start; }
+    [data-layout="table"] > .od-repeat-row > :nth-child(2) { grid-column: 1; grid-row: 1; }
+  }
   .od-field-surface { container: controls / inline-size; min-width: 0; }
   .od-field-shell {
     container: field / inline-size;

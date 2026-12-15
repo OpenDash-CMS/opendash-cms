@@ -10,6 +10,7 @@ import { useEditorSaveShortcut } from '../src/features/editor/useEditorSaveShort
 import { prepareFields } from '../src/fields/usePendingInput.ts';
 import { useDiscardToast } from '../src/features/revisions/useDiscardToast.tsx';
 import '../src/styles.css';
+import { RowFixture } from './field-row-harness.jsx';
 
 const ignore = () => {};
 function Workspace() {
@@ -113,6 +114,6 @@ function Pickers() {
 
 createRoot(document.getElementById('app')).render(
   <I18nProvider loadBootstrap={async()=>({effective_locale:'en',configured_locale:'en',catalog_etag:'test'})}>
-    <AdminConfirmProvider><IncompleteFields.Provider value={new Map()}><FieldUiSession.Provider value={new Map()}>{location.search === '?pickers' ? <Pickers/> : location.search === '?inputs' ? <Inputs/> : location.search === '?admin' ? <AdminFixture/> : <Workspace/>}</FieldUiSession.Provider></IncompleteFields.Provider></AdminConfirmProvider>
+    <AdminConfirmProvider><IncompleteFields.Provider value={new Map()}><FieldUiSession.Provider value={new Map()}>{location.search.startsWith('?rows=') ? <RowFixture/> : location.search === '?pickers' ? <Pickers/> : location.search === '?inputs' ? <Inputs/> : location.search === '?admin' ? <AdminFixture/> : <Workspace/>}</FieldUiSession.Provider></IncompleteFields.Provider></AdminConfirmProvider>
   </I18nProvider>
 );

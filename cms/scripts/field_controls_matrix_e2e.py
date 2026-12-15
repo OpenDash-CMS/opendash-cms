@@ -236,6 +236,8 @@ def check(page, base, artifacts):
     check_inputs(page, base, artifacts)
     from field_controls_picker_checks import check_pickers
     check_pickers(page, base, artifacts)
+    from field_controls_row_checks import check_rows
+    check_rows(page, base, artifacts)
     assert not errors,errors
 
 

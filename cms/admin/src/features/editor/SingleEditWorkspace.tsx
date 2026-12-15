@@ -1,3 +1,4 @@
+import { useFieldValidation } from '../../fields/useFieldValidation.ts';
 import { useDiscardToast } from '../revisions/useDiscardToast.tsx';
 import { prepareFields } from '../../fields/usePendingInput.ts';
 import { reconcileSeoAcceptance } from "./seoDraft.ts";
@@ -223,6 +224,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     siteInstanceId, user?.id, user?.role, authGeneration,
     typeKey, mode, entryId, draftKey,
   ]);
+  const validation = useFieldValidation(JSON.stringify([draftKey, authGeneration, mediaScopeKey]), values);
   const activeMediaScopeRef = useRef(mediaScopeKey);
   activeMediaScopeRef.current = mediaScopeKey;
   const activeMediaSchemaRef = useRef(config?.schema_token);
@@ -666,6 +668,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
       ? (intent ?? draftRef.current.publication_status)
       : 'published';
     const snapshot = draftRef.current;
+    const reportFields = validation.begin(Object.values(config.effective_fields).map(item => item.definition), snapshot.values);
     const submittedRevision = editRevisionRef.current;
     const requestEpoch = editorDraftStore.getSessionEpoch();
     const expectedSchemaToken = schemaTokenRef.current;
@@ -794,6 +797,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     } catch (err) {
       if (requestEpoch !== editorDraftStore.getSessionEpoch() || activeDraftKeyRef.current !== draftKey
           || activeMediaScopeRef.current !== mediaScopeKey) return null;
+      if (err instanceof ApiClientError) reportFields(err.fieldErrors);
       lastSaveErrorRef.current = err instanceof ApiClientError ? err.message : __('Could not save the entry.');
       if (err instanceof ApiClientError && err.status === 401) {
         editorDraftStore.quarantineAll();
@@ -833,6 +837,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     setEntryTimestamps({ createdAt: res.entry.created_at, updatedAt: res.entry.updated_at });
     setCustomCreatedAt(null);
     setCustomUpdatedAt(null);
+    validation.reset();
     setFieldErrors({});
     editRevisionRef.current += 1;
     setEditRevision(editRevisionRef.current);
@@ -991,6 +996,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     setMetaboxErrors({});
     mixedSourceDirtyRef.current = false;
     setMixedSourceDirty(false);
+    validation.reset();
     setFieldErrors({});
     setHasStaleConflict(false);
     setStatusNote(null);
@@ -1041,6 +1047,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         />
       )}
       {discard.toast}
+      {validation.form.map(msg => <AdminAlert key={msg} tone="error">{msg}</AdminAlert>)}
       {statusNote && (
         <AdminAlert
           tone={hasStaleConflict || statusNote.includes('(412)') || statusNote.includes('(409)') ? 'error' : 'success'}
@@ -1089,7 +1096,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         seoOgImageId={seoOgImageId}
         seoNoindex={seoNoindex} seoWorkspace={{ typeKey, entryId, schemaToken: schemaTokenRef.current, draft: draftRef.current, baseline: baselineRef.current, onPatch: persistDraftPatch }}
         collapsedPanels={collapsedPanels}
-        fieldErrors={fieldErrors}
+        fieldErrors={{...validation.messages, ...fieldErrors}}
         actionOutputs={actionOutputs}
         actionBusy={actionBusy}
         entryId={entryId}
