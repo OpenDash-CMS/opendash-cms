@@ -145,6 +145,17 @@ def check(page, base, artifacts):
     header.click()
     page.get_by_role('treeitem',name='Section - Home hero').dblclick()
     expect(toggle).to_have_attribute('aria-expanded','false')
+    page.goto(base + '/scripts/field-control-harness.html?admin')
+    expect(page.get_by_role('tab')).to_have_count(2)
+    title = test('unified-field-title')
+    expect(title.locator('input')).to_be_disabled()
+    expect(title.locator('input')).to_have_accessible_description('Read me Required')
+    for width in [240, 320, 559, 560, 723]:
+        page.locator('#admin').evaluate('(el,w)=>el.style.width=w+"px"',width)
+        assert title.evaluate('el=>el.scrollWidth<=el.clientWidth+1'),width
+    page.get_by_role('tab',name='Media').click()
+    expect(gallery).to_be_visible()
+    expect(gallery.locator('li')).to_have_count(3)
     assert not errors,errors
 
 

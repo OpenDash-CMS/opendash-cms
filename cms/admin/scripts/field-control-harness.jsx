@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { I18nProvider } from '../src/i18n/index.tsx';
 import { AdminConfirmProvider } from '../src/components/AdminConfirmProvider.tsx';
+import { UnifiedFieldForm } from '../src/fields/UnifiedFieldForm.tsx';
 import { BuilderEditorCore } from '../src/builder/BuilderEditorCore.tsx';
 import { FieldUiSession } from '../src/fields/fieldUiState.ts';
 import { prepareFields } from '../src/fields/usePendingInput.ts';
@@ -32,8 +33,20 @@ function Workspace() {
     <output hidden>{JSON.stringify(doc.blocks[0].props)}</output>
   </div>;
 }
+function AdminFixture() {
+  const [values, change] = useState({photos:['one','two','three']});
+  return <div id="admin">
+    <UnifiedFieldForm context="options" labelPlacement="left" fields={[
+      {type:'tab',key:'first',label:'Content'},
+      {type:'text',key:'title',label:'Tiêu đề rất dài cho chiều rộng nhỏ',instructions:'Read me'},
+      {type:'tab',key:'second',label:'Media'},
+      {type:'gallery',key:'photos',label:'Photos'},
+    ]} values={values} onChange={change} fieldErrors={{title:'Required'}}
+      readOnlyKeys={new Set(['title'])} onApiError={console.error} csrfToken="fixture" />
+  </div>;
+}
 createRoot(document.getElementById('app')).render(
   <I18nProvider loadBootstrap={async()=>({effective_locale:'en',configured_locale:'en',catalog_etag:'test'})}>
-    <AdminConfirmProvider><FieldUiSession.Provider value={new Map()}><Workspace/></FieldUiSession.Provider></AdminConfirmProvider>
+    <AdminConfirmProvider><FieldUiSession.Provider value={new Map()}>{location.search === '?admin' ? <AdminFixture/> : <Workspace/>}</FieldUiSession.Provider></AdminConfirmProvider>
   </I18nProvider>
 );
