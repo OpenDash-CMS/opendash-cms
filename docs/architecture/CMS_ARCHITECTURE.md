@@ -63,7 +63,7 @@ flowchart LR
 3. **`cms/crates/opendash-migrations` (Leaf crate migrations SQLite):**
    - Chỉ phụ thuộc `sqlx`; đóng gói `sqlx::migrate!("../../migrations")` phía sau `pub fn migrator()` để tách khỏi compile graph của HTTP/domain crates.
 4. **`cms/crates/opendash-template-sec` (Crate biên dịch template & chuẩn hóa HTML5):**
-   - Chứa `template_sec/` (MiniJinja Template Engine với chế độ mặc định `Trusted` cho Theme/Plugin + `AutoEscape::Html` + giới hạn fuel/bộ nhớ, và chế độ `Untrusted` chặt cho opt-out) và `document/` (`normalize_public_document`), không phụ thuộc `sqlx`, `axum`, `tokio`, `wasmi`, `reqwest` hay `std::{fs, net, process}`.
+   - Chứa `template_sec/` (MiniJinja Template Engine với chế độ `Trusted` cho Theme/Plugin + `AutoEscape::Html` + giới hạn fuel/bộ nhớ; `TemplateTrustMode` và opt-out `render_trusted_html: false` đã được gỡ bỏ) và `document/` (`normalize_public_document`), không phụ thuộc `sqlx`, `axum`, `tokio`, `wasmi`, `reqwest` hay `std::{fs, net, process}`.
 5. **`cms/crates/opendash-engine` (Engine nghiệp vụ, SQLite & Plugin Runtime):**
    - **`storage/`:** Sở hữu **100% truy vấn sản xuất `sqlx::query*` / `sqlx::raw_sql`**, transactions `BEGIN IMMEDIATE` và migrations qua `opendash-migrations`.
    - **`plugin/`:** Vòng đời plugin, worker cô lập `--plugin-worker` (Wasmi `=2.0.0` + Boa JS `=0.22.0`), `host_ops` và egress chống SSRF.
@@ -73,7 +73,7 @@ flowchart LR
 7. **`cms/crates/opendash-plugin-sdk` (Rust Guest SDK cho Plugin WASM):**
    - Thư viện không phụ thuộc ngoài (`edition = "2024"`) nhắm tới `opendash_v1` ABI v1/v1.1 với macro `export_plugin!`, typed wrappers và `MockHost`.
 8. **`cms/admin/` (Giao diện quản trị và Builder trên trình duyệt):**
-   - **`api/` (`30+` modules):** Mọi lời gọi HTTP đi qua [`client.ts`](../../cms/admin/src/api/client.ts).
+   - **`api/` (`41` modules):** Mọi lời gọi HTTP đi qua [`client.ts`](../../cms/admin/src/api/client.ts).
    - **`shell/`:** `AdminShell.tsx` (điều hướng 3 nhóm `Nội dung`, `Giao diện`, `Hệ thống`), `router.ts`, `AuthPanel.tsx`.
    - **`builder/` & `studio/`:** `StudioWorkspace.tsx` (Mode 1 Customizer + Mode 2 Entry/Pattern UX Builder), `StudioBlockTree.tsx`, `StudioBlockCatalog.tsx`, `BuilderEditorCore.tsx`, `BuilderInspector.tsx`, `BuilderPreviewFrame.tsx` (`BuilderWorkspace.tsx`, `BuilderCanvas.tsx` và `BuilderTree.tsx` cũ đã được gỡ bỏ hoàn toàn).
    - **`features/` (`cloud-library/`, `updates/`, `contact/`, ...):** `contact/`, `content/`, `dashboard/`, `editor/` (`SingleEditWorkspace.tsx`, `EditorDraftStore.ts`), `extensions/`, `library/`, `media/`, `operations/`, `patterns/`, `plugins/`, `seo/`, `settings/`, `shared/`, `system/`, `taxonomy/`, `themes/`, `users/`.
@@ -108,7 +108,7 @@ opendash-cms/
 │   │   ├── opendash-plugin-sdk/src/        # Rust Guest SDK cho Plugin WASM (opendash_v1 ABI v1/v1.1)
 │   │   └── opendash-server/src/            # Server [lib] + thin [[bin]] (cli_main.rs): routes/, app*, cli*, mcp/, tests/
 │   ├── admin/src/                          # React + TS + Vite + Tailwind CSS (api/, shell/, studio/, builder/, i18n/, features/)
-│   ├── migrations/                         # 78 migrations SQLite (0001–0081, bỏ qua 0016, 0078, 0079)
+│   ├── migrations/                         # 1 migration nền V1 (0001_v1_baseline.sql, hợp nhất 0001–0086)
 │   ├── fixtures/                           # baseline_0001.sqlite, m7/ (website corpus moved to opendashcms-website)
 │   ├── packages/                           # @opendash/sdk & opendash-theme-kit
 │   ├── sdk/                                # Canonical JS Plugin SDK type contract (sdk/js/opendash.d.ts)

@@ -14,7 +14,7 @@
 - [ADMIN_NAVIGATION_AND_EDIT_SCREEN.md](../product/ADMIN_NAVIGATION_AND_EDIT_SCREEN.md)
 - [CORE_FOUNDATION.md](../contracts/CORE_FOUNDATION.md)
 - [ADMIN_UI_STYLE_A.md](../contracts/ADMIN_UI_STYLE_A.md)
-- [ADMIN_NAVIGATION_AND_SINGLE_EDIT.md](../contracts/ADMIN_NAVIGATION_AND_SINGLE_EDIT.md)
+- [ADMIN_NAVIGATION_AND_SINGLE_EDIT.md (archived)](../archive/contracts/ADMIN_NAVIGATION_AND_SINGLE_EDIT.md)
 - [field-controls-and-models-ux.md](field-controls-and-models-ux.md) (PR #721 baseline)
 
 ---
@@ -108,7 +108,7 @@ In [check_admin_style_a.py](../../cms/scripts/check_admin_style_a.py), introduci
 ### 2. Exact Component Contracts, Props & State Semantics
 
 #### 2.1 `SingleEditHeaderBar.tsx`, `PanelRegionRenderer.tsx` & `SingleEditWorkspace.tsx`
-Because `EffectiveEditorRegionsProjection` (`cms/admin/src/features/content/types.ts`) omits `header_bar` on the wire, `SingleEditWorkspace` passes `headerBar` props / slot to `PanelRegionRenderer`, which renders `<SingleEditHeaderBar>` inside `<div data-region="header_bar" data-panel-id="core:header_bar">` above the 12-column grid (matching [ADMIN_NAVIGATION_AND_SINGLE_EDIT.md](../contracts/ADMIN_NAVIGATION_AND_SINGLE_EDIT.md)):
+Because `EffectiveEditorRegionsProjection` (`cms/admin/src/features/content/types.ts`) omits `header_bar` on the wire, `SingleEditWorkspace` passes `headerBar` props / slot to `PanelRegionRenderer`, which renders `<SingleEditHeaderBar>` inside `<div data-region="header_bar" data-panel-id="core:header_bar">` above the 12-column grid (matching [ADMIN_NAVIGATION_AND_SINGLE_EDIT.md](../archive/contracts/ADMIN_NAVIGATION_AND_SINGLE_EDIT.md)):
 
 ```ts
 export interface SingleEditHeaderBarProps {

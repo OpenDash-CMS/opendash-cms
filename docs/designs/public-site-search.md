@@ -22,7 +22,7 @@
   * [M5 Theme Packages, Templates & C-SEC](../archive/contracts/M5_THEME_TEMPLATES.md)
   * [M7 Site Features, SEO, Contact/SMTP & Video](../archive/contracts/M7_SITE_FEATURES.md)
   * [M8 Writer & Recovery Inventory](../contracts/M8_WRITER_INVENTORY.md)
-  * [Content Foundation (C1–C4)](../contracts/CONTENT_FOUNDATION_2026_11.md)
+  * [Content Foundation (C1–C4, lưu trữ)](../archive/contracts/CONTENT_FOUNDATION_2026_11.md)
   * [Theme Format v3 & Template Resolver](theme-format-and-template-resolver.md)
   * [Trusted Theme HTML & Asset Enqueue](trusted-theme-js-svg-and-asset-enqueue.md)
   * [Đa ngôn ngữ Nội dung & Bản địa hóa Theme v3](multilingual-content-and-theme-l10n.md)

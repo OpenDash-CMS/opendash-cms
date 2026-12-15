@@ -14,8 +14,8 @@
   * [Core Foundation & Quy chuẩn Code](../contracts/CORE_FOUNDATION.md)
   * [M8 Writer & Recovery Inventory](../contracts/M8_WRITER_INVENTORY.md)
   * [Plugin ABI v1 / v1.1](../contracts/PLUGIN_ABI.md)
-  * [Admin Navigation, CPT Schema Builder & Single Edit](../contracts/ADMIN_NAVIGATION_AND_SINGLE_EDIT.md)
-  * [Content Foundation (C1–C4)](../contracts/CONTENT_FOUNDATION_2026_11.md)
+  * [Admin Navigation, CPT Schema Builder & Single Edit (lưu trữ)](../archive/contracts/ADMIN_NAVIGATION_AND_SINGLE_EDIT.md)
+  * [Content Foundation (C1–C4, lưu trữ)](../archive/contracts/CONTENT_FOUNDATION_2026_11.md)
   * [Unified Field Engine — Đợt 1 (`Verified`)](unified-field-engine.md)
   * [OpenDash Studio Unified Recursive AST V1 (Spec A1)](studio-unified-recursive-ast.md)
   * [OpenDash Studio Theme Format V1 & `core/loop-item` (Spec A2)](studio-template-blocks-and-loop.md)
@@ -51,7 +51,7 @@ Kiểm toán mã nguồn thực tế tại baseline `main@b3fba26` xác nhận 5
    - `PublicTermView` ([`page_render.rs#L14-L21`](../../cms/crates/opendash-engine/src/content_render/page_render.rs#L14-L21)) và route `render_canonical_taxonomy` ([`routes/public_content/types.rs#L415-L480`](../../cms/crates/opendash-server/src/routes/public_content/types.rs#L415-L480)) chưa xuất thông tin chi tiết `term` (`description`, `featured_image`, `fields`) hay Term SEO `<head>`.
    - [`validate_single_spec.rs#L137`](../../cms/crates/opendash-core/src/field_schema/constants/validate_single_spec.rs#L137) hiện vẫn chặn `sync_entry_terms: true` đến Đợt 2.
 3. **Thiếu Custom Options Pages, Phân trang/Sắp xếp/Cột danh sách, & CPT Phân cấp:**
-   - `theme_option_locale_values` & `theme_option_locale_versions` ([`0047#L305-L320`](../../cms/migrations/0047_multilingual_content_and_theme_l10n.sql#L305-L320)) mới chỉ khóa theo `theme_id` nên chưa dùng chung cho `options_page`; [`validate_single_spec.rs#L67-L71`](../../cms/crates/opendash-core/src/field_schema/constants/validate_single_spec.rs#L67-L71) cũng chưa cho phép `acl` trên `FieldContext::Options`.
+   - `theme_option_locale_values` & `theme_option_locale_versions` (`0047#L305-L320`, lịch sử trong `0001_v1_baseline.sql`) mới chỉ khóa theo `theme_id` nên chưa dùng chung cho `options_page`; [`validate_single_spec.rs#L67-L71`](../../cms/crates/opendash-core/src/field_schema/constants/validate_single_spec.rs#L67-L71) cũng chưa cho phép `acl` trên `FieldContext::Options`.
    - [`enqueued_for_route.rs#L205-L209`](../../cms/crates/opendash-server/src/routes/public_content/assets_and_sitemap/enqueued_for_route.rs#L205-L209) hardcode `ARCHIVE_SIZE` (`20`); `entry_lookup.rs` / `PublishedListSort` chưa hỗ trợ `default_sort` đa dạng; [`storage/sitemap.rs#L69-L192`](../../cms/crates/opendash-engine/src/storage/sitemap.rs#L69-L192) chưa lọc `exclude_from_sitemap` / `term_seo` `noindex`; [`entry_table/read.rs#L91-L97`](../../cms/crates/opendash-engine/src/storage/entry_table/read.rs#L91-L97) lọc bỏ trường `Private` khỏi `list_columns`.
 4. **Áp lực giới hạn 256 đối tượng SQLite Schema (`MAX_SCHEMA_OBJECTS`):**
    - Baseline `main@b3fba26` sau `0059` đã dùng `240` object thuần (`242 / 256` tổng khi SQLx chạy). Sau làn song song `0060` (`+5`), `0061` (`+0`), `0062` (`-3`), ngân sách là `244 / 256`. Do đó migration `0063` bắt buộc cân bằng **`+0` net objects**.

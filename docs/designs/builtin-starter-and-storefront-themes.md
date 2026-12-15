@@ -9,7 +9,7 @@
 * **Reserved Migrations:** None (`0` SQL migrations; schema remains at `0084`, `468/1,024` `sqlite_schema` objects = `45.7%`)
 * **New Dependencies:** None (`0` new Cargo crates or npm packages)
 * **Related Contracts:** [`PRODUCT_REQUIREMENTS.md`](../product/PRODUCT_REQUIREMENTS.md), [`CORE_FOUNDATION.md`](../contracts/CORE_FOUNDATION.md)
-* **Goldfish Review:** [Goldfish Round 1–2](reviews/builtin-starter-and-storefront-themes/goldfish_review_report.md) (`egm-structural`, `egm-design`, `egm-codebase-details`, `egm-implementation-readiness`; all Blockers & Majors resolved)
+* **Goldfish Review:** Goldfish Round 1–2 *(lịch sử review trong Git)* (`egm-structural`, `egm-design`, `egm-codebase-details`, `egm-implementation-readiness`; all Blockers & Majors resolved)
 
 ---
 

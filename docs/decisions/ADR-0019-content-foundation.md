@@ -4,7 +4,7 @@
 Owner approved CPT → custom taxonomy → permalinks → plugin/theme integration,
 with Harbor implementing and Aster deciding/self-reviewing contracts.
 
-Adopt [content foundation contract](../contracts/CONTENT_FOUNDATION_2026_11.md).
+Adopt [content foundation contract (archived)](../archive/contracts/CONTENT_FOUNDATION_2026_11.md).
 Extend canonical registries rather than provider-owned content stores; migrate
 category/tag restrictions without changing IDs; centralize route matching and URL
 generation with atomic claims. Use bounded declarative rewrite formats and existing

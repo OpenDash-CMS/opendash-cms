@@ -6,6 +6,8 @@
     ["plugin.icon_duplicate","Tên icon của plugin bị trùng.","Duplicate plugin icon name."],
     ["commerce.checkout_root","blocks: cần một checkout-form duy nhất ở cấp gốc","blocks: checkout requires a single checkout-form root"],
     ["commerce.attribute_conflict","Ánh xạ thuộc tính không khớp với biến thể hiện tại.","Product attribute assignment conflicts with the current variants."],
+    ["cms.message.f35757a43a511572","Cần chọn preset quyền API hoặc danh sách scopes không rỗng.","An API permission preset or non-empty scopes list is required."],
+    ["cms.message.3791e5af22da3280","Thiếu ảnh thu nhỏ media trong cấu trúc theo lịch","Missing calendar media thumbnail"],
     [
       "commerce.invalid_card_gap",
       "spacing.card-gap phải là độ dài CSS không âm hoặc bằng 0.",
@@ -9143,8 +9145,8 @@
     ],
     [
       "plugin.unsupported_manifest_schema_only_3_and_4_are_supported",
-      "manifest_schema không được hỗ trợ (chỉ hỗ trợ 3 và 4).",
-      "Unsupported manifest_schema (only 3 and 4 are supported)."
+      "manifest_schema không được hỗ trợ (chỉ hỗ trợ schema 4).",
+      "Unsupported manifest_schema (only schema 4 is supported)."
     ],
     [
       "plugin.content_read_private_and_content_write_private_require_min_host_version",
@@ -18908,8 +18910,8 @@
     ],
     [
       "cms.message.b53f2996ec871ea8",
-      "V2 yêu cầu định dạng lưu trữ 2/schema >=0069",
-      "V2 requires storage format 2/schema >=0069"
+      "V2 yêu cầu định dạng lưu trữ 2/schema >=0001",
+      "V2 requires storage format 2/schema >=0001"
     ],
     [
       "cms.message.0c5b666744cd534e",

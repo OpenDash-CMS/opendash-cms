@@ -46,6 +46,6 @@ Qua rà soát kiến trúc tại [Issue #268](https://github.com/thientran2359/o
 
 ## 4. Tài liệu Contract & Phạm vi áp dụng
 
-- Đặc tả kỹ thuật chi tiết được quy định tại **[Contract Admin Navigation & Single Edit](../contracts/ADMIN_NAVIGATION_AND_SINGLE_EDIT.md)**.
+- Đặc tả kỹ thuật chi tiết được quy định tại **[Contract Admin Navigation & Single Edit (lưu trữ)](../archive/contracts/ADMIN_NAVIGATION_AND_SINGLE_EDIT.md)**.
 - Yêu cầu sản phẩm cập nhật tại **[Admin Navigation và bố cục màn hình chỉnh sửa](../product/ADMIN_NAVIGATION_AND_EDIT_SCREEN.md)**.
 - Ảnh hưởng tới các module trong `Module Catalog` (Git history): `FND-05`, `CNT-01`, `CNT-02`, `CNT-04`, `SITE-02`, `PLG-03`. Đặc tả G3 nằm tại `G3 Admin Navigation & Single Edit` (Git history); chưa phát hành Issue hay cấp `Project Ready` trong PR tài liệu này.

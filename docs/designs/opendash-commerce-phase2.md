@@ -3,17 +3,17 @@
 - **Status:** Approved
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat approval ("duyệt", 2026-12-06) on `feat/opendash-commerce-core` ([PR #698](https://github.com/thientran2359/opendash-cms/pull/698))
-- **Goldfish Review:** 4-agent Goldfish swarm (`egm-design`, `egm-codebase-details`, `egm-implementation-readiness`, `egm-structural`) · Rounds 1–2 (`0` remaining Blocker/Major) · 2026-12-05 · [`goldfish_review_report.md`](reviews/opendash-commerce-phase2/goldfish_review_report.md)
+- **Goldfish Review:** 4-agent Goldfish swarm (`egm-design`, `egm-codebase-details`, `egm-implementation-readiness`, `egm-structural`) · Rounds 1–2 (`0` remaining Blocker/Major) · 2026-12-05 · `goldfish_review_report.md` *(lịch sử review trong Git)*
 - **Date:** 2026-12-05
 - **Author:** Orion / Elephant
 - **Parent Spec:** [`opendash-commerce-core.md`](opendash-commerce-core.md) (Phase 1 implemented on `feat/opendash-commerce-core` / [PR #698](https://github.com/thientran2359/opendash-cms/pull/698))
-- **Reserved Migration:** `0079_commerce_phase2.sql` (`+7` net `sqlite_schema` objects: 3 tables + 2 explicit indexes + 2 `UNIQUE` autoindexes + 2 `ALTER TABLE` columns on `commerce_order_items` (`0` schema objects); sequential after [`0082_commerce_core.sql`](../../cms/migrations/0082_commerce_core.sql); compiled schema count `447 -> 454 / 1,024`, well below the `768` 75% warning threshold; zero `0079` reservations exist in sibling worktrees)
+- **Reserved Migration:** `0079_commerce_phase2.sql` (`+7` net `sqlite_schema` objects: 3 tables + 2 explicit indexes + 2 `UNIQUE` autoindexes + 2 `ALTER TABLE` columns on `commerce_order_items` (`0` schema objects); sequential after `0082_commerce_core.sql` *(lịch sử; đã gộp vào `0001_v1_baseline.sql`)*; compiled schema count `447 -> 454 / 1,024`, well below the `768` 75% warning threshold; zero `0079` reservations exist in sibling worktrees)
 
 ---
 
 ## Overview
 
-Đặc tả Phase 2 hoàn thiện **5 nhóm tính năng còn lại của OpenDash Commerce Core** trực tiếp trên nhánh tính năng `feat/opendash-commerce-core` trước khi merge vào `main`, tận dụng tối đa hạ tầng sẵn có từ Gói 3 ([`0076_customer_accounts.sql`](../../cms/migrations/0076_customer_accounts.sql)), Phase 1 Commerce ([`0082_commerce_core.sql`](../../cms/migrations/0082_commerce_core.sql)), Style A Admin UI (`PR #693`) và Open Theme DX (`PR #697`):
+Đặc tả Phase 2 hoàn thiện **5 nhóm tính năng còn lại của OpenDash Commerce Core** trực tiếp trên nhánh tính năng `feat/opendash-commerce-core` trước khi merge vào `main`, tận dụng tối đa hạ tầng sẵn có từ Gói 3 (`0076_customer_accounts.sql`), Phase 1 Commerce (`0082_commerce_core.sql`), Style A Admin UI (`PR #693`) và Open Theme DX (`PR #697`):
 
 1. **Nhóm 1 — Store Overview (`#/commerce/overview`) & Chuẩn hóa Admin UI Style A (`#693`):** Màn hình tổng quan cửa hàng (doanh thu thuần, đơn chờ thanh toán/giao vận, cảnh báo sắp hết kho, top bán chạy, biểu đồ SVG thuần không cần thư viện ngoài) và nâng cấp 100% các trang/component Commerce sang `AdminPrimitives` ([`AdminPrimitives.tsx`](../../cms/admin/src/components/AdminPrimitives.tsx), `.od-input`, modal/confirm chuẩn).
 2. **Nhóm 2 — Tài khoản Khách mua Storefront (`/account`, `/account/orders` nối `0076` `customers`):** Đăng ký/đăng nhập/đăng xuất khách mua qua `/api/customer/*` cô lập với CMS Admin, xem lịch sử & chi tiết đơn hàng của chính mình, mở lại mã VietQR cho đơn `unpaid`/`pending`, tải sản phẩm số đã mua, lưu sổ địa chỉ trong `customers.meta_json` và tự điền sẵn khi checkout.

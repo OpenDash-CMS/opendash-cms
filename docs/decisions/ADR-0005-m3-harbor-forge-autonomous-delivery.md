@@ -4,7 +4,7 @@
 >
 > **Cập nhật phân quyền cũ (`2026-11-19`):** [ADR-0010](ADR-0010-agent-project-and-merge-authority.md) là nguồn hiện hành. Yêu cầu cũ tại mục 3 và luồng M3 về mặc định `task/*` đã được owner thay thế ngày 2026-11-19 bằng nhánh `agent/<name>` mặc định, `task/*` chỉ khi cần cô lập có lý do/ownership rõ. Giữ nguyên lịch sử M3 dưới đây, không sửa hồi tố commit/PR.
 
-- **Trạng thái:** **AGREED — owner direct, 2026-11-11**, áp dụng sau khi tài liệu này merge vào `main`.
+- **Trạng thái:** **Superseded by [ADR-0010](ADR-0010-agent-project-and-merge-authority.md)** *(trạng thái lịch sử: AGREED — owner direct, 2026-11-11)*, áp dụng sau khi tài liệu này merge vào `main`.
 - **Phạm vi:** chỉ **M3 — Core CMS & WordPress-like Admin** và các PR/tác vụ M3 phát hành sau quyết định này; không sửa hồi tố hồ sơ, không ủy quyền thay đổi các dự án/phase khác.
 - **Nguồn:** owner trực tiếp yêu cầu Harbor (CoS macOS) và Forge (CoS Windows) chọn và triển khai **toàn bộ M3 từng task từ đầu đến cuối**, **không gọi thêm agent khác review**, đồng thời đồng ý quy trình Harbor đề xuất: agent tự lập G2/G3 phù hợp, triển khai, kiểm thử, tạo PR và **tự merge khi gate PASS**. Xác nhận trong Chat On Steroids ngày 2026-11-11; không tạo URL chat không tồn tại.
 - **Baseline:** `main@35fd12f657095602ab43f9a0ca3506d0f97e728c`, [ADR-0004 Post/Page](ADR-0004-m3-post-page-publication-boundary.md), `M3 TASK_PLAN` (Git history), [Project #3](https://github.com/users/thientran2359/projects/3). Tác giả ban đầu: **Harbor (CoS macOS)**.

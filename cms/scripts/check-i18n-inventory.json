@@ -4156,6 +4156,26 @@
       "reason": "CLI subcommand, container startup config, or offline migration/compat check diagnostic emitted before Admin HTTP server runs; never displayed in Admin UI."
     },
     {
+      "id": "a10b5d436f883e55386e22ba",
+      "file": "cms/crates/opendash-engine/src/storage/upgrade_checks.rs",
+      "kind": "rust-error",
+      "source": "Err(format!(\n                    \"Database contains pre-V1 squashed schema versions {:?} incompatible with V1 baseline migration 0001_v1_baseline (re-initialize a clean site root and re-import via Blueprint).\"",
+      "message": "Database contains pre-V1 squashed schema versions {:?} incompatible with V1 baseline migration 0001_v1_baseline (re-initialize a clean site root and re-import via Blueprint).",
+      "consumer": "cms/crates/opendash-engine/src/storage/upgrade_checks.rs:1 -> CLI/startup pre-bind error",
+      "disposition": "internal-only",
+      "reason": "CLI subcommand, container startup config, or offline migration/compat check diagnostic emitted before Admin HTTP server runs; never displayed in Admin UI."
+    },
+    {
+      "id": "fd6b6757335bd819813018ec",
+      "file": "cms/crates/opendash-engine/src/storage/upgrade_checks.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Database migration version 1 checksum does not match V1 baseline 0001_v1_baseline (pre-V1 databases must be re-initialized cleanly and re-imported via Blueprint).\"",
+      "message": "Database migration version 1 checksum does not match V1 baseline 0001_v1_baseline (pre-V1 databases must be re-initialized cleanly and re-imported via Blueprint).",
+      "consumer": "cms/crates/opendash-engine/src/storage/upgrade_checks.rs:1 -> CLI/startup pre-bind error",
+      "disposition": "internal-only",
+      "reason": "CLI subcommand, container startup config, or offline migration/compat check diagnostic emitted before Admin HTTP server runs; never displayed in Admin UI."
+    },
+    {
       "id": "00b4f3cf11312e09d20fd55c",
       "disposition": "internal-only",
       "reason": "CLI shutdown drain error returned by async_main -> run_main() to stderr on process exit; never exposed in HTTP or Admin UI.",
@@ -7564,14 +7584,6 @@
       "consumer": "cms/crates/opendash-server/src/cli_theme/demo.rs",
       "kind": "rust-error",
       "source": "Err(\"invalid_site\""
-    },
-    {
-      "id": "63dc4a23a708a034fd3fcbec",
-      "disposition": "technical",
-      "reason": "Retired authoring header diagnostic for obsolete API clients.",
-      "consumer": "cms/crates/opendash-server/src/routes/themes/file_editor_helpers.rs",
-      "kind": "rust-error",
-      "source": "ApiError::bad_request(\n            \"commerce_create_retired: Remove X-OpenDash-Commerce-Create. Use HTML or CSS for store pages.\""
     },
     {
       "id": "21a9a9fd0d99575991d5ca97",

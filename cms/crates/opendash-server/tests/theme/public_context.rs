@@ -370,7 +370,7 @@ async fn public_http_routes_reject_ambiguous_paths_and_filter_private_content() 
         ("/posts?category_id=0", 400),
         ("/posts?include_descendants=true", 400),
         ("/posts?utm_campaign=ignored", 200),
-        // C3 CONTENT_FOUNDATION_2026_11: malformed token/encoding/traversal
+        // C3 docs/archive/contracts/CONTENT_FOUNDATION_2026_11.md: malformed token/encoding/traversal
         // must return 400, unlike a valid missing/private target (404).
         ("/public%2Farticle", 400),
         ("/public%252Farticle", 400),
