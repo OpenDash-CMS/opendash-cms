@@ -39,7 +39,7 @@ export const GroupControl: React.FC<{
 
   return (
     <fieldset
-      className="min-w-0 space-y-3 border-t border-zinc-200 pt-2"
+      className="m-0 min-w-0 space-y-3 border-0 border-t border-zinc-200 p-0 pt-2"
       data-testid={`field-group-${field.key}`}
     >
       <legend className="max-w-full pr-2 text-xs font-semibold text-zinc-900">
@@ -65,18 +65,15 @@ function resolveRowSummary(
   field: FieldSpec,
   index: number,
 ): string {
-  const visible = (key: string) => field.fields?.some(child => child.key === key &&
+  // JSON object order can change after a save. Prefer the configured label, then schema order.
+  const candidates = (field.fields ?? []).filter(child => !child.conditions?.length &&
     ['text', 'textarea', 'number', 'date', 'time', 'select'].includes(child.type));
-  const key = field.item_label_field;
-  if (key && visible(key)) {
-    const raw = row[key];
-    if (typeof raw === 'string' && raw.trim()) return `#${index + 1} · ${raw.trim()}`;
-    if (typeof raw === 'number' && Number.isFinite(raw)) return `#${index + 1} · ${String(raw)}`;
-  }
-  for (const [name, val] of Object.entries(row)) {
-    if (!visible(name)) continue;
-    if (typeof val === 'string' && val.trim() && !/^[0-9a-f]{64}$/i.test(val.trim())) {
-      return `#${index + 1} · ${val.trim()}`;
+  const preferred = candidates.find(child => child.key === field.item_label_field);
+  for (const child of preferred ? [preferred, ...candidates] : candidates) {
+    const raw = row[child.key];
+    if (typeof raw === 'number' && Number.isFinite(raw)) return `#${index + 1} · ${raw}`;
+    if (typeof raw === 'string' && raw.trim() && !/^[0-9a-f]{64}$/i.test(raw.trim())) {
+      return `#${index + 1} · ${raw.trim()}`;
     }
   }
   return `#${index + 1}`;
@@ -111,6 +108,16 @@ export const RepeaterControl: React.FC<{
   const min = field.min_items ?? 0;
   const layout = field.layout ?? 'accordion';
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  // Keep a row open while the user fixes the highlighted input, even after the first keystroke.
+  useLayoutEffect(() => {
+    if (layout !== 'accordion' || !errors) return;
+    const open = ids.filter((_, index) =>
+      Object.keys(errors).some(key => key.startsWith(fieldPathPrefix + '[' + index + '].')));
+    if (open.length) setCollapsed(prev => {
+      if (open.every(id => prev[id] === false)) return prev;
+      return { ...prev, ...Object.fromEntries(open.map(id => [id, false])) };
+    });
+  }, [errors, ids, layout, fieldPathPrefix]);
   const add = useRef<HTMLButtonElement>(null);
   const anchors = useRef(new Map<string, HTMLElement>());
   const focus = useRef<string | null>(null);
@@ -217,10 +224,10 @@ function RowActions({ disabled, first, last, canRemove, canDuplicate, move, dupl
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const actions = [
-    { label: _x("Move up", "fields.common"), icon: '↑', blocked: first, run: () => move(-1) },
-    { label: _x("Move down", "fields.common"), icon: '↓', blocked: last, run: () => move(1) },
-    { label: __("Duplicate row"), icon: '⧉', blocked: !canDuplicate, run: duplicate },
-    { label: __("Remove"), icon: '×', blocked: !canRemove, run: remove },
+    { caption: _x("Move up", "fields.common"), icon: '↑', blocked: first, run: () => move(-1) },
+    { caption: _x("Move down", "fields.common"), icon: '↓', blocked: last, run: () => move(1) },
+    { caption: __("Duplicate row"), icon: '⧉', blocked: !canDuplicate, run: duplicate },
+    { caption: __("Remove"), icon: '×', blocked: !canRemove, run: remove },
   ];
   return (
     <div className="od-row-actions" data-open={open && !disabled}
@@ -237,8 +244,8 @@ function RowActions({ disabled, first, last, canRemove, canDuplicate, move, dupl
         {actions.map(action => (
           <button key={action.icon} type="button" disabled={disabled || action.blocked}
             className={button + (action.run === remove ? ' text-rose-700' : '')}
-            aria-label={action.label} title={action.label} onClick={() => { setOpen(false); action.run(); }}>
-            <span aria-hidden="true">{action.icon}</span><span className="od-row-caption">{action.label}</span>
+            aria-label={action.caption} title={action.caption} onClick={() => { setOpen(false); action.run(); }}>
+            <span aria-hidden="true">{action.icon}</span><span className="od-row-caption">{action.caption}</span>
           </button>
         ))}
       </div>

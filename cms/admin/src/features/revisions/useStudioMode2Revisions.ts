@@ -142,6 +142,7 @@ export function useStudioMode2Revisions(options: UseStudioMode2RevisionsOptions)
   const [revisionCount, setRevisionCount] = useState<number | null>(null);
   const [serverAutosave, setServerAutosave] = useState<AutosaveSnapshotDto | null>(null);
   const [failedDiscard, setFailedDiscard] = useState<AutosaveSnapshotDto | null>(null);
+  useEffect(() => setFailedDiscard(null), [serverAutosave]);
   const [discardingAutosave, setDiscardingAutosave] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [initialCompare, setInitialCompare] =

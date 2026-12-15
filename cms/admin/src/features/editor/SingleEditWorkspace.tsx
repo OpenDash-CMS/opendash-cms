@@ -224,7 +224,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     siteInstanceId, user?.id, user?.role, authGeneration,
     typeKey, mode, entryId, draftKey,
   ]);
-  const validation = useFieldValidation(JSON.stringify([draftKey, authGeneration, mediaScopeKey]), values);
+  const validation = useFieldValidation(JSON.stringify([mediaScopeKey, config?.schema_token]), values);
   const activeMediaScopeRef = useRef(mediaScopeKey);
   activeMediaScopeRef.current = mediaScopeKey;
   const activeMediaSchemaRef = useRef(config?.schema_token);

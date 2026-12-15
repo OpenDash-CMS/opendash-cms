@@ -5,12 +5,12 @@ import { useFieldValidation } from '../src/fields/useFieldValidation.ts';
 import { clone } from '../src/builder/document/types_and_tree.ts';
 
 const title = { type:'text', key:'title', label:'Question' };
-const pair = { title:'Same question', answer:'An answer' };
+const pair = { answer:'An answer', title:'Same question' };
 export function RowFixture() {
   const params = new URLSearchParams(location.search);
   const layout = params.get('rows');
   const fields = [{type:'group', key:'content', label:'Content', fields:[
-    { type:'repeater', key:'faq', label:'FAQ', layout, item_label_field:'title', min_items:1, max_items:3,
+    { type:'repeater', key:'faq', label:'FAQ', layout, item_label_field:layout === 'accordion' ? undefined : 'title', min_items:1, max_items:3,
       fields:[title, {type:'textarea', key:'answer', label:'Answer'}] },
   ]}];
   const [history, setHistory] = useState([{content:{faq:[pair,{...pair}]}}]);

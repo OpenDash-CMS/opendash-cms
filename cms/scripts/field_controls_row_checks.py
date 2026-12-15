@@ -30,6 +30,8 @@ def check_rows(page, base, artifacts):
     for layout in ('accordion', 'block', 'table'):
         page.goto(url + layout + ('&context=studio_block' if layout == 'accordion' else ''))
         expect(rows).to_have_count(2)
+        if layout == 'accordion':
+            expect(rows.first).to_contain_text('Same question')
         original = ids()
         assert original[0] != original[1]
         button('Submit').click()
@@ -75,6 +77,7 @@ def check_rows(page, base, artifacts):
         button('Undo').click()
         rows.first.locator('input').first.fill('Changed')
         expect(error).to_have_count(0)
+        expect(rows.first.locator('input').first).to_be_focused()
         button('Submit').click()
         button('Short').click()
         expect(root.get_by_role('alert')).to_have_count(1)
