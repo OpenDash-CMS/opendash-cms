@@ -2,7 +2,7 @@
 
 **Status:** Approved
 **Approved By:** Owner
-**Approval Evidence:** 2026-12-15 — Owner duyệt A, B, D, E, F và triển khai FC01–FC04 cùng phần Choose entry của FC07. Owner tiếp tục yêu cầu FC05–FC06, sửa focus của Choose entry, chỉnh nút mở Editor và chuyển thông báo bỏ autosave thành toast. Các phần khác là lộ trình.
+**Approval Evidence:** 2026-12-15 — Owner duyệt A, B, D, E, F và triển khai FC01–FC04 cùng phần Choose entry của FC07. Owner tiếp tục yêu cầu FC05–FC06, sửa focus của Choose entry, chỉnh nút mở Editor và chuyển thông báo bỏ autosave thành toast. Sau nghiệm thu #788, Owner yêu cầu sửa lỗi 500 khi bỏ bản tự lưu và triển khai phần còn lại của FC07 cùng FC08. Các phần khác là lộ trình.
 **Goldfish Review:** Một vòng design_critic và implementation_readiness tại 161668b5. Gộp 10 nhận xét thành 6 quyết định. Giữ HTML thay cho C theo yêu cầu Owner sau review.
 
 **Date:** 2026-12-15
@@ -239,7 +239,7 @@ Một phép phân giải trả về giá trị hiển thị, nguồn, khả năn
 
 - Khi gỡ mục trong dropdown, đưa focus đến nút gỡ ở cùng vị trí, lùi về dòng trước nếu hết danh sách hoặc về nút quay lại kết quả nếu không còn dòng. Escape phải đóng dropdown và trả focus về ô chọn.
 - Studio giữ mã HTML và đặt nút mở Editor có biểu tượng bút cạnh nhãn field. Không thay đổi giao diện biên tập nội tuyến của Admin.
-- Chỉ sau khi máy chủ xác nhận đã bỏ bản tự lưu, Editor và Studio hiện một toast ở góc dưới, đóng thủ công hoặc tự ẩn sau 3,5 giây. Giữ nguyên lỗi và cảnh báo xung đột.
+- Chỉ sau khi máy chủ xác nhận đã bỏ bản tự lưu, Editor và Studio hiện một toast ở góc dưới, đóng thủ công hoặc tự ẩn sau 3,5 giây. Giữ nguyên lỗi và cảnh báo xung đột. Khi máy chủ trả 500 hoặc mất kết nối, giữ bản tự lưu và nút thử lại, không báo thành công và không tiếp tục tải lại hoặc thoát nếu thao tác đó cần bỏ bản tự lưu. Giữ cách xử lý 404 khi bản tự lưu đã mất.
 
 ## Detailed Implementation Plan
 
@@ -359,6 +359,8 @@ python3 cms/scripts/run-tests.py --changed
 python3 cms/scripts/field_controls_and_models_ux_e2e.py --binary "$BINARY" --artifact-dir "$ARTIFACTS/models"
 python3 cms/scripts/studio_template_regions_e2e.py --binary "$BINARY" --artifacts "$ARTIFACTS/studio"
 python3 cms/scripts/field_controls_matrix_e2e.py --binary "$BINARY" --artifact-dir "$ARTIFACTS/fields"
+python3 cms/scripts/autosave_discard_e2e.py --binary "$BINARY"
+python3 cms/scripts/tinymce_editor_e2e.py --binary "$BINARY" --artifacts "$ARTIFACTS/richtext"
 git diff --check
 ```
 

@@ -234,6 +234,8 @@ def check(page, base, artifacts):
     expect(gallery.locator('li')).to_have_count(3)
     from field_controls_input_checks import check_inputs
     check_inputs(page, base, artifacts)
+    from field_controls_picker_checks import check_pickers
+    check_pickers(page, base, artifacts)
     assert not errors,errors
 
 

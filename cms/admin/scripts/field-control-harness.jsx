@@ -90,8 +90,29 @@ function Inputs() {
   </div>;
 }
 
+function Pickers() {
+  const [values, change] = useState({
+    link:{label:'Custom name',url:'/original',new_tab:true,nofollow:true},
+    icon:'shop:parcel', terms:[12,99], single:22, tags:[22], dropdown:12, posts:[1,2],
+  });
+  const fields = [
+    {type:'link',key:'link',label:'Destination'},
+    {type:'icon',key:'icon',label:'Symbol'},
+    {type:'term_ref',key:'terms',label:'Categories',taxonomy:'category',multiple:true},
+    {type:'term_ref',key:'tags',label:'Tags',taxonomy:'category',multiple:true,picker_style:'tags'},
+    {type:'term_ref',key:'single',label:'Single',taxonomy:'category',picker_style:'radio'},
+    {type:'term_ref',key:'dropdown',label:'Dropdown',taxonomy:'category',picker_style:'select'},
+    {type:'entry_ref',key:'posts',label:'Posts',target_types:['post'],multiple:true},
+  ];
+  return <div id="pickers" style={{width:307,padding:6}}>
+    <UnifiedFieldForm fields={fields} context="studio_block" layoutMode="sidebar" nodeKey="pickers"
+      locale="vi" values={values} onChange={change} onApiError={ignore} />
+    <output hidden>{JSON.stringify(values)}</output>
+  </div>;
+}
+
 createRoot(document.getElementById('app')).render(
   <I18nProvider loadBootstrap={async()=>({effective_locale:'en',configured_locale:'en',catalog_etag:'test'})}>
-    <AdminConfirmProvider><IncompleteFields.Provider value={new Map()}><FieldUiSession.Provider value={new Map()}>{location.search === '?inputs' ? <Inputs/> : location.search === '?admin' ? <AdminFixture/> : <Workspace/>}</FieldUiSession.Provider></IncompleteFields.Provider></AdminConfirmProvider>
+    <AdminConfirmProvider><IncompleteFields.Provider value={new Map()}><FieldUiSession.Provider value={new Map()}>{location.search === '?pickers' ? <Pickers/> : location.search === '?inputs' ? <Inputs/> : location.search === '?admin' ? <AdminFixture/> : <Workspace/>}</FieldUiSession.Provider></IncompleteFields.Provider></AdminConfirmProvider>
   </I18nProvider>
 );
