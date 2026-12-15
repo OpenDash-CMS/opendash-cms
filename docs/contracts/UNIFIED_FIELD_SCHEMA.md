@@ -62,7 +62,7 @@ Mỗi `FieldType` có đúng **1 tên `snake_case` chuẩn duy nhất**:
 | | `term_ref` | `i64` hoặc `i64[]` (`multiple: true`) | ✅ | ✅ | ❌ | ✅ | `taxonomy?: string` (hoặc `taxonomy_from_field?: string` duy nhất ở `StudioBlock`, loại trừ lẫn nhau với `taxonomy`), `multiple: bool`, `picker_style`, `sync_entry_terms: bool` *(chỉ `Content`)* |
 | **6. Structural** | `group` | Nested JSON Object `{ [sub_key]: Value }` | ✅ | ✅ | ✅ | ✅ | `fields: FieldSpec[]` (không rỗng), lưu lồng dưới `key` của group |
 | | `repeater` | `Array<Record<string, Value>>` | ✅ | ✅ | ❌ | ✅ | `fields: FieldSpec[]` (không rỗng), `min_items`, `max_items`, `item_label_field`, `layout: "accordion" \| "table" \| "block"` |
-| **7. UI-Only Layout** | `tab` | *(Không lưu dữ liệu)* | ✅ | ✅ | ✅ | ✅ | Mở một tab giao diện mới cho các field kế tiếp cùng cấp (`placement: "top" \| "left"`). Dùng trong Studio để chia `Nội dung` / `Giao diện` / `Nâng cao` |
+| **7. UI-Only Layout** | `tab` | *(Không lưu dữ liệu)* | ✅ | ✅ | ✅ | ✅ | Mở một tab giao diện mới cho các field kế tiếp cùng cấp (`placement: "top" \| "left"`). Studio đọc mốc cũ để kết thúc cụm gập, hiển thị trường theo thứ tự trong một cột. Block mới dùng accordion khi cần. Form ngoài block giữ tab. |
 | | `accordion` | *(Không lưu dữ liệu)* | ✅ | ✅ | ✅ | ✅ | Mở nhóm gập/mở giao diện (`open_by_default: bool`, `multi_expand: bool`); kết thúc bởi `accordion`/`tab` tiếp theo hoặc `endpoint: true` |
 | | `message` | *(Không lưu dữ liệu)* | ✅ | ✅ | ✅ | ✅ | Hộp văn bản hướng dẫn/cảnh báo tĩnh (`body: string`, `tone: "info" \| "warning" \| "neutral"`), không chứa HTML |
 

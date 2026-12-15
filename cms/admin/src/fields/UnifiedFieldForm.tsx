@@ -96,6 +96,11 @@ function groupItemsIntoSegments(items: readonly FieldSpec[]): Segment[] {
   };
 
   for (const item of items) {
+    if (item.type === 'tab') {
+      flushGrid();
+      flushAccordions();
+      continue;
+    }
     if (item.type === 'accordion') {
       flushGrid();
       if (currentAcc) {
@@ -177,7 +182,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
     let currentTab: TabGroupSection | null = null;
 
     for (const item of scopeFields) {
-      if (item.type === 'tab') {
+      if (context !== 'studio_block' && item.type === 'tab') {
         const visibleTab = evaluateConditions(
           item.conditions,
           scopeFields,
@@ -470,6 +475,10 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
       );
     };
 
+    const hasFieldError = (field: FieldSpec) => {
+      const path = fieldPathPrefix ? fieldPathPrefix + '.' + field.key : field.key;
+      return Object.keys(fieldErrors ?? {}).some(key => key === path || key.startsWith(path + '.') || key.startsWith(path + '['));
+    };
     const renderItemList = (items: readonly FieldSpec[]): React.ReactNode => {
       const segments = groupItemsIntoSegments(items);
       return (
@@ -502,9 +511,10 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
               <div key={`acc-${idx}`} className="space-y-2">
                 {visibleSections.map(section => {
                   const accKey = `${fieldPathPrefix}:${section.header.key}`;
+                  const hasError = section.items.some(hasFieldError);
                   const isOpen = Object.prototype.hasOwnProperty.call(openAccordions, accKey)
                     ? openAccordions[accKey]
-                    : Boolean(section.header.open_by_default);
+                    : hasError || Boolean(section.header.open_by_default);
                   return (
                     <FieldAccordionGroup
                       key={section.header.key}
@@ -512,7 +522,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                       open={isOpen}
                       onToggle={() => {
                         setOpenAccordions(prev => {
-                          const next: Record<string, boolean> = allowMulti ? { ...prev } : {};
+                          const next: Record<string, boolean> = { ...prev };
                           if (!allowMulti) {
                             for (const sib of visibleSections) {
                               next[`${fieldPathPrefix}:${sib.header.key}`] = false;
@@ -536,7 +546,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
 
     const firstPlacement = tabSections[0]?.tab.placement ?? 'top';
     const resolvedActiveTab =
-      tabSections.find(s => s.tab.key === activeTabKey[fieldPathPrefix])?.tab.key ?? tabSections[0]?.tab.key ?? '';
+      tabSections.find(s => s.tab.key === activeTabKey[fieldPathPrefix])?.tab.key ?? tabSections.find(s => s.items.some(hasFieldError))?.tab.key ?? tabSections[0]?.tab.key ?? '';
 
     return (
       <div className="space-y-4">
@@ -558,7 +568,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   const rendered = useMemo(
     () => scopeRenderer(displayMetadata(fields), values, onChange, disabled, ''),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [metadataEpoch, __, fields, values, richTextPresentation, layoutMode, viewport, siteTimezone, csrfToken, contextTypeKey, locale, disabled, readOnlyKeys, fieldErrors, savedValues, rootSpecs, rootValues, activeTabKey, openAccordions, labelPlacement, effectiveVariant],
+    [metadataEpoch, __, context, fields, values, richTextPresentation, layoutMode, viewport, siteTimezone, csrfToken, contextTypeKey, locale, disabled, readOnlyKeys, fieldErrors, savedValues, rootSpecs, rootValues, activeTabKey, openAccordions, labelPlacement, effectiveVariant],
   );
   return (
     <FieldVariantContext.Provider value={effectiveVariant}>

@@ -9,7 +9,7 @@ import {
   type BuilderContextTarget, type BuilderDocument, type DragCompatibilityMask, type NodeLocation,
   MAX_BUILDER_DEPTH, allNodes, canInsertBlockAt, computeDragMask, findActiveCatalogItem,
   getLockedCompoundChild, hasLockedAncestor, isContainerBlock, isLockedNode, isProtectedNode,
-  moveNodeSibling, nodeTitle,
+  moveNodeSibling, studioNodeTitle,
 } from '../builder/document.ts';
 
 export type StudioDropPosition = 'before' | 'inside' | 'after';
@@ -334,7 +334,7 @@ export function StudioBlockTree({
         const fixed = Boolean(owner) || containsPolicy(item.node);
         const protectedSubtree = fixed || isProtectedNode(document, id, blockSchemas);
         const activeSchema = findActiveCatalogItem(blockSchemas, item.node.block_id)?.schema;
-        const label = nodeTitle(item, blockSchemas);
+        const label = studioNodeTitle(item, blockSchemas);
         const htmlId = item.node.meta?.html_id?.trim() || '';
         const canEdit = !disabled && !locked && !lockedAncestor;
         const canCopy = canEdit && item.node.block_id !== 'core/entry-content';
@@ -393,7 +393,7 @@ export function StudioBlockTree({
                   </span>
                 )}
                 <button type="button" role="treeitem" aria-level={item.depth} aria-selected={selectedId === id}
-                  aria-keyshortcuts="Shift+F10" aria-expanded={isContainer ? expanded : undefined} aria-label={label}
+                  aria-keyshortcuts="Shift+F10" aria-expanded={isContainer ? expanded : undefined} aria-label={label} title={label}
                   ref={el => { if (el) rowRefs.current.set(id, el); else rowRefs.current.delete(id); }}
                   tabIndex={tabStopId === id ? 0 : -1} onFocus={() => setFocusedId(id)}
                   onClick={() => onSelect(id)} onDoubleClick={() => { if (canEdit) onEdit(id); }}
