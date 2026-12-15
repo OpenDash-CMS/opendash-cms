@@ -6,7 +6,8 @@ fn subscriptions_are_optional_unique_and_limited_to_implemented_events() {
         "name": "Hook",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0"
     });
     assert!(
         PluginManifest::from_json_str(&value.to_string())
@@ -41,7 +42,7 @@ fn validates_manifest_schema_v3_features_and_rejects_misuse() {
         "id": "crm-sync",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
         "min_host_version": "0.1.0",
         "name": "CRM Sync",
         "permissions": {
@@ -72,10 +73,10 @@ fn validates_manifest_schema_v3_features_and_rejects_misuse() {
     assert!(!parsed.can_delete_content_type("page"));
     assert_eq!(parsed.filters.len(), 2);
 
-    // Rejects v3 features without manifest_schema >= 3
-    let mut missing_schema = valid_v3.clone();
-    missing_schema["manifest_schema"] = serde_json::json!(2);
-    assert!(PluginManifest::from_json_str(&missing_schema.to_string()).is_err());
+    // Rejects features without manifest_schema == 4
+    let mut bad_v3 = valid_v3.clone();
+    bad_v3["manifest_schema"] = serde_json::json!(3);
+    assert!(PluginManifest::from_json_str(&bad_v3.to_string()).is_err());
 
     // Rejects v3 without min_host_version
     let mut missing_host = valid_v3.clone();
@@ -122,7 +123,7 @@ fn validates_s02_lifecycle_v011_manifest_gates_and_http_exclusion() {
         "id": "lifecycle-tool",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
         "min_host_version": "0.1.1",
         "name": "Lifecycle Tool",
         "permissions": {

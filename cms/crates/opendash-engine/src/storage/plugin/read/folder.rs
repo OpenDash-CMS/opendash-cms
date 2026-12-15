@@ -411,24 +411,12 @@ pub async fn list_enabled_folder_plugins(
 }
 
 pub fn folder_plugin_digest(plugins_root: &Path, slug: &str) -> Result<String, String> {
-    use sha2::{Digest, Sha256};
     let dir = plugins_root.join(slug);
     let manifest_bytes = fs::read(dir.join("manifest.json")).map_err(|e| e.to_string())?;
-    let manifest = PluginManifest::from_json_str(&String::from_utf8_lossy(&manifest_bytes))?;
-    if manifest.manifest_schema == 4 {
-        let package = read_folder_plugin_package(plugins_root, slug)?;
-        let files = package
-            .accepted_files
-            .ok_or("Missing validated schema 4 file map")?;
-        return Ok(crate::storage::theme::compute_canonical_file_map_digest(&files).0);
-    }
-    let entry_bytes = fs::read(dir.join(&manifest.entrypoint)).map_err(|e| e.to_string())?;
-    let mut hasher = Sha256::new();
-    hasher.update(&manifest_bytes);
-    hasher.update(&entry_bytes);
-    Ok(hasher
-        .finalize()
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect())
+    let _manifest = PluginManifest::from_json_str(&String::from_utf8_lossy(&manifest_bytes))?;
+    let package = read_folder_plugin_package(plugins_root, slug)?;
+    let files = package
+        .accepted_files
+        .ok_or("Missing validated schema 4 file map")?;
+    Ok(crate::storage::theme::compute_canonical_file_map_digest(&files).0)
 }

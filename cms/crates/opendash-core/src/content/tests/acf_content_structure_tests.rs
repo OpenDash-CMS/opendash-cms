@@ -335,7 +335,7 @@ fn cpt_settings_taxonomy_settings_options_pages_and_plugin_v3_gates() {
     );
     assert!(valid_custom_options_page_key("company_info").is_ok());
 
-    // Plugin manifest declaring options_pages requires manifest_schema >= 3 + min_host_version
+    // Plugin manifest declaring options_pages requires manifest_schema == 4 + min_host_version
     let v2_plugin = json!({
         "id": "acme-opt",
         "version": "1.0.0",
@@ -353,11 +353,11 @@ fn cpt_settings_taxonomy_settings_options_pages_and_plugin_v3_gates() {
     .to_string();
     assert!(PluginManifest::from_json_str(&v2_plugin).is_err());
 
-    let v3_plugin = json!({
+    let v4_plugin = json!({
         "id": "acme-opt",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
         "min_host_version": "0.1.1",
         "name": "Acme Opt",
         "declarations": {
@@ -369,7 +369,7 @@ fn cpt_settings_taxonomy_settings_options_pages_and_plugin_v3_gates() {
         }
     })
     .to_string();
-    assert!(PluginManifest::from_json_str(&v3_plugin).is_ok());
+    assert!(PluginManifest::from_json_str(&v4_plugin).is_ok());
 
     // EffectiveTermSchema scopes schema_token by role & blocks reserved term keys
     let tax = TaxonomyDefinition {

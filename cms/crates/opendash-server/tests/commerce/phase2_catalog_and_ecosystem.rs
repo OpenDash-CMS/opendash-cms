@@ -75,11 +75,8 @@ async fn create_product_with_terms(
     serde_json::from_str(&txt).unwrap()
 }
 
-async fn create_api_token(site: &CommerceSite, name: &str, scopes: Option<&[&str]>) -> String {
-    let body = match scopes {
-        Some(sc) => json!({ "name": name, "scopes": sc }),
-        None => json!({ "name": name }),
-    };
+async fn create_api_token(site: &CommerceSite, name: &str, scopes: &[&str]) -> String {
+    let body = json!({ "name": name, "scopes": scopes });
     let resp = site
         .admin_req(Method::POST, "/api/admin/tokens", None, Some(body))
         .await;
@@ -231,28 +228,49 @@ async fn taxonomy_related_products_csv_rest_v1_mcp_and_blueprint_gates() {
     let tok_write_only = create_api_token(
         &site,
         "write-only",
-        Some(&["site:read", "content:read", "content:write", "mcp:access"]),
+        &["site:read", "content:read", "content:write", "mcp:access"],
     )
     .await;
     let tok_publish = create_api_token(
         &site,
         "publisher",
-        Some(&[
+        &[
             "site:read",
             "content:read",
             "content:write",
             "content:publish",
             "mcp:access",
-        ]),
+        ],
     )
     .await;
     let tok_design = create_api_token(
         &site,
         "designer",
-        Some(&["site:read", "design:write", "mcp:access"]),
+        &["site:read", "design:write", "mcp:access"],
     )
     .await;
-    let tok_legacy = create_api_token(&site, "legacy-admin", None).await;
+    let tok_omitted = site
+        .admin_req(
+            Method::POST,
+            "/api/admin/tokens",
+            None,
+            Some(json!({ "name": "omitted-scope" })),
+        )
+        .await;
+    assert_eq!(tok_omitted.status(), StatusCode::BAD_REQUEST);
+    let tok_full = site
+        .admin_req(
+            Method::POST,
+            "/api/admin/tokens",
+            None,
+            Some(json!({ "name": "full-stack", "preset": "full_stack_developer" })),
+        )
+        .await;
+    assert_eq!(tok_full.status(), StatusCode::CREATED);
+    let tok_full = tok_full.json::<Value>().await.unwrap()["token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
 
     let draft_payload = json!({
         "title": "API Hat",
@@ -405,7 +423,7 @@ async fn taxonomy_related_products_csv_rest_v1_mcp_and_blueprint_gates() {
     .await;
     assert_ne!(mcp_adj["isError"], json!(true), "{mcp_adj}");
 
-    // Blueprint commerce admin mutations blocked for BOTH LegacyAdmin & DesignWrite Bearer tokens, allowed via Cookie.
+    // Blueprint commerce admin mutations blocked for BOTH FullStackDeveloper & DesignWrite Bearer tokens, allowed via Cookie.
     let bp_payload = json!({
         "blueprint_version": 1,
         "commerce": {
@@ -421,15 +439,15 @@ async fn taxonomy_related_products_csv_rest_v1_mcp_and_blueprint_gates() {
             }]
         }
     });
-    let bp_legacy = site
+    let bp_bearer = site
         .http
         .post(format!("{}/api/admin/blueprint/apply", site.base))
-        .bearer_auth(&tok_legacy)
+        .bearer_auth(&tok_full)
         .json(&bp_payload)
         .send()
         .await
         .unwrap();
-    assert_eq!(bp_legacy.status(), StatusCode::FORBIDDEN);
+    assert_eq!(bp_bearer.status(), StatusCode::FORBIDDEN);
 
     let bp_mcp = mcp_call(
         &site,

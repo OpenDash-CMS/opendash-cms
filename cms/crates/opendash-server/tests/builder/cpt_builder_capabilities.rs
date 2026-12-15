@@ -801,8 +801,8 @@ async fn plugin_content_save_syncs_entry_builder_media_refs_for_block_body() {
                 "id": "s01-body-sync",
                 "version": "1.0.0",
                 "api_version": 1,
-                "manifest_schema": 3,
-                "min_host_version": "0.1.0",
+                "manifest_schema": 4,
+                "min_host_version": "0.4.0",
                 "name": "S01 Body Sync",
                 "permissions": {
                     "content_write": ["page"]

@@ -392,7 +392,7 @@ fn run_live_http_tool(name: &str, args: &Value) -> Value {
         .unwrap_or_else(|| "http://127.0.0.1:3000".to_string());
     let Ok(token) = std::env::var("OPENDASH_TOKEN").map(|s| s.trim().to_string()) else {
         return text_err(
-            "Missing OPENDASH_TOKEN env var. Mint a token with `opendash token create --name mcp` and set OPENDASH_TOKEN."
+            "Missing OPENDASH_TOKEN env var. Mint a token with `opendash token create --name mcp --preset full_stack_developer` and set OPENDASH_TOKEN."
                 .into(),
         );
     };

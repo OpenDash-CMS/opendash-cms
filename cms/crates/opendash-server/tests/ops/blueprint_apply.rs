@@ -158,10 +158,11 @@ async fn blueprint_apply_dry_run_upsert_and_validation_422() {
         .post(format!("{}/api/admin/tokens", srv.origin))
         .header(header::COOKIE, &cookie)
         .header("x-csrf-token", &csrf)
-        .json(&json!({ "name": "bp-agent" }))
+        .json(&json!({ "name": "bp-agent", "preset": "full_stack_developer" }))
         .send()
         .await
         .unwrap();
+    assert_eq!(tok_resp.status(), StatusCode::CREATED);
     let pat = tok_resp.json::<Value>().await.unwrap()["token"]
         .as_str()
         .unwrap()
@@ -185,10 +186,22 @@ async fn blueprint_apply_dry_run_upsert_and_validation_422() {
         "reading": { "home_page_slug": "home" }
     });
 
+    // Bearer tokens are denied on /api/admin/blueprint/apply; admin UI uses Cookie + Origin + CSRF.
+    let bearer_denied = client
+        .post(format!("{}/api/admin/blueprint/apply?dry_run=true", srv.origin))
+        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+        .json(&blueprint)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(bearer_denied.status(), StatusCode::FORBIDDEN);
+
     // A term from a different taxonomy must never satisfy this reference.
     for dry_run in [true, false] {
         let bad=client.post(format!("{}/api/admin/blueprint/apply?dry_run={dry_run}",srv.origin))
-           .header(header::AUTHORIZATION,format!("Bearer {pat}"))
+           .header(header::COOKIE, &cookie)
+           .header(header::ORIGIN, &srv.origin)
+           .header("x-csrf-token", &csrf)
            .json(&json!({"blueprint_version":1,
                "terms":[{"taxonomy":"category","slug":"same","name":"Same"}],
                "entries":[{"content_type":"post","title":"Test","slug":"test",
@@ -207,7 +220,9 @@ async fn blueprint_apply_dry_run_upsert_and_validation_422() {
             "{}/api/admin/blueprint/apply?dry_run=true",
             srv.origin
         ))
-        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+        .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &srv.origin)
+        .header("x-csrf-token", &csrf)
         .json(&blueprint)
         .send()
         .await
@@ -218,7 +233,9 @@ async fn blueprint_apply_dry_run_upsert_and_validation_422() {
     // 2. Apply creates site, activates theme, overrides design_tokens, and sets home page.
     let apply = client
         .post(format!("{}/api/admin/blueprint/apply", srv.origin))
-        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+        .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &srv.origin)
+        .header("x-csrf-token", &csrf)
         .json(&blueprint)
         .send()
         .await
@@ -245,7 +262,9 @@ async fn blueprint_apply_dry_run_upsert_and_validation_422() {
             "{}/api/admin/blueprint/apply?mode=create_only",
             srv.origin
         ))
-        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+        .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &srv.origin)
+        .header("x-csrf-token", &csrf)
         .json(&blueprint)
         .send()
         .await
@@ -255,7 +274,9 @@ async fn blueprint_apply_dry_run_upsert_and_validation_422() {
     // 5. Unsafe CSS in design_tokens_override returns 422 JSON with field_errors.
     let bad = client
         .post(format!("{}/api/admin/blueprint/apply", srv.origin))
-        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+        .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &srv.origin)
+        .header("x-csrf-token", &csrf)
         .json(&json!({
             "blueprint_version": 1,
             "theme": {

@@ -144,7 +144,7 @@ pub(super) async fn create_admin_pat(srv: &ServerGuard) -> String {
         .header(header::COOKIE, &srv.cookie)
         .header(header::ORIGIN, &srv.origin)
         .header("X-CSRF-Token", &srv.csrf)
-        .json(&json!({ "name": "hub-agent", "expires_days": 7 }))
+        .json(&json!({ "name": "hub-agent", "preset": "full_stack_developer", "expires_days": 7 }))
         .send()
         .await
         .unwrap();

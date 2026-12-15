@@ -48,8 +48,7 @@ struct TokenRow {
 
 impl From<TokenRow> for AdminApiTokenSummary {
     fn from(row: TokenRow) -> Self {
-        let scopes = serde_json::from_str::<Vec<String>>(&row.scopes_json)
-            .unwrap_or_else(|_| vec!["admin".to_string()]);
+        let scopes = serde_json::from_str::<Vec<String>>(&row.scopes_json).unwrap_or_default();
         Self {
             id: row.id,
             user_id: row.user_id,

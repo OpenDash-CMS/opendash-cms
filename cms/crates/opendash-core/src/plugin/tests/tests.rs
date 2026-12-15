@@ -6,7 +6,8 @@ fn test_manifest_and_semver_validation() {
         "id": "my-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "My Plugin",
         "description": "Test plugin",
         "entrypoint": "plugin.wasm",
@@ -43,7 +44,7 @@ fn validates_scoped_field_grants_v2_and_rejects_v1_or_wildcards() {
         "id": "priv-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
         "min_host_version": "0.1.0",
         "name": "Priv",
         "permissions": {
@@ -67,7 +68,7 @@ fn validates_scoped_field_grants_v2_and_rejects_v1_or_wildcards() {
         "id": "priv-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
         "min_host_version": "0.1.0",
         "name": "Priv",
         "permissions": {
@@ -90,7 +91,8 @@ fn validates_editor_panels_in_v2_manifest() {
         "id": "seo-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "SEO Plugin",
         "actions": [{
             "id": "analyze_seo",
@@ -114,7 +116,8 @@ fn validates_editor_panels_in_v2_manifest() {
         "id": "seo-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "SEO Plugin",
         "actions": [{
             "id": "analyze_seo",
@@ -138,7 +141,8 @@ fn validates_editor_panels_in_v2_manifest() {
         "id": "seo-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "SEO Plugin",
         "editor_panels": [{
             "local_key": "seo_action",
@@ -176,7 +180,7 @@ fn validates_editor_panels_in_v2_manifest() {
 
 #[test]
 fn rejects_legacy_manifest_schemas_and_flat_http_urls() {
-    for schema in [None, Some(0), Some(1), Some(2)] {
+    for schema in [None, Some(0), Some(1), Some(2), Some(3)] {
         let mut raw = serde_json::json!({
             "id": "legacy-plugin",
             "version": "1.0.0",

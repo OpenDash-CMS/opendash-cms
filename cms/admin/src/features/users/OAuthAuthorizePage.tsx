@@ -30,7 +30,6 @@ export const OAUTH_SCOPE_DESCRIPTIONS: Record<string, (__: (msgid: string) => st
   'theme_code:write': (__) => ({ title: __('Edit theme code'), description: __('Create and edit theme templates, assets, and server-side functions.js.') }),
   'plugin_code:write': (__) => ({ title: __('Edit plugin code'), description: __('Create and edit server-side folder plugins and plugin.js.') }),
   'mcp:access': (__) => ({ title: __('Use MCP server'), description: __('Connect via the Model Context Protocol endpoint (/mcp).') }),
-  admin: (__) => ({ title: __('Administrator access'), description: __('Full administrative control across site content and configuration.') }),
 };
 
 export function describeOAuthScope(scope: string, __: (msgid: string) => string): OAuthScopeDescription {

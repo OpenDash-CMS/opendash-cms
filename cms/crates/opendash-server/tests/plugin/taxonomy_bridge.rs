@@ -174,7 +174,8 @@ async fn m6_s02_t02_plugin_taxonomy_eligibility_and_draft_isolation() {
         "id": "bad-tax",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "Bad Tax",
         "declarations": {
             "content_types": [
@@ -200,7 +201,8 @@ async fn m6_s02_t02_plugin_taxonomy_eligibility_and_draft_isolation() {
         "id": "hijack-tax",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "Hijack Tax",
         "declarations": {
             "taxonomy_eligibility": [
@@ -226,7 +228,8 @@ async fn m6_s02_t02_plugin_taxonomy_eligibility_and_draft_isolation() {
         "id": "directory",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "Directory",
         "declarations": {
             "content_types": [
@@ -467,7 +470,8 @@ async fn m6_s02_t02_plugin_taxonomy_eligibility_and_draft_isolation() {
         "id": "directory",
         "version": "1.1.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "Directory",
         "declarations": {
             "content_types": [

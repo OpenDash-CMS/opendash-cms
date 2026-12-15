@@ -391,7 +391,7 @@ async fn auto_discovery_live_edits_code_editor_security_and_cli() {
         .header("Origin", &srv.url)
         .header(header::COOKIE, &cookie)
         .header("X-CSRF-Token", &csrf)
-        .json(&json!({ "name": "theme-cli", "expires_days": 1 }))
+        .json(&json!({ "name": "theme-cli", "preset": "theme_developer", "expires_days": 1 }))
         .send()
         .await
         .unwrap();

@@ -17,8 +17,8 @@ pub(super) fn build_inline_demo_js_zip(id: &str) -> Vec<u8> {
         "id": id,
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
-        "min_host_version": "0.1.0",
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "Demo JS Plugin",
         "entrypoint": "plugin.js",
         "permissions": {

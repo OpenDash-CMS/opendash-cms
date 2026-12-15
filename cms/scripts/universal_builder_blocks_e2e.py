@@ -166,7 +166,7 @@ def mint_cli_token(binary: pathlib.Path, site_root: pathlib.Path, name: str) -> 
         "OPENDASH_DB_PATH": str(site_root / "database/opendash.sqlite"),
     }
     res = subprocess.run(
-        [str(binary), "token", "create", "--name", name, "--json"],
+        [str(binary), "token", "create", "--name", name, "--preset", "full_stack_developer", "--json"],
         env=env, capture_output=True, text=True, check=True,
     )
     return json.loads(res.stdout)["token"]

@@ -108,13 +108,28 @@ async fn bearer_api_tokens_crud_precedence_and_origin_exemption() {
     let login_json: Value = login.json().await.unwrap();
     let csrf = login_json["csrf_token"].as_str().unwrap().to_string();
 
-    // 3. Create API token using cookie + CSRF + Origin.
+    // 3. Omitting preset/scopes or passing retired "admin" scope fails closed (400); valid preset succeeds.
+    for bad_body in [
+        json!({ "name": "ci-agent", "expires_days": 7 }),
+        json!({ "name": "legacy-admin", "scopes": ["admin"], "expires_days": 7 }),
+    ] {
+        let bad = client
+            .post(format!("{}/api/admin/tokens", srv.origin))
+            .header(header::ORIGIN, "https://cms.example.test")
+            .header(header::COOKIE, &cookie)
+            .header("x-csrf-token", &csrf)
+            .json(&bad_body)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(bad.status(), StatusCode::BAD_REQUEST, "{bad_body}");
+    }
     let created = client
         .post(format!("{}/api/admin/tokens", srv.origin))
         .header(header::ORIGIN, "https://cms.example.test")
         .header(header::COOKIE, &cookie)
         .header("x-csrf-token", &csrf)
-        .json(&json!({ "name": "ci-agent", "expires_days": 7 }))
+        .json(&json!({ "name": "ci-agent", "preset": "full_stack_developer", "expires_days": 7 }))
         .send()
         .await
         .unwrap();
@@ -166,22 +181,21 @@ async fn bearer_api_tokens_crud_precedence_and_origin_exemption() {
         .unwrap();
     assert_eq!(audit.status(), StatusCode::OK);
 
-    // 5. LegacyAdmin Bearer-only mutation works WITHOUT Origin and WITHOUT x-csrf-token even under trusted_origin.
+    // 5. All Bearer tokens (even full_stack_developer) are blocked (403) on /api/admin/* routes.
     let diag = client
         .get(format!("{}/api/admin/operations/diagnostics", srv.origin))
         .header(header::AUTHORIZATION, format!("Bearer {pat}"))
         .send()
         .await
         .unwrap();
-    // Operations diagnostics is explicitly cookie-only (forbid_bearer_token).
     assert_eq!(diag.status(), StatusCode::FORBIDDEN);
-    let legacy_read = client
+    let admin_read = client
         .get(format!("{}/api/admin/content-types", srv.origin))
         .header(header::AUTHORIZATION, format!("Bearer {pat}"))
         .send()
         .await
         .unwrap();
-    assert_eq!(legacy_read.status(), StatusCode::OK);
+    assert_eq!(admin_read.status(), StatusCode::FORBIDDEN);
 
     let bp_dry_run = client
         .post(format!(
@@ -193,7 +207,7 @@ async fn bearer_api_tokens_crud_precedence_and_origin_exemption() {
         .send()
         .await
         .unwrap();
-    assert_eq!(bp_dry_run.status(), StatusCode::OK);
+    assert_eq!(bp_dry_run.status(), StatusCode::FORBIDDEN);
 
     // 5b. Scoped token (safe_draft_assistant) is rejected (403) on /api/admin/* routes.
     let scoped_created = client

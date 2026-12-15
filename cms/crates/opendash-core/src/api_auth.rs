@@ -24,8 +24,6 @@ pub enum ApiScope {
     PluginCodeWrite,
     #[serde(rename = "mcp:access")]
     McpAccess,
-    #[serde(rename = "admin")]
-    LegacyAdmin,
 }
 
 impl ApiScope {
@@ -42,7 +40,6 @@ impl ApiScope {
             ApiScope::ThemeCodeWrite => "theme_code:write",
             ApiScope::PluginCodeWrite => "plugin_code:write",
             ApiScope::McpAccess => "mcp:access",
-            ApiScope::LegacyAdmin => "admin",
         }
     }
 
@@ -59,7 +56,6 @@ impl ApiScope {
             "theme_code:write" => Some(ApiScope::ThemeCodeWrite),
             "plugin_code:write" => Some(ApiScope::PluginCodeWrite),
             "mcp:access" => Some(ApiScope::McpAccess),
-            "admin" => Some(ApiScope::LegacyAdmin),
             _ => None,
         }
     }
@@ -167,14 +163,7 @@ pub fn serialize_scopes(scopes: &[ApiScope]) -> String {
     serde_json::to_string(&strings).unwrap_or_else(|_| "[]".to_string())
 }
 
-pub fn has_legacy_admin(scopes: &[ApiScope]) -> bool {
-    scopes.contains(&ApiScope::LegacyAdmin)
-}
-
 pub fn scopes_grant(scopes: &[ApiScope], required: ApiScope) -> bool {
-    if has_legacy_admin(scopes) {
-        return true;
-    }
     scopes.contains(&required)
 }
 
@@ -183,7 +172,7 @@ pub fn resolve_requested_scopes(
     custom_scopes: Option<&[String]>,
 ) -> Result<Vec<ApiScope>, &'static str> {
     match (preset, custom_scopes) {
-        (None, None) => Ok(vec![ApiScope::LegacyAdmin]),
+        (None, None) => Err("An API permission preset or non-empty scopes list is required."),
         (Some(p_raw), None) => {
             let preset = TokenPreset::from_str(p_raw).ok_or("Invalid API permission preset.")?;
             if preset == TokenPreset::Custom {
@@ -209,9 +198,6 @@ fn validate_custom_scopes(list: &[String]) -> Result<Vec<ApiScope>, &'static str
     let mut out = Vec::with_capacity(list.len());
     for raw in list {
         let scope = ApiScope::from_str(raw).ok_or("An invalid API scope was detected.")?;
-        if scope == ApiScope::LegacyAdmin {
-            return Err("The 'admin' scope must not be granted through custom scopes.");
-        }
         if out.contains(&scope) {
             return Err("The scopes list contains duplicates.");
         }
@@ -226,14 +212,10 @@ mod tests {
 
     #[test]
     fn preset_and_custom_scope_resolution_work() {
-        assert_eq!(
-            resolve_requested_scopes(None, None).unwrap(),
-            vec![ApiScope::LegacyAdmin]
-        );
+        assert!(resolve_requested_scopes(None, None).is_err());
         let safe = resolve_requested_scopes(Some("safe_draft_assistant"), None).unwrap();
         assert!(scopes_grant(&safe, ApiScope::ContentWrite));
         assert!(!scopes_grant(&safe, ApiScope::ContentPublish));
-        assert!(!has_legacy_admin(&safe));
 
         let custom = resolve_requested_scopes(
             Some("custom"),
@@ -251,10 +233,7 @@ mod tests {
         let scopes = TokenPreset::ReadOnly.scopes();
         let json = serialize_scopes(&scopes);
         assert_eq!(parse_scopes_json(&json), scopes);
-        assert!(scopes_grant(
-            &[ApiScope::LegacyAdmin],
-            ApiScope::DesignWrite
-        ));
+        assert!(parse_scopes_json("[\"admin\"]").is_empty());
         let theme_dev = resolve_requested_scopes(Some("theme_developer"), None).unwrap();
         assert!(scopes_grant(&theme_dev, ApiScope::ThemeCodeWrite));
         assert!(!scopes_grant(&theme_dev, ApiScope::ContentPublish));

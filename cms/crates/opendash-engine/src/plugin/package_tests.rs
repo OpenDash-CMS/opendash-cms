@@ -9,7 +9,7 @@ fn make_zip(entries: &[(String, Vec<u8>)], with_directories: bool) -> Vec<u8> {
     {
         let mut zip = ZipWriter::new(std::io::Cursor::new(&mut buffer));
         let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
-        let manifest = br#"{"id":"demo-plugin","version":"1.0.0","api_version":1,"manifest_schema":3,"name":"Sample","entrypoint":"plugin.wasm","permissions":{}}"#;
+        let manifest = br#"{"id":"demo-plugin","version":"1.0.0","api_version":1,"manifest_schema":4,"min_host_version":"0.4.0","name":"Sample","entrypoint":"plugin.wasm","permissions":{}}"#;
         let wasm = wat::parse_str("(module (memory (export \"memory\") 1) (func (export \"opendash_run\") (result i32) (i32.const 0)))").unwrap();
         zip.start_file("manifest.json", opts).unwrap();
         zip.write_all(manifest).unwrap();
@@ -132,8 +132,8 @@ fn check_plugin_path_validates_dir_zip_and_security_boundaries() {
         "id": "cli-demo-plugin",
         "version": "1.2.0",
         "api_version": 1,
-        "manifest_schema": 3,
-        "min_host_version": "0.1.0",
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "CLI Sample",
         "entrypoint": "plugin.wasm",
         "hooks": ["content/after_publish", "content/after_delete"],
@@ -174,7 +174,7 @@ fn check_plugin_path_validates_dir_zip_and_security_boundaries() {
     assert!(dir_summary.ok);
     assert_eq!(dir_summary.plugin_id, "cli-demo-plugin");
     assert_eq!(dir_summary.version, "1.2.0");
-    assert_eq!(dir_summary.manifest_schema, 3);
+    assert_eq!(dir_summary.manifest_schema, 4);
     assert_eq!(
         dir_summary.hooks,
         vec!["content/after_delete", "content/after_publish"]

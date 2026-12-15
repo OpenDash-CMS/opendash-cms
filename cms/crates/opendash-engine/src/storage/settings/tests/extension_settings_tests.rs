@@ -312,7 +312,8 @@ async fn theme_and_plugin_with_identical_ids_are_strictly_isolated() {
         "id": "shared-id",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "Shared Plugin",
         "settings_schema": plugin_schema
     })
@@ -453,7 +454,8 @@ async fn plugin_settings_storage_handles_redaction_cas_preserve_rotate_clear_and
         "id": "sec-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "Secret Plugin",
         "settings_schema": schema
     })

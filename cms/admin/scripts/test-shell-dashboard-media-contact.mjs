@@ -87,11 +87,11 @@ test('DashboardQuickDraftCard filters draft_publish CPTs and safely escapes note
   );
 });
 
-test('OAuthAuthorizePage maps all 11 supported scopes + admin and handles custom scopes', () => {
+test('OAuthAuthorizePage maps all 11 supported scopes and handles custom scopes', () => {
   const expectedScopes = [
     'site:read', 'content:read', 'content:write', 'content:publish',
     'builder:write', 'design:write', 'media:write', 'schema:write',
-    'theme_code:write', 'plugin_code:write', 'mcp:access', 'admin',
+    'theme_code:write', 'plugin_code:write', 'mcp:access',
   ];
   for (const scope of expectedScopes) {
     assert.ok(scope in oauth.OAUTH_SCOPE_DESCRIPTIONS, scope);

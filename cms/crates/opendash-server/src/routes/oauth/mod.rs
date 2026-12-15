@@ -64,9 +64,6 @@ pub(super) fn parse_and_validate_scopes(
         let Some(scope) = opendash_core::api_auth::ApiScope::from_str(part) else {
             return Err("invalid_scope");
         };
-        if scope == opendash_core::api_auth::ApiScope::LegacyAdmin {
-            return Err("admin scope is forbidden for OAuth");
-        }
         if !out.contains(&scope) {
             out.push(scope);
         }

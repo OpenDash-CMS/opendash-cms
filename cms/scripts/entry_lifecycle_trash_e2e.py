@@ -217,7 +217,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> dict:
                         "id": "s02-purge-ui",
                         "version": "1.0.0",
                         "api_version": 1,
-                        "manifest_schema": 3,
+                        "manifest_schema": 4,
                         "min_host_version": "0.1.1",
                         "name": "S02 Purge UI",
                         "permissions": {"content_purge": ["post"]},

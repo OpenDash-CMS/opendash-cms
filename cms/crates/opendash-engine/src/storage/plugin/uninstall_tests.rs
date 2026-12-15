@@ -48,7 +48,7 @@ async fn package_publication_and_uninstall_wait_for_lifecycle_guard() {
         crate::auth::generate_random_token()
     ));
     std::fs::create_dir_all(&root).unwrap();
-    let raw = r#"{"id":"locked-plugin","version":"1.0.0","api_version":1,"manifest_schema":3,"min_host_version":"0.1.0","name":"Locked","entrypoint":"plugin.js","permissions":{}}"#;
+    let raw = r#"{"id":"locked-plugin","version":"1.0.0","api_version":1,"manifest_schema":4,"min_host_version":"0.4.0","name":"Locked","entrypoint":"plugin.js","permissions":{}}"#;
     let manifest = opendash_core::plugin::PluginManifest::from_json_str(raw).unwrap();
     let guard = plugin_package_guard().lock().await;
     let mut install = Box::pin(install_plugin_revision(

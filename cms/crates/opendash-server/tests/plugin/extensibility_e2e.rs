@@ -770,7 +770,8 @@ async fn cuj1_secret_store_redaction_async_webhook_and_maintenance_drain() {
             "id": "crm-sync",
             "version": "1.0.0",
             "api_version": 1,
-            "manifest_schema": 3,
+            "manifest_schema": 4,
+            "min_host_version": "0.4.0",
             "name": "CRM Sync",
             "hooks": ["content/after_publish"],
             "settings_schema": [
@@ -972,7 +973,8 @@ async fn cuj1_secret_store_redaction_async_webhook_and_maintenance_drain() {
             "id": "slow-drain",
             "version": "1.0.0",
             "api_version": 1,
-            "manifest_schema": 3,
+            "manifest_schema": 4,
+            "min_host_version": "0.4.0",
             "name": "Slow Drain",
             "hooks": ["settings/after_save"],
             "settings_schema": [{ "key": "tick", "label": "Tick", "type": "text" }],
@@ -1057,7 +1059,8 @@ async fn cuj1_secret_store_redaction_async_webhook_and_maintenance_drain() {
             "id": "post-maint-ok",
             "version": "1.0.0",
             "api_version": 1,
-            "manifest_schema": 3,
+            "manifest_schema": 4,
+            "min_host_version": "0.4.0",
             "name": "Post Maint OK",
             "hooks": ["settings/after_save"],
             "settings_schema": [{ "key": "tick", "label": "Tick", "type": "text" }],
@@ -1100,7 +1103,8 @@ async fn s01_abi_v1_1_readback_ipc_newline_kv_tombstone_and_content_delete_cas()
             "id": "abi-s01-plugin",
             "version": "1.0.0",
             "api_version": 1,
-            "manifest_schema": 3,
+            "manifest_schema": 4,
+            "min_host_version": "0.4.0",
             "name": "ABI S01 Plugin",
             "permissions": { "sqlite": ["kv_read", "kv_write"] },
             "actions": [
@@ -1193,7 +1197,8 @@ async fn s01_abi_v1_1_readback_ipc_newline_kv_tombstone_and_content_delete_cas()
             "id": "del-stale",
             "version": "1.0.0",
             "api_version": 1,
-            "manifest_schema": 3,
+            "manifest_schema": 4,
+            "min_host_version": "0.4.0",
             "name": "Del Stale",
             "permissions": { "content_delete": ["post"] },
             "actions": [{ "id": "del", "title": "Del", "required_role": "admin", "capabilities": ["content_delete"] }]
@@ -1234,7 +1239,8 @@ async fn s01_abi_v1_1_readback_ipc_newline_kv_tombstone_and_content_delete_cas()
             "id": "del-exact",
             "version": "1.0.0",
             "api_version": 1,
-            "manifest_schema": 3,
+            "manifest_schema": 4,
+            "min_host_version": "0.4.0",
             "name": "Del Exact",
             "permissions": { "content_delete": ["post"] },
             "actions": [{ "id": "del", "title": "Del", "required_role": "admin", "capabilities": ["content_delete"] }]
@@ -1384,7 +1390,8 @@ async fn cuj2_prepare_save_editor_acl_and_contact_before_submit_pre_db_gate() {
             "id": "prep-private-acl",
             "version": "1.0.0",
             "api_version": 1,
-            "manifest_schema": 3,
+            "manifest_schema": 4,
+            "min_host_version": "0.4.0",
             "name": "Prep Private ACL",
             "filters": ["filter:content/prepare_save"],
             "permissions": {
@@ -1450,7 +1457,8 @@ async fn cuj2_prepare_save_editor_acl_and_contact_before_submit_pre_db_gate() {
             "id": "prep-public-sku",
             "version": "1.0.0",
             "api_version": 1,
-            "manifest_schema": 3,
+            "manifest_schema": 4,
+            "min_host_version": "0.4.0",
             "name": "Prep Public SKU",
             "filters": ["filter:content/prepare_save"],
             "permissions": {
@@ -1528,7 +1536,8 @@ async fn cuj2_prepare_save_editor_acl_and_contact_before_submit_pre_db_gate() {
             "id": "anti-spam-gate",
             "version": "1.0.0",
             "api_version": 1,
-            "manifest_schema": 3,
+            "manifest_schema": 4,
+            "min_host_version": "0.4.0",
             "name": "Anti Spam Gate",
             "filters": ["filter:contact/before_submit"],
             "permissions": {
@@ -1649,7 +1658,8 @@ async fn cuj3_projections_json_ld_escape_monotonic_noindex_and_zero_wasm_public_
             "id": "shop-ext",
             "version": "1.0.0",
             "api_version": 1,
-            "manifest_schema": 3,
+            "manifest_schema": 4,
+            "min_host_version": "0.4.0",
             "name": "Shop Ext",
             "filters": ["filter:seo/head", "filter:entry/view"],
             "permissions": {
@@ -1793,7 +1803,7 @@ fn cuj4_cli_check_plugin_validates_dir_zip_and_security_boundaries() {
     let empty_cwd = temp.path.join("empty_cwd");
     fs::create_dir_all(&empty_cwd).unwrap();
 
-    // 1. Sample JS plugin ZIP (manifest_schema: 3)
+    // 1. Sample JS plugin ZIP (manifest_schema: 4)
     let sample_zip = temp.path.join("sample-js-plugin.zip");
     {
         use std::io::Write;
@@ -1801,8 +1811,8 @@ fn cuj4_cli_check_plugin_validates_dir_zip_and_security_boundaries() {
             "id": "demo-plugin",
             "version": "1.0.0",
             "api_version": 1,
-            "manifest_schema": 3,
-            "min_host_version": "0.1.0",
+            "manifest_schema": 4,
+            "min_host_version": "0.4.0",
             "name": "Demo JS Plugin",
             "entrypoint": "plugin.js",
             "actions": [{ "id": "run", "title": "Run" }]
@@ -1831,7 +1841,7 @@ fn cuj4_cli_check_plugin_validates_dir_zip_and_security_boundaries() {
     let sample_json: Value = serde_json::from_slice(&sample_out.stdout).unwrap();
     assert_eq!(sample_json["ok"], true);
     assert_eq!(sample_json["summary"]["plugin_id"], "demo-plugin");
-    assert_eq!(sample_json["summary"]["manifest_schema"], 3);
+    assert_eq!(sample_json["summary"]["manifest_schema"], 4);
     assert_eq!(sample_json["summary"]["settings_count"], 0);
 
     // 2. Custom v3 plugin directory & non-.zip archive
@@ -1841,8 +1851,8 @@ fn cuj4_cli_check_plugin_validates_dir_zip_and_security_boundaries() {
         "id": "cli-e2e-plugin",
         "version": "2.0.0",
         "api_version": 1,
-        "manifest_schema": 3,
-        "min_host_version": "0.1.0",
+        "manifest_schema": 4,
+        "min_host_version": "0.4.0",
         "name": "CLI E2E Plugin",
         "hooks": ["content/after_publish", "content/after_delete"],
         "filters": ["filter:seo/head", "filter:entry/view"],
@@ -1898,7 +1908,7 @@ fn cuj4_cli_check_plugin_validates_dir_zip_and_security_boundaries() {
     let dir_json: Value = serde_json::from_slice(&dir_out.stdout).unwrap();
     assert_eq!(dir_json["ok"], true);
     assert_eq!(dir_json["summary"]["plugin_id"], "cli-e2e-plugin");
-    assert_eq!(dir_json["summary"]["manifest_schema"], 3);
+    assert_eq!(dir_json["summary"]["manifest_schema"], 4);
     assert_eq!(
         dir_json["summary"]["hooks"],
         json!(["content/after_delete", "content/after_publish"])

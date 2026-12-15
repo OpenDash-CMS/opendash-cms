@@ -11,7 +11,7 @@ use argon2::{
 };
 use axum::http::{HeaderMap, header};
 use opendash_core::{
-    api_auth::{ApiScope, has_legacy_admin, scopes_grant},
+    api_auth::{ApiScope, scopes_grant},
     runtime_policies::UnfilteredHtmlPolicy,
 };
 use serde::{Deserialize, Serialize};
@@ -336,12 +336,7 @@ async fn require_session_inner(
     allow_mfa_setup: bool,
 ) -> ApiResult<SessionContext> {
     let session = authenticate_session_or_bearer(headers, db).await?;
-    if session.auth_method == AuthMethod::BearerToken
-        && !session
-            .bearer_scopes
-            .as_deref()
-            .is_some_and(has_legacy_admin)
-    {
+    if session.auth_method == AuthMethod::BearerToken {
         return Err(ApiError::forbidden(
             "Scoped API tokens may only be used on /api/v1/* and /mcp.",
         ));

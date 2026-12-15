@@ -347,29 +347,25 @@ impl PluginManager {
             crate::auth::Role::Admin => ExecutionPrincipal::Admin,
             crate::auth::Role::Editor => ExecutionPrincipal::Editor,
         };
-        let runtime_input = if manifest.manifest_schema >= 3 {
-            let now_ms = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_millis() as u64;
-            let locale = filtered_input
-                .get("locale")
-                .and_then(Value::as_str)
-                .map(ToOwned::to_owned);
-            serde_json::to_value(PluginEnvelopeV2::new(
-                EnvelopeKind::Action,
-                format!("action:{action_id}"),
-                now_ms,
-                correlation_id.clone(),
-                locale,
-                principal,
-                0,
-                filtered_input,
-            ))
-            .unwrap_or(Value::Null)
-        } else {
-            filtered_input
-        };
+        let now_ms = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis() as u64;
+        let locale = filtered_input
+            .get("locale")
+            .and_then(Value::as_str)
+            .map(ToOwned::to_owned);
+        let runtime_input = serde_json::to_value(PluginEnvelopeV2::new(
+            EnvelopeKind::Action,
+            format!("action:{action_id}"),
+            now_ms,
+            correlation_id.clone(),
+            locale,
+            principal,
+            0,
+            filtered_input,
+        ))
+        .unwrap_or(Value::Null);
 
         let action_res = self
             .runtime
