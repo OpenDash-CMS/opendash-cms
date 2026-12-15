@@ -24,8 +24,8 @@ export function ToggleSwitchControl({
   const controlId = id ?? autoId;
   const isAdmin = variant === 'admin';
   return (
-    <div className="flex items-center justify-between gap-3 py-0.5">
-      <label htmlFor={controlId} className="min-w-0 flex-1 cursor-pointer select-none">
+    <div className="flex min-h-9 items-center justify-between gap-3 py-0.5">
+      <label htmlFor={controlId} className="flex min-h-8 min-w-0 flex-1 cursor-pointer select-none flex-col justify-center">
         <span className={`block ${isAdmin ? 'text-sm font-medium text-zinc-800' : 'text-xs font-medium text-zinc-800'}`}>{label}</span>
         {description && <span className="block text-[11px] text-zinc-500">{description}</span>}
       </label>
@@ -37,7 +37,7 @@ export function ToggleSwitchControl({
         disabled={disabled}
         data-testid={testId}
         onClick={() => onChange(!checked)}
-        className={'relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors disabled:cursor-not-allowed disabled:opacity-45 ' +
+        className={'relative before:absolute before:-inset-y-2 before:-inset-x-1 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors disabled:cursor-not-allowed disabled:opacity-45 ' +
           (isAdmin ? 'focus-visible:outline-2 focus-visible:outline-od-accent ' : 'focus-visible:outline-2 focus-visible:outline-sky-600 ') +
           (checked ? (isAdmin ? 'bg-od-accent' : 'bg-sky-600') : 'bg-zinc-300')}
       >
