@@ -42788,3 +42788,9 @@ msgstr ""
 
 msgid "Selection limit reached."
 msgstr ""
+
+msgid "Drag or use the arrow keys to reorder."
+msgstr ""
+
+msgid "Moved to position {{value1}}."
+msgstr ""

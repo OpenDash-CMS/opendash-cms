@@ -42829,3 +42829,9 @@ msgstr "Về kết quả"
 
 msgid "Selection limit reached."
 msgstr "Đã chọn đủ số mục cho phép."
+
+msgid "Drag or use the arrow keys to reorder."
+msgstr "Kéo hoặc dùng phím mũi tên để đổi thứ tự."
+
+msgid "Moved to position {{value1}}."
+msgstr "Đã chuyển đến vị trí {{value1}}."

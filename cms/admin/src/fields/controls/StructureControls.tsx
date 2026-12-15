@@ -1,6 +1,7 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
 import { rowIds, newRowId, identifyRows } from '../rowIdentity.ts';
 import React, { useState, useLayoutEffect, useRef } from 'react';
+import { CoreIconSvg } from '../../components/CoreIcon.tsx';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { fieldMicroButtonClass, useFieldVariant } from '../fieldControlTheme.ts';
@@ -224,10 +225,10 @@ function RowActions({ disabled, first, last, canRemove, canDuplicate, move, dupl
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const actions = [
-    { caption: _x("Move up", "fields.common"), icon: '↑', blocked: first, run: () => move(-1) },
-    { caption: _x("Move down", "fields.common"), icon: '↓', blocked: last, run: () => move(1) },
-    { caption: __("Duplicate row"), icon: '⧉', blocked: !canDuplicate, run: duplicate },
-    { caption: __("Remove"), icon: '×', blocked: !canRemove, run: remove },
+    { caption: _x("Move up", "fields.common"), icon: 'arrow-up', blocked: first, run: () => move(-1) },
+    { caption: _x("Move down", "fields.common"), icon: 'arrow-down', blocked: last, run: () => move(1) },
+    { caption: __("Duplicate row"), icon: 'copy', blocked: !canDuplicate, run: duplicate },
+    { caption: __("Remove"), icon: 'trash-2', blocked: !canRemove, run: remove },
   ];
   return (
     <div className="od-row-actions" data-open={open && !disabled}
@@ -245,7 +246,7 @@ function RowActions({ disabled, first, last, canRemove, canDuplicate, move, dupl
           <button key={action.icon} type="button" disabled={disabled || action.blocked}
             className={button + (action.run === remove ? ' text-rose-700' : '')}
             aria-label={action.caption} title={action.caption} onClick={() => { setOpen(false); action.run(); }}>
-            <span aria-hidden="true">{action.icon}</span><span className="od-row-caption">{action.caption}</span>
+            <CoreIconSvg name={action.icon} size={16} />
           </button>
         ))}
       </div>

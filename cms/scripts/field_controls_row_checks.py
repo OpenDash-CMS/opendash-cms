@@ -45,6 +45,10 @@ def check_rows(page, base, artifacts):
                 more = rows.first.get_by_role('button', name='More actions')
                 more.press('Enter')
                 expect(rows.first.get_by_role('button', name='Move up')).to_be_disabled()
+                icons = rows.first.locator('.od-row-buttons button')
+                expect(icons.locator('svg')).to_have_count(4)
+                assert icons.evaluate_all('''bs=>new Set(bs.map(b=>b.getBoundingClientRect().top)).size===1 &&
+                    bs.every(b=>!b.innerText.trim() && b.title && b.title===b.ariaLabel)''')
                 no_overflow()
                 if width == 281:
                     root.screenshot(path=str(artifacts / ('rows-' + layout + '.png')))
