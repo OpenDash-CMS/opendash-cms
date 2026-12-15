@@ -279,3 +279,20 @@
 @media (pointer: coarse) {
   .od-field-shell .od-field-control button { min-height: 40px; min-width: 40px; }
 }
+
+.od-gallery > :first-child { grid-column: 1 / -1; flex-wrap: wrap; }
+.od-gallery-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr));
+  padding: 0;
+  margin: 0;
+  gap: 8px;
+}
+.od-gallery-item { display: grid; min-width: 0; gap: 8px; }
+.od-thumbnail { height: 96px; width: 100%; }
+@container field (width < 380px) {
+  .od-gallery-list { grid-template-columns: minmax(0,1fr); }
+  .od-gallery-item { display: flex; align-items: center; flex-wrap: wrap; }
+  .od-thumbnail { height: 48px; width: 56px; }
+}

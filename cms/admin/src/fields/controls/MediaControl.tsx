@@ -22,6 +22,10 @@ export const MediaControl: React.FC<{
   const id = useId();
   const variant = useFieldVariant();
   const [pickerOpen, setPickerOpen] = useState(false);
+  const close = () => {
+    setPickerOpen(false);
+    requestAnimationFrame(() => document.getElementById(id)?.focus());
+  };
   const currentId = typeof value === 'string' ? value : '';
   const acceptKind = mapMediaAcceptKind(field.media_kind);
   const cardKind = acceptKind === 'video' ? 'video' : acceptKind === 'any' ? 'any' : 'image';
@@ -47,9 +51,9 @@ export const MediaControl: React.FC<{
           csrfToken={csrfToken}
           onApply={ids => {
             onChange(ids[0] ?? null);
-            setPickerOpen(false);
+            close();
           }}
-          onClose={() => setPickerOpen(false)}
+          onClose={close}
           onError={onApiError}
         />
       )}

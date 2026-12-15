@@ -450,7 +450,6 @@ export function BuilderEditorCore({
   const inTreeHeaderTitle = builderView === 'properties'
     ? (selectedLoc ? studioNodeTitle(selectedLoc, blockSchemas) : __("Edit block"))
     : (addParentLoc ? __("Add to {{title}}", { title: studioNodeTitle(addParentLoc, blockSchemas) }) : _x("Add block", "builder.builder_workspace"));
-
   if (!catalogReady) return <div role="status" className="p-3 text-xs">{catalogFailed ? <button type="button" onClick={() => setCatalogReload(value => value + 1)}>{__('Could not load blocks. Retry')}</button> : __('Loading block catalog…')}</div>;
   return (
     <div className="od-studio-builder-core space-y-3" data-testid="studio-builder-core">
@@ -462,8 +461,7 @@ export function BuilderEditorCore({
             title={inTreeHeaderTitle}
             onClick={event => {
               const root = event.currentTarget.closest('.od-studio-builder-core');
-              onBuilderViewChange('tree');
-              onAddTargetParentIdChange(null);
+              onBuilderViewChange('tree'); onAddTargetParentIdChange(null);
               if (selectedId) requestAnimationFrame(() => {
                 root?.querySelector<HTMLElement>(`[role="treeitem"][data-node-id="${CSS.escape(selectedId)}"]`)?.focus();
               });
@@ -478,7 +476,6 @@ export function BuilderEditorCore({
           </button>
         </div>
       )}
-
       {selectedLoc && <nav aria-label={__('Selected block path')} className="flex flex-wrap gap-1 text-[11px] text-zinc-400">{allNodes(draft).filter(entry => entry.path.length <= selectedLoc.path.length && entry.path.every((value, index) => value === selectedLoc.path[index])).map(entry => <button type="button" key={entry.node.id} className="hover:text-zinc-700" onClick={() => onSelect(entry.node.id)}>{studioNodeTitle(entry, blockSchemas)} /</button>)}</nav>}
       {(hadFreeformWrap || hadRecovery) && (
         <div role="status" className="rounded-lg border border-sky-200 bg-sky-50 p-2.5 text-xs text-sky-900" data-testid="studio-block-notice">
