@@ -3,13 +3,42 @@ pub async fn install_plugin_revision_with_l10n_and_templates(
     db_pool: &SqlitePool,
     plugins_root: &Path,
     manifest: &PluginManifest,
-    _manifest_json: &str,
+    manifest_json: &str,
     wasm_bytes: &[u8],
     extensions: Option<&opendash_core::admin_extensions::AdminExtensions>,
     blocks: &[(BlockSchema, String)],
     l10n_files: &BTreeMap<String, Vec<u8>>,
     template_files: &BTreeMap<String, Vec<u8>>,
 ) -> Result<i64, PluginStorageError> {
+    let mut files = BTreeMap::new();
+    let manifest_bytes = if let Some(ext) = extensions {
+        let mut raw = serde_json::from_str::<serde_json::Value>(manifest_json)
+            .or_else(|_| serde_json::to_value(manifest))
+            .map_err(|e| PluginStorageError::Internal(e.to_string()))?;
+        raw["admin_extensions"] =
+            serde_json::to_value(ext).map_err(|e| PluginStorageError::Internal(e.to_string()))?;
+        serde_json::to_vec(&raw).map_err(|e| PluginStorageError::Internal(e.to_string()))?
+    } else if !manifest_json.trim().is_empty() {
+        manifest_json.as_bytes().to_vec()
+    } else {
+        serde_json::to_vec(manifest).map_err(|e| PluginStorageError::Internal(e.to_string()))?
+    };
+    files.insert("manifest.json".to_owned(), manifest_bytes);
+    files.insert(manifest.entrypoint.clone(), wasm_bytes.to_vec());
+    for (schema, template) in blocks {
+        let slug = schema.id.rsplit('/').next().unwrap_or(&schema.id);
+        files.insert(
+            format!("blocks/{slug}/block.json"),
+            serde_json::to_vec(schema).map_err(|e| PluginStorageError::Internal(e.to_string()))?,
+        );
+        files.insert(
+            format!("blocks/{slug}/render.html"),
+            template.as_bytes().to_vec(),
+        );
+    }
+    files.extend(l10n_files.clone());
+    files.extend(template_files.clone());
+
     let pkg = crate::plugin::PluginPackage {
         manifest: manifest.clone(),
         admin_extensions: extensions.cloned(),
@@ -18,7 +47,7 @@ pub async fn install_plugin_revision_with_l10n_and_templates(
         l10n_files: l10n_files.clone(),
         template_files: template_files.clone(),
         public_assets: Vec::new(),
-        accepted_files: None,
+        accepted_files: Some(files),
     };
     crate::storage::package_installations::install_current_plugin(db_pool, plugins_root, &pkg)
         .await

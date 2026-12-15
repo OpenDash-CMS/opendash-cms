@@ -512,7 +512,8 @@ async fn hydration_aware_query_helpers_on_sale_variants_and_legacy_compat() {
         "blocks": [{
             "id": "sec-leg", "block_id": "core/section",
             "children": [
-                { "id": "pg-leg", "block_id": "core/product-list", "props": { "title": "Legacy Alias Grid", "columns": 3, "aspect_ratio": "1_1", "limit": 4 } },
+                { "id": "pg-leg-h", "block_id": "core/heading", "props": { "level": "h2", "text": "Legacy Alias Grid" } },
+                { "id": "pg-leg", "block_id": "core/product-list", "props": { "columns": 3, "aspect_ratio": "1_1", "limit": 4 } },
                 { "id": "lst-leg", "block_id": "core/list", "props": { "type_key": "post", "taxonomy_key": "category", "term_ids": [story_cat_id], "limit": 2, "pagination_mode": "none" },
                   "children": [{ "id": "li-leg", "block_id": "core/loop-item", "props": { "surface": "none" }, "children": [{ "id": "t-leg", "block_id": "core/entry-title", "props": { "tag": "h3" } }] }] }
             ]

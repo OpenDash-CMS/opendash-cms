@@ -1027,6 +1027,12 @@ async fn upgrade_0031_to_0033_and_interrupted_job_recovery() {
     .execute(&pool)
     .await
     .unwrap();
+    sqlx::query(
+        "UPDATE site_general_settings_locales SET site_title = 'Legacy 0031 Site', tagline = 'Tag' WHERE locale = 'vi'",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
     pool.close().await;
 
     let srv = spawn_server(&site_root, &db_path).await;

@@ -405,7 +405,7 @@ async fn s02_interactive_blocks_assets_conditional_js_csp_and_popup_http_e2e() {
                 {
                     "id": "sld-full",
                     "block_id": "core/slider",
-                    "props": { "slides_per_view": "1", "loop": true },
+                    "props": { "slides_per_view": 1, "loop": true },
                     "children": [
                         {
                             "id": "s-0",

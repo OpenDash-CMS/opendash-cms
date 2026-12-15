@@ -34,8 +34,8 @@ async fn cuj2_0061_migration_preserves_legacy_cpt_term_extensions_and_zero_delta
     .await
     .unwrap();
     sqlx::query(
-        r#"INSERT INTO content_field_groups(group_id, title, domain, fields_json, location_rules_json, owner_kind)
-           VALUES('user:project_fields', 'Project Fields', 'content', '[{"key":"excerpt_legacy","label":"Secret Excerpt","type":"text"},{"key":"client","label":"Client","type":"text"}]', '[[{"kind":"post_type","value":"project"}]]', 'user')"#,
+        r#"INSERT INTO content_field_groups(group_id, owner_kind, local_key, title, domain, fields_json, location_rules_json)
+           VALUES('user:project_fields', 'user', 'project_fields', 'Project Fields', 'content', '[{"key":"excerpt_legacy","label":"Secret Excerpt","type":"text"},{"key":"client","label":"Client","type":"text"}]', '[[{"kind":"post_type","value":"project"}]]')"#,
     )
     .execute(&pool)
     .await

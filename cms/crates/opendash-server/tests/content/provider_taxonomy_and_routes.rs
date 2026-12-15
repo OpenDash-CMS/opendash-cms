@@ -1817,7 +1817,7 @@ async fn c4_upgrade_0040_to_0041_keeps_published_routes_site_choices_and_history
     let type_key = "legacy_books_c4";
     let kind = "legacy_genre_c4";
     let definition = json!({
-        "key":type_key,"label":"Historical Books","fields":[],
+        "key":type_key,"label":"Historical Books",
         "settings":{"public":true,"has_archive":true,
             "publication":"draft_publish","supports":["editor"]}
     });

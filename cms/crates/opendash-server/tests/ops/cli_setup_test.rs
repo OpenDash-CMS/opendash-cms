@@ -398,7 +398,7 @@ fn serve_banner_check_migration_and_db_compat_roundtrip() {
     fs::write(
         &stale_manifest,
         serde_json::to_vec(&json!({
-            "migration_checksums": { "0001_initial.sql": "deadbeef" }
+            "migration_checksums": { "0002_future.sql": "deadbeef" }
         }))
         .unwrap(),
     )

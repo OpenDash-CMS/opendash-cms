@@ -144,14 +144,16 @@ async fn theme_and_plugin_with_identical_ids_are_strictly_isolated() {
     .await
     .unwrap();
     sqlx::query(
-        "INSERT INTO theme_revisions (revision_id, theme_id, version, revision_digest, source_format, manifest_json, file_digests_json, provenance_json)
-         VALUES ('rev-shared', 'shared-id', '1.0.0', 'dig-shared', 'v1', ?, '{}', '{}')",
+        "INSERT INTO installed_packages
+            (kind, package_id, folder_slug, display_version, source_origin, manifest_json, file_digests_json, blocks_json, content_digest, install_generation, availability, last_transaction_id)
+         VALUES ('theme', 'shared-id', 'shared-id', '1.0.0', 'folder', ?, '{}', '{}', ?, 1, 'ready', 'tx-shared')",
     )
     .bind(&theme_manifest)
+    .bind("c".repeat(64))
     .execute(&db)
     .await
     .unwrap();
-    sqlx::query("UPDATE theme_active_selection SET revision_id = 'rev-shared' WHERE id = 1")
+    sqlx::query("UPDATE theme_active_selection SET theme_id = 'shared-id' WHERE id = 1")
         .execute(&db)
         .await
         .unwrap();

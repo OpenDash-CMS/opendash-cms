@@ -308,13 +308,19 @@ async fn public_theme_options_merge_locale_overlays_over_global_defaults() {
     .await
     .unwrap();
     sqlx::query(
-        "INSERT INTO theme_revisions (revision_id, theme_id, version, revision_digest, source_format, manifest_json, file_digests_json, provenance_json)
-         VALUES ('rev-1', 't-l10n', '1.0.0', 'dig-1', 'v1', ?, '{}', '{}')",
+        "INSERT INTO installed_packages
+            (kind, package_id, folder_slug, display_version, source_origin, manifest_json, file_digests_json, blocks_json, content_digest, install_generation, availability, last_transaction_id)
+         VALUES ('theme', 't-l10n', 't-l10n', '1.0.0', 'folder', ?, '{}', '{}', ?, 1, 'ready', 'tx-l10n')",
     )
     .bind(&manifest)
+    .bind("c".repeat(64))
     .execute(&db)
     .await
     .unwrap();
+    sqlx::query("UPDATE theme_active_selection SET theme_id = 't-l10n' WHERE id = 1")
+        .execute(&db)
+        .await
+        .unwrap();
 
     let mut tx = db.begin().await.unwrap();
     put_theme_options_in_conn_for_locale(
@@ -437,14 +443,16 @@ async fn translatable_media_gallery_group_repeater_and_orphan_locale_cleanup_wor
     .await
     .unwrap();
     sqlx::query(
-        "INSERT INTO theme_revisions (revision_id, theme_id, version, revision_digest, source_format, manifest_json, file_digests_json, provenance_json)
-         VALUES ('rev-tm', 't-media-l10n', '1.0.0', 'dig-tm', 'v1', ?, '{}', '{}')",
+        "INSERT INTO installed_packages
+            (kind, package_id, folder_slug, display_version, source_origin, manifest_json, file_digests_json, blocks_json, content_digest, install_generation, availability, last_transaction_id)
+         VALUES ('theme', 't-media-l10n', 't-media-l10n', '1.0.0', 'folder', ?, '{}', '{}', ?, 1, 'ready', 'tx-tm')",
     )
     .bind(&manifest)
+    .bind("d".repeat(64))
     .execute(&db)
     .await
     .unwrap();
-    sqlx::query("UPDATE theme_active_selection SET revision_id = 'rev-tm' WHERE id = 1")
+    sqlx::query("UPDATE theme_active_selection SET theme_id = 't-media-l10n' WHERE id = 1")
         .execute(&db)
         .await
         .unwrap();

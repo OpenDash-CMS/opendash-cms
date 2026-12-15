@@ -115,7 +115,7 @@ async fn upgrade_0039_reuses_same_owner_redirect_preserving_original_timestamp()
     sqlx::query(
         "INSERT INTO permalink_route_redirects(source_path,target_kind,target_id,locale)
          VALUES('/old-upgrade-page','entry',?,'vi')
-         ON CONFLICT(source_path,locale) DO NOTHING",
+         ON CONFLICT(source_path) DO NOTHING",
     )
     .bind(page_id.to_string())
     .execute(&db)

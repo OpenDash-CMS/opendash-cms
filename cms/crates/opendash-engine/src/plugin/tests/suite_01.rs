@@ -12,7 +12,7 @@ mod tests {
         runtime::{PluginError, PluginRuntime},
     };
 
-    use super::super::{build_inline_demo_js_zip, create_test_db};
+    use super::super::{PluginTestTempDir, build_inline_demo_js_zip, create_test_db};
 
     #[tokio::test]
     async fn host_locale_visibility_and_list_total_follow_public_scope() {
@@ -690,9 +690,11 @@ mod tests {
         .await
         .unwrap();
 
-        let manager = PluginManager::new(pool.clone(), true);
+        let temp = PluginTestTempDir::new("od_sqlite_lock");
+        let manager = PluginManager::with_plugins_root(pool.clone(), true, temp.plugins_root());
         let zip_bytes = build_inline_demo_js_zip("demo-plugin");
         manager.install_plugin(&zip_bytes).await.unwrap();
+        manager.enable_plugin("demo-plugin").await.unwrap();
 
         let initial_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM plugin_kv")
             .fetch_one(&pool)
@@ -1653,7 +1655,8 @@ mod tests {
     async fn test_s01_abi_v1_1_large_readback_and_binary_ipc_newline() {
         let _serial_plugin_test = crate::plugin::PLUGIN_TEST_SERIAL.acquire().await.unwrap();
         let db = create_test_db().await;
-        let manager = PluginManager::new(db.clone(), true);
+        let temp = S01TempDir::new("s01_readback");
+        let manager = PluginManager::with_plugins_root(db.clone(), true, temp.0.join("plugins"));
 
         let large_text = format!(
             "Tiếng Việt \"quote\" \\ backslash\nline2\n{}",
@@ -1678,6 +1681,7 @@ mod tests {
         .to_string();
         let zip = build_zip_from_manifest(&manifest_json, &wasm);
         manager.install_plugin(&zip).await.unwrap();
+        manager.enable_plugin("s01-readback").await.unwrap();
 
         sqlx::query("INSERT INTO plugin_kv (plugin_id, key, value_json) VALUES (?, 'big', ?)")
             .bind("s01-readback")
@@ -1821,6 +1825,7 @@ mod tests {
         .to_string();
         let zip = build_zip_from_manifest(&manifest_json, &wasm);
         manager.install_plugin(&zip).await.unwrap();
+        manager.enable_plugin("s01-ops").await.unwrap();
 
         sqlx::query(
             "INSERT INTO plugin_kv (plugin_id, key, value_json) VALUES ('s01-ops', 'del_b', '123')",
@@ -1945,6 +1950,7 @@ mod tests {
             ))
             .await
             .unwrap();
+        manager.enable_plugin("s01-trap").await.unwrap();
         let trap_res = manager.run_plugin("s01-trap", json!({})).await;
         assert!(trap_res.is_err());
         let bad_logs: i64 = sqlx::query_scalar(
@@ -2068,6 +2074,7 @@ mod tests {
             .install_plugin(&build_zip_from_manifest(&manifest_json, &public_wasm))
             .await
             .unwrap();
+        manager.enable_plugin("s01-policy").await.unwrap();
 
         let disp = manager
             .run_owner_dispatch(
@@ -2148,6 +2155,7 @@ mod tests {
             ))
             .await
             .unwrap();
+        manager.enable_plugin("s01-del-stale").await.unwrap();
 
         // In Standard mode (action_caps = None), mixing content_delete + kv_set is allowed once kv_write is permitted.
         let mix_res = manager
@@ -2212,6 +2220,7 @@ mod tests {
             .install_plugin(&build_zip_from_manifest(&ok_manifest.to_string(), &ok_wasm))
             .await
             .unwrap();
+        manager.enable_plugin("s01-del-ok").await.unwrap();
 
         let ok_outcome = manager
             .execute_plugin_action(
@@ -2345,6 +2354,7 @@ mod tests {
             .install_plugin(&build_zip_from_manifest(&manifest_json, &wasm))
             .await
             .unwrap();
+        manager.enable_plugin("s01-net").await.unwrap();
 
         sqlx::query(
             "INSERT INTO users (id, username, password_hash, role) VALUES (2, 'editor1', 'h', 'editor')",

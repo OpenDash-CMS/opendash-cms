@@ -102,5 +102,7 @@ async fn install_rejects_cross_provider_claim_before_disk_staging() {
     )
     .await;
     assert!(matches!(result, Err(PluginStorageError::Conflict(_))));
+    assert!(!root.join("demo-plugin").exists());
     assert!(!root.join("revisions").exists());
+    let _ = fs::remove_dir_all(root);
 }
