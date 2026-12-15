@@ -3,7 +3,6 @@ use serde_json::Value;
 
 use super::{
     blocks_chrome::bool_prop,
-    blocks_interactive::pad_attr,
     blocks_layout::{NativeParentInfo, spacing_classes_or_attr, str_prop},
     render::escape_html,
 };
@@ -117,13 +116,17 @@ pub(super) fn render_popup(
     let (pad_tw, pad_fb) = spacing_classes_or_attr(fields, &node.props, "padding");
     let mut body_cls = vec!["od-popup-body".to_owned()];
     body_cls.extend(pad_tw);
+    let body_pad_attr = if pad_fb {
+        format!(" data-od-spacing=\"padding\" data-od-spacing-owner=\"{node_scope}\"")
+    } else {
+        String::new()
+    };
 
     Ok(format!(
-        "<div class=\"od-popup-host\" data-od-popup-host data-od-popup-id=\"{}\">{chip_html}<dialog id=\"od-popup-dlg-{node_scope}\" class=\"od-popup-dialog\" data-od-popup-dialog=\"{}\" data-od-popup-pos=\"{position}\" data-od-popup-full-h=\"{full_height}\" data-od-popup-backdrop=\"{backdrop_style}\" data-od-popup-radius=\"{radius}\" data-od-popup-backdrop-close=\"{close_on_backdrop}\" data-od-popup-hash=\"{open_on_hash}\" closedby=\"{closedby}\" aria-modal=\"true\" aria-label=\"{}\"><div class=\"od-popup-surface\">{close_btn}<div class=\"{}\"{}>{child_nonce}</div></div></dialog></div>",
+        "<div class=\"od-popup-host\" data-od-popup-host data-od-popup-id=\"{}\">{chip_html}<dialog id=\"od-popup-dlg-{node_scope}\" class=\"od-popup-dialog\" data-od-popup-dialog=\"{}\" data-od-popup-pos=\"{position}\" data-od-popup-full-h=\"{full_height}\" data-od-popup-backdrop=\"{backdrop_style}\" data-od-popup-radius=\"{radius}\" data-od-popup-backdrop-close=\"{close_on_backdrop}\" data-od-popup-hash=\"{open_on_hash}\" closedby=\"{closedby}\" aria-modal=\"true\" aria-label=\"{}\"><div class=\"od-popup-surface\">{close_btn}<div class=\"{}\"{body_pad_attr}>{child_nonce}</div></div></dialog></div>",
         escape_html(safe_id),
         escape_html(safe_id),
         escape_html(aria_label),
         body_cls.join(" "),
-        pad_attr(pad_fb),
     ))
 }

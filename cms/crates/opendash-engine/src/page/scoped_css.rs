@@ -282,7 +282,7 @@ pub(crate) fn collect_scoped_css_for_fields(
                             sv_opt.and_then(|sv| sv.format_css_longhands(spacing_prop, css_unit))
                         {
                             target.push_str(&format!(
-                                "[data-od-node-scope=\"{node_scope}\"][data-od-spacing=\"{field_path}\"],[data-od-node-scope=\"{node_scope}\"] [data-od-spacing=\"{field_path}\"]{{{decls}}}"
+                                "[data-od-node-scope=\"{node_scope}\"][data-od-spacing~=\"{field_path}\"],[data-od-node-scope=\"{node_scope}\"]>[data-od-spacing~=\"{field_path}\"]:not([data-od-node-scope]),[data-od-spacing-owner=\"{node_scope}\"][data-od-spacing~=\"{field_path}\"]{{{decls}}}"
                             ));
                         }
                     }

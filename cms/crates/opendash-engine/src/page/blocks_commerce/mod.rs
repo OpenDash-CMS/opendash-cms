@@ -338,7 +338,7 @@ pub(super) fn render_commerce_block(
             state, node, context, vi,
         )),
         "core/mini-cart" => Some(cart_widgets::render_mini_cart_node(
-            state, node, context, vi,
+            scope, state, node, context, vi,
         )),
         "core/product-categories" => Some(categories_search::render_product_categories_node(
             state, node, is_preview, vi,
