@@ -88,6 +88,16 @@ export const ThemeFunctionsSection: React.FC<ThemeFunctionsSectionProps> = ({
     }
   };
 
+  // Refresh logs independently so unsaved settings stay in the current form.
+  const reloadLogs = async () => {
+    try {
+      const result = await getActiveThemeFunctionsLogs(50);
+      if (mounted.current) setFnLogs(result.items);
+    } catch (cause) {
+      if (mounted.current) onErrorRef.current(cause, __("Reload logs"));
+    }
+  };
+
   const handleRunThemeAction = async (actionId: string) => {
     if (!csrfToken || runningActionId) return;
     setRunningActionId(actionId);
@@ -122,7 +132,7 @@ export const ThemeFunctionsSection: React.FC<ThemeFunctionsSectionProps> = ({
             {__("Configure settings, secrets, actions, and recent execution logs for the active theme's functions.js.")}
           </p>
         </div>
-        <AdminButton variant="secondary" size="sm" disabled={fnSaving || Boolean(runningActionId)} onClick={() => void loadThemeFunctions()}>
+        <AdminButton variant="secondary" size="sm" disabled={fnSaving || Boolean(runningActionId)} onClick={() => void reloadLogs()}>
           {__("Reload logs")}
         </AdminButton>
       </div>

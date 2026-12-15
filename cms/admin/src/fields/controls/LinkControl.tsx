@@ -2,7 +2,7 @@ import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useId, useRef, useState } from 'react';
 import { useStudioEntrySearch } from '../../studio/useStudioEntrySearch.ts';
 import type { EntryTableRow } from '../../features/content/types.ts';
-import { ToggleSwitchControl } from '../../builder/StudioFieldControls.tsx';
+import { ToggleSwitchControl } from '../widgets/index.ts';
 import { useI18n } from '../../i18n/index.tsx';
 import { FIELD_CONTROL_GRID_CLASS, fieldInputClass, useFieldVariant } from '../fieldControlTheme.ts';
 import type { FieldSpec, LinkValue } from '../types.ts';

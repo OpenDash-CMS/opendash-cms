@@ -136,7 +136,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   labelPlacement = 'top',
   variant,
   layoutMode = 'grid',
-  richTextPresentation = context === 'studio_block' ? 'studio' : 'inline',
+  richTextPresentation,
   viewport = 'desktop',
   siteTimezone = 'UTC',
   csrfToken,
@@ -201,7 +201,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
       }
 
       if (field.type === 'message') {
-        const spanClass = layoutMode === 'grid' ? 'col-span-1 md:col-span-12' : '';
+        const spanClass = layoutMode === 'grid' ? 'col-span-full' : '';
         return (
           <div key={field.key} className={spanClass}>
             <FieldMessageBanner field={field} />
@@ -261,6 +261,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
               />
             );
           case 'secret':
+            if (context !== 'owner_settings' || fieldPathPrefix) return null;
             return (
               <SecretControl
                 field={field}
@@ -273,7 +274,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
           case 'richtext':
             return (
               <RichTextControl
-                presentation={richTextPresentation}
+                presentation={richTextPresentation ?? (effectiveVariant === 'studio' ? 'studio' : 'inline')}
                 csrfToken={csrfToken}
                 field={field}
                 value={effectiveVal}
@@ -425,7 +426,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
 
       return (
         <FieldShell key={field.key} path={fullKey} statePath={statePath} label={metadataLabel(field, 'label', field.label)}
-          className={`${spanClass} space-y-1 ${useLeftLabel ? 'od-label-left' : ''}`.trim()}
+          className={spanClass} leftLabel={useLeftLabel}
           hint={field.type !== 'group' && field.instructions ? metadataLabel(field, 'instructions', field.instructions) : undefined}
           error={errMsg}>
           {responsive && <ResponsiveActions state={responsive} viewport={viewport}
@@ -443,7 +444,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
     const renderItemList = (items: readonly FieldSpec[]): React.ReactNode => {
       const segments = groupItemsIntoSegments(items);
       return (
-        <div className="space-y-3">
+        <div className="od-field-grid-scope space-y-3">
           {segments.map((seg, idx) => {
             if (seg.kind === 'grid') {
               const rendered = seg.items.map(renderFieldLeaf).filter(Boolean);
@@ -453,7 +454,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                   key={`grid-${idx}`}
                   className={
                     layoutMode === 'grid'
-                      ? 'grid grid-cols-1 gap-3 md:grid-cols-12'
+                      ? 'grid grid-cols-1 gap-3 @min-[560px]/controls:grid-cols-12'
                       : 'grid grid-cols-1 gap-3'
                   }
                 >

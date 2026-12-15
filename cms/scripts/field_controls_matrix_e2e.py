@@ -15,27 +15,43 @@ from playwright.sync_api import sync_playwright, expect
 ADMIN = Path(__file__).resolve().parents[1] / 'admin'
 
 
-def compare_host(pw, binary):
+def compare_host(pw, binary, browser):
     """Check the real Studio capability list without using any existing site or credentials."""
-    expected = json.loads(subprocess.check_output(['node', '--input-type=module', '-e',
-        "import {matrix} from './scripts/field-control-matrix.mjs'; console.log(JSON.stringify(matrix.map(c=>c.type)))"], cwd=ADMIN))
+    fixture, matrix = json.loads(subprocess.check_output(['node', '--input-type=module', '-e',
+        "import {fixture,matrix} from './scripts/field-control-matrix.mjs'; console.log(JSON.stringify([fixture,matrix]))"], cwd=ADMIN))
     with tempfile.TemporaryDirectory(prefix='opendash-controls-') as tmp:
         site = Path(tmp).resolve()
         server, base = launch_server(binary, site)
         try:
             ctx = pw.request.new_context()
             try:
+                password = secrets.token_urlsafe(32) + 'Aa1!'
                 setup = ctx.post(base + '/auth/setup', headers={'Origin': base},
-                    data={'username':'admin', 'password':secrets.token_urlsafe(32)+'Aa1!'})
+                    data={'username':'admin', 'password':password})
                 assert setup.status == 201, setup.status
                 command = [binary, '--site', site, 'token', 'create', '--name', 'matrix', '--user', 'admin',
-                           '--preset', 'custom', '--scopes', 'site:read', '--expires-days', '1', '--json']
+                           '--preset', 'custom', '--scopes', 'site:read,mcp:access', '--expires-days', '1', '--json']
                 token = json.loads(subprocess.check_output(command))['token']
                 listing = ctx.get(base + '/api/v1/field-types', headers={'Authorization': 'Bearer ' + token})
                 assert listing.status == 200, listing.status
-                types = [t['id'] for t in listing.json()['items'] if 'studio_block' in t['contexts']]
-                assert sorted(types) == sorted(set(expected)), (types, sorted(set(expected)))
-                print(f'PASS {len(types)} Studio types against live field discovery')
+                from remote_website_builder_e2e import mcp_call
+                data = listing.json()
+                remote = browser.new_context()
+                try:
+                    assert mcp_call(remote, base, token, 'list_field_types', {}) == (False, data)
+                finally:
+                    remote.close()
+                studio = {c['type'] for c in matrix}
+                owner = set('text textarea number range boolean select radio_buttons checkbox email url media secret group tab accordion message'.split())
+                capabilities = dict(studio_block=studio, options=studio, owner_settings=owner,
+                                    content=studio-{'spacing'}, term=studio-{'spacing'})
+                assert {c for item in data['items'] for c in item['contexts']} == set(capabilities)
+                for context, expected in capabilities.items():
+                    actual = [item['id'] for item in data['items'] if context in item['contexts']]
+                    assert sorted(actual) == sorted(expected), (context, actual, expected)
+                print('PASS REST and MCP capabilities for five contexts')
+                from field_controls_persistence import check_persistence
+                check_persistence(browser, base, password, fixture, matrix)
             finally:
                 ctx.dispose()
         finally:
@@ -292,6 +308,8 @@ def check(page, base, artifacts):
     check_pickers(page, base, artifacts)
     from field_controls_row_checks import check_rows
     check_rows(page, base, artifacts)
+    from field_controls_host_checks import check_hosts
+    check_hosts(page, base)
     assert not errors,errors
 
 
@@ -318,15 +336,16 @@ def main():
                     raise
                 sleep(.25)
         with sync_playwright() as pw:
-            compare_host(pw, args.binary.resolve())
             browser = pw.chromium.launch(channel='chrome',headless=True)
+            compare_host(pw, args.binary.resolve(), browser)
             page = browser.new_page()
             try:
                 check(page,base,artifacts)
                 print('PASS Studio field controls matrix')
             except Exception:
-                print(page.locator('body').inner_text()[:800])
-                page.screenshot(path=str(artifacts/'failure.png'))
+                if '?hosts' not in page.url:
+                    print(page.locator('body').inner_text()[:800])
+                    page.screenshot(path=str(artifacts/'failure.png'))
                 raise
             finally:
                 browser.close()

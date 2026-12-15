@@ -55,27 +55,27 @@
       "source": "placeholder=\"my-card shadow-sm\""
     },
     {
-      "id": "e52a42b9f6e2137df952d0ae",
+      "id": "7ad2162e116865cb978bf432",
       "disposition": "typed-boundary",
       "reason": "ARIA label already uses localized metadata label or __(\"Gap\"); the remaining suffix is the proper framework name Tailwind in punctuation.",
-      "consumer": "cms/admin/src/builder/StudioFieldControls/basic.tsx:243",
+      "consumer": "cms/admin/src/fields/widgets/basic.tsx:237",
       "kind": "jsx-template",
       "source": "`${label ?? __(\"Gap\")} (Tailwind)`",
       "recommendation": "Retain localized label resolution; no extra dynamic gettext over resolved label."
     },
     {
-      "id": "35b76feacfedbeb58e59e042",
+      "id": "6208354c79f93b6057a93ef6",
       "disposition": "technical",
       "reason": "SI/CSS unit symbol 'px' accompanies a numeric measurement; the symbol is locale-independent and is not English prose.",
-      "consumer": "cms/admin/src/builder/StudioFieldControls/spacing.tsx:103",
+      "consumer": "cms/admin/src/fields/widgets/spacing.tsx:106",
       "kind": "jsx-text",
       "source": "px"
     },
     {
-      "id": "8977a74f699d311ff597856d",
+      "id": "321290721a631fe502f3c191",
       "disposition": "technical",
       "reason": "X · Y denotes coordinate axes in the spacing mode selector; axis symbols and separator are technical notation.",
-      "consumer": "cms/admin/src/builder/StudioFieldControls/spacing.tsx:144",
+      "consumer": "cms/admin/src/fields/widgets/spacing.tsx:137",
       "kind": "metadata-literal",
       "source": "label: 'X · Y'"
     },

@@ -482,3 +482,12 @@ describe('nested field errors', () => {
     assert.deepEqual({...resolve({unique:'A','hero.unique':'B'},current).messages},{'hero.unique':'B'});
   });
 });
+it('keeps shared widgets independent from the Studio inspector', () => {
+  for (const folder of ['widgets','controls']) {
+    for (const file of fs.readdirSync(path.join(SRC_FIELDS_DIR,folder))) {
+      if (!/\.tsx?$/.test(file)) continue;
+      const source = fs.readFileSync(path.join(SRC_FIELDS_DIR,folder,file),'utf8');
+      assert.doesNotMatch(source,/from ['"][^'"]*builder\/StudioFieldControls/,file);
+    }
+  }
+});

@@ -343,17 +343,17 @@ export function parseSiteTzToUtcIso(
 export function readWidthColsClass(width?: FieldSpec['width']): string {
   switch (width) {
     case 25:
-      return 'md:col-span-3';
+      return '@min-[560px]/controls:col-span-6 @min-[996px]/controls:col-span-3';
     case 33:
-      return 'md:col-span-4';
+      return '@min-[560px]/controls:col-span-6 @min-[744px]/controls:col-span-4';
     case 50:
-      return 'md:col-span-6';
+      return '@min-[560px]/controls:col-span-6';
     case 66:
-      return 'md:col-span-8';
+      return '@min-[560px]/controls:col-span-8';
     case 75:
-      return 'md:col-span-9';
+      return '@min-[560px]/controls:col-span-9';
     case 100:
     default:
-      return 'md:col-span-12';
+      return '@min-[560px]/controls:col-span-12';
   }
 }
