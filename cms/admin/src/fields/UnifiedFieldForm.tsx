@@ -167,6 +167,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
     onScopeChange: (next: Record<string, unknown>) => void,
     scopeDisabled: boolean,
     fieldPathPrefix: string,
+    statePrefix = fieldPathPrefix,
   ): React.ReactNode => {
     const preamble: FieldSpec[] = [];
     const tabSections: TabGroupSection[] = [];
@@ -215,7 +216,8 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
       const isFieldDisabled = scopeDisabled || disabled || Boolean(readOnlyKeys?.has(fullKey) || readOnlyKeys?.has(field.key));
       const rawValue = scopeValues[field.key];
       const savedVal = savedValues?.[field.key];
-      const errMsg = fieldErrors?.[fullKey] ?? fieldErrors?.[field.key];
+      const statePath = statePrefix ? statePrefix + '.' + field.key : field.key;
+      const errMsg = fieldErrors?.[fullKey];
 
       const isResp = Boolean(field.responsive && context === 'studio_block');
       const responsive = isResp ? responsiveState(rawValue, viewport, field.default) : null;
@@ -391,8 +393,8 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                 disabled={isFieldDisabled}
                 fieldPathPrefix={fullKey}
                 onChange={emitValue}
-                renderNestedFields={({ fields: childFields, scopeValues: childVals, onScopeChange: onChildChange, disabled: childDis, fieldPathPrefix: childPrefix }) =>
-                  scopeRenderer(childFields, childVals, onChildChange, Boolean(childDis), childPrefix)
+                renderNestedFields={({ fields: childFields, scopeValues: childVals, onScopeChange: onChildChange, disabled: childDis, fieldPathPrefix: childPrefix, rowId }) =>
+                  scopeRenderer(childFields, childVals, onChildChange, Boolean(childDis), childPrefix, rowId ? statePath + '[' + rowId + ']' : statePath)
                 }
               />
             );
@@ -401,12 +403,13 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
               <RepeaterControl
                 field={field}
                 value={effectiveVal}
+                errors={fieldErrors}
                 contextMaxItems={context === 'studio_block' ? 32 : 50}
                 disabled={isFieldDisabled}
                 fieldPathPrefix={fullKey}
                 onChange={emitValue}
-                renderNestedFields={({ fields: childFields, scopeValues: childVals, onScopeChange: onChildChange, disabled: childDis, fieldPathPrefix: childPrefix }) =>
-                  scopeRenderer(childFields, childVals, onChildChange, Boolean(childDis), childPrefix)
+                renderNestedFields={({ fields: childFields, scopeValues: childVals, onScopeChange: onChildChange, disabled: childDis, fieldPathPrefix: childPrefix, rowId }) =>
+                  scopeRenderer(childFields, childVals, onChildChange, Boolean(childDis), childPrefix, rowId ? statePath + '[' + rowId + ']' : statePath)
                 }
               />
             );
@@ -421,7 +424,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
         labelPlacement === 'left' && layoutMode !== 'sidebar' && !LEFT_LABEL_EXEMPT_TYPES.has(field.type);
 
       return (
-        <FieldShell key={field.key} path={fullKey} label={metadataLabel(field, 'label', field.label)}
+        <FieldShell key={field.key} path={fullKey} statePath={statePath} label={metadataLabel(field, 'label', field.label)}
           className={`${spanClass} space-y-1 ${useLeftLabel ? 'od-label-left' : ''}`.trim()}
           hint={field.type !== 'group' && field.instructions ? metadataLabel(field, 'instructions', field.instructions) : undefined}
           error={errMsg}>
@@ -468,7 +471,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
             return (
               <div key={`acc-${idx}`} className="space-y-2">
                 {visibleSections.map(section => {
-                  const accKey = `${fieldPathPrefix}:${section.header.key}`;
+                  const accKey = `${statePrefix}:${section.header.key}`;
                   const hasError = section.items.some(hasFieldError);
                   const isOpen = hasError || (openAccordions[accKey] ?? Boolean(section.header.open_by_default));
                   return (
@@ -482,7 +485,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                           const next: Record<string, boolean> = { ...prev };
                           if (!allowMulti) {
                             for (const sib of visibleSections) {
-                              next[`${fieldPathPrefix}:${sib.header.key}`] = false;
+                              next[`${statePrefix}:${sib.header.key}`] = false;
                             }
                           }
                           next[accKey] = !isOpen;
@@ -503,7 +506,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
 
     const firstPlacement = tabSections[0]?.tab.placement ?? 'top';
     const resolvedActiveTab =
-      tabSections.find(s => s.tab.key === activeTabKey[fieldPathPrefix])?.tab.key ?? tabSections.find(s => s.items.some(hasFieldError))?.tab.key ?? tabSections[0]?.tab.key ?? '';
+      tabSections.find(s => s.tab.key === activeTabKey[statePrefix])?.tab.key ?? tabSections.find(s => s.items.some(hasFieldError))?.tab.key ?? tabSections[0]?.tab.key ?? '';
 
     return (
       <div className="space-y-4">
@@ -512,7 +515,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
           <FieldTabLayout
             tabs={tabSections}
             activeKey={resolvedActiveTab}
-            onSelect={key => setActiveTabKey(prev => ({ ...prev, [fieldPathPrefix]: key }))}
+            onSelect={key => setActiveTabKey(prev => ({ ...prev, [statePrefix]: key }))}
             idPrefix={`${idPrefix}-${fieldPathPrefix || 'root'}`}
             placement={layoutMode === 'sidebar' ? 'top' : firstPlacement}
             renderBody={section => renderItemList(section.items)}
@@ -525,7 +528,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   const rendered = useMemo(
     () => scopeRenderer(displayMetadata(fields), values, onChange, disabled, ''),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [metadataEpoch, __, context, fields, values, richTextPresentation, layoutMode, viewport, siteTimezone, csrfToken, contextTypeKey, locale, disabled, readOnlyKeys, fieldErrors, savedValues, rootSpecs, rootValues, activeTabKey, openAccordions, labelPlacement, effectiveVariant],
+    [onChange, metadataEpoch, __, context, fields, values, richTextPresentation, layoutMode, viewport, siteTimezone, csrfToken, contextTypeKey, locale, disabled, readOnlyKeys, fieldErrors, savedValues, rootSpecs, rootValues, activeTabKey, openAccordions, labelPlacement, effectiveVariant],
   );
   return (
     <FieldVariantContext.Provider value={effectiveVariant}>

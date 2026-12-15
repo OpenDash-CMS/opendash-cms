@@ -90,22 +90,76 @@ def check(page, base, artifacts):
     for width in [240,251,281,307,319,320,333,433,559,560,723]:
         scroll.evaluate('(el,w)=>{el.style.width=w+"px";el.scrollTop=0}',width)
         assert gallery.evaluate('el=>el.scrollWidth<=el.clientWidth+1'), width
-        assert gallery.locator('li button').evaluate_all('''buttons => buttons.length === 9 && buttons.every(b=>{
-            const r=b.getBoundingClientRect();
-            return r.width>=28 && r.height>=28 && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
-        })'''), width
-    scroll.evaluate('el=>el.style.width="307px"')
-    scroll.screenshot(path=str(artifacts/'gallery.png'))
+        tiles = gallery.locator('li')
+        assert tiles.evaluate_all('''items=>{
+            const rects=items.map(b=>b.getBoundingClientRect());
+            const rows=new Map();
+            for (const r of rects) rows.set(r.y, (rows.get(r.y)||0)+1);
+            return [...rows.values()].join(',')==='3,3,1' && rects.every(r=>Math.abs(r.width-r.height)<1)
+        }'''), width
+        expect(gallery.get_by_role('button', name='Move down')).to_have_count(0)
+        for btn in (tiles.first, tiles.last):
+            remove = btn.get_by_role('button',name='Remove')
+            remove.scroll_into_view_if_needed()
+            assert remove.evaluate('''b=>{const r=b.getBoundingClientRect();
+                return r.width>=28 && r.height>=28 && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+            }'''),width
+    scroll.evaluate('el=>{el.style.width="307px";el.scrollTop=0}')
+    gallery.screenshot(path=str(artifacts/'gallery.png'))
+    # The coarse-pointer remove target must not cover the drag origin on small tiles.
+    touch = page.context.browser.new_page(has_touch=True, viewport={'width': 390, 'height': 840})
+    try:
+        touch.route(base + '/api/**', route_api)
+        touch.goto(base + '/scripts/field-control-harness.html')
+        touch.locator('#scroll').evaluate('el=>el.style.width="240px"')
+        handles = touch.get_by_test_id('field-gallery-photos').locator('[data-sort]')
+        handles.first.scroll_into_view_if_needed()
+        cdp = touch.context.new_cdp_session(touch)
+        for event, index in [('touchStart', 0), ('touchMove', 4), ('touchEnd', None)]:
+            points = []
+            if index is not None:
+                rect = handles.nth(index).bounding_box()
+                points.append(dict(id=1, x=round(rect['x'] + rect['width']/2),
+                                   y=round(rect['y'] + rect['height']/2)))
+            cdp.send('Input.dispatchTouchEvent', dict(type=event, touchPoints=points))
+        assert json.loads(touch.locator('output').text_content())['photos'] == [
+            'two', 'three', 'four', 'five', 'one', 'six', 'seven']
+    finally:
+        touch.close()
     picker = gallery.get_by_role('button',name='Edit gallery')
     picker.click()
     expect(test('media-picker-dialog')).to_be_visible()
     page.keyboard.press('Escape')
     expect(picker).to_be_focused()
-    assert props()['photos']==['one','two','three']
-    gallery.locator('li').first.get_by_role('button',name='Move down').click()
-    assert props()['photos']==['two','one','three']
-    gallery.locator('li').last.get_by_role('button',name='Remove').click()
-    assert props()['photos']==['two','one']
+    original = ['one','two','three','four','five','six','seven']
+    assert props()['photos']==original
+    handles = gallery.locator('[data-sort]')
+    handles.first.drag_to(handles.nth(4))
+    assert props()['photos']==['two','three','four','five','one','six','seven']
+    expect(handles.nth(4)).to_be_focused()
+    handles.nth(4).press('Home')
+    assert props()['photos']==original
+    handles.first.press('ArrowDown')
+    assert props()['photos']==['two','three','four','one','five','six','seven']
+    handles.nth(3).press('ArrowUp')
+    expect(handles.first).to_be_focused()
+    assert props()['photos']==original
+    for escape in (True,False):
+        handles.first.hover()
+        page.mouse.down()
+        handles.nth(4).hover(force=True)
+        if escape:
+            page.keyboard.press('Escape')
+        else:
+            page.mouse.move(600,180)
+        page.mouse.up()
+        assert props()['photos']==original
+    handles.last.drag_to(handles.first)
+    assert props()['photos']==['seven',*original[:-1]]
+    tiles.first.get_by_role('button',name='Remove').click()
+    expect(handles.first).to_be_focused()
+    assert props()['photos']==original[:-1]
+    print('PASS gallery 3+3+1, cross-row drag, keyboard, cancellation and removal')
     multi = test('field-entry-ref-posts')
     trigger = multi.locator('button[aria-expanded]')
     expect(trigger).to_contain_text('12')
@@ -234,6 +288,10 @@ def check(page, base, artifacts):
     expect(gallery.locator('li')).to_have_count(3)
     from field_controls_input_checks import check_inputs
     check_inputs(page, base, artifacts)
+    from field_controls_picker_checks import check_pickers
+    check_pickers(page, base, artifacts)
+    from field_controls_row_checks import check_rows
+    check_rows(page, base, artifacts)
     assert not errors,errors
 
 

@@ -1,3 +1,4 @@
+import { useFieldValidation } from '../../fields/useFieldValidation.ts';
 import { prepareFields } from '../../fields/usePendingInput.ts';
 import { metadataLabel } from '../../i18n/metadata.ts';
 import { evaluateConditions } from '../../fields/conditions.ts';
@@ -171,7 +172,6 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [forbidden, setForbidden] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const mountedRef = useRef(true);
@@ -187,6 +187,8 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
   const activeLocale = selectedLocale || snapshot?.locale || localeState.defaultLocale?.code || 'vi';
   const scope = makeScope(siteInstanceId, user, pageKey, activeLocale);
 
+  const validation = useFieldValidation(JSON.stringify([scope, snapshot?.version]), draft);
+  const fieldErrors = validation.messages;
   const loadValues = useCallback(async (loc: string, signal?: AbortSignal) => {
     if (!user) return;
     setLoading(true);
@@ -212,7 +214,7 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
         setDraft({ ...snap.values });
         setBaseline({ ...snap.values });
       }
-      setFieldErrors({});
+      validation.reset();
       setError('');
     } catch (cause) {
       if (signal?.aborted || !mountedRef.current) return;
@@ -282,7 +284,7 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
     if (!snapshot || saving || !dirty) return;
     if (!(await confirmActionMessage(__("Discard all unsaved changes on this options page?")))) return;
     setDraft({ ...baseline });
-    setFieldErrors({});
+    validation.reset();
     setError('');
     setNotice(__("Unsaved changes discarded."));
     if (scope) pageDrafts.delete(scope);
@@ -294,6 +296,7 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
     if (!snapshot || !csrfToken || saving) return;
 
     const allRootSpecs = sortedGroups.flatMap(g => g.fields);
+    const report = validation.begin(allRootSpecs);
     const missingErrors: Record<string, string> = {};
     const expandTargets: Record<string, boolean> = {};
     for (const grp of sortedGroups) {
@@ -318,7 +321,7 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
     }
 
     if (Object.keys(missingErrors).length > 0) {
-      setFieldErrors(missingErrors);
+      report(missingErrors);
       if (Object.keys(expandTargets).length > 0) {
         setCollapsed(prev => ({ ...prev, ...expandTargets }));
       }
@@ -359,13 +362,12 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
     }
 
     if (Object.keys(patch).length === 0) {
-      setFieldErrors({});
+      validation.reset();
       setNotice(__("No changes to save."));
       return;
     }
 
     setSaving(true);
-    setFieldErrors({});
     setError('');
     setNotice('');
     try {
@@ -384,6 +386,7 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
       setNotice(__("Saved options for {{value1}}.", { value1: saved.locale }));
     } catch (cause) {
       if (!mountedRef.current) return;
+      if (cause instanceof ApiClientError) report(cause.fieldErrors);
       const msg = cause instanceof ApiClientError && (cause.status === 412 || cause.status === 409)
         ? __("Options changed concurrently (412/409). Your edits are kept; reload before saving.")
         : cause instanceof Error
@@ -450,6 +453,7 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
         testId="options-page-locale-tabs"
       />
 
+      {validation.form.map(msg => <AdminAlert key={msg} tone="error">{msg}</AdminAlert>)}
       {error && <AdminAlert tone="error">{error}</AdminAlert>}
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
       {loading && <p role="status" className="text-xs text-zinc-500">{__("Loading options…")}</p>}
@@ -467,7 +471,7 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
             </AdminAlert>
           ) : (
             sortedGroups.map(grp => {
-              const isCollapsed = grp.presentation.collapsible && Boolean(collapsed[grp.group_id]);
+              const isCollapsed = grp.presentation.collapsible && Boolean(collapsed[grp.group_id]) && !groupContainsError(grp.fields, fieldErrors);
               const readOnly = new Set<string>(grp.read_only_keys);
               for (const spec of grp.fields) {
                 if (!snapshot.is_default_locale && !spec.translatable) readOnly.add(spec.key);
@@ -480,7 +484,7 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
                     {grp.description && <p className="text-xs text-zinc-500">{metadataLabel(grp, 'description', grp.description)}</p>}
                   </div>
                   {grp.presentation.collapsible && (
-                    <AdminButton type="button" variant="secondary" size="sm" aria-expanded={!isCollapsed}
+                    <AdminButton type="button" variant="secondary" size="sm" disabled={hasErr} aria-expanded={!isCollapsed}
                       onClick={() => setCollapsed(prev => ({ ...prev, [grp.group_id]: !prev[grp.group_id] }))}>
                       {isCollapsed ? __("Expand") : __("Collapse")}
                     </AdminButton>
@@ -503,16 +507,6 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
                     csrfToken={csrfToken} locale={snapshot.locale} siteTimezone={siteTimezone} disabled={saving}
                     onChange={next => {
                       setDraft(prev => ({ ...prev, ...next }));
-                      setFieldErrors(prevErrs => {
-                        if (Object.keys(prevErrs).length === 0) return prevErrs;
-                        const nextErrs = { ...prevErrs };
-                        for (const k of Object.keys(next)) {
-                          for (const errKey of Object.keys(nextErrs)) {
-                            if (errKey === k || errKey.startsWith(`${k}.`) || errKey.startsWith(`${k}[`)) delete nextErrs[errKey];
-                          }
-                        }
-                        return nextErrs;
-                      });
                     }}
                     onApiError={onApiError}
                   />

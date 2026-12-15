@@ -34,6 +34,7 @@ interface TermEditFormFieldsProps {
   parentOptions: TaxonomyTerm[];
   editorConfig: EffectiveTermEditorConfig | null;
   values: Record<string, unknown>;
+  fieldErrors: Record<string, string>;
   valuesBaseline: Record<string, unknown>;
   setValues: (values: Record<string, unknown>) => void;
   siteTimezone: string;
@@ -68,6 +69,7 @@ export function TermEditFormFields({
   parentOptions,
   editorConfig,
   values,
+  fieldErrors,
   valuesBaseline,
   setValues,
   siteTimezone,
@@ -226,6 +228,7 @@ export function TermEditFormFields({
         <TermMetaFieldGroups
           config={editorConfig}
           values={values}
+          fieldErrors={fieldErrors}
           savedValues={valuesBaseline}
           disabled={busy}
           csrfToken={csrfToken}

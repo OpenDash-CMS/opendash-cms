@@ -620,31 +620,40 @@
       "source": "tok.name"
     },
     {
-      "id": "5b3e2f6a25f2dec4ae8f5208",
+      "id": "c50d0802a48765e579e9ab01",
       "disposition": "authored",
-      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
-      "consumer": "cms/admin/src/fields/controls/TermRefControl.tsx:228",
+      "reason": "The author supplies the visible link text and its tooltip.",
+      "consumer": "cms/admin/src/fields/controls/LinkControl.tsx:70",
       "kind": "metadata-sink",
-      "source": "term.name",
-      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+      "source": "link.label",
+      "recommendation": "Keep authored content unchanged when the Admin locale changes."
     },
     {
-      "id": "a864dab920ae1dee2b400ee0",
+      "id": "7e2c493c6644b4b85d4a9648",
       "disposition": "authored",
-      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
-      "consumer": "cms/admin/src/fields/controls/TermRefControl.tsx:287",
+      "reason": "The author supplies the visible link text and its tooltip.",
+      "consumer": "cms/admin/src/fields/controls/LinkControl.tsx:70",
       "kind": "metadata-sink",
-      "source": "term.name",
-      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+      "source": "link.label",
+      "recommendation": "Keep authored content unchanged when the Admin locale changes."
     },
     {
-      "id": "466f96b075a2a85cc894a641",
+      "id": "137096d42a5155ee7057beea",
       "disposition": "authored",
-      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
-      "consumer": "cms/admin/src/fields/controls/TermRefControl.tsx:352",
+      "reason": "The display path consists of persisted taxonomy names and an optional term ID.",
+      "consumer": "cms/admin/src/fields/controls/TermRefControl.tsx:157",
       "kind": "metadata-sink",
-      "source": "term.name",
-      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+      "source": "row.label",
+      "recommendation": "Keep authored content unchanged when the Admin locale changes."
+    },
+    {
+      "id": "cf05b8a1dde5dbbd3bf31fb4",
+      "disposition": "authored",
+      "reason": "The display path consists of persisted taxonomy names and an optional term ID.",
+      "consumer": "cms/admin/src/fields/controls/TermRefControl.tsx:277",
+      "kind": "metadata-sink",
+      "source": "row.label",
+      "recommendation": "Keep authored content unchanged when the Admin locale changes."
     },
     {
       "id": "1997d6fbf224147cb39533ec",

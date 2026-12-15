@@ -42830,6 +42830,12 @@ msgstr "Về kết quả"
 msgid "Selection limit reached."
 msgstr "Đã chọn đủ số mục cho phép."
 
+msgid "Drag or use the arrow keys to reorder."
+msgstr "Kéo hoặc dùng phím mũi tên để đổi thứ tự."
+
+msgid "Moved to position {{value1}}."
+msgstr "Đã chuyển đến vị trí {{value1}}."
+
 msgid "An API permission preset or non-empty scopes list is required."
 msgstr "Cần chọn preset quyền API hoặc danh sách scopes không rỗng."
 

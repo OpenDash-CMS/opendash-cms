@@ -457,3 +457,28 @@ it('rejects a skipped wall time and round-trips repeated times using the establi
   assert.equal(helpers.formatDateTimeForSiteTz(helpers.parseSiteTzToUtcIso(repeated,zone),zone),repeated);
   assert.equal(helpers.parseSiteTzToUtcIso('2026-12-01T00:00:01','Asia/Ho_Chi_Minh'),'2026-11-30T17:00:01Z');
 });
+
+describe('nested field errors', () => {
+  it('keeps paths across nested moves, identical copies, deletion, undo and ambiguous names', async () => {
+    for (const name of ['rowIdentity', 'fieldErrors']) transpileTsFile(path.join(SRC_FIELDS_DIR, name + '.ts'), name);
+    const { errorSnapshot } = await import(pathToFileURL(path.join(tmpDir, 'fieldErrors.mjs')));
+    const { identifyRows, rowIds } = await import(pathToFileURL(path.join(tmpDir, 'rowIdentity.mjs')));
+    const title = { type: 'text', key: 'title' };
+    const inner = { type: 'repeater', key: 'items', fields: [title] };
+    const fields = [{ type: 'repeater', key: 'sets', fields: [inner] },
+      { type: 'group', key: 'hero', fields: [title, {type:'text',key:'unique'}] }];
+    const items = [{title:'T'}, {title:'T'}];
+    const sets = [{items}, {items:structuredClone(items)}];
+    const resolve = errorSnapshot(fields, {sets});
+    const moved = identifyRows([...items].reverse(), [...rowIds(items)].reverse());
+    const current = {sets:identifyRows([sets[1], {items:moved}], [...rowIds(sets)].reverse())};
+    const errors = {'sets[0].items[1].title':'Check',title:'Ambiguous',unique:'Fallback'};
+    const result = resolve(errors,current);
+    assert.deepEqual({...result.messages},{'sets[1].items[0].title':'Check','hero.unique':'Fallback'});
+    assert.deepEqual(result.form,['Ambiguous']);
+    assert.equal(resolve(errors,{sets}).messages['sets[0].items[1].title'],'Check');
+    const removed = {sets:identifyRows([{items:[]}], [rowIds(sets)[0]])};
+    assert.equal(resolve(errors,removed).messages['sets[0].items'],'Check');
+    assert.deepEqual({...resolve({unique:'A','hero.unique':'B'},current).messages},{'hero.unique':'B'});
+  });
+});

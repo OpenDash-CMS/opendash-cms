@@ -1,3 +1,4 @@
+import { useFieldValidation } from '../../fields/useFieldValidation.ts';
 import { prepareFields } from '../../fields/usePendingInput.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
@@ -125,6 +126,7 @@ export function TermEditPage({
   }, [selectedLocale, defaultLocaleCode]);
 
   const activeTermLocale = mode === 'edit' ? (current?.locale ?? defaultLocaleCode) : selectedLocale;
+  const validation = useFieldValidation(JSON.stringify([scope, activeTermLocale, editorConfig?.schema_token]), values);
   const siteTimezone = useSiteTimezone();
   const dirty =
     JSON.stringify(form) !== JSON.stringify(baseline) ||
@@ -383,6 +385,7 @@ export function TermEditPage({
       setError(__('Invalid parent term or hierarchy exceeds 8 levels.'));
       return;
     }
+    const report = validation.begin(editorConfig?.groups.flatMap(group => group.fields) ?? []);
     savingRef.current = true;
     setBusy(true);
     setError('');
@@ -464,6 +467,7 @@ export function TermEditPage({
               : __('Provider configuration changed (409). Unsaved input is retained.'),
           );
         } else setError(cause instanceof Error ? cause.message : __('Could not save term.'));
+        if (cause instanceof ApiClientError) report(cause.fieldErrors);
         onErrorRef.current(cause, __('Could not save term.'));
       } finally {
         savingRef.current = false;
@@ -512,6 +516,7 @@ export function TermEditPage({
         onDiscard={() => void discardAndBack()}
       />
 
+      {validation.form.map(msg => <AdminAlert key={msg} tone="error">{msg}</AdminAlert>)}
       {error && <AdminAlert tone="error">{error}</AdminAlert>}
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
       {providerUnavailable && (
@@ -529,6 +534,7 @@ export function TermEditPage({
         aria-label={__('Taxonomy edit form')}
       >
         <TermEditFormFields
+          fieldErrors={validation.messages}
           form={form}
           setForm={setForm}
           manualSlug={manualSlug}

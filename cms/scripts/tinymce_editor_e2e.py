@@ -206,24 +206,49 @@ def run(binary, artifacts):
                     assert actual["pattern-one"]["props"]["pattern_id"] == str(pattern["id"])
                     checks[f"roundtrip_{index + 1}_structure_refs_and_text"] = "PASS"
                     print(f"PASS roundtrip {index + 1}", flush=True)
-                # Studio popup has a local buffer; Cancel and Apply are distinct.
-                page.get_by_test_id("studio-open-richtext-btn").click()
+                # FC08: use the actual HTML source as the baseline, including whitespace.
+                opener = page.get_by_test_id("studio-open-richtext-btn")
+                source = page.locator('textarea[aria-label="Content"]').first
+                html = '<p>Gốm  <a href="/guide">Guide</a></p>\n' + picture
+                source.fill(html)
+                expect(source).to_have_value(html)
+                expect(page.locator('[data-studio-field-scroll] a[href="/guide"]')).to_have_count(0)
+                opener.click()
                 modal = page.get_by_test_id("studio-richtext-lightbox")
-                expect(modal).to_be_visible()
-                expect(modal.frame_locator("iframe.tox-edit-area__iframe").first.locator("body")).to_be_editable(timeout=30000)
-                page.frame_locator("iframe.tox-edit-area__iframe").first.locator("body").fill("Cancelled popup text")
+                body = modal.frame_locator("iframe.tox-edit-area__iframe").first.locator("body")
+                expect(body).to_be_editable(timeout=30000)
+                expect(body.locator('a[href="/guide"]')).to_have_text('Guide')
+                expect(body.locator('img[alt="Text image"]')).to_have_count(1)
+                body.fill("Cancelled popup text")
                 modal.get_by_role("button", name="Cancel", exact=True).click()
                 confirm_dialog(page, expected_substring="Discard")
                 expect(modal).to_be_hidden()
-                assert "Cancelled popup text" not in page.locator('textarea[aria-label="Content"]').first.input_value()
-                page.get_by_test_id("studio-open-richtext-btn").click()
-                expect(modal).to_be_visible()
-                expect(modal.frame_locator("iframe.tox-edit-area__iframe").first.locator("body")).to_be_editable(timeout=30000)
-                page.frame_locator("iframe.tox-edit-area__iframe").first.locator("body").fill("Applied popup text")
+                expect(opener).to_be_focused()
+                expect(source).to_have_value(html)
+                opener.click()
+                expect(body).to_be_editable(timeout=30000)
+                body.locator('p').first.click()
+                # Dispatch an HTML paste without modifying the system clipboard.
+                body.evaluate("""el => {
+                    const transfer = new DataTransfer();
+                    transfer.setData('text/html', '<strong>Applied popup text</strong>');
+                    transfer.setData('text/plain', 'Applied popup text');
+                    el.dispatchEvent(new ClipboardEvent('paste', {
+                        bubbles: true, cancelable: true, clipboardData: transfer
+                    }));
+                }""")
+                expect(body).to_contain_text("Applied popup text")
+                modal.get_by_role("button", name="Undo", exact=True).click()
+                expect(body).not_to_contain_text("Applied popup text")
+                modal.get_by_role("button", name="Redo", exact=True).click()
+                expect(body).to_contain_text("Applied popup text")
                 modal.get_by_test_id("studio-richtext-apply").click()
                 expect(modal).to_be_hidden()
-                assert "Applied popup text" in page.locator('textarea[aria-label="Content"]').first.input_value()
+                expect(opener).to_be_focused()
+                applied = source.input_value()
+                assert "Applied popup text" in applied and '/guide' in applied and media in applied
                 checks["studio_html_popup_cancel_apply"] = "PASS"
+                checks["studio_popup_paste_undo_link_image_focus"] = "PASS"
                 # Explicitly persist the applied Studio buffer before leaving the dirty workspace.
                 with page.expect_response(lambda response: response.url.endswith("/builder") and response.request.method == "PUT") as applied_save:
                     page.get_by_test_id("studio-save-btn").click()
@@ -232,6 +257,8 @@ def run(binary, artifacts):
                 projected_editor(page)
                 current = api_json(ctx, "GET", base, entry_path)
                 original_body = current["values"]["body"]
+                assert "Applied popup text" in original_body and "/guide" in original_body and media in original_body
+                assert "<!-- od:core/text" in original_body and "<!-- /od:core/text" in original_body
                 save_editor(page)
                 assert api_json(ctx, "GET", base, entry_path)["values"]["body"] == original_body
                 checks["editor_noop_exact_body"] = "PASS"
