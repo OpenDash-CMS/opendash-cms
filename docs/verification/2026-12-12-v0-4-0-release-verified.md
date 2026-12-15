@@ -40,13 +40,13 @@ Chạy tuần tự (`concurrency: 1`) bằng `.venv-e2e` (Chrome `158.0.8127.108
 
 | Script E2E | Phạm vi PR liên quan | Kết quả | Chứng cứ quan sát |
 | --- | --- | --- | --- |
-| [`remote_theme_e2e.py`](../../cms/scripts/remote_theme_e2e.py) | `#754` | **PASS** | Scope checks, registry & schema parity, REST & MCP `service` + `shop` (`12` surfaces & Studio round trip, preview không kích hoạt theme) |
-| [`section_container_tokens_e2e.py`](../../cms/scripts/section_container_tokens_e2e.py) | `#752`, `#753` | **PASS** | `starter_od_container_and_bleed_parity` & `storefront_public_commerce_and_studio_override` |
-| [`commerce_core_e2e.py`](../../cms/scripts/commerce_core_e2e.py) | Commerce + `#751`, `#753` | **PASS** | `15/15` checks (`OD-2026-000001`, VietQR webhook IPN, reviews JSON-LD, toggle off/on preserve, mobile 0 overflow, `zero_browser_errors`) |
-| [`block_field_sets_wave1_e2e.py`](../../cms/scripts/block_field_sets_wave1_e2e.py) | Block Field Sets Wave 1 + `#753` | **PASS** | `5/5` checks (`studio_list_entry_card_display_pruned_vi`, `studio_product_list_slider_vi`, `studio_custom_block_core_l10n_fallback_vi`, `public_slider_and_responsive_320px`, `zero_browser_errors`) |
-| [`block_field_sets_wave3_e2e.py`](../../cms/scripts/block_field_sets_wave3_e2e.py) | Block Field Sets Wave 3 + `#753` | **PASS** | `4/4` checks (`studio_mode2_save_and_base_to_md`, `studio_pagination_none_placeholder`, `public_routes_desktop_and_320px`, `zero_browser_errors`) |
-| [`shell_dashboard_media_contact_e2e.py`](../../cms/scripts/shell_dashboard_media_contact_e2e.py) | Hồi quy Admin Core | **PASS** | `9/9` checks (`setup`, `cuj01`–`cuj05`, `mobile_390_zero_overflow_and_modal`, `editor_rbac_dashboard_and_palette`, `zero_console_and_page_errors`) |
-| [`universal_builder_v2_e2e.py`](../../cms/scripts/universal_builder_v2_e2e.py) | Hồi quy Studio Builder V2 | **PASS** | `7/7` checks (`status: "PASS"`, `zero_console_http_and_csp_errors`, Chrome `158.0.8127.108`) |
+| [`remote_theme_e2e.py`](../../cms/scripts/e2e/themes/remote_theme_e2e.py) | `#754` | **PASS** | Scope checks, registry & schema parity, REST & MCP `service` + `shop` (`12` surfaces & Studio round trip, preview không kích hoạt theme) |
+| [`section_container_tokens_e2e.py`](../../cms/scripts/e2e/studio/section_container_tokens_e2e.py) | `#752`, `#753` | **PASS** | `starter_od_container_and_bleed_parity` & `storefront_public_commerce_and_studio_override` |
+| [`commerce_core_e2e.py`](../../cms/scripts/e2e/commerce/commerce_core_e2e.py) | Commerce + `#751`, `#753` | **PASS** | `15/15` checks (`OD-2026-000001`, VietQR webhook IPN, reviews JSON-LD, toggle off/on preserve, mobile 0 overflow, `zero_browser_errors`) |
+| [`block_field_sets_wave1_e2e.py`](../../cms/scripts/e2e/studio/block_field_sets_wave1_e2e.py) | Block Field Sets Wave 1 + `#753` | **PASS** | `5/5` checks (`studio_list_entry_card_display_pruned_vi`, `studio_product_list_slider_vi`, `studio_custom_block_core_l10n_fallback_vi`, `public_slider_and_responsive_320px`, `zero_browser_errors`) |
+| [`block_field_sets_wave3_e2e.py`](../../cms/scripts/e2e/studio/block_field_sets_wave3_e2e.py) | Block Field Sets Wave 3 + `#753` | **PASS** | `4/4` checks (`studio_mode2_save_and_base_to_md`, `studio_pagination_none_placeholder`, `public_routes_desktop_and_320px`, `zero_browser_errors`) |
+| [`shell_dashboard_media_contact_e2e.py`](../../cms/scripts/e2e/admin/shell_dashboard_media_contact_e2e.py) | Hồi quy Admin Core | **PASS** | `9/9` checks (`setup`, `cuj01`–`cuj05`, `mobile_390_zero_overflow_and_modal`, `editor_rbac_dashboard_and_palette`, `zero_console_and_page_errors`) |
+| [`universal_builder_v2_e2e.py`](../../cms/scripts/e2e/studio/universal_builder_v2_e2e.py) | Hồi quy Studio Builder V2 | **PASS** | `7/7` checks (`status: "PASS"`, `zero_console_http_and_csp_errors`, Chrome `158.0.8127.108`) |
 
 ---
 

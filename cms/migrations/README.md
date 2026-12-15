@@ -33,6 +33,6 @@ Run from the repository root:
 
 ```powershell
 python3 cms/scripts/make_baseline_fixture.py --verify
-python3 cms/scripts/commerce_upgrade_check.py
+python3 cms/scripts/e2e/commerce/commerce_upgrade_check.py
 cargo test --manifest-path cms/Cargo.toml --locked -p opendash-engine --lib storage::restore::budget_tests::compiled_schema_budget -- --nocapture
 ```

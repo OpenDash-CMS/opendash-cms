@@ -11,6 +11,7 @@
 | Script | Purpose & CLI Interface |
 | --- | --- |
 | [`run-tests.py`](run-tests.py) | Grouped & change-aware multi-crate Rust test runner (`--list`, `--check`, `--changed`, `--group <...>`, `--filter`, `--runner <auto\|nextest\|cargo>`, `--no-unit`, `--no-fast-test`, `--release`, `--dry-run`, `--self-test`). |
+| [`run-e2e.py`](run-e2e.py) | Unified browser E2E discovery, import check, and suite runner across the 7 domain folders under [`e2e/`](e2e/README.md) (`--list`, `--domain <...>`, `--suite <...>`, `--binary <path>`, `--check-imports`, `--dry-run`, `--self-test`). |
 | [`worktree.py`](worktree.py) | Shared-`main` Git worktree helper (`create`, `list`, `remove`, `clean-cache`, `--self-test`) managing `../worktrees/<agent>-<slug>` (or `../../worktrees/<agent>-<slug>` inside `repos/`), shared `.cargo-target-<agent>`, and `node_modules` links. |
 | [`build.ps1`](build.ps1) | Windows build pipeline (`[-Release]`): runs `npm ci && npm run build` in `cms/admin`, then `cargo build --locked -p opendash-server`. |
 | [`build-release-linux.sh`](build-release-linux.sh) | Builds static `x86_64-unknown-linux-musl` / `aarch64-unknown-linux-musl` release bundles (`[--out-dir <dir>] [--skip-npm-ci]`). |
@@ -22,7 +23,7 @@
 
 | Script | Purpose & CLI Interface |
 | --- | --- |
-| [`check-tier1-fast.py`](check-tier1-fast.py) | Parallel static Tier-1 runner (`[--workers 4] [--skip-i18n] [--json] [--dry-run] [--self-test]`): standards, plans, agent artifacts, bump-version/run-tests/worktree/theme-kit checks, `cargo fmt --check`, `check-i18n --strict`, `@opendash/sdk` parity, and `git diff --check`. |
+| [`check-tier1-fast.py`](check-tier1-fast.py) | Parallel static Tier-1 runner (`[--workers 4] [--skip-i18n] [--json] [--dry-run] [--self-test]`): standards, plans, agent artifacts, bump-version/run-tests/run-e2e/worktree/theme-kit checks, `cargo fmt --check`, `check-i18n --strict`, `@opendash/sdk` parity, and `git diff --check`. |
 | [`check-standards.py`](check-standards.py) & [`check_admin_style_a.py`](check_admin_style_a.py) | Enforces 7-crate layering (`100%` SQL in `opendash-engine/src/storage/`), Style A UI primitives/tokens, and LOC ratchets (`[--self-test]`). |
 | [`check-plans.py`](check-plans.py) | Validates relative Markdown links, `SITEMAP.md` registration, EGM `Approved` provenance, and `docs/verification/` links (`[--self-test]`). |
 | [`check-i18n.mjs`](check-i18n.mjs) & [`i18n-inventory.mjs`](i18n-inventory.mjs) | Checks POT/VI Gettext coverage and `check-i18n-inventory.json` dispositions (`[--strict]`). |
@@ -32,7 +33,7 @@
 
 - **Feeds & Packaging Tools:** [`build-cloud-library.py`](build-cloud-library.py), [`capture-cloud-library-previews.py`](capture-cloud-library-previews.py), and [`build-updates-feed.py`](build-updates-feed.py) *(the `opendashcms-website` runner lives in `OpenDash-CMS/opendashcms-website`; Cloud Template source items live in `OpenDash-CMS/opendash-templates`)*.
 - **Shared Helpers & Benchmarks:** [`e2e_helpers.py`](e2e_helpers.py), [`make_baseline_fixture.py`](make_baseline_fixture.py), [`entry_lifecycle_benchmark.py`](entry_lifecycle_benchmark.py), [`sitemap_scale_benchmark.py`](sitemap_scale_benchmark.py), [`sitemap_write_benchmark.py`](sitemap_write_benchmark.py), [`sitemap_storage_benchmark.py`](sitemap_storage_benchmark.py).
-- **Live Browser E2E Suites (`*_e2e.py`):** Feature-scoped Playwright suites isolating temporary `OPENDASH_SITE_ROOT` servers (`--binary <path>`), including `cloud_template_library_e2e.py`, `official_update_center_e2e.py`, `auth_security_reset_2fa_sessions_e2e.py`, `universal_builder_v2_e2e.py`, `remote_website_builder_e2e.py`, and lifecycle/SEO/plugin/theme/i18n acceptance suites.
+- **Live Browser E2E Suites ([`e2e/`](e2e/README.md)):** Feature-scoped Playwright suites organized into 7 domain subdirectories (`admin/`, `content/`, `studio/`, `themes/`, `commerce/`, `plugins/`, `ecosystem/`) isolating temporary `OPENDASH_SITE_ROOT` servers (`python3 cms/scripts/run-e2e.py --list`).
 
 ## Invariants & Verification
 

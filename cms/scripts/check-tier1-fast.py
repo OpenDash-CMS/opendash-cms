@@ -50,6 +50,7 @@ def build_check_specs(root: Path, *, skip_i18n: bool = False) -> list[tuple[str,
             (sys.executable, str(root / "cms/scripts/bump-version.py"), "--self-test"),
         ),
         ("run-tests-self-test", (sys.executable, str(root / "cms/scripts/run-tests.py"), "--self-test")),
+        ("run-e2e-self-test", (sys.executable, str(root / "cms/scripts/run-e2e.py"), "--self-test")),
         ("worktree-self-test", (sys.executable, str(root / "cms/scripts/worktree.py"), "--self-test")),
         (
             "cargo-fmt",
@@ -158,7 +159,7 @@ class Tier1FastTests(unittest.TestCase):
 
             code, results = execute_checks(root, workers=4, runner=ok_runner)
             self.assertEqual(code, 0)
-            self.assertEqual(len(results), 15)
+            self.assertEqual(len(results), 16)
 
             def fail_runner(cmd, cwd=None, capture_output=True, text=True, check=False):
                 rc = 1 if "--self-test" in cmd and "worktree.py" in cmd[1] else 0
