@@ -502,9 +502,10 @@ fn init_lang_and_title_flags_persist_without_db_and_dry_run_skips_disk_db() {
         serde_json::to_vec(&json!({
             "blueprint_version": 1,
             "site": { "title": "Dry Run Clinic", "content_language": "en", "cms_locale": "en" },
-            "entries": [{ "content_type": "page", "slug": "home", "title": "Home", "status": "published" }],
+            "entries": [{ "content_type": "page", "slug": "home", "title": "Home", "status": "published" },
+                        { "content_type": "page", "slug": "news", "title": "News" }],
             "menus": [{ "key": "primary", "title": "Main", "items": [{ "label": "Home", "url": "/" }] }],
-            "reading": { "home_page_slug": "home" }
+            "reading": { "home_page_slug": "home", "posts_page_slug": "news" }
         })).unwrap(),
     ).unwrap();
     let dry_out = Command::new(opendash_bin())

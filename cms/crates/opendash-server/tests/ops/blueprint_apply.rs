@@ -12,10 +12,10 @@ use serde_json::{Value, json};
 
 static TEST_SEQ: AtomicU64 = AtomicU64::new(0);
 
-struct ServerGuard {
+pub(super) struct ServerGuard {
     child: Child,
-    root: PathBuf,
-    origin: String,
+    pub(super) root: PathBuf,
+    pub(super) origin: String,
 }
 
 impl Drop for ServerGuard {
@@ -120,8 +120,7 @@ async fn start_server() -> ServerGuard {
     }
 }
 
-#[tokio::test]
-async fn blueprint_apply_dry_run_upsert_and_validation_422() {
+pub(super) async fn authenticated() -> (ServerGuard, Client, String, String, String) {
     let srv = start_server().await;
     let client = Client::new();
 
@@ -168,6 +167,12 @@ async fn blueprint_apply_dry_run_upsert_and_validation_422() {
         .unwrap()
         .to_string();
 
+    (srv, client, cookie, csrf, pat)
+}
+
+#[tokio::test]
+async fn blueprint_apply_dry_run_upsert_and_validation_422() {
+    let (srv, client, cookie, csrf, pat) = authenticated().await;
     let blueprint = json!({
         "blueprint_version": 1,
         "site": { "title": "Acme AI Site", "tagline": "Built by Blueprint" },

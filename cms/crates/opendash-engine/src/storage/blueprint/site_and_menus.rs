@@ -1,9 +1,6 @@
 use axum::http::StatusCode;
 use opendash_core::{
-    blueprint::{
-        BlueprintFieldError, BlueprintMenuItemSpec, BlueprintMenuSpec, BlueprintReadingSpec,
-        BlueprintSiteSpec,
-    },
+    blueprint::{BlueprintFieldError, BlueprintMenuItemSpec, BlueprintMenuSpec, BlueprintSiteSpec},
     i18n::CMS_LANGUAGE_CATALOG,
 };
 use sqlx::SqliteConnection;
@@ -357,49 +354,4 @@ async fn resolve_menu_entry_id_in_tx(
             "Entry slug '{slug}' for locale '{locale}' is missing or matches multiple content types."
         ),
     }]))
-}
-
-pub(super) async fn apply_reading_settings_in_tx(
-    conn: &mut SqliteConnection,
-    reading: Option<&BlueprintReadingSpec>,
-    effective_default_locale: &str,
-    starter: bool,
-) -> Result<(), BlueprintApplyError> {
-    let Some(reading) = reading else {
-        return Ok(());
-    };
-    let Some(home_slug) = reading.home_page_slug.as_deref() else {
-        return Ok(());
-    };
-    let page_id: Option<i64> = sqlx::query_scalar(
-        "SELECT id FROM content_entries
-          WHERE content_type_key = 'page' AND slug = ? AND locale = ? AND trashed_at IS NULL
-          LIMIT 1",
-    )
-    .bind(home_slug)
-    .bind(effective_default_locale)
-    .fetch_optional(&mut *conn)
-    .await?;
-    let Some(pid) = page_id else {
-        return Err(BlueprintApplyError::Validation(vec![BlueprintFieldError {
-            path: "reading.home_page_slug".into(),
-            message: format!("Page with slug '{home_slug}' not found."),
-        }]));
-    };
-    let write=sqlx::query(
-        "INSERT INTO site_reading_settings (locale, homepage_page_id, version, updated_at)
-         VALUES (?1, ?2, 1, datetime('now'))
-         ON CONFLICT(locale) DO UPDATE SET
-             homepage_page_id = excluded.homepage_page_id,
-             version = site_reading_settings.version + 1,
-             updated_at = excluded.updated_at WHERE ?3=0 OR site_reading_settings.homepage_page_id IS NULL",
-    )
-    .bind(effective_default_locale)
-    .bind(pid).bind(starter)
-    .execute(&mut *conn)
-    .await?;
-    if write.rows_affected() != 1 {
-        return Err(BlueprintApplyError::Conflict("starter_conflict".into()));
-    }
-    Ok(())
 }
