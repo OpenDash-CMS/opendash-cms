@@ -46,6 +46,7 @@ def catalog():
     data = subprocess.check_output(['node', '--input-type=module', '-e',
         "import {fixture} from './scripts/field-control-matrix.mjs'; console.log(JSON.stringify(fixture))"], cwd=ADMIN)
     fixtures = {f['key']: f for f in json.loads(data)}
+    fixtures['posts']['max_items'] = 13
     fields = [fixtures[key] for key in ['content', 'title', 'photos', 'posts', 'post',
                                         'devices', 'padding', 'color']]
     fields += [{'key': 'style_tab', 'label': 'Style', 'type': 'tab'}, fixtures['scale']]
@@ -115,12 +116,28 @@ def check(page, base, artifacts):
     scroll.screenshot(path=str(artifacts/'dropdown.png'))
     multi.locator('[data-result]').nth(12).click()
     assert props()['posts'][-1] == 13
+    expect(multi.locator('[data-result]').last).to_be_disabled()
+    expect(multi.get_by_text('Selection limit reached.')).to_be_visible()
     multi.get_by_text('Selected (13)',exact=True).last.click()
     multi.get_by_role('button',name='Move down').first.click()
     assert props()['posts'][:2] == [2,1]
     scroll.screenshot(path=str(artifacts/'selected.png'))
     page.keyboard.press('Escape')
     expect(trigger).to_be_focused()
+    scroll.evaluate('el=>el.style.width="240px"')
+    trigger.click()
+    expect(multi.locator('input')).to_be_focused()
+    expect(multi.locator('[data-result]').last).to_be_disabled()
+    assert multi.evaluate('''el => {
+        const menu = el.querySelector('.od-entry-menu').getBoundingClientRect();
+        const panel = el.closest('#scroll').getBoundingClientRect();
+        return menu.left >= panel.left && menu.right <= panel.right+1 && menu.bottom <= panel.bottom+1;
+    }''')
+    multi.get_by_text('Selected (13)',exact=True).last.click()
+    multi.get_by_role('button',name='Remove').last.click()
+    assert props()['posts']==[2,1,*range(3,13)]
+    page.mouse.click(450,100)
+    expect(trigger).to_have_attribute('aria-expanded','false')
     single = test('field-entry-ref-post')
     single.locator('button[aria-expanded]').click()
     single.locator('[data-result]').first.wait_for()
@@ -128,6 +145,11 @@ def check(page, base, artifacts):
     page.keyboard.press('Enter')
     assert props()['post']==1
     expect(single.locator('button[aria-expanded]')).to_have_attribute('aria-expanded','false')
+    single.locator('button[aria-expanded]').click()
+    single.locator('input').fill('khác')
+    page.keyboard.press('Escape')
+    assert props()['post']==1
+    expect(single.locator('button[aria-expanded]')).to_be_focused()
     pad = test('unified-field-padding')
     before = props()['padding']
     for width in [240,251,281,307,319,320,333,433,559,560,723]:
