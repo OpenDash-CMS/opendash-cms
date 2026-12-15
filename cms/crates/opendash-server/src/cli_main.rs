@@ -62,6 +62,9 @@ fn run_l10n_cli_flags(args: &[OsString]) {
 
 pub fn run_main() -> Result<(), Box<dyn std::error::Error>> {
     let raw_args: Vec<OsString> = std::env::args_os().skip(1).collect();
+    if let Some(code) = cli::migrate_v1::dispatch(&raw_args) {
+        std::process::exit(code);
+    }
     let args = match cli_setup::extract_global_cli_args(&raw_args) {
         Ok(rest) => rest,
         Err(err) => {

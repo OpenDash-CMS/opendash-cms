@@ -1,0 +1,2832 @@
+{
+  "revision": 1,
+  "baseline": "e9dac9c3d63b98e826114f3cb9d839d853390c105bd86a631c6af4fc2a982472dba16ca54c6a1c0562d6b3c7e59d0bad",
+  "ledger": {
+    "1": "078220d331fad22110c0e13992a0955d4c779b0ede97c05431e24ad08f7f4828f8dd67ac3f5570c5b56d95937ccb01ef",
+    "2": "4ad0fd0e0aa8e0c000250efe792738964e13994c79b03260f8cae92852abe2a8d10814ae427fa05cd741496eec5bb4ac",
+    "3": "8b9730395c9288e4b777a21606116bff48b15a67f57ed95996856b7aceb62cd933df78a3723671ddd3e7850628d54cdf",
+    "4": "f8c0668fea5e6a5b3c0d5506a70dfd25bbcc231697eb6f6fed92f5570ca10a94aae58e8387ccf157f585298461681e8c",
+    "5": "fd5bc7b7b10f5681022f1e32c63866adccd79be2f5aecdf2a1960c1b1fc5e26d27c6aa7e33a5fd526948a82ecfad5106",
+    "6": "f744e44a3ff0b4cf7a5cd94497d2eb7c02ebfa22225ac7976c9df8c8cd2bcbc1c5c347a1b3a03d37dbae07d3073a06fc",
+    "7": "9ca5a9e6dbc03d0a22a77052a02953ec5f59676ea9d9fe0cfb4037d62725a92ef47e85cd1d04bf88e828c750544e71f2",
+    "8": "9818ad3191283a8aec4db690e2e2490fe12a5c44442d29a152ba0e5e856cba7373628078b2bb42d4b3869f02af0e2263",
+    "9": "06d4c5bb8b25c13d5ff9ece9929fa611e84226a3e09796b21f0209e7a8a0b50b40f8eb8fe51bc616d08cf9bf59ce2801",
+    "10": "f9cc7fcbb16c758c74290ee9a5c21d7238f39f6cd5632d9761aeb3bbf411f9def8445aff647e8e8cb79f79348ad7cde1",
+    "11": "5e6c4d6fc461aa40ed34bde182bca37b121f3e5fb389f4f298e0b6341037f15822c2ea20d1592eaa0eb5da108b515791",
+    "12": "4d49bab4c48c42e04a38cfa6a43f1f80b130b2eda1a091a737d033d8df6f024cced0be1f8b118dac2b446125d1e75bcf",
+    "13": "8d8cac5d984985d6b78b910cbcb40afb90ec29622349d2dd47fae21fb6e6634eafa9579027c86beca44856edc91bcaeb",
+    "14": "de56438b360c478bc7186d7b655c644fd6b9ef6d62102ecc5ea8d6ccd483a69381d3a462c725c52f2d9278cd2ea4e483",
+    "15": "f11dafb1db6759f0f5c26389650229e07081f7d34f56c1e8dcbb1c7b487dc652c3e992b6cf4e5da6103e8a59995497a0",
+    "17": "162a453643fd83a93caf26c39311126a96d883e30b2d8860e727547cc690c3e7156e4e9fe6130791fd56e7b7da81dbb6",
+    "18": "fbb37dca867458213fd932aff8c3b66110a46fa7351902c886fb867f6fa1f1dc963796d89cc9625c4385b04b0b2ea745",
+    "19": "0a0db7a088d78d49bc8a1aa36de3f632ba8620e338375f33bad511c32c8e328e28837a98cfc89e1045124e72d7f4fec8",
+    "20": "1ec48486efa08c236a2cc8024e8a562aec55c30b72aef8a0c81ea3f2a678fc5c083215f4de60c9d5cbf3bd1a556d2ab5",
+    "21": "ba7c5fb7bb811c8a96a6cb494972ccef1a1b42d61a8aea1e44f45a43202524da74347aa4bf15f72eb141531053b82bc2",
+    "22": "db956f7716dd1438afcc897f18817f1e927b0c0328bf5918266d286627aacb91be8b80ef16f7f74e387cad24873ffc68",
+    "23": "670883c32f370afd61f6f09b3c2acb56e24a446a5577749226d83913eb419b7bbad3844236e9a97cae702c18df92cbf2",
+    "24": "5b08e5f77377f3dee1c7cf7036bad1cac62640bd15cd951fc1e89b79f1633835a2dcd22657a3fbbebf5aa5731f30d112",
+    "25": "0011a5bfd163c0535c3f8bea5f064b647eee7352e383ef1f1ea063ee47919511cd48bcee661645ace64a5403f25328aa",
+    "26": "4df6ead08876410d56404e9786fef2f7cb3e87bc4899f2dbc3c0c8d9d85ab37024e5b8e856ed895d5ca02436cc78dc96",
+    "27": "dad67665c3dfd8997cc4fa82b3d619d5ab2b3b82f10fe7ae61ce8865f3d5fe3aa0018c9c9f7eda47dc5ec40761f24f8b",
+    "28": "555f4c50494bcb8ddfc2bf8411199548208dafcf26c2b070040024c4e6e38daaa6bb37577f7346143cd7710faa6080e1",
+    "29": "ee1a1070e3e45078223ebb98af095eef6cbed1b9e64f4c4e2888feb7c46653cefaee2f03b984bc4637774e2893963328",
+    "30": "f116e4105db176def2f3ab65ad841ed792c51af4fdee93fa337544d9d990cb6b89b6439d33940e7761be1f196053dec9",
+    "31": "052f949ef8f44f6eb4033aa829f3cb50fb7c71e715898665a5a69b7679b14875bbedfd3c99faa0ce7044c8df9e60a555",
+    "32": "4c8d18498000eb2047e32b34c0cb380a76f7f9276c03772cba32da6c44f6c3637ac687bd344d2910739050e14c34e7ff",
+    "33": "e9bb30bce9a85cfe239578bd828fcf8a010562ca34f281cf38adcbe541e43eac103f65a0b1fcbd494cc4ea7997aeb419",
+    "34": "43e66c65a53b369d3985df8a70321574ca56488024a818534782d7872c38e50419420612b0b71ce9896a99b2edd9876d",
+    "35": "f48a90f86098219ecad348004004a46756ebb5df3fb10fdd9fa60912eb5eb0b8f81c0a054b5f61cea082d760db6036c2",
+    "36": "1a5081f60ddb3bbbbe7aff5a95ac510324755bbb4d207a9087597927ea61622fbb5f271b4524631f27fdc30a8e5f3222",
+    "37": "cd34aae2bb1ebf91f2eb7d1852370c2c63c9517edc215e99c7feae5dc76a4130f4c4a4c1b8c776cb4226c05d1e1bf1f4",
+    "38": "4c2a6ea66f1aed44e7c4f807ea4cde60c96aab032a0d166896c681c3f33b089b76e04fc72f248ec960a61ef401c2bcd0",
+    "39": "1dfd816225241b1a6135d6ccd421574368dbb28bdfa1f9825be502598f32d44a957f48adc193e9d1dc278bdfb05e1696",
+    "40": "a011a989c65f2ec7eacbd02034518326ad34c1284efbf9bcdb25d076ffd52382e11d9d7427584f5e2fabcf23b657602a",
+    "41": "c30d6c8fc4e8e006b5ea405094f545c4d14f45b4f618c6e434f98ae89b0811a97855d77772069e895adf8059d39ed9ca",
+    "42": "074aa1e7d386c5166eb66b704f21a590d8ab79490b7d44915f87709e315da9cf20e2811475eed97fd86706f3ddef3d52",
+    "43": "5523bdf0e058da89f24375d4f66348531fca89a338dec3198203ee9659d3ebf72ac3d557ec3626a5d555e352cf639135",
+    "44": "222833d5de07883e7cc49b27236811194d4c0ffa20dbb185ed157896d625d62ef7faa7ca977cb85ce86e9dabeecf8cd5",
+    "45": "1fc3c643c22c36febcc08bd6b4bc12e7531f8c45a7892b8f39859c78619a5fa24484b30b382717f82862f922c0a6859a",
+    "46": "929bb7089b22f1b899551ed664cbd2d1b19a282012e67545846376e52c934e3cbee866d27890e53cb4b3e6c0b959e22c",
+    "47": "094b0f84f14f9d39a34c826726dff72893a454181f29f701e670fdd9ab4387a507718824275c16ba3d45411f48eb0d7b",
+    "48": "610117b8eba644d99fc48120412c33c780166833f92e4a77789f2a80db7655fb584afb0a917d401e204b59e008b63024",
+    "49": "a849f176148594f2b18aa926ac38ea0008fd1400222d9e3ebc814aba9074c9e6305620f11e0af84ba404c9877a33cf40",
+    "50": "b3a1be5a5770f8f99fc57de5059d24f1ef48c2d19af9b0b0cf4306f98647e4c6038fcae91948b469b1868f931a18eed5",
+    "51": "8c35839e52bdcc6074847bf215f0d9d97de14d2f5789d1f61e4e39d10bff609303de7d2d1f3eaba86f3667bbd03c7c0d",
+    "52": "b95fc8f1bca26f8fb126148542ef6228f603e741357b25497ab20c4b7d46e95a8b2ab479a1e1e62ec868ddf3a3c335f5",
+    "53": "d3b5f1887387fa85ef28b69d20b270eec950ef4c342c853edafa1e67aa9d047d22792823fbac59f2ac49fde9414fbc8b",
+    "54": "4cf33bc23790aa4108ed8a997428dc0ba3d5b3ad1d3cfa5fb5043097483eab7f8872e5261ff0ae68ccb89383aa5216e5",
+    "55": "3d71e846bc696f5cc2e801220a35055a3b46af519b0692c8220656cd4fc5e311212b866410ec1f2a4d5512201649a4f2",
+    "56": "620bd098ed96b7036c80d4c6c149ebf93d6e4ef54c7d0eaa885de4f421d9e37f525e2810df2a9b1114054d0f6570d28d",
+    "57": "07c77d8d19e0b9700247bd338762730b561d54c096ee3065559970010bc86e4fddf6520525182a3f78a34bb020156df9",
+    "58": "bccc07aadce5bb9e92fbaa519646002b88d0c12395f07b869f322b8bc34e55b3987135f179332cc474fa13ad799060fc",
+    "59": "01034cf2f22df07aa8641f2d1f10139c4239fc310a6babe63415554a222738637fb56a464b6a5cfc44dfe7d78feecc17",
+    "60": "8b1786ecedba2f8b703fd7e777bc16a7f21cd9e1340f92b89987b1e1a3f10d41df9010e24543593d7a9e7f2b37486a23",
+    "61": "02fff2a7eb026290e6071dc85b461251a97c6f4b6dfaf94195807ffeae06ec86de24c0cc717b81c685869e07051edd49",
+    "62": "b99d2f0632a9e73132283b8ec14424c8dcaf1ef5f54004b2e243d112e53a0ff5791b23f56b8766e350302725397ecfc4",
+    "63": "142c9e1754a07ffb32d56ca6ee72ce0fbd9de601e529d209e7621d8efc8f0659014eb6505f0d780dec926f3a77165fb6",
+    "64": "4e56be96efb25ab909081053bc4de3bde0b42471d0dfb3a178cad22ef7b46322d19f5ed194f481ba839c3da92ebd0728",
+    "65": "52dc763a79ade14d2f69397ec9d5dbc5828f8c5db13d1dc1a92d456350a1b2dba4f5c33b04e286965421dc28d451ce1f",
+    "66": "b5415580ad2441feaccf33a058e2f2fa720bc875eb9e08e6bab8dc875ea4e995d49b9887127693826662b4abaeb3846f",
+    "67": "9346ddc0518c280af87475022da28c4d16cfbd122b1c4be8ced7a49663a129b9fb72c76fcb56f65d477ee090dac370b6",
+    "68": "8315bafacb15b6b8f72e59c1a9f94348d3d3cbc6126381123b71ffbc76a49e5605f85648418c2835310c88d2b4e4735a",
+    "69": "1f0a23f25e772eab43f0bf5a092750200d69668967138a458406d6767440cd67b1420d494bb4ace77097320c41f28d6a",
+    "70": "d338c1472b355c664eab0d164147def30024498788a8999596da456493dec5df7aec3de685fb22b9532021e504eb1ff8",
+    "71": "efa65bc00197d34bf2a6142e8a1d26ccfd09df3278d56eb74693e54ccf774e84e85456684987baf5bf05e5d4d2a4298c",
+    "72": "b259384fa92312c010918532c1f00eb9f00afabe4c079347a7d3751a4a6b57979b4df97d0b3688128dc73dfc885895b6",
+    "73": "2286e453b64dfeb52fece8fb034d8f681de0a242f549784a033b0f94bfa92543896afefce7d5695dfc058342b9e1dafc",
+    "74": "bd26d16ba910b78ff7ae683992b0c02b6d58500f92ad328d005165093d3b8b112e6f522cebbffeda7c7ea384a667fecd",
+    "75": "ea5fbc28cf48a8c30feece96b09d0bf5cab575a6c80d37f2db8f433cbc64672f1d07dff9ebf68cfa6e815959585a314b",
+    "76": "a1b4f85ce2612b665a3cf28db8f2b2cf444c6eb405710b0540e086c7d82e1195324e14b5e97d037a3e480cb5a851b7fd",
+    "77": "9bf75ddd02be36836d88cdf403d59a5941de221fa80f7df12a0b6410402dec91d0080e41e8ce5c74af8ff5011eed1783",
+    "80": "efe26cd43e25c79c80ad63066d8482b0345bc689f95fd145d3bf0a25a4ec2aed9e1afa60a3708caad3b236b482acfde4"
+  },
+  "schema": "4cad840ed87fb3d555721a3981815b574e5bf8cc753f9d09974ccfeadcb20244",
+  "tables": [
+    {
+      "name": "admin_extensions",
+      "columns": [
+        "owner_kind",
+        "owner_id",
+        "local_key",
+        "declaration_json",
+        "provider_status"
+      ],
+      "keys": [
+        "owner_kind",
+        "owner_id",
+        "local_key"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "bootstrap",
+      "columns": [
+        "id",
+        "initialized"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "builder_block_definitions",
+      "columns": [
+        "block_id",
+        "owner_kind",
+        "owner_id",
+        "provider_status",
+        "declaration_state",
+        "schema_json",
+        "template",
+        "revision_digest",
+        "updated_at"
+      ],
+      "keys": [
+        "block_id"
+      ],
+      "defaults": {},
+      "rule": "registrations"
+    },
+    {
+      "name": "builder_homepage",
+      "columns": [
+        "id",
+        "version",
+        "document_json"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "commerce_attributes",
+      "columns": [
+        "id",
+        "code",
+        "labels",
+        "unit",
+        "position",
+        "filterable",
+        "kind",
+        "version"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "commerce_discounts",
+      "columns": [
+        "id",
+        "code",
+        "kind",
+        "value_minor",
+        "min_subtotal_minor",
+        "max_uses",
+        "used_count",
+        "starts_at",
+        "ends_at",
+        "active"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "sqlite_sequence",
+      "columns": [
+        "name",
+        "seq"
+      ],
+      "keys": [],
+      "defaults": {},
+      "rule": "sequence"
+    },
+    {
+      "name": "commerce_shipping_zones",
+      "columns": [
+        "id",
+        "name",
+        "countries_json",
+        "position",
+        "active"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "contact_forms",
+      "columns": [
+        "id",
+        "slug",
+        "title",
+        "status",
+        "schema_json",
+        "version",
+        "created_at",
+        "updated_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "contact_rate_buckets",
+      "columns": [
+        "bucket_key",
+        "count",
+        "expires_at"
+      ],
+      "keys": [
+        "bucket_key"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "contact_site_state",
+      "columns": [
+        "id",
+        "rate_salt"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "content_field_groups",
+      "columns": [
+        "group_id",
+        "owner_kind",
+        "owner_id",
+        "local_key",
+        "title",
+        "description",
+        "fields_json",
+        "default_region",
+        "default_order",
+        "collapsible",
+        "status",
+        "version",
+        "created_at",
+        "updated_at",
+        "domain",
+        "location_rules_json",
+        "presentation_json",
+        "active"
+      ],
+      "keys": [
+        "group_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "content_types",
+      "columns": [
+        "key",
+        "definition_json",
+        "owner_kind",
+        "owner_id",
+        "provider_status",
+        "created_at",
+        "updated_at",
+        "declaration_state",
+        "version"
+      ],
+      "keys": [
+        "key"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "custom_options_pages",
+      "columns": [
+        "page_key",
+        "title",
+        "menu_title",
+        "description",
+        "parent_menu",
+        "icon_key",
+        "position",
+        "min_edit_role",
+        "owner_kind",
+        "owner_id",
+        "provider_status",
+        "declaration_state",
+        "version",
+        "created_at",
+        "updated_at"
+      ],
+      "keys": [
+        "page_key"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "customers",
+      "columns": [
+        "id",
+        "email",
+        "password_hash",
+        "display_name",
+        "status",
+        "email_verified",
+        "meta_json",
+        "version",
+        "created_at",
+        "updated_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "import_provenance",
+      "columns": [
+        "id",
+        "theme_id",
+        "sample_key",
+        "resource_kind",
+        "object_key",
+        "revision_id",
+        "revision_digest",
+        "target_id",
+        "target_hash",
+        "created_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "import_tombstones",
+      "columns": [
+        "theme_id",
+        "sample_key",
+        "resource_kind",
+        "object_key",
+        "deleted_at"
+      ],
+      "keys": [
+        "theme_id",
+        "sample_key",
+        "resource_kind",
+        "object_key"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "installed_packages",
+      "columns": [
+        "kind",
+        "package_id",
+        "folder_slug",
+        "display_version",
+        "source_origin",
+        "manifest_json",
+        "file_digests_json",
+        "blocks_json",
+        "content_digest",
+        "install_generation",
+        "availability",
+        "last_transaction_id",
+        "error_code",
+        "created_at",
+        "updated_at"
+      ],
+      "keys": [
+        "kind",
+        "package_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "maintenance_generation",
+      "columns": [
+        "id",
+        "generation",
+        "last_kind",
+        "updated_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "manual_redirects",
+      "columns": [
+        "id",
+        "source_path",
+        "target_url",
+        "status_code",
+        "enabled",
+        "note",
+        "hit_count",
+        "last_hit_at",
+        "version",
+        "created_at",
+        "updated_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "media_assets",
+      "columns": [
+        "id",
+        "kind",
+        "filename",
+        "mime_type",
+        "extension",
+        "byte_size",
+        "width",
+        "height",
+        "thumb_width",
+        "thumb_height",
+        "duration_ms",
+        "video_codec",
+        "audio_codec",
+        "created_at",
+        "lifecycle_state",
+        "generation",
+        "version",
+        "content_sha256",
+        "variants_ready_version",
+        "updated_at",
+        "title",
+        "alt_text",
+        "metadata_version",
+        "original_relative_path",
+        "thumbnail_relative_path"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "media_delete_jobs",
+      "columns": [
+        "job_id",
+        "media_id",
+        "generation",
+        "expected_version",
+        "phase",
+        "original_rel_path",
+        "thumbnail_rel_path",
+        "quarantine_original_rel_path",
+        "quarantine_thumbnail_rel_path",
+        "original_moved",
+        "thumbnail_moved",
+        "error_code",
+        "created_at",
+        "updated_at",
+        "completed_at"
+      ],
+      "keys": [
+        "job_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "media_generations",
+      "columns": [
+        "media_id",
+        "next_generation"
+      ],
+      "keys": [
+        "media_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "media_replace_jobs",
+      "columns": [
+        "job_id",
+        "media_id",
+        "expected_generation",
+        "expected_version",
+        "new_version",
+        "old_content_sha256",
+        "new_content_sha256",
+        "new_kind",
+        "new_filename",
+        "new_mime_type",
+        "new_extension",
+        "new_byte_size",
+        "new_width",
+        "new_height",
+        "new_thumb_width",
+        "new_thumb_height",
+        "new_duration_ms",
+        "new_video_codec",
+        "new_audio_codec",
+        "new_variants_json",
+        "old_canonical_rel_path",
+        "old_thumb_rel_path",
+        "staging_rel_dir",
+        "quarantine_rel_dir",
+        "phase",
+        "error_message",
+        "created_at",
+        "updated_at",
+        "purge_after",
+        "purged_at"
+      ],
+      "keys": [
+        "job_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "not_found_logs",
+      "columns": [
+        "id",
+        "path",
+        "hit_count",
+        "first_seen_at",
+        "last_seen_at",
+        "last_referrer",
+        "last_user_agent"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "oauth_clients",
+      "columns": [
+        "client_id",
+        "client_name",
+        "redirect_uris_json",
+        "token_endpoint_auth_method",
+        "client_secret_hash",
+        "grant_types_json",
+        "scopes_json",
+        "created_by_ip",
+        "created_at",
+        "revoked_at"
+      ],
+      "keys": [
+        "client_id"
+      ],
+      "defaults": {},
+      "rule": "expire"
+    },
+    {
+      "name": "operation_jobs",
+      "columns": [
+        "id",
+        "kind",
+        "state",
+        "version",
+        "actor_user_id",
+        "reason",
+        "summary_json",
+        "error_code",
+        "error_message",
+        "requested_at",
+        "started_at",
+        "finished_at",
+        "updated_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "owner_template_selections",
+      "columns": [
+        "id",
+        "owner_kind",
+        "owner_id",
+        "role",
+        "scope_type_key",
+        "template_selection_key",
+        "ast_json",
+        "version",
+        "updated_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "plugin_kv",
+      "columns": [
+        "owner_kind",
+        "plugin_id",
+        "key",
+        "value_json",
+        "updated_at"
+      ],
+      "keys": [
+        "owner_kind",
+        "plugin_id",
+        "key"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "plugin_logs",
+      "columns": [
+        "id",
+        "owner_kind",
+        "plugin_id",
+        "correlation_id",
+        "level",
+        "message",
+        "created_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "plugins",
+      "columns": [
+        "id",
+        "version",
+        "name",
+        "description",
+        "manifest_json",
+        "wasm_blob",
+        "enabled",
+        "last_error",
+        "installed_at",
+        "updated_at",
+        "active_revision_id",
+        "revision_generation",
+        "cas_version",
+        "provenance_json"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "provider_rewrite_defaults",
+      "columns": [
+        "resource_kind",
+        "resource_key",
+        "owner_kind",
+        "owner_id",
+        "rewrite_base",
+        "provider_status",
+        "declaration_state"
+      ],
+      "keys": [
+        "resource_kind",
+        "resource_key"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "seo_site_state",
+      "columns": [
+        "id",
+        "version"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "site_general_settings",
+      "columns": [
+        "id",
+        "site_title",
+        "tagline",
+        "timezone",
+        "version",
+        "cms_locale",
+        "date_format",
+        "time_format"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "site_global_option_values",
+      "columns": [
+        "option_key",
+        "value_json",
+        "updated_at"
+      ],
+      "keys": [
+        "option_key"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "site_global_option_version",
+      "columns": [
+        "id",
+        "version",
+        "updated_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "site_locales",
+      "columns": [
+        "code",
+        "bcp47_tag",
+        "label",
+        "direction",
+        "is_default",
+        "enabled",
+        "position",
+        "deleted_at"
+      ],
+      "keys": [
+        "code"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "site_locales_state",
+      "columns": [
+        "id",
+        "version",
+        "rename_in_progress",
+        "multilingual_enabled"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "site_menus",
+      "columns": [
+        "id",
+        "menu_key",
+        "title",
+        "version",
+        "origin_provenance",
+        "updated_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "site_permalink_settings",
+      "columns": [
+        "id",
+        "version",
+        "post_structure",
+        "content_type_bases_json",
+        "taxonomy_bases_json"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "site_public_settings",
+      "columns": [
+        "id",
+        "public_origin",
+        "content_language",
+        "indexing_enabled",
+        "version"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "site_smtp_settings",
+      "columns": [
+        "id",
+        "enabled",
+        "host",
+        "port",
+        "tls_mode",
+        "username",
+        "secret_ref",
+        "from_address",
+        "recipient_address",
+        "version",
+        "updated_at",
+        "provider",
+        "provider_config_json"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "sanitize"
+    },
+    {
+      "name": "site_storage_layout",
+      "columns": [
+        "id",
+        "format",
+        "run_id",
+        "phase",
+        "manifest_relative_path",
+        "manifest_sha256",
+        "last_error"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "sitemap_dirty",
+      "columns": [
+        "scope_kind",
+        "scope_key",
+        "revision",
+        "expansion_cursor",
+        "attempts",
+        "next_attempt_at",
+        "error_code",
+        "created_at"
+      ],
+      "keys": [
+        "scope_kind",
+        "scope_key"
+      ],
+      "defaults": {},
+      "rule": "derive"
+    },
+    {
+      "name": "sitemap_index_parts",
+      "columns": [
+        "id",
+        "stored_count",
+        "stored_bytes",
+        "revision",
+        "changed_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "derive"
+    },
+    {
+      "name": "sitemap_index_state",
+      "columns": [
+        "id",
+        "format_version",
+        "policy_revision",
+        "source_revision",
+        "phase",
+        "enum_kind",
+        "enum_cursor",
+        "high_water",
+        "cutoff_revision",
+        "queue_count",
+        "overflowed",
+        "last_completed_at",
+        "last_error_code"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "derive"
+    },
+    {
+      "name": "sitemap_source_versions",
+      "columns": [
+        "scope_kind",
+        "scope_key",
+        "revision"
+      ],
+      "keys": [
+        "scope_kind",
+        "scope_key"
+      ],
+      "defaults": {},
+      "rule": "derive"
+    },
+    {
+      "name": "taxonomy_definitions",
+      "columns": [
+        "key",
+        "label",
+        "hierarchical",
+        "public",
+        "version",
+        "owner_kind",
+        "owner_id",
+        "provider_status",
+        "declaration_state",
+        "settings_json",
+        "rewrite_base"
+      ],
+      "keys": [
+        "key"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "template_overrides",
+      "columns": [
+        "id",
+        "target_kind",
+        "canonical_target_key",
+        "base_theme_scope",
+        "target_json",
+        "ast_json",
+        "base_theme_id",
+        "base_revision_digest",
+        "version",
+        "updated_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "theme_blocks",
+      "columns": [
+        "id",
+        "fields_json",
+        "template",
+        "content_list_template",
+        "content_single_template",
+        "compatible_block_id"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "theme_media_edges",
+      "columns": [
+        "parent",
+        "child"
+      ],
+      "keys": [
+        "parent",
+        "child"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "theme_media_generation",
+      "columns": [
+        "id",
+        "theme_id",
+        "revision_id",
+        "digest",
+        "selection_version",
+        "sources_json"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "theme_media_links",
+      "columns": [
+        "media_id",
+        "node",
+        "role",
+        "effective"
+      ],
+      "keys": [
+        "media_id",
+        "node",
+        "role",
+        "effective"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "theme_media_nodes",
+      "columns": [
+        "node",
+        "target_kind",
+        "target_json",
+        "region",
+        "source_identity"
+      ],
+      "keys": [
+        "node"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "theme_media_paths",
+      "columns": [
+        "node",
+        "root"
+      ],
+      "keys": [
+        "node",
+        "root"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "theme_media_patterns",
+      "columns": [
+        "pattern_id",
+        "node"
+      ],
+      "keys": [
+        "pattern_id",
+        "node"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "theme_option_values",
+      "columns": [
+        "theme_id",
+        "owner_kind",
+        "owner_id",
+        "option_key",
+        "value_json",
+        "updated_at"
+      ],
+      "keys": [
+        "owner_kind",
+        "owner_id",
+        "option_key"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "theme_option_versions",
+      "columns": [
+        "theme_id",
+        "owner_kind",
+        "owner_id",
+        "version",
+        "updated_at"
+      ],
+      "keys": [
+        "owner_kind",
+        "owner_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "theme_packages",
+      "columns": [
+        "theme_id",
+        "display_name",
+        "source_format",
+        "created_at"
+      ],
+      "keys": [
+        "theme_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "users",
+      "columns": [
+        "id",
+        "username",
+        "password_hash",
+        "role",
+        "created_at",
+        "version",
+        "email",
+        "totp_enabled",
+        "totp_secret_ref",
+        "totp_pending_secret_ref",
+        "totp_confirmed_at",
+        "totp_last_step"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "sanitize"
+    },
+    {
+      "name": "admin_api_tokens",
+      "columns": [
+        "id",
+        "user_id",
+        "name",
+        "token_prefix",
+        "token_hash",
+        "scopes_json",
+        "last_used_at",
+        "expires_at",
+        "revoked_at",
+        "created_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "expire"
+    },
+    {
+      "name": "auth_login_challenges",
+      "columns": [
+        "challenge_hash",
+        "user_id",
+        "user_version",
+        "attempts",
+        "expires_at",
+        "ip_address",
+        "user_agent",
+        "created_at"
+      ],
+      "keys": [
+        "challenge_hash"
+      ],
+      "defaults": {},
+      "rule": "expire"
+    },
+    {
+      "name": "builder_homepage_media",
+      "columns": [
+        "media_id"
+      ],
+      "keys": [
+        "media_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "builder_homepage_video_refs",
+      "columns": [
+        "media_id",
+        "ref_role"
+      ],
+      "keys": [
+        "media_id",
+        "ref_role"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "commerce_attribute_values",
+      "columns": [
+        "id",
+        "attr_id",
+        "code",
+        "labels",
+        "position",
+        "color",
+        "image_id"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "commerce_carts",
+      "columns": [
+        "id",
+        "cart_token_hash",
+        "customer_id",
+        "coupon_code",
+        "currency_code",
+        "expires_at",
+        "updated_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "commerce_orders",
+      "columns": [
+        "id",
+        "order_number",
+        "public_lookup_token_hash",
+        "idempotency_scope_hash",
+        "checkout_payload_hash",
+        "locale",
+        "customer_id",
+        "customer_email",
+        "customer_phone",
+        "customer_name",
+        "shipping_address_json",
+        "billing_address_json",
+        "currency_code",
+        "subtotal_minor",
+        "discount_minor",
+        "shipping_minor",
+        "tax_minor",
+        "total_minor",
+        "coupon_code",
+        "shipping_method_label",
+        "payment_method",
+        "payment_status",
+        "fulfillment_status",
+        "tracking_number",
+        "tracking_url",
+        "customer_note",
+        "internal_note",
+        "version",
+        "created_at",
+        "updated_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "commerce_shipping_rates",
+      "columns": [
+        "id",
+        "zone_id",
+        "label",
+        "kind",
+        "amount_minor",
+        "min_subtotal_minor",
+        "min_weight_grams",
+        "max_weight_grams",
+        "position",
+        "active"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "contact_form_sheet_configs",
+      "columns": [
+        "form_id",
+        "enabled",
+        "webhook_url",
+        "sheet_name",
+        "secret_ref",
+        "version",
+        "updated_at"
+      ],
+      "keys": [
+        "form_id"
+      ],
+      "defaults": {},
+      "rule": "sanitize"
+    },
+    {
+      "name": "contact_submissions",
+      "columns": [
+        "id",
+        "form_id",
+        "form_version",
+        "schema_snapshot_json",
+        "values_json",
+        "reply_to_email",
+        "notification_state",
+        "created_at",
+        "triage_status",
+        "sheet_sync_state"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "content_editor_layouts",
+      "columns": [
+        "type_key",
+        "layout_json",
+        "version",
+        "updated_by",
+        "updated_at"
+      ],
+      "keys": [
+        "type_key"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "content_field_group_targets",
+      "columns": [
+        "group_id",
+        "target_kind",
+        "target_key",
+        "association_state",
+        "created_at",
+        "updated_at"
+      ],
+      "keys": [
+        "group_id",
+        "target_kind",
+        "target_key"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "content_type_taxonomy_eligibility",
+      "columns": [
+        "content_type_key",
+        "taxonomy_kind",
+        "owner_kind",
+        "owner_id",
+        "declaration_state",
+        "provider_status",
+        "created_at",
+        "updated_at"
+      ],
+      "keys": [
+        "content_type_key",
+        "taxonomy_kind"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "content_type_taxonomy_overrides",
+      "columns": [
+        "content_type_key",
+        "taxonomies_json",
+        "updated_at"
+      ],
+      "keys": [
+        "content_type_key"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "customer_sessions",
+      "columns": [
+        "token_hash",
+        "customer_id",
+        "csrf_token",
+        "expires_at",
+        "created_at"
+      ],
+      "keys": [
+        "token_hash"
+      ],
+      "defaults": {},
+      "rule": "expire"
+    },
+    {
+      "name": "home_page",
+      "columns": [
+        "id",
+        "block_id",
+        "values_json"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "media_variants",
+      "columns": [
+        "media_id",
+        "version",
+        "spec",
+        "format",
+        "width",
+        "height",
+        "byte_size",
+        "relative_path",
+        "sha256",
+        "created_at"
+      ],
+      "keys": [
+        "media_id",
+        "version",
+        "spec",
+        "format"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "oauth_auth_codes",
+      "columns": [
+        "code_hash",
+        "client_id",
+        "user_id",
+        "redirect_uri",
+        "scopes_json",
+        "code_challenge",
+        "resource",
+        "expires_at",
+        "consumed_at",
+        "created_at"
+      ],
+      "keys": [
+        "code_hash"
+      ],
+      "defaults": {},
+      "rule": "expire"
+    },
+    {
+      "name": "oauth_tokens",
+      "columns": [
+        "id",
+        "client_id",
+        "user_id",
+        "token_family_id",
+        "access_token_hash",
+        "refresh_token_hash",
+        "scopes_json",
+        "resource",
+        "access_expires_at",
+        "refresh_expires_at",
+        "rotated_at",
+        "revoked_at",
+        "last_used_at",
+        "created_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "expire"
+    },
+    {
+      "name": "password_reset_tokens",
+      "columns": [
+        "id",
+        "user_id",
+        "token_hash",
+        "expires_at",
+        "used_at",
+        "requested_ip",
+        "created_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "expire"
+    },
+    {
+      "name": "permalink_route_claims",
+      "columns": [
+        "path",
+        "target_kind",
+        "target_id",
+        "locale"
+      ],
+      "keys": [
+        "path"
+      ],
+      "defaults": {},
+      "rule": "derive"
+    },
+    {
+      "name": "permalink_route_redirects",
+      "columns": [
+        "source_path",
+        "target_kind",
+        "target_id",
+        "locale",
+        "origin",
+        "created_at"
+      ],
+      "keys": [
+        "source_path"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "plugin_cron_runs",
+      "columns": [
+        "plugin_id",
+        "job_id",
+        "last_run_at",
+        "next_run_at",
+        "last_status",
+        "last_error"
+      ],
+      "keys": [
+        "plugin_id",
+        "job_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "plugin_jobs",
+      "columns": [
+        "id",
+        "plugin_id",
+        "job_name",
+        "idempotency_key",
+        "payload_json",
+        "enqueued_by_principal",
+        "status",
+        "attempts",
+        "max_attempts",
+        "available_at",
+        "locked_at",
+        "last_error",
+        "created_at",
+        "updated_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "plugin_revisions",
+      "columns": [
+        "id",
+        "plugin_id",
+        "version",
+        "revision_digest",
+        "manifest_schema",
+        "manifest_json",
+        "created_at",
+        "blocks_json",
+        "provenance_json"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "seo_profiles",
+      "columns": [
+        "scope_kind",
+        "scope_key",
+        "locale",
+        "title_template",
+        "description_template",
+        "include_in_sitemap",
+        "robots_json"
+      ],
+      "keys": [
+        "scope_kind",
+        "scope_key",
+        "locale"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "seo_public_media_refs",
+      "columns": [
+        "source_kind",
+        "source_id",
+        "media_id"
+      ],
+      "keys": [
+        "source_kind",
+        "source_id",
+        "media_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "sessions",
+      "columns": [
+        "token_hash",
+        "user_id",
+        "csrf_token",
+        "expires_at",
+        "created_at",
+        "session_id",
+        "ip_address",
+        "user_agent",
+        "last_seen_at",
+        "mfa_setup_only"
+      ],
+      "keys": [
+        "token_hash"
+      ],
+      "defaults": {},
+      "rule": "expire"
+    },
+    {
+      "name": "site_active_theme",
+      "columns": [
+        "id",
+        "block_id",
+        "version"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "site_general_settings_locales",
+      "columns": [
+        "locale",
+        "site_title",
+        "tagline",
+        "version"
+      ],
+      "keys": [
+        "locale"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "site_global_option_media_refs",
+      "columns": [
+        "option_key",
+        "media_id"
+      ],
+      "keys": [
+        "option_key",
+        "media_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "site_home_seo",
+      "columns": [
+        "locale",
+        "title",
+        "description",
+        "og_image_id",
+        "canonical_url",
+        "noindex",
+        "version",
+        "robots_json"
+      ],
+      "keys": [
+        "locale"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "site_menu_items",
+      "columns": [
+        "id",
+        "menu_id",
+        "parent_id",
+        "position",
+        "label",
+        "target_kind",
+        "target_entry_id",
+        "target_term_id",
+        "external_url"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "site_menu_slot_assignments",
+      "columns": [
+        "theme_id",
+        "locale",
+        "slot_key",
+        "menu_id"
+      ],
+      "keys": [
+        "theme_id",
+        "locale",
+        "slot_key"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "site_menu_slot_versions",
+      "columns": [
+        "theme_id",
+        "locale",
+        "version"
+      ],
+      "keys": [
+        "theme_id",
+        "locale"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "site_reading_settings",
+      "columns": [
+        "locale",
+        "homepage_page_id",
+        "posts_page_id",
+        "version",
+        "updated_at"
+      ],
+      "keys": [
+        "locale"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "sitemap_index_rows",
+      "columns": [
+        "route_kind",
+        "entity_key",
+        "locale",
+        "numeric_id",
+        "source_key",
+        "part_id",
+        "policy_revision",
+        "source_digest",
+        "row_state",
+        "error_code",
+        "blocked_at",
+        "xml_fragment",
+        "fragment_bytes",
+        "public_label",
+        "canonical_path",
+        "public_group",
+        "changed_at"
+      ],
+      "keys": [
+        "route_kind",
+        "entity_key",
+        "locale"
+      ],
+      "defaults": {},
+      "rule": "derive"
+    },
+    {
+      "name": "taxonomy_terms",
+      "columns": [
+        "id",
+        "kind",
+        "locale",
+        "translation_group_id",
+        "name",
+        "slug",
+        "parent_id",
+        "version",
+        "featured_image_media_id",
+        "values_json",
+        "seo_title",
+        "seo_description",
+        "seo_og_image_id",
+        "seo_canonical_url",
+        "seo_noindex",
+        "description",
+        "sort_order",
+        "seo_robots_json"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "template_override_media_refs",
+      "columns": [
+        "override_id",
+        "media_id",
+        "ref_role"
+      ],
+      "keys": [
+        "override_id",
+        "media_id",
+        "ref_role"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "theme_option_locale_values",
+      "columns": [
+        "theme_id",
+        "owner_kind",
+        "owner_id",
+        "locale",
+        "option_key",
+        "value_json",
+        "updated_at"
+      ],
+      "keys": [
+        "owner_kind",
+        "owner_id",
+        "locale",
+        "option_key"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "theme_option_locale_versions",
+      "columns": [
+        "theme_id",
+        "owner_kind",
+        "owner_id",
+        "locale",
+        "version",
+        "updated_at"
+      ],
+      "keys": [
+        "owner_kind",
+        "owner_id",
+        "locale"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "theme_option_media_refs",
+      "columns": [
+        "theme_id",
+        "owner_kind",
+        "owner_id",
+        "locale",
+        "option_key",
+        "media_id"
+      ],
+      "keys": [
+        "owner_kind",
+        "owner_id",
+        "locale",
+        "option_key",
+        "media_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "theme_revisions",
+      "columns": [
+        "revision_id",
+        "theme_id",
+        "version",
+        "revision_digest",
+        "source_format",
+        "manifest_json",
+        "file_digests_json",
+        "provenance_json",
+        "created_at"
+      ],
+      "keys": [
+        "revision_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "user_totp_recovery_codes",
+      "columns": [
+        "id",
+        "user_id",
+        "code_salt",
+        "code_hash",
+        "used_at",
+        "created_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "commerce_order_events",
+      "columns": [
+        "id",
+        "order_id",
+        "actor_kind",
+        "actor_label",
+        "event_type",
+        "message",
+        "meta_json",
+        "created_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "commerce_payments",
+      "columns": [
+        "id",
+        "order_id",
+        "gateway_id",
+        "external_tx_id",
+        "amount_minor",
+        "status",
+        "raw_meta_json",
+        "created_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "contact_notification_attempts",
+      "columns": [
+        "id",
+        "submission_id",
+        "attempt_number",
+        "state",
+        "version",
+        "transport_snapshot_json",
+        "started_at",
+        "finished_at",
+        "diagnostic_code",
+        "created_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "contact_sheet_delivery_attempts",
+      "columns": [
+        "id",
+        "submission_id",
+        "attempt_number",
+        "state",
+        "version",
+        "diagnostic_code",
+        "transport_snapshot_json",
+        "started_at",
+        "finished_at",
+        "created_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "contact_submission_dedup",
+      "columns": [
+        "form_id",
+        "nonce",
+        "payload_hash",
+        "submission_id",
+        "expires_at"
+      ],
+      "keys": [
+        "form_id",
+        "nonce"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "content_entries",
+      "columns": [
+        "id",
+        "content_type_key",
+        "locale",
+        "translation_group_id",
+        "slug",
+        "title",
+        "values_json",
+        "version",
+        "created_at",
+        "updated_at",
+        "publication_status",
+        "page_layout_key",
+        "custom_template_key",
+        "content_mode",
+        "primary_category_term_id",
+        "has_been_published",
+        "published_at",
+        "trashed_at",
+        "parent_id",
+        "menu_order",
+        "author_user_id"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "draft_first"
+    },
+    {
+      "name": "sitemap_index_dependencies",
+      "columns": [
+        "route_kind",
+        "entity_key",
+        "locale",
+        "scope_kind",
+        "scope_key"
+      ],
+      "keys": [
+        "route_kind",
+        "entity_key",
+        "locale",
+        "scope_kind",
+        "scope_key"
+      ],
+      "defaults": {},
+      "rule": "derive"
+    },
+    {
+      "name": "term_field_media_refs",
+      "columns": [
+        "term_id",
+        "locale",
+        "field_key",
+        "media_id"
+      ],
+      "keys": [
+        "term_id",
+        "locale",
+        "field_key",
+        "media_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "theme_active_selection",
+      "columns": [
+        "id",
+        "revision_id",
+        "version",
+        "theme_id"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "commerce_attribute_axes",
+      "columns": [
+        "entry_id",
+        "axis",
+        "attr_id"
+      ],
+      "keys": [
+        "entry_id",
+        "axis"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "commerce_product_attributes",
+      "columns": [
+        "entry_id",
+        "attr_id",
+        "value_id"
+      ],
+      "keys": [
+        "entry_id",
+        "attr_id",
+        "value_id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "commerce_product_meta",
+      "columns": [
+        "entry_id",
+        "product_kind",
+        "price_min_minor",
+        "price_max_minor",
+        "compare_at_min_minor",
+        "in_stock",
+        "total_stock",
+        "sales_count",
+        "gallery_json",
+        "taxable",
+        "requires_shipping",
+        "weight_grams",
+        "version",
+        "updated_at"
+      ],
+      "keys": [
+        "entry_id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "commerce_product_options",
+      "columns": [
+        "id",
+        "entry_id",
+        "name",
+        "position",
+        "values_json"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "commerce_product_reviews",
+      "columns": [
+        "id",
+        "entry_id",
+        "customer_id",
+        "order_id",
+        "rating",
+        "author_name",
+        "author_email",
+        "title",
+        "body",
+        "verified_purchase",
+        "status",
+        "admin_reply",
+        "admin_replied_at",
+        "version",
+        "created_at",
+        "updated_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "commerce_variants",
+      "columns": [
+        "id",
+        "entry_id",
+        "sku",
+        "title",
+        "option1",
+        "option2",
+        "option3",
+        "price_minor",
+        "compare_at_minor",
+        "cost_minor",
+        "track_inventory",
+        "stock_qty",
+        "weight_grams",
+        "image_media_id",
+        "is_default",
+        "position",
+        "version"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "entry_autosaves",
+      "columns": [
+        "entry_id",
+        "user_id",
+        "content_type_key",
+        "source_surface",
+        "base_version",
+        "client_seq",
+        "title",
+        "content_mode",
+        "values_json",
+        "cleared_fields_json",
+        "builder_document_json",
+        "term_ids_json",
+        "primary_category_touched",
+        "primary_category_term_id",
+        "page_layout_touched",
+        "page_layout_key",
+        "custom_template_touched",
+        "custom_template_key",
+        "seo_touched",
+        "seo_json",
+        "updated_at",
+        "parent_id_touched",
+        "parent_id",
+        "menu_order_touched",
+        "menu_order"
+      ],
+      "keys": [
+        "entry_id",
+        "user_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "entry_builder_documents",
+      "columns": [
+        "entry_id",
+        "document_json",
+        "updated_at"
+      ],
+      "keys": [
+        "entry_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "entry_builder_media_refs",
+      "columns": [
+        "entry_id",
+        "media_id",
+        "ref_role",
+        "source_kind"
+      ],
+      "keys": [
+        "entry_id",
+        "media_id",
+        "ref_role",
+        "source_kind"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "entry_pattern_refs",
+      "columns": [
+        "source_entry_id",
+        "target_pattern_id"
+      ],
+      "keys": [
+        "source_entry_id",
+        "target_pattern_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "entry_public_paths",
+      "columns": [
+        "entry_id",
+        "locale",
+        "path"
+      ],
+      "keys": [
+        "entry_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "entry_redirects",
+      "columns": [
+        "locale",
+        "source_path",
+        "entry_id",
+        "created_at"
+      ],
+      "keys": [
+        "locale",
+        "source_path"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "entry_revisions",
+      "columns": [
+        "id",
+        "entry_id",
+        "content_type_key",
+        "revision_number",
+        "content_hash",
+        "source",
+        "restored_from_revision_number",
+        "author_user_id",
+        "author_username",
+        "title",
+        "slug",
+        "content_mode",
+        "values_json",
+        "builder_document_json",
+        "term_ids_json",
+        "primary_category_term_id",
+        "page_layout_key",
+        "custom_template_key",
+        "seo_json",
+        "entry_version",
+        "created_at",
+        "parent_id",
+        "menu_order"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "entry_seo",
+      "columns": [
+        "entry_id",
+        "title",
+        "description",
+        "og_image_id",
+        "canonical_url",
+        "noindex",
+        "robots_json"
+      ],
+      "keys": [
+        "entry_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "entry_seo_authoring",
+      "columns": [
+        "entry_id",
+        "focus_keywords_json"
+      ],
+      "keys": [
+        "entry_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "entry_terms",
+      "columns": [
+        "entry_id",
+        "term_id"
+      ],
+      "keys": [
+        "entry_id",
+        "term_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "plugin_entry_projections",
+      "columns": [
+        "entry_id",
+        "owner_kind",
+        "plugin_id",
+        "locale",
+        "seo_json",
+        "ext_json",
+        "updated_at"
+      ],
+      "keys": [
+        "entry_id",
+        "owner_kind",
+        "plugin_id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "seo_proposals",
+      "columns": [
+        "id",
+        "entry_id",
+        "base_entry_version",
+        "base_settings_version",
+        "base_context_digest",
+        "before_json",
+        "patch_json",
+        "rationale",
+        "creator_user_id",
+        "creator_token_id",
+        "client_request_id",
+        "status",
+        "version",
+        "created_at",
+        "expires_at",
+        "resolved_at",
+        "accepted_fields_json"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "copy"
+    },
+    {
+      "name": "commerce_cart_items",
+      "columns": [
+        "cart_id",
+        "variant_id",
+        "qty"
+      ],
+      "keys": [
+        "cart_id",
+        "variant_id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "commerce_digital_files",
+      "columns": [
+        "id",
+        "entry_id",
+        "variant_id",
+        "title",
+        "delivery_kind",
+        "filename",
+        "mime_type",
+        "byte_size",
+        "sha256_hex",
+        "external_url",
+        "max_downloads",
+        "expires_days",
+        "position",
+        "created_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "commerce_inventory_ledger",
+      "columns": [
+        "id",
+        "variant_id",
+        "order_id",
+        "delta_qty",
+        "reason",
+        "actor_label",
+        "created_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "commerce_inventory_reservations",
+      "columns": [
+        "id",
+        "checkout_token",
+        "variant_id",
+        "qty",
+        "expires_at",
+        "order_id"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "commerce_order_items",
+      "columns": [
+        "id",
+        "order_id",
+        "entry_id",
+        "variant_id",
+        "product_title_snapshot",
+        "variant_title_snapshot",
+        "sku_snapshot",
+        "image_media_id_snapshot",
+        "qty",
+        "unit_price_minor",
+        "line_discount_minor",
+        "line_tax_minor",
+        "line_total_minor",
+        "requires_shipping_snapshot",
+        "restocked_qty"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "commerce_variant_attributes",
+      "columns": [
+        "variant_id",
+        "attr_id",
+        "value_id"
+      ],
+      "keys": [
+        "variant_id",
+        "attr_id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "commerce_digital_blobs",
+      "columns": [
+        "file_id",
+        "payload"
+      ],
+      "keys": [
+        "file_id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "commerce_download_grants",
+      "columns": [
+        "id",
+        "order_id",
+        "order_item_id",
+        "digital_file_id",
+        "title_snapshot",
+        "filename_snapshot",
+        "email_token_hash",
+        "max_downloads",
+        "download_count",
+        "expires_at",
+        "revoked",
+        "last_downloaded_at",
+        "created_at"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "new"
+    },
+    {
+      "name": "entry_search_fts",
+      "columns": [
+        "title",
+        "summary",
+        "body",
+        "terms"
+      ],
+      "keys": [],
+      "defaults": {},
+      "rule": "derive"
+    },
+    {
+      "name": "entry_search_fts_data",
+      "columns": [
+        "id",
+        "block"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "derive"
+    },
+    {
+      "name": "entry_search_fts_idx",
+      "columns": [
+        "segid",
+        "term",
+        "pgno"
+      ],
+      "keys": [
+        "segid",
+        "term"
+      ],
+      "defaults": {},
+      "rule": "derive"
+    },
+    {
+      "name": "entry_search_fts_docsize",
+      "columns": [
+        "id",
+        "sz",
+        "origin"
+      ],
+      "keys": [
+        "id"
+      ],
+      "defaults": {},
+      "rule": "derive"
+    },
+    {
+      "name": "entry_search_fts_config",
+      "columns": [
+        "k",
+        "v"
+      ],
+      "keys": [
+        "k"
+      ],
+      "defaults": {},
+      "rule": "derive"
+    }
+  ],
+  "retired": [
+    "import_runs"
+  ],
+  "triggers": [
+    "content_entries_core_insert_draft",
+    "content_entries_locale_guard",
+    "content_entries_mark_has_been_published_insert",
+    "content_entries_mark_has_been_published_update",
+    "content_entries_pattern_private_insert",
+    "content_entries_pattern_private_update",
+    "content_entries_primary_cat_locale_insert",
+    "content_entries_primary_cat_locale_update",
+    "entry_public_paths_locale_insert",
+    "entry_public_paths_locale_update",
+    "entry_redirects_locale_insert",
+    "entry_redirects_locale_update",
+    "entry_terms_locale_insert",
+    "entry_terms_locale_update",
+    "sitemap_builder_block_definitions_delete",
+    "sitemap_builder_block_definitions_insert",
+    "sitemap_builder_block_definitions_update",
+    "sitemap_content_entries_delete",
+    "sitemap_content_entries_insert",
+    "sitemap_content_entries_membership_update",
+    "sitemap_content_entries_update",
+    "sitemap_content_field_group_targets_delete",
+    "sitemap_content_field_group_targets_insert",
+    "sitemap_content_field_group_targets_update",
+    "sitemap_content_field_groups_delete",
+    "sitemap_content_field_groups_insert",
+    "sitemap_content_field_groups_update",
+    "sitemap_content_type_taxonomy_eligibility_delete",
+    "sitemap_content_type_taxonomy_eligibility_insert",
+    "sitemap_content_type_taxonomy_eligibility_update",
+    "sitemap_content_type_taxonomy_overrides_delete",
+    "sitemap_content_type_taxonomy_overrides_insert",
+    "sitemap_content_type_taxonomy_overrides_update",
+    "sitemap_content_types_delete",
+    "sitemap_content_types_insert",
+    "sitemap_content_types_update",
+    "sitemap_entry_builder_documents_delete",
+    "sitemap_entry_builder_documents_insert",
+    "sitemap_entry_builder_documents_update",
+    "sitemap_entry_builder_media_refs_delete",
+    "sitemap_entry_builder_media_refs_insert",
+    "sitemap_entry_builder_media_refs_update",
+    "sitemap_entry_pattern_refs_delete",
+    "sitemap_entry_pattern_refs_insert",
+    "sitemap_entry_pattern_refs_update",
+    "sitemap_entry_public_paths_delete",
+    "sitemap_entry_public_paths_insert",
+    "sitemap_entry_public_paths_update",
+    "sitemap_entry_seo_delete",
+    "sitemap_entry_seo_insert",
+    "sitemap_entry_seo_update",
+    "sitemap_entry_terms_delete",
+    "sitemap_entry_terms_insert",
+    "sitemap_entry_terms_update",
+    "sitemap_installed_packages_delete",
+    "sitemap_installed_packages_insert",
+    "sitemap_installed_packages_update",
+    "sitemap_media_assets_delete",
+    "sitemap_media_assets_insert",
+    "sitemap_media_assets_update",
+    "sitemap_media_generations_delete",
+    "sitemap_media_generations_insert",
+    "sitemap_media_generations_update",
+    "sitemap_permalink_route_claims_delete",
+    "sitemap_permalink_route_claims_insert",
+    "sitemap_permalink_route_claims_update",
+    "sitemap_plugin_entry_projections_delete",
+    "sitemap_plugin_entry_projections_insert",
+    "sitemap_plugin_entry_projections_update",
+    "sitemap_plugins_delete",
+    "sitemap_plugins_insert",
+    "sitemap_plugins_update",
+    "sitemap_queue_delete",
+    "sitemap_queue_insert",
+    "sitemap_queue_overflow",
+    "sitemap_seo_profiles_delete",
+    "sitemap_seo_profiles_insert",
+    "sitemap_seo_profiles_update",
+    "sitemap_seo_public_media_refs_delete",
+    "sitemap_seo_public_media_refs_insert",
+    "sitemap_seo_public_media_refs_update",
+    "sitemap_site_active_theme_delete",
+    "sitemap_site_active_theme_insert",
+    "sitemap_site_active_theme_update",
+    "sitemap_site_home_seo_delete",
+    "sitemap_site_home_seo_insert",
+    "sitemap_site_home_seo_update",
+    "sitemap_site_locales_delete",
+    "sitemap_site_locales_insert",
+    "sitemap_site_locales_state_delete",
+    "sitemap_site_locales_state_insert",
+    "sitemap_site_locales_state_update",
+    "sitemap_site_locales_update",
+    "sitemap_site_permalink_settings_delete",
+    "sitemap_site_permalink_settings_insert",
+    "sitemap_site_permalink_settings_update",
+    "sitemap_site_public_settings_delete",
+    "sitemap_site_public_settings_insert",
+    "sitemap_site_public_settings_update",
+    "sitemap_site_reading_settings_delete",
+    "sitemap_site_reading_settings_insert",
+    "sitemap_site_reading_settings_update",
+    "sitemap_site_storage_layout_delete",
+    "sitemap_site_storage_layout_insert",
+    "sitemap_site_storage_layout_update",
+    "sitemap_taxonomy_definitions_delete",
+    "sitemap_taxonomy_definitions_insert",
+    "sitemap_taxonomy_definitions_update",
+    "sitemap_taxonomy_terms_delete",
+    "sitemap_taxonomy_terms_insert",
+    "sitemap_taxonomy_terms_update",
+    "sitemap_term_field_media_refs_delete",
+    "sitemap_term_field_media_refs_insert",
+    "sitemap_term_field_media_refs_update",
+    "sitemap_theme_active_selection_delete",
+    "sitemap_theme_active_selection_insert",
+    "sitemap_theme_active_selection_update",
+    "sitemap_theme_packages_delete",
+    "sitemap_theme_packages_insert",
+    "sitemap_theme_packages_update",
+    "sitemap_theme_revisions_delete",
+    "sitemap_theme_revisions_insert",
+    "sitemap_theme_revisions_update",
+    "taxonomy_terms_locale_guard",
+    "taxonomy_terms_parent_insert",
+    "taxonomy_terms_parent_update"
+  ]
+}

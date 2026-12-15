@@ -46,3 +46,4 @@ pub mod theme;
 pub mod updates;
 
 pub use opendash_template_sec::{document, template_sec};
+pub mod v1_migration;

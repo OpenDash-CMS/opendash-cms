@@ -59,7 +59,7 @@ async fn schema_metadata_usage(conn: &mut SqliteConnection) -> ApiResult<(i64, i
     ))
 }
 
-async fn validate_schema_metadata(conn: &mut SqliteConnection) -> ApiResult<()> {
+pub(super) async fn validate_schema_metadata(conn: &mut SqliteConnection) -> ApiResult<()> {
     // Bound metadata before full integrity/FK scans and application DDL materialization.
     let (count, max_sql, total_sql) = schema_metadata_usage(conn).await?;
     validate_schema_metadata_budget(count, max_sql, total_sql)
