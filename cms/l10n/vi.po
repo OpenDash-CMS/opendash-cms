@@ -42907,3 +42907,12 @@ msgstr "Block của Giao diện"
 
 msgid "Plugin Blocks"
 msgstr "Block của Plugin"
+
+msgid "Back"
+msgstr "Quay lại"
+
+msgid "Insert default"
+msgstr "Chèn mặc định"
+
+msgid "All blocks are blocked at this location."
+msgstr "Tất cả các block đều bị chặn tại vị trí này."

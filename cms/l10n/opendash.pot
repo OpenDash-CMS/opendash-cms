@@ -42866,3 +42866,12 @@ msgstr ""
 
 msgid "Plugin Blocks"
 msgstr ""
+
+msgid "Back"
+msgstr ""
+
+msgid "Insert default"
+msgstr ""
+
+msgid "All blocks are blocked at this location."
+msgstr ""

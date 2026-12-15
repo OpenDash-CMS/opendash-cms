@@ -1,30 +1,24 @@
 import { metadataLabel } from '../i18n/metadata.ts';
 import type { TemplateEditPolicy } from '../api/studio.ts';
-import { validateStudioTemplate } from './studioTemplatePolicy.ts';
-import { insertVisualBlock } from '../builder/document/visual_insertion.ts';
-import { StudioBlockWireframe } from './StudioBlockWireframe.tsx';
 import { useI18n } from '../i18n/index.tsx';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getBuilderIcons } from '../api/builder.ts';
-import type { BlockCatalogItemDto, BlockCategory, BlockSchema } from '../types.ts';
+import type { BlockCatalogItemDto, BlockCategory } from '../types.ts';
 import {
   type CatalogGroupId,
+  pickInitialOpenGroup,
   resolveBlockGroup,
   resolveContextCatalogPlan,
   sortGroupItemsForContext,
 } from './blockCatalogGroups.ts';
+import { createInsertionChoiceEvaluator } from './blockInsertionChoices.ts';
 import {
   type BuilderContextTarget,
   type BuilderDocument,
   MAX_BUILDER_BYTES,
-  MAX_BUILDER_CONTENT_SLOTS,
-  MAX_BUILDER_DEPTH,
-  MAX_BUILDER_LISTS,
   MAX_BUILDER_NODES,
-  MAX_BUILDER_PATTERN_INSTANCES,
   allNodes,
   canParentAcceptChild,
-  countBlocksByType,
   findActiveCatalogItem,
   hasLockedAncestor,
   isInsideLoopItem,
@@ -32,7 +26,6 @@ import {
   isLoopSchemaCompatible,
   locate,
   matchesContextTarget,
-  withinBuilderLimits,
 } from '../builder/document.ts';
 
 export interface StudioBlockCatalogProps {
@@ -72,6 +65,12 @@ export function StudioBlockCatalog({
   const { __, _x } = useI18n();
   const [query, setQuery] = useState('');
   const [iconMap, setIconMap] = useState<Map<string, string>>(() => new Map());
+  const [presetItemId, setPresetItemId] = useState<string | null>(null);
+  const [manualOpenGroups, setManualOpenGroups] = useState<Set<CatalogGroupId> | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const rootSectionRef = useRef<HTMLElement | null>(null);
+  const savedScrollTopRef = useRef(0);
+  const returnFocusBlockIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -111,43 +110,18 @@ export function StudioBlockCatalog({
     : false;
   const invalidParent = parentId !== null && (!parentLoc || !parentSchema?.supports_children || parentLocked);
 
-  if (invalidParent) {
-    return (
-      <section className="p-3" aria-label={_x("Add block", "studio.add_block_61")}>
-        <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-          {__("This container no longer exists or cannot accept child blocks.")}
-        </p>
-      </section>
-    );
-  }
-
   const nodeCount = allNodes(document).length;
   const docBytes = new TextEncoder().encode(JSON.stringify(document)).byteLength;
   const libraryLimit = nodeCount >= MAX_BUILDER_NODES || docBytes >= MAX_BUILDER_BYTES;
 
-  const insertionReason = (schema: BlockSchema, presetKey?: string): string | null => {
-    if (!insertVisualBlock(document, schema.id, parentId, blockSchemas, contextTarget, presetKey)) {
-      if (schema.id === 'core/entry-content' && countBlocksByType(document, 'core/entry-content') >= MAX_BUILDER_CONTENT_SLOTS) {
-        return __("Limit of one entry content block");
-      }
-      if (schema.id === 'core/list' && countBlocksByType(document, 'core/list') >= MAX_BUILDER_LISTS) {
-        return __("Limit of eight lists");
-      }
-      if (schema.id === 'core/pattern-ref' && countBlocksByType(document, 'core/pattern-ref') >= MAX_BUILDER_PATTERN_INSTANCES) {
-        return __("Limit of 16 pattern references");
-      }
-      if ((parentLoc?.depth ?? 0) + 1 > MAX_BUILDER_DEPTH) {
-        return __("Maximum nesting depth of 8 reached");
-      }
-      return nodeCount >= MAX_BUILDER_NODES ? __("512-node limit") : __("Cannot add at this location");
-    }
-    const simulated = insertVisualBlock(document, schema.id, parentId, blockSchemas, contextTarget, presetKey);
-    if (!simulated) return __("Cannot add at this location");
-    if (editPolicy) { const issues = validateStudioTemplate(simulated.document, editPolicy); if (issues.length) return issues[0].message_key; }
-    if (!withinBuilderLimits(simulated.document)) {
-      return allNodes(simulated.document).length > MAX_BUILDER_NODES ? __("512-node limit") : __("8 MiB limit");
-    }
-    return null;
+  const reasonLabels = {
+    contentSlotLimit: __("Limit of one entry content block"),
+    listLimit: __("Limit of eight lists"),
+    patternLimit: __("Limit of 16 pattern references"),
+    depthLimit: __("Maximum nesting depth of 8 reached"),
+    nodeLimit: __("512-node limit"),
+    byteLimit: __("8 MiB limit"),
+    cannotAdd: __("Cannot add at this location"),
   };
 
   const normalized = query.trim().toLocaleLowerCase();
@@ -168,20 +142,152 @@ export function StudioBlockCatalog({
     parentBlockId: parentLoc?.node.block_id ?? null,
     insideLoop,
   });
-  const BLOCK_CATEGORIES: Array<{ key: CatalogGroupId; title: string }> = catalogPlan.groupOrder.map(key => ({
-    key,
-    title: groupTitles[key],
-  }));
+
+  const evaluator = useMemo(
+    () =>
+      createInsertionChoiceEvaluator({
+        document,
+        parentId,
+        parentLoc,
+        parentSchema,
+        blockSchemas,
+        contextTarget,
+        editPolicy,
+        insideLoop,
+        labels: reasonLabels,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [document, parentId, parentLoc?.node.id, parentLoc?.depth, blockSchemas, contextTarget, editPolicy, insideLoop],
+  );
+
   const catalogContext = insideLoop ? ({ kind: 'loop_item' } as const) : contextTarget;
   const compatibleItems = blockSchemas.filter(
-    item =>
-      item.status === 'active'
-      && item.declaration_state === 'declared'
-      && matchesContextTarget(catalogContext, item.schema.allowed_contexts)
-      && (canParentAcceptChild(parentSchema, item.schema, parentId) || Boolean(insertVisualBlock(document, item.block_id, parentId, blockSchemas, contextTarget)))
-      && (!insideLoop || isLoopSchemaCompatible(item.schema))
-      && matchesQuery(item),
+    item => evaluator.isCompatibleWithContext(item) && matchesQuery(item),
   );
+
+  const groupedSections = catalogPlan.groupOrder
+    .map(key => {
+      const items = sortGroupItemsForContext(
+        compatibleItems.filter(item => resolveBlockGroup(item) === key),
+        catalogPlan.priorityBlockId,
+      ).map(item => ({ item, choice: evaluator.evaluateBlock(item) }));
+      return {
+        key,
+        title: groupTitles[key],
+        items,
+        hasValidChoice: items.some(entry => entry.choice.blockedReason === null),
+      };
+    })
+    .filter(section => section.items.length > 0);
+
+  const defaultOpenId = pickInitialOpenGroup(
+    groupedSections.map(s => ({ id: s.key, hasValidChoice: s.hasValidChoice })),
+    catalogPlan.preferredGroup,
+  );
+
+  useEffect(() => {
+    setPresetItemId(null);
+    setManualOpenGroups(null);
+  }, [parentId]);
+
+  const effectiveOpenGroups = useMemo(() => {
+    if (normalized) return new Set(groupedSections.map(s => s.key));
+    if (manualOpenGroups) return manualOpenGroups;
+    return defaultOpenId ? new Set([defaultOpenId]) : new Set<CatalogGroupId>();
+  }, [normalized, manualOpenGroups, defaultOpenId, groupedSections]);
+
+  if (invalidParent) {
+    return (
+      <section className="p-3" aria-label={_x("Add block", "studio.add_block_61")}>
+        <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          {__("This container no longer exists or cannot accept child blocks.")}
+        </p>
+      </section>
+    );
+  }
+
+  const toggleGroup = (groupId: CatalogGroupId): void => {
+    const base = new Set(effectiveOpenGroups);
+    if (base.has(groupId)) base.delete(groupId);
+    else base.add(groupId);
+    setManualOpenGroups(base);
+  };
+
+  const restoreListFocus = (): void => {
+    const blockId = returnFocusBlockIdRef.current;
+    const scrollTop = savedScrollTopRef.current;
+    setPresetItemId(null);
+    requestAnimationFrame(() => {
+      const scroller = rootSectionRef.current?.closest<HTMLElement>('[data-studio-field-scroll], .overflow-y-auto');
+      if (scroller) scroller.scrollTop = scrollTop;
+      if (blockId) {
+        rootSectionRef.current?.querySelector<HTMLElement>(`[data-block-id="${CSS.escape(blockId)}"]`)?.focus();
+      }
+    });
+  };
+
+  const activePresetItem = presetItemId
+    ? compatibleItems.find(item => item.block_id === presetItemId) ?? null
+    : null;
+
+  if (activePresetItem && (activePresetItem.schema.presets?.length ?? 0) > 0) {
+    const presetChoice = evaluator.evaluateBlock(activePresetItem);
+    const presets = activePresetItem.schema.presets ?? [];
+    return (
+      <section
+        ref={rootSectionRef}
+        className="min-w-0 space-y-3 p-2.5"
+        aria-label={metadataLabel(activePresetItem.schema, 'title', activePresetItem.schema.title)}
+        onKeyDown={e => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            restoreListFocus();
+          }
+        }}
+      >
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-slate-200 bg-zinc-50/95 pb-2">
+          <button
+            type="button"
+            onClick={restoreListFocus}
+            className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          >
+            {__("Back")}
+          </button>
+          <span className="min-w-0 truncate text-xs font-semibold text-slate-900">
+            {metadataLabel(activePresetItem.schema, 'title', activePresetItem.schema.title)}
+          </span>
+          <button
+            type="button"
+            disabled={disabled || presetChoice.defaultBlockedReason !== null}
+            title={presetChoice.defaultBlockedReason ?? activePresetItem.block_id}
+            onClick={() => onInsertBlock(parentId, activePresetItem.block_id)}
+            className="shrink-0 rounded bg-slate-900 px-2 py-1 text-[11px] font-medium text-white hover:bg-slate-800 disabled:opacity-45"
+          >
+            {__("Insert default")}
+          </button>
+        </div>
+        <div className="grid grid-cols-1 gap-1.5">
+          {presets.map(preset => {
+            const presetBlocked = evaluator.evaluateCandidate(activePresetItem.schema, preset.key);
+            return (
+              <button
+                key={`${activePresetItem.block_id}:${preset.key}`}
+                type="button"
+                disabled={disabled || !!presetBlocked}
+                title={presetBlocked ?? preset.title}
+                onClick={() => onInsertBlock(parentId, activePresetItem.block_id, preset.key)}
+                data-preset-key={preset.key}
+                className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs font-medium text-slate-800 hover:border-sky-300 hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <span className="truncate">{metadataLabel(preset, 'title', preset.title)}</span>
+                {presetBlocked && <span className="shrink-0 text-[11px] text-rose-600">{presetBlocked}</span>}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
 
   const imageCatalogItem = findActiveCatalogItem(blockSchemas, 'core/image');
   const canPickImage = Boolean(
@@ -190,131 +296,146 @@ export function StudioBlockCatalog({
     && canParentAcceptChild(parentSchema, imageCatalogItem.schema, parentId)
     && (!insideLoop || isLoopSchemaCompatible(imageCatalogItem.schema)),
   );
-  const mediaLimit = imageCatalogItem ? insertionReason(imageCatalogItem.schema) : null;
+  const mediaLimit = imageCatalogItem ? evaluator.evaluateCandidate(imageCatalogItem.schema) : null;
 
-  const baseButton = 'flex w-full items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 '
-    + 'text-left text-sm text-slate-800 hover:border-sky-300 hover:bg-sky-50 '
+  const shortcutBtn = 'flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 '
+    + 'text-left text-xs font-medium text-slate-800 hover:border-sky-300 hover:bg-sky-50 '
     + 'focus-visible:outline-2 focus-visible:outline-sky-600 disabled:cursor-not-allowed disabled:opacity-45';
+  const allBlocked = groupedSections.length > 0 && groupedSections.every(s => !s.hasValidChoice);
 
   return (
-    <section className="min-w-0 space-y-4 p-2.5" aria-label={_x("Add block", "studio.add_block_61")}>
-      <label className="block text-xs font-medium text-slate-700">
-        {__("Find block or element")}
-        <input
-          type="search"
-          value={query}
-          onChange={event => setQuery(event.target.value)}
-          placeholder={__("Search by name or block ID…")}
-          className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-sky-600"
-        />
-      </label>
+    <section ref={rootSectionRef} className="min-w-0 space-y-2.5 p-2.5" aria-label={_x("Add block", "studio.add_block_61")}>
+      <div className="sticky top-0 z-10 space-y-2 border-b border-slate-200/80 bg-zinc-50/95 pb-2 backdrop-blur-sm">
+        <label className="block text-xs font-medium text-slate-700">
+          <span className="sr-only">{__("Find block or element")}</span>
+          <input
+            ref={searchInputRef}
+            type="search"
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Escape' && query) {
+                e.preventDefault();
+                setQuery('');
+              }
+            }}
+            placeholder={__("Search by name or block ID…")}
+            aria-label={__("Find block or element")}
+            className="block h-8 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 focus-visible:outline-2 focus-visible:outline-sky-600"
+          />
+        </label>
 
-      {(parentId === null || canPickImage) && !normalized && (
-        <div className="space-y-2">
-          {parentId === null && (
-            <button
-              type="button"
-              data-testid="studio-open-pattern-library"
-              className={baseButton}
-              disabled={disabled || libraryLimit}
-              onClick={onOpenPatternLibrary}
-            >
-              <span aria-hidden="true" className="text-2xl text-sky-600">▦</span>
-              <span>
-                <strong className="block">{__("Choose from the pattern library…")}</strong>
-                <span className="text-xs text-slate-500">
-                  {libraryLimit ? __("Document size or node limit reached") : __("Insert layout at the end of the page.")}
-                </span>
-              </span>
-            </button>
-          )}
+        {(parentId === null || canPickImage) && !normalized && (
+          <div className="flex flex-wrap gap-1.5">
+            {parentId === null && (
+              <button
+                type="button"
+                data-testid="studio-open-pattern-library"
+                title={libraryLimit ? __("Document size or node limit reached") : __("Insert layout at the end of the page.")}
+                className={shortcutBtn}
+                disabled={disabled || libraryLimit}
+                onClick={onOpenPatternLibrary}
+              >
+                <span aria-hidden="true" className="shrink-0 text-sm text-sky-600">▦</span>
+                <span className="truncate">{__("Patterns")}</span>
+              </button>
+            )}
 
-          {canPickImage && (
-            <button
-              type="button"
-              disabled={disabled || !!mediaLimit}
-              data-testid="studio-open-media-picker"
-              title={mediaLimit ?? undefined}
-              onClick={() => onOpenMediaPicker(parentId)}
-              className={baseButton}
-            >
-              <span aria-hidden="true" className="text-2xl text-sky-600">▧</span>
-              <span className="text-xs font-semibold">
-                {__("Insert image from media library…")}
-                {mediaLimit && <small className="block text-xs font-normal">{mediaLimit}</small>}
-              </span>
-            </button>
-          )}
-        </div>
+            {canPickImage && (
+              <button
+                type="button"
+                disabled={disabled || !!mediaLimit}
+                data-testid="studio-open-media-picker"
+                title={mediaLimit ?? __("Insert image from media library…")}
+                onClick={() => onOpenMediaPicker(parentId)}
+                className={shortcutBtn}
+              >
+                <span aria-hidden="true" className="shrink-0 text-sm text-sky-600">▧</span>
+                <span className="truncate">{__("Media library")}</span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {allBlocked && (
+        <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-amber-800">
+          {__("All blocks are blocked at this location.")}
+        </p>
       )}
 
-      {BLOCK_CATEGORIES.map(category => {
-        const items = sortGroupItemsForContext(
-          compatibleItems.filter(item => resolveBlockGroup(item) === category.key),
-          catalogPlan.priorityBlockId,
-        );
-        if (items.length === 0) return null;
-        return (
-          <div className="space-y-2" key={category.key} data-catalog-group={category.key}>
-            <h3 className="text-xs font-semibold text-slate-600">{metadataLabel(category, 'title', category.title)}</h3>
-            <div className="grid grid-cols-2 gap-2">
-              {items.map(item => {
-                const blocked = insertionReason(item.schema);
-                const symbol = SYMBOL_BY_CATEGORY[item.schema.category];
-                const customSvg = item.schema.icon ? iconMap.get(item.schema.icon) : undefined;
-                const presets = item.schema.presets ?? [];
-                return (
-                  <div key={item.block_id} className={presets.length > 0 ? 'col-span-2 space-y-1.5' : ''}>
-                    <button
-                      type="button"
-                      disabled={disabled || !!blocked}
-                      title={blocked ?? item.block_id}
-                      onClick={() => onInsertBlock(parentId, item.block_id)}
-                      data-block-id={item.block_id}
-                      className="flex w-full min-w-0 flex-col items-start gap-1 rounded-lg border border-slate-200 bg-white p-2.5 text-left hover:border-sky-300 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-sky-600 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <StudioBlockWireframe kind={item.block_id} />
-                      {customSvg ? (
-                        <span
-                          className="flex h-7 w-7 items-center justify-center rounded-md bg-sky-50 text-sky-700 [&>svg]:h-4 [&>svg]:w-4"
-                          aria-hidden="true"
-                          dangerouslySetInnerHTML={{ __html: customSvg }}
-                        />
-                      ) : (
-                        <span className="rounded-md bg-sky-50 px-2 py-1 text-lg font-semibold text-sky-700" aria-hidden="true">
-                          {symbol}
+      <div className="space-y-1.5">
+        {groupedSections.map(section => {
+          const isOpen = effectiveOpenGroups.has(section.key);
+          const panelId = `od-cat-group-${section.key}`;
+          return (
+            <div key={section.key} data-catalog-group={section.key} className="rounded-lg border border-slate-200 bg-white">
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={panelId}
+                onClick={() => toggleGroup(section.key)}
+                className="flex min-h-9 w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left text-xs font-semibold text-slate-800 hover:bg-slate-50"
+              >
+                <span className="truncate">{metadataLabel(section, 'title', section.title)}</span>
+                <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-normal text-slate-500">
+                  <span className="rounded-full bg-slate-100 px-1.5 py-0.5 tabular-nums">{section.items.length}</span>
+                  <span aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
+                </span>
+              </button>
+
+              {isOpen && (
+                <div id={panelId} className="grid grid-cols-2 gap-1.5 border-t border-slate-100 p-2">
+                  {section.items.map(({ item, choice }) => {
+                    const symbol = SYMBOL_BY_CATEGORY[item.schema.category];
+                    const customSvg = item.schema.icon ? iconMap.get(item.schema.icon) : undefined;
+                    const presets = item.schema.presets ?? [];
+                    const hasPresets = presets.length > 0;
+                    const blocked = choice.blockedReason;
+                    return (
+                      <button
+                        key={item.block_id}
+                        type="button"
+                        disabled={disabled || !!blocked}
+                        title={blocked ?? item.block_id}
+                        data-block-id={item.block_id}
+                        data-has-presets={hasPresets ? 'true' : undefined}
+                        onClick={() => {
+                          if (hasPresets) {
+                            const scroller = rootSectionRef.current?.closest<HTMLElement>('[data-studio-field-scroll], .overflow-y-auto');
+                            savedScrollTopRef.current = scroller?.scrollTop ?? 0;
+                            returnFocusBlockIdRef.current = item.block_id;
+                            setPresetItemId(item.block_id);
+                          } else {
+                            onInsertBlock(parentId, item.block_id);
+                          }
+                        }}
+                        className="flex min-w-0 items-center gap-2 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-left hover:border-sky-300 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-sky-600 disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        {customSvg ? (
+                          <span
+                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-sky-50 text-sky-700 [&>svg]:h-3.5 [&>svg]:w-3.5"
+                            aria-hidden="true"
+                            dangerouslySetInnerHTML={{ __html: customSvg }}
+                          />
+                        ) : (
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-sky-50 text-xs font-semibold text-sky-700" aria-hidden="true">
+                            {symbol}
+                          </span>
+                        )}
+                        <span className="min-w-0 flex-1 truncate text-xs font-medium text-slate-800">
+                          {metadataLabel(item.schema, 'title', item.schema.title)}
                         </span>
-                      )}
-                      <span className="break-words text-xs font-semibold text-slate-800">{metadataLabel(item.schema, 'title', item.schema.title)}</span>
-                      <span className="break-words text-[11px] text-slate-500">{blocked ?? item.block_id}</span>
-                    </button>
-                    {presets.length > 0 && (
-                      <div className="grid grid-cols-2 gap-1.5 pl-1">
-                        {presets.map(preset => {
-                          const presetBlocked = insertionReason(item.schema, preset.key);
-                          return (
-                            <button
-                              key={`${item.block_id}:${preset.key}`}
-                              type="button"
-                              disabled={disabled || !!presetBlocked}
-                              title={presetBlocked ?? preset.title}
-                              onClick={() => onInsertBlock(parentId, item.block_id, preset.key)}
-                              data-preset-key={preset.key}
-                              className="rounded border border-slate-200 bg-slate-50 px-2 py-1.5 text-left text-[11px] font-medium text-slate-700 hover:border-sky-300 hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              {metadataLabel(preset, 'title', preset.title)}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+                        {hasPresets && <span aria-hidden="true" className="shrink-0 text-[11px] text-slate-400">›</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
 
       {compatibleItems.length === 0 && (
         <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-sm text-slate-500">

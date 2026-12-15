@@ -310,3 +310,79 @@ test('BX06 blockCatalogGroups covers all 99 Core blocks uniquely across 13 group
     'layout',
   );
 });
+
+test('BX07 blockInsertionChoices simulates each candidate at most once per render and allows col_1 fallback at 510/512 nodes', async () => {
+  const { readFileSync } = await import('node:fs');
+  const catalogJson = JSON.parse(readFileSync(fileURLToPath(new URL('../../contracts/core-catalog.json', import.meta.url)), 'utf8'));
+  const [choicesBundle, visBundle] = await Promise.all([
+    build({
+      entryPoints: [fileURLToPath(new URL('../src/studio/blockInsertionChoices.ts', import.meta.url))],
+      bundle: true,
+      write: false,
+      platform: 'node',
+      format: 'esm',
+    }),
+    build({
+      entryPoints: [fileURLToPath(new URL('../src/builder/document/visual_insertion.ts', import.meta.url))],
+      bundle: true,
+      write: false,
+      platform: 'node',
+      format: 'esm',
+    }),
+  ]);
+  const { createInsertionChoiceEvaluator } = await import('data:text/javascript;base64,' + Buffer.from(choicesBundle.outputFiles[0].text).toString('base64'));
+  const { insertVisualBlock } = await import('data:text/javascript;base64,' + Buffer.from(visBundle.outputFiles[0].text).toString('base64'));
+
+  const catalogItems = Object.entries(catalogJson.blocks).map(([block_id, entry]) => ({
+    block_id,
+    owner_kind: 'core',
+    owner_id: 'core',
+    status: 'active',
+    declaration_state: 'declared',
+    schema: entry.schema,
+  }));
+
+  // 510 nodes inside root section -> row -> col -> 507 texts = 510 total nodes.
+  const manyTexts = Array.from({ length: 507 }, (_, i) => ({ id: `t-${i}`, block_id: 'core/text', props: { content: 'x' } }));
+  const doc510 = {
+    schema_version: 1,
+    blocks: [{
+      id: 's1', block_id: 'core/section',
+      children: [{ id: 'r1', block_id: 'core/row', children: [{ id: 'c1', block_id: 'core/column', children: manyTexts }] }],
+    }],
+  };
+  const simCalls = new Map();
+  const countingSim = (doc, blockId, parentId, cat, ctx, presetKey) => {
+    const key = `${blockId}::${presetKey ?? ''}`;
+    simCalls.set(key, (simCalls.get(key) ?? 0) + 1);
+    return insertVisualBlock(doc, blockId, parentId, cat, ctx, presetKey);
+  };
+  const evaluator = createInsertionChoiceEvaluator({
+    document: doc510,
+    parentId: 's1',
+    parentLoc: { node: doc510.blocks[0], parentId: null, path: [0], depth: 1 },
+    parentSchema: catalogJson.blocks['core/section'].schema,
+    blockSchemas: catalogItems,
+    contextTarget: { kind: 'entry_body', type_key: 'post' },
+    insideLoop: false,
+    labels: {
+      contentSlotLimit: 'slot', listLimit: 'list', patternLimit: 'pattern',
+      depthLimit: 'depth', nodeLimit: '512-node limit', byteLimit: '8 MiB limit', cannotAdd: 'cannot add',
+    },
+    simulate: countingSim,
+  });
+
+  const rowItem = catalogItems.find(i => i.block_id === 'core/row');
+  for (let pass = 0; pass < 3; pass++) {
+    assert.equal(evaluator.isCompatibleWithContext(rowItem), true);
+    const evalRes = evaluator.evaluateBlock(rowItem);
+    assert.equal(evalRes.defaultBlockedReason, '512-node limit');
+    assert.equal(evalRes.hasAnyValidPreset, true);
+    assert.equal(evalRes.blockedReason, null);
+    assert.equal(evaluator.evaluateCandidate(rowItem.schema, 'col_1'), null);
+    assert.equal(evaluator.evaluateCandidate(rowItem.schema, 'col_2'), '512-node limit');
+  }
+  assert.equal(simCalls.get('core/row::'), 1);
+  assert.equal(simCalls.get('core/row::col_1'), 1);
+  assert.equal(simCalls.get('core/row::col_2'), 1);
+});
