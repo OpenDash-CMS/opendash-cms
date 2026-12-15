@@ -43,8 +43,10 @@ fn expression(t:&Table,col:&str,source:bool)->String{
  }
  format!("[{col}]")
 }
-fn select(t:&Table,source:bool)->String{
- let cols=t.columns.iter().map(|c|{let v=expression(t,c,source);format!("typeof({v}),{v}")}).collect::<Vec<_>>().join(",");
+fn select(t:&Table,source:bool,inserting:bool)->String{
+ let cols=t.columns.iter().map(|c|{let v=if t.name=="installed_packages" && matches!(c.as_str(),"content_digest"|"file_digests_json") && !inserting {
+ format!("CASE WHEN kind='theme' AND source_origin='folder' THEN NULL ELSE [{c}] END")
+ }else{expression(t,c,source)};format!("typeof({v}),{v}")}).collect::<Vec<_>>().join(",");
  let filter=if t.rule==Disposition::Registrations{"WHERE owner_kind!='core'"}else{""};
  let keys=if t.keys.is_empty(){&t.columns}else{&t.keys};
  let order=keys.iter().map(|c|format!("[{c}]")).collect::<Vec<_>>().join(",");
@@ -55,7 +57,7 @@ async fn transfer(src:&mut SqliteConnection,mut dst:Option<&mut SqliteConnection
  let names=t.columns.iter().map(|s|format!("[{s}]")).collect::<Vec<_>>().join(",");
  let placeholders=vec!["?";t.columns.len()].join(",");
  let insert=format!("INSERT INTO [{}] ({names}) VALUES ({placeholders})",t.name);
- let mut stream=sqlx::query(AssertSqlSafe(select(t,source))).fetch(&mut *src);
+ let mut stream=sqlx::query(AssertSqlSafe(select(t,source,dst.is_some()))).fetch(&mut *src);
  while let Some(row)=poll_fn(|cx|stream.as_mut().poll_next(cx)).await{
  let row=row.map_err(|_|"read_row")?;
  let mut query=sqlx::query(AssertSqlSafe(insert.clone()));

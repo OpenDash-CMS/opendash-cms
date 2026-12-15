@@ -1,5 +1,6 @@
 //! Snapshot-only operations. No server bootstrap and no live site defaults.
 mod files;
+mod publish;
 use crate::storage::v1_migration as storage;
 use files::*;
 use opendash_core::v1_migration::MigrationPlan;
@@ -32,7 +33,8 @@ async fn prepare(r:&Request)->Result<(MigrationPlan,Scratch,Inventory)>{
  space(parent,inv.bytes)?;
  let scratch=scratch(parent)?;
  require(inventory(&r.source,Some(&scratch.0))?==inv,"snapshot_changed")?;
- let (version,counts,excluded,transformations)=storage::inspect(&scratch.0).await?;
+ let (version,mut counts,excluded,transformations)=storage::inspect(&scratch.0).await?;
+ if version!=1{counts.insert("folder_theme_refreshes".into(),storage::packages(&scratch.0,&inv.files,version).await?);}
  let plan=MigrationPlan{version:1,source_profile:version,source_digest:inv.digest()?,manifest_digest:hash(&raw),
  executable_digest:stream(&std::env::current_exe().map_err(|_|"binary")?,None)?,target_checksum:storage::baseline()?,
  mapping_digest:hash(&serde_json::to_vec(&transformations).map_err(|_|"rules")?),bytes:inv.bytes,files:inv.files.len(),
@@ -48,8 +50,7 @@ pub async fn run(operation:&str,r:Request)->Result<(MigrationPlan,String)>{
  require(inventory(&r.source,None)?==inv,"snapshot_changed")?;
  if operation=="plan"{write(&r.plan,&data)?;}else{
  require(plan.source_profile!=1 && r.digest.as_ref()==Some(&digest) && read(&r.plan)?==data,"stale_plan")?;
- let _=source;
- return Err("build_unavailable");
+ publish::execute(operation=="build",&r,&plan,&source.0,&inv,&digest).await?;
  }
  Ok((plan,digest))
 }

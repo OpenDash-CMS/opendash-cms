@@ -31,16 +31,21 @@ pub(crate) async fn build(version:i64,source:&Path,root:&Path)->Result<()>{
  let p=profile(version)?;
  let mut src=readonly(&source.join(DB)).await?;
  let paths=SitePaths::resolve_from(Some(root.as_os_str().to_owned()),None,root);
- let owner=SiteCoordinator::acquire(paths).map_err(|_|"destination_lock")?;
+ let owner=std::sync::Arc::new(SiteCoordinator::acquire(paths).map_err(|_|"destination_lock")?);
  let _lease=owner.admit_mutation().map_err(|_|"lease")?;
  let file=root.join(DB);
  require(!file.try_exists().map_err(|_|"destination")?,"existing_db")?;
  let db=storage::init_db_with_options(&file,false,false,None).await.map_err(|_|"baseline_init")?;
  let result=async{
  import(&mut src,&db,&p).await?;
+ super::packages::sync_folder_hashes(&db,root).await?;
  storage::theme::refresh_theme_source_media(&db,&root.join("themes")).await.map_err(|_|"theme_media")?;
  storage::search::rebuild_search_index(&db).await.map_err(|_|"search")?;
  storage::seo::request_sitemap_rebuild(&db).await.map_err(|_|"sitemap")?;
+ let recovery=crate::config::RecoveryState::new(false);
+ for _ in 0..10000 {
+ if !storage::seo::run_sitemap_index_chunk(&db,owner.clone(),recovery.clone(),true).await.map_err(|_|"sitemap_chunk")?{break;}
+ }
  let (busy,_,_):(i64,i64,i64)=sqlx::query_as("PRAGMA wal_checkpoint(TRUNCATE)").fetch_one(&db).await.map_err(|_|"checkpoint")?;
  require(busy==0,"checkpoint")
  }.await;
