@@ -328,16 +328,16 @@ export function parseSiteTzToUtcIso(
   }
 
   const tz = siteTimezone || 'UTC';
-  // Two-step fixed-point offset solve handles DST transitions accurately.
+  // Keep the original tie-break for repeated wall times. A skipped time has no fixed point.
   let guess = targetAsUtc;
   for (let i = 0; i < 3; i += 1) {
     const p = getTzParts(new Date(guess), tz);
     const displayedUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second, 0);
     const diff = targetAsUtc - displayedUtc;
-    if (diff === 0) break;
+    if (diff === 0) return new Date(guess).toISOString().replace(/\.\d{3}Z$/, 'Z');
     guess += diff;
   }
-  return new Date(guess).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  return '';
 }
 
 export function readWidthColsClass(width?: FieldSpec['width']): string {

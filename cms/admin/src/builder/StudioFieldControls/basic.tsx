@@ -1,3 +1,4 @@
+import { NumericInput } from '../../fields/controls/NumericInput.tsx';
 import { metadataLabel } from '../../i18n/metadata.ts';
 import {
   FIELD_CONTROL_GRID_CLASS,
@@ -157,34 +158,12 @@ export function RangeNumberControl({
             }}
             className={`h-1.5 min-w-0 flex-1 cursor-pointer ${isAdmin ? 'accent-od-accent' : 'accent-sky-600'}`}
           />
-          <div
-            className={
-              isAdmin
-                ? 'flex h-9 items-center rounded-md border border-zinc-300 bg-white px-2.5 focus-within:border-od-accent'
-                : 'flex h-7 items-center rounded-md border border-zinc-300 bg-white px-1.5'
-            }
-          >
-            <input
-              id={inputId}
-              type="number"
-              min={min}
-              max={max}
-              step={step}
-              value={value ?? ''}
+          <div className="flex max-w-[48%] flex-wrap items-center justify-end gap-1">
+            <NumericInput id={inputId} min={min} max={max} step={step} value={value}
               placeholder={placeholder ?? (fallbackValue !== undefined ? String(fallbackValue) : '')}
-              disabled={disabled}
-              onChange={e => {
-                const raw = e.target.value;
-                if (raw === '') {
-                  onChange(undefined);
-                  return;
-                }
-                const n = Number(raw);
-                if (Number.isFinite(n)) onChange(n);
-              }}
-              className={`${isAdmin ? 'w-14 text-sm' : 'w-11 text-xs'} bg-transparent text-right font-mono text-zinc-900 tabular-nums focus:outline-none`}
-            />
-            {unit && <span className="ml-1 text-[10px] font-medium text-zinc-500">{unit}</span>}
+              disabled={disabled} onChange={n => onChange(n ?? undefined)}
+              className={`min-w-0 max-w-full rounded-md border border-zinc-300 bg-white px-2 text-right font-mono tabular-nums focus-visible:outline-2 focus-visible:outline-od-accent ${isAdmin ? 'h-9 w-24 text-sm' : 'h-8 w-20 text-xs'}`} />
+            {unit && <span className="text-xs text-zinc-600">{unit}</span>}
           </div>
         </div>
       </div>
