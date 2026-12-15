@@ -413,3 +413,20 @@ it('covers the exact block control matrix, including nested selects and non-pers
   assert.equal(fixture.filter(f=>!['accordion','tab','message'].includes(f.type)).length,32);
   for (const c of matrix) assert.equal(c.expected===undefined,c.operation==='navigate');
 });
+
+it('distinguishes fallback, legacy values and resettable device overrides', () => {
+  const state = helpers.responsiveState;
+  assert.equal(state(undefined,'mobile',0).source,'default');
+  assert.equal(state(undefined,'tablet').source,'unset');
+  assert.equal(state(0,'mobile',1).source,'shared');
+  assert.equal(state({top:0},'mobile').source,'shared');
+  const raw = {desktop:4,tablet:0,mobile:null};
+  assert.deepEqual(state(raw,'mobile'),{source:'tablet',current:0,afterReset:raw,canReset:false});
+  assert.deepEqual(state(raw,'desktop').afterReset,{desktop:4});
+  assert.equal(state({mobile:0},'mobile').afterReset,undefined);
+  assert.equal(state({tablet:12},'desktop',10).current,10);
+  assert.equal(state({tablet:12},'desktop').afterReset,undefined);
+  assert.deepEqual(state({desktop:4,mobile:4},'mobile').afterReset,{desktop:4});
+  assert.equal(state({desktop:4,mobile:4},'mobile').source,'own');
+  assert.deepEqual(raw,{desktop:4,tablet:0,mobile:null});
+});

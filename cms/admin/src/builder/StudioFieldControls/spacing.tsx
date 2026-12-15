@@ -1,3 +1,4 @@
+import { SpacingInput } from '../../fields/controls/SpacingInput.tsx';
 import { metadataLabel } from '../../i18n/metadata.ts';
 import {
   FIELD_CONTROL_GRID_CLASS,
@@ -67,23 +68,14 @@ export function SpacingBoxControl({
     } else if (mode === 'xy' && !(curT === curB && curL === curR)) {
       setMode('sides');
     }
-  }, [mode, curT, curR, curB, curL]);
-
-  const snapPx = (px: number): number => {
-    const clamped = Math.min(max, Math.max(min, Math.round(px)));
-    if (!twSteps.length) return clamped;
-    const nearest = twSteps.reduce((best, step) =>
-      Math.abs(step * 4 - clamped) < Math.abs(best * 4 - clamped) ? step : best,
-    );
-    return nearest * 4;
-  };
+  }, [curT, curR, curB, curL]);
 
   const emitBox = (nextT: number, nextR: number, nextB: number, nextL: number) => {
     onChange({
-      top: Math.min(max, Math.max(min, Math.round(nextT))),
-      right: Math.min(max, Math.max(min, Math.round(nextR))),
-      bottom: Math.min(max, Math.max(min, Math.round(nextB))),
-      left: Math.min(max, Math.max(min, Math.round(nextL))),
+      top: Math.min(max, Math.max(min, nextT)),
+      right: Math.min(max, Math.max(min, nextR)),
+      bottom: Math.min(max, Math.max(min, nextB)),
+      left: Math.min(max, Math.max(min, nextL)),
     });
   };
 
@@ -108,7 +100,7 @@ export function SpacingBoxControl({
           className={
             isAdmin
               ? 'h-9 w-full rounded-md border border-zinc-300 bg-white px-2 font-mono text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent'
-              : 'h-7 w-full rounded border border-zinc-300 bg-white px-1 font-mono text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-sky-600'
+              : 'h-8 w-full rounded border border-zinc-300 bg-white px-1 font-mono text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-sky-600'
           }
         >
           {matched === null && <option value="">{currentPx}px</option>}
@@ -121,37 +113,24 @@ export function SpacingBoxControl({
       );
     }
     return (
-      <input
-        type="number"
-        min={min}
-        max={max}
-        step={unit === 'px' ? 1 : 'any'}
-        disabled={disabled}
-        aria-label={ariaLabel}
-        data-testid={sideTestId}
-        value={currentPx}
-        onChange={e => {
-          const parsed = Number(e.target.value);
-          if (Number.isFinite(parsed)) {
-            onUpdatePx(Math.min(max, Math.max(min, unit === 'px' ? Math.round(parsed) : parsed)));
-          }
-        }}
+      <SpacingInput value={currentPx} min={min} max={max} unit={unit} disabled={disabled}
+        label={ariaLabel} testId={sideTestId} update={onUpdatePx}
         className={
           isAdmin
             ? 'h-9 w-full rounded-md border border-zinc-300 bg-white px-2 text-center font-mono text-sm text-zinc-900 tabular-nums focus-visible:outline-2 focus-visible:outline-od-accent'
-            : 'h-7 w-full rounded border border-zinc-300 bg-white px-1 text-center font-mono text-xs text-zinc-900 tabular-nums focus-visible:outline-2 focus-visible:outline-sky-600'
+            : 'h-8 w-full rounded border border-zinc-300 bg-white px-1 text-center font-mono text-xs text-zinc-900 tabular-nums focus-visible:outline-2 focus-visible:outline-sky-600'
         }
       />
     );
   };
 
   return (
-    <div className={`${FIELD_CONTROL_GRID_CLASS} min-w-0 max-w-full`} data-testid={testIdPrefix}>
+    <div className={`${FIELD_CONTROL_GRID_CLASS} od-spacing min-w-0 max-w-full`} data-testid={testIdPrefix}>
       <div className="flex min-w-0 items-center gap-1.5">
         <span className={fieldLabelTextClass(variant)}>{label}</span>
         <ResponsiveDot info={responsiveInfo} />
       </div>
-      <div className="flex min-w-0 flex-wrap items-center justify-end gap-1">
+      <div className="od-spacing-modes col-span-full flex min-w-0 flex-wrap items-center gap-2">
         <div className="inline-flex max-w-full flex-wrap rounded border border-zinc-200 bg-zinc-100/80 p-0.5">
           {([
             { id: 'equal', label: __("Equal") },
@@ -165,7 +144,7 @@ export function SpacingBoxControl({
               aria-pressed={mode === opt.id}
               data-testid={testIdPrefix ? `${testIdPrefix}-mode-${opt.id}` : undefined}
               onClick={() => setMode(opt.id)}
-              className={'rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors ' +
+              className={'rounded px-1.5 py-0.5 text-xs font-medium transition-colors ' +
                 (mode === opt.id
                   ? (isAdmin ? 'bg-od-accent font-semibold text-white' : 'bg-sky-600 font-semibold text-white')
                   : 'text-zinc-600 hover:text-zinc-900')}
@@ -183,13 +162,8 @@ export function SpacingBoxControl({
                 disabled={disabled}
                 aria-pressed={unitMode === u}
                 data-testid={testIdPrefix ? `${testIdPrefix}-unit-${u}` : undefined}
-                onClick={() => {
-                  if (u === 'tw' && !allAligned && definedSides.length > 0) {
-                    emitBox(snapPx(curT), snapPx(curR), snapPx(curB), snapPx(curL));
-                  }
-                  setUnitMode(u);
-                }}
-                className={'rounded px-1.5 py-0.5 text-[10px] font-semibold transition-colors ' +
+                onClick={() => setUnitMode(u)}
+                className={'rounded px-1.5 py-0.5 text-xs font-semibold transition-colors ' +
                   (unitMode === u
                     ? (isAdmin ? 'bg-od-accent text-white' : 'bg-sky-600 text-white')
                     : 'text-zinc-600 hover:text-zinc-900')}
@@ -221,7 +195,7 @@ export function SpacingBoxControl({
       {mode === 'xy' && (
         <div className="grid grid-cols-2 gap-2">
           <label className="space-y-0.5">
-            <span className="block text-[10px] text-zinc-500">
+            <span className="block text-xs text-zinc-500">
               {__("Horizontal ({{unit}})", { unit: unitMode === 'tw' && allowTw ? `${propPrefix}x-*` : unit })}
             </span>
             {renderTwOrPxField(
@@ -232,7 +206,7 @@ export function SpacingBoxControl({
             )}
           </label>
           <label className="space-y-0.5">
-            <span className="block text-[10px] text-zinc-500">
+            <span className="block text-xs text-zinc-500">
               {__("Vertical ({{unit}})", { unit: unitMode === 'tw' && allowTw ? `${propPrefix}y-*` : unit })}
             </span>
             {renderTwOrPxField(
@@ -254,7 +228,7 @@ export function SpacingBoxControl({
             { key: 'left', label: __("Left"), val: curL, apply: (v: number) => emitBox(curT, curR, curB, v) },
           ] as const).map(side => (
             <label key={side.key} className="space-y-0.5 text-center">
-              <span className="block text-[10px] text-zinc-500">{metadataLabel(side, 'label', side.label)}</span>
+              <span className="block text-xs text-zinc-500">{metadataLabel(side, 'label', side.label)}</span>
               {renderTwOrPxField(
                 `${label} ${side.label}`,
                 side.val,

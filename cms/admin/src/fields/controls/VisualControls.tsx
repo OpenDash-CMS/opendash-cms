@@ -43,6 +43,7 @@ export const ColorControl: React.FC<{
     <ColorSwatchControl
       id={id}
       label={metadataLabel(field, 'label', field.label)}
+      allowAlpha={field.allow_alpha}
       value={strVal}
       disabled={disabled}
       variant={variant}

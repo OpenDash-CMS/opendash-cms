@@ -1,3 +1,4 @@
+import { prepareFields, whenFieldsReady } from '../../fields/usePendingInput.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
 import { ApiClientError } from '../../api/client.ts';
@@ -142,10 +143,13 @@ export function useEntryAutosave(options: UseEntryAutosaveOptions): UseEntryAuto
   }, [abortAndClearInflight]);
 
   const runAutosaveRef = useRef<() => Promise<void>>(async () => undefined);
+  useEffect(() => whenFieldsReady(() => {
+    if (mountedRef.current && enabledRef.current && dirtyRef.current) void runAutosaveRef.current();
+  }), []);
   runAutosaveRef.current = async () => {
     clearTimers();
     if (
-      !enabledRef.current ||
+      !prepareFields('autosave') || !enabledRef.current ||
       !dirtyRef.current ||
       bannerPendingRef.current ||
       !csrfTokenRef.current ||
@@ -299,7 +303,7 @@ export function useEntryAutosave(options: UseEntryAutosaveOptions): UseEntryAuto
   useEffect(() => {
     const onPageHide = () => {
       if (
-        !enabledRef.current ||
+        !prepareFields('autosave') || !enabledRef.current ||
         !dirtyRef.current ||
         bannerPendingRef.current ||
         !csrfTokenRef.current ||

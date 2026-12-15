@@ -1,3 +1,4 @@
+import { prepareFields } from '../../fields/usePendingInput.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
@@ -358,6 +359,7 @@ export function TermEditPage({
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!prepareFields()) return;
     if (
       !user ||
       !csrfToken ||

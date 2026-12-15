@@ -1,3 +1,4 @@
+import { prepareFields } from '../../fields/usePendingInput.ts';
 import { reconcileSeoAcceptance } from "./seoDraft.ts";
 import { useEditorSaveShortcut } from './useEditorSaveShortcut.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
@@ -648,6 +649,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   };
 
   const handleSave = async (intent?: 'draft' | 'published', navigateOnCreate = true): Promise<number | null> => {
+    if (!prepareFields()) return null;
     lastSaveErrorRef.current = null;
     if (isPattern || !config || !csrfToken || saving || saveInFlightRef.current || !draftRef.current || !user) return null;
     if (!flushRichTextEditors()) {

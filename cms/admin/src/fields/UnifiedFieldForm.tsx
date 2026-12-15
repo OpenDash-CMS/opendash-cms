@@ -1,3 +1,4 @@
+import { ResponsiveActions } from './controls/ResponsiveActions.tsx';
 import { FieldShell } from './controls/FieldShell.tsx';
 import { metadataLabel } from '../i18n/metadata.ts';
 import { displayMetadata } from '../i18n/metadata.ts';
@@ -6,10 +7,9 @@ import { useI18n } from '../i18n/index.tsx';
 import { evaluateConditions } from './conditions.ts';
 import { FieldVariantContext, LEFT_LABEL_EXEMPT_TYPES } from './fieldControlTheme.ts';
 import {
-  isResponsiveMap,
+  responsiveState,
   isUiOnlyFieldType,
   readWidthColsClass,
-  resolveResponsiveValue,
   writeResponsiveValue,
 } from './helpers.ts';
 import type {
@@ -17,8 +17,6 @@ import type {
   FieldSpec,
   FieldSurfaceVariant,
   FieldViewport,
-  ResponsiveDotInfo,
-  ResponsiveValue,
 } from './types.ts';
 import { NumberControl, RangeControl, TextControl, TextareaControl } from './controls/BasicControls.tsx';
 import { SecretControl } from './controls/SecretControl.tsx';
@@ -127,16 +125,6 @@ function groupItemsIntoSegments(items: readonly FieldSpec[]): Segment[] {
   return segments;
 }
 
-function summarizeResponsiveValue(raw: unknown): string {
-  if (!isResponsiveMap(raw)) return '';
-  const r = raw as ResponsiveValue<unknown>;
-  const parts: string[] = [];
-  if (r.desktop !== undefined) parts.push(`D:${typeof r.desktop === 'object' ? '...' : String(r.desktop)}`);
-  if (r.tablet !== undefined) parts.push(`T:${typeof r.tablet === 'object' ? '...' : String(r.tablet)}`);
-  if (r.mobile !== undefined) parts.push(`M:${typeof r.mobile === 'object' ? '...' : String(r.mobile)}`);
-  return parts.join(' · ');
-}
-
 export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   fields,
   context,
@@ -227,49 +215,18 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
       const errMsg = fieldErrors?.[fullKey] ?? fieldErrors?.[field.key];
 
       const isResp = Boolean(field.responsive && context === 'studio_block');
-      let effectiveVal = rawValue ?? (context === 'studio_block' ? field.default : undefined);
-      let responsiveInfo: ResponsiveDotInfo | undefined;
-      if (isResp) {
-        const resolved = resolveResponsiveValue(rawValue, viewport, field.default);
-        effectiveVal = resolved.current;
-        const mapObj = isResponsiveMap(rawValue) ? (rawValue as ResponsiveValue<unknown>) : {};
-        const differs =
-          viewport !== 'desktop'
-            ? mapObj[viewport] !== undefined
-            : mapObj.tablet !== undefined || mapObj.mobile !== undefined;
-        responsiveInfo = {
-          differs,
-          summary: summarizeResponsiveValue(rawValue) || __("Inherited value"),
-          viewport,
-          onReset: () => {
-            if (viewport === 'desktop') {
-              const desktopOnly = mapObj.desktop;
-              onScopeChange({
-                ...scopeValues,
-                [field.key]: desktopOnly !== undefined ? { desktop: desktopOnly } : {},
-              });
-            } else {
-              onScopeChange({
-                ...scopeValues,
-                [field.key]: writeResponsiveValue(rawValue, viewport, undefined),
-              });
-            }
-          },
-        };
-      }
-
+      const responsive = isResp ? responsiveState(rawValue, viewport, field.default) : null;
+      const effectiveVal = responsive ? responsive.current : rawValue ?? (context === 'studio_block' ? field.default : undefined);
+      const commit = (next: unknown) => {
+        const values = { ...scopeValues };
+        if (isResp && next === undefined) delete values[field.key];
+        else values[field.key] = next;
+        onScopeChange(values);
+      };
       const emitValue = (nextVal: unknown) => {
-        if (isResp) {
-          onScopeChange({
-            ...scopeValues,
-            [field.key]: writeResponsiveValue(rawValue, viewport, nextVal),
-          });
-        } else {
-          onScopeChange({
-            ...scopeValues,
-            [field.key]: nextVal,
-          });
-        }
+        if (!isResp) return commit(nextVal);
+        const updated = writeResponsiveValue(rawValue, viewport, nextVal);
+        commit(Object.keys(updated).length ? updated : undefined);
       };
 
       const renderControl = (): React.ReactNode => {
@@ -286,7 +243,6 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                 field={field}
                 value={effectiveVal}
                 disabled={isFieldDisabled}
-                responsiveInfo={responsiveInfo}
                 onChange={emitValue}
               />
             );
@@ -296,7 +252,6 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                 field={field}
                 value={effectiveVal}
                 disabled={isFieldDisabled}
-                responsiveInfo={responsiveInfo}
                 onChange={emitValue}
               />
             );
@@ -355,7 +310,6 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                 contextTypeKey={contextTypeKey}
                 locale={locale}
                 disabled={isFieldDisabled}
-                responsiveInfo={responsiveInfo}
                 onChange={emitValue}
                 onApiError={onApiError}
               />
@@ -368,7 +322,6 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                 field={field}
                 value={effectiveVal}
                 disabled={isFieldDisabled}
-                responsiveInfo={responsiveInfo}
                 onChange={emitValue}
               />
             );
@@ -398,7 +351,6 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
                 field={field}
                 value={effectiveVal}
                 disabled={isFieldDisabled}
-                responsiveInfo={responsiveInfo}
                 onChange={emitValue}
               />
             );
@@ -470,6 +422,8 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
           className={`${spanClass} space-y-1 ${useLeftLabel ? 'od-label-left' : ''}`.trim()}
           hint={field.type !== 'group' && field.instructions ? metadataLabel(field, 'instructions', field.instructions) : undefined}
           error={errMsg}>
+          {responsive && <ResponsiveActions state={responsive} viewport={viewport}
+            disabled={isFieldDisabled} onReset={() => commit(responsive.afterReset)} />}
           {renderControl()}
         </FieldShell>
       );

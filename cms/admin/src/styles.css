@@ -296,3 +296,15 @@
   .od-gallery-item { display: flex; align-items: center; flex-wrap: wrap; }
   .od-thumbnail { height: 48px; width: 56px; }
 }
+
+.od-spacing > :first-child { grid-column: 1 / -1; }
+.od-spacing-modes > div { display: flex; min-width: 0; flex: 1 1 192px; flex-wrap: wrap; }
+.od-spacing-modes button { flex: 1 1 auto; }
+.od-spacing label { min-width: 0; }
+.od-spacing select, .od-spacing input { text-align: center; }
+@container field (width < 320px) {
+  .od-spacing-modes { flex-direction: column; align-items: stretch; }
+  .od-spacing-modes > div { flex: none; }
+  .od-spacing label.flex { flex-wrap: wrap; }
+  .od-spacing label.flex > div { flex-basis: 90px; }
+}

@@ -1,3 +1,4 @@
+import { prepareFields } from '../fields/usePendingInput.ts';
 import type { MutableRefObject } from 'react';
 import * as api from '../api/client.ts';
 import { putMenuSlots, type MenuSlotsSnapshot } from '../api/menus.ts';
@@ -280,6 +281,7 @@ export function useStudioMode1Controller(p: StudioMode1ControllerParams) {
           : undefined;
 
   const handleSaveMode1 = async () => {
+    if (!prepareFields()) return;
     if (
       !p.active || !p.user || !p.csrfToken || p.loading || p.savingRef.current || !p.mode1Dirty
       || p.conflict || (p.templateDirty && !p.templateCanSave)

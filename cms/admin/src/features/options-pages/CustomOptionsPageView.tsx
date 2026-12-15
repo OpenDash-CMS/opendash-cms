@@ -1,3 +1,4 @@
+import { prepareFields } from '../../fields/usePendingInput.ts';
 import { metadataLabel } from '../../i18n/metadata.ts';
 import { evaluateConditions } from '../../fields/conditions.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
@@ -289,6 +290,7 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
 
   const handleSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!prepareFields()) return;
     if (!snapshot || !csrfToken || saving) return;
 
     const allRootSpecs = sortedGroups.flatMap(g => g.fields);

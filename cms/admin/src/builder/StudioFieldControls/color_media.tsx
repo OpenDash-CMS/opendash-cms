@@ -1,3 +1,4 @@
+import { usePendingInput } from '../../fields/usePendingInput.ts';
 import { metadataLabel } from '../../i18n/metadata.ts';
 import { ADMIN_CONTROL_CLASS, AdminButton } from '../../components/AdminPrimitives.tsx';
 import {
@@ -12,7 +13,7 @@ import { mediaThumbnailUrl } from '../../api/media.ts';
 import type { MediaFieldKind } from '../../fields/types.ts';
 import { RESET_BTN_CLASS } from './shared.tsx';
 export function ColorSwatchControl({
-  id, label, value, disabled = false, variant = 'studio', testId, footer, onChange,
+  id, label, value, disabled = false, variant = 'studio', testId, footer, allowAlpha = true, onChange,
 }: {
   id?: string;
   label: string;
@@ -21,6 +22,7 @@ export function ColorSwatchControl({
   variant?: FieldSurfaceVariant;
   testId?: string;
   footer?: ReactNode;
+  allowAlpha?: boolean;
   onChange: (next: string) => void;
 }) {
   const { __, _x } = useI18n();
@@ -48,8 +50,11 @@ export function ColorSwatchControl({
   const inputId = id ?? autoId;
   const [typedColor, setTypedColor] = useState(value);
   const [invalidColor, setInvalidColor] = useState(false);
+  const draft = usePendingInput(invalidColor, () => { setTypedColor(value); setInvalidColor(false); });
   useEffect(() => { setTypedColor(value); setInvalidColor(false); }, [value]);
-  const hexValue = /^#[0-9a-fA-F]{6}$/.test(value) ? value : (themeColors.find(color => /^#[0-9a-fA-F]{6}$/.test(color.value))?.value ?? '#000000');
+  const alpha = allowAlpha && /^#[0-9a-f]{8}$/i.test(value) ? value.slice(7) : '';
+  const hexValue = /^#[0-9a-f]{3}$/i.test(value) ? '#' + [...value.slice(1)].map(c => c+c).join('')
+    : /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value) ? value.slice(0,7) : (themeColors.find(color => /^#[0-9a-fA-F]{6}$/.test(color.value))?.value ?? '#000000');
   const [showTokens, setShowTokens] = useState(value.startsWith('var(--od-token-'));
   const isAdmin = variant === 'admin';
   const actionBtnClass = isAdmin
@@ -77,7 +82,7 @@ export function ColorSwatchControl({
 
       <div className="col-span-full space-y-1.5">
         {!value && <p className="text-[11px] text-zinc-500">{__("Inherited from the theme or parent block")}</p>}
-        <div className="grid grid-cols-5 gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {HEX_SWATCHES.map(swatch => {
             const isTrans = swatch.value === 'transparent';
             const selected = value.toLowerCase() === swatch.value.toLowerCase();
@@ -89,11 +94,11 @@ export function ColorSwatchControl({
                 title={metadataLabel(swatch, 'title', swatch.title)}
                 aria-label={metadataLabel(swatch, 'title', swatch.title)}
                 aria-pressed={selected}
-                onClick={() => onChange(swatch.value)}
+                onClick={() => onChange(/^#[0-9a-f]{6}$/i.test(swatch.value) ? swatch.value + alpha : swatch.value)}
                 style={isTrans ? {
                   backgroundImage: 'linear-gradient(135deg, transparent 43%, #ef4444 45%, #ef4444 55%, transparent 57%)',
                 } : { backgroundColor: swatch.value }}
-                className={'h-6 w-6 shrink-0 rounded-full border transition-transform hover:scale-105 disabled:opacity-45 ' +
+                className={'h-8 w-8 shrink-0 rounded-full border transition-transform hover:scale-105 disabled:opacity-45 ' +
                   (selected
                     ? (isAdmin ? 'border-2 border-od-accent ring-2 ring-od-accent/25' : 'border-2 border-sky-600 ring-2 ring-sky-200')
                     : 'border-zinc-300 bg-white')}
@@ -101,13 +106,13 @@ export function ColorSwatchControl({
             );
           })}
 
-          <label className="relative flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-zinc-300" style={{ backgroundColor: hexValue }} title={__("Choose any color")}>
+          <label className="relative flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-zinc-300" style={{ backgroundColor: hexValue }} title={__("Choose any color")}>
             <input
               type="color"
               value={hexValue}
               disabled={disabled}
               aria-label={__("Choose color for {{label}}", { label })}
-              onChange={e => onChange(e.target.value)}
+              onChange={e => onChange(e.target.value + alpha)}
               className="absolute inset-0 h-full w-full cursor-pointer border-0 bg-transparent p-0 opacity-0"
             />
           </label>
@@ -116,13 +121,14 @@ export function ColorSwatchControl({
         <input
           id={inputId}
           type="text"
+          {...draft}
           value={typedColor}
           disabled={disabled}
           aria-invalid={invalidColor}
           placeholder={__("#hex or var(--od-token-...)")}
           onChange={e => {
             const next = e.target.value; setTypedColor(next);
-            const valid = /^(?:|transparent|#[0-9a-f]{3}|#[0-9a-f]{6}|#[0-9a-f]{8}|var\(--od-token-[a-z0-9-]+\))$/i.test(next);
+            const valid = (allowAlpha || !/^#[0-9a-f]{8}$/i.test(next)) && /^(?:|transparent|#[0-9a-f]{3}|#[0-9a-f]{6}|#[0-9a-f]{8}|var\(--od-token-[a-z0-9-]+\))$/i.test(next);
             setInvalidColor(!valid); if (valid) onChange(next);
           }}
           className={
@@ -132,6 +138,9 @@ export function ColorSwatchControl({
           }
         />
 
+        {invalidColor && <p role="alert" className="text-xs text-rose-700">{__('Invalid color. Press Escape to revert.')}
+          <button type="button" data-revert-field="" onClick={() => { setTypedColor(value); setInvalidColor(false); }} className="underline">{__('Undo')}</button>
+        </p>}
         {showTokens && (
           <div className="flex flex-wrap gap-1 pt-0.5">
             {TOKEN_SWATCHES.map(tok => {

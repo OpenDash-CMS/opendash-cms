@@ -202,6 +202,21 @@ export function resolveResponsiveValue<T>(
   return { current: fallback };
 }
 
+/** Source and reset eligibility must agree even for 0, null and legacy scalar values. */
+export function responsiveState(raw: unknown, viewport: FieldViewport, fallback?: unknown) {
+  const map = isResponsiveMap(raw) ? raw : undefined;
+  const resolved = resolveResponsiveValue(raw, viewport, fallback);
+  const own = map?.[viewport] != null;
+  const source = resolved.inheritedFrom ?? (own ? 'own' : !map && raw != null ? 'shared'
+    : fallback != null ? 'default' : 'unset');
+  const resetKeys: FieldViewport[] = viewport === 'desktop' ? ['tablet', 'mobile'] : [viewport];
+  const canReset = resetKeys.some(key => map?.[key] != null);
+  const remaining = { ...map };
+  if (canReset) for (const key of resetKeys) delete remaining[key];
+  return { current: resolved.current, source, canReset,
+    afterReset: !canReset ? raw : Object.keys(remaining).length ? remaining : undefined };
+}
+
 export function writeResponsiveValue<T>(
   existing: unknown,
   viewport: FieldViewport,
