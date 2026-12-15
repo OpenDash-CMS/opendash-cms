@@ -5,11 +5,13 @@ async fn upgrade_0039_custom_page_keeps_default_slug_redirect_without_blanket_al
     let db = site().await;
 
     let page_id = reading_page(&db, "upgrade-page", true).await;
-    sqlx::query("INSERT INTO entry_public_paths(entry_id,locale,path) VALUES(?, 'vi', '/old-page-custom')")
-        .bind(page_id)
-        .execute(&db)
-        .await
-        .unwrap();
+    sqlx::query(
+        "INSERT INTO entry_public_paths(entry_id,locale,path) VALUES(?, 'vi', '/old-page-custom')",
+    )
+    .bind(page_id)
+    .execute(&db)
+    .await
+    .unwrap();
     let untouched = add_post(&db, "untouched-post", true).await;
 
     let mut tx = db.begin().await.unwrap();
@@ -54,17 +56,21 @@ async fn upgrade_0039_custom_page_keeps_default_slug_redirect_without_blanket_al
 async fn upgrade_0039_custom_page_alias_collision_fails_closed_without_partial_migration() {
     let db = site().await;
     let page_id = reading_page(&db, "upgrade-page", false).await;
-    sqlx::query("INSERT INTO entry_public_paths(entry_id,locale,path) VALUES(?,'vi','/old-page-custom')")
-        .bind(page_id)
-        .execute(&db)
-        .await
-        .unwrap();
+    sqlx::query(
+        "INSERT INTO entry_public_paths(entry_id,locale,path) VALUES(?,'vi','/old-page-custom')",
+    )
+    .bind(page_id)
+    .execute(&db)
+    .await
+    .unwrap();
     let other_id = reading_page(&db, "other-page", false).await;
-    sqlx::query("INSERT INTO entry_public_paths(entry_id,locale,path) VALUES(?,'vi','/upgrade-page')")
-        .bind(other_id)
-        .execute(&db)
-        .await
-        .unwrap();
+    sqlx::query(
+        "INSERT INTO entry_public_paths(entry_id,locale,path) VALUES(?,'vi','/upgrade-page')",
+    )
+    .bind(other_id)
+    .execute(&db)
+    .await
+    .unwrap();
 
     let mut tx = db.begin().await.unwrap();
     sqlx::query("INSERT INTO permalink_route_claims(path,target_kind,target_id,locale) VALUES('/upgrade-page','entry',?,'vi')")

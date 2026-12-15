@@ -87,15 +87,15 @@ async fn upgrade_0081_to_0084_preserves_existing_data_and_adds_commerce_tables()
         .await
         .unwrap();
 
-    sqlx::query("UPDATE site_general_settings SET site_title = 'OpenDash V1 Baseline' WHERE id = 1")
-        .execute(&pool)
-        .await
-        .unwrap();
+    sqlx::query(
+        "UPDATE site_general_settings SET site_title = 'OpenDash V1 Baseline' WHERE id = 1",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
     pool.close().await;
 
-    let pool2 = opendash_engine::storage::init_db(&db_path)
-        .await
-        .unwrap();
+    let pool2 = opendash_engine::storage::init_db(&db_path).await.unwrap();
     pool2.close().await;
 
     let mut conn = SqliteConnection::connect_with(&SqliteConnectOptions::new().filename(&db_path))

@@ -412,7 +412,12 @@ pub async fn verify_restored_db_references(db_path: &Path, site_root: &Path) -> 
     )
     .fetch_one(&pool)
     .await?;
-    if !has_layout || crate::storage::storage_layout::layout_status(&pool).await?.0 != 2 {
+    if !has_layout
+        || crate::storage::storage_layout::layout_status(&pool)
+            .await?
+            .0
+            != 2
+    {
         return Err(ApiError::bad_request(
             "Storage layout format 2 is required.",
         ));

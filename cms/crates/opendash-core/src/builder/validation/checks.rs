@@ -201,9 +201,7 @@ impl<'a> ValidationWalk<'a> {
                     .ok_or(BuilderError::Invalid(
                         "Block descriptor is unavailable or inactive",
                     ))?;
-                if prev.node.block_id.as_str() != canonical_id
-                    || prev.node.props != node.props
-                {
+                if prev.node.block_id.as_str() != canonical_id || prev.node.props != node.props {
                     return Err(BuilderError::Invalid(
                         "Cannot mutate props of inactive block",
                     ));
@@ -296,7 +294,11 @@ impl<'a> ValidationWalk<'a> {
                 super::list_rules::validate_source(&node.props)?;
             }
             schema
-                .validate_values_with_html_policy(&node.props, prev_props, self.allow_unfiltered_html)
+                .validate_values_with_html_policy(
+                    &node.props,
+                    prev_props,
+                    self.allow_unfiltered_html,
+                )
                 .map_err(BuilderError::Invalid)?;
 
             if canonical_id == "core/accordion" && node.is_bound_accordion() {

@@ -296,13 +296,11 @@ async fn migration_0047_fresh_and_populated_preserves_data_sequences_and_trigger
     .fetch_one(&db)
     .await
     .unwrap();
-    sqlx::query(
-        "UPDATE taxonomy_terms SET translation_group_id = 'tg-' || id WHERE id = ?",
-    )
-    .bind(child_cat)
-    .execute(&db)
-    .await
-    .unwrap();
+    sqlx::query("UPDATE taxonomy_terms SET translation_group_id = 'tg-' || id WHERE id = ?")
+        .bind(child_cat)
+        .execute(&db)
+        .await
+        .unwrap();
 
     let post_id: i64 = sqlx::query_scalar(
         "INSERT INTO content_entries(content_type_key, slug, title, values_json, publication_status, primary_category_term_id, locale, translation_group_id)
@@ -341,16 +339,20 @@ async fn migration_0047_fresh_and_populated_preserves_data_sequences_and_trigger
         .execute(&db)
         .await
         .unwrap();
-    sqlx::query("INSERT INTO entry_public_paths(entry_id, locale, path) VALUES(?, 'vi', '/custom-about')")
-        .bind(page_id)
-        .execute(&db)
-        .await
-        .unwrap();
-    sqlx::query("INSERT INTO entry_redirects(locale, source_path, entry_id) VALUES('vi', '/old-about', ?)")
-        .bind(page_id)
-        .execute(&db)
-        .await
-        .unwrap();
+    sqlx::query(
+        "INSERT INTO entry_public_paths(entry_id, locale, path) VALUES(?, 'vi', '/custom-about')",
+    )
+    .bind(page_id)
+    .execute(&db)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO entry_redirects(locale, source_path, entry_id) VALUES('vi', '/old-about', ?)",
+    )
+    .bind(page_id)
+    .execute(&db)
+    .await
+    .unwrap();
 
     let pattern_id: i64 = sqlx::query_scalar(
         "INSERT INTO content_entries(content_type_key, slug, title, values_json, publication_status, content_mode, locale, translation_group_id)
@@ -393,10 +395,12 @@ async fn migration_0047_fresh_and_populated_preserves_data_sequences_and_trigger
     .execute(&db)
     .await
     .unwrap();
-    sqlx::query("INSERT INTO site_menu_slot_versions(theme_id, locale, version) VALUES('starter', 'vi', 4)")
-        .execute(&db)
-        .await
-        .unwrap();
+    sqlx::query(
+        "INSERT INTO site_menu_slot_versions(theme_id, locale, version) VALUES('starter', 'vi', 4)",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
 
     let entry_seq_before: i64 =
         sqlx::query_scalar("SELECT seq FROM sqlite_sequence WHERE name='content_entries'")

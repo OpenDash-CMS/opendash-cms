@@ -106,8 +106,7 @@ pub async fn theme_activate(
                 .into_iter()
                 .find(|f| f.theme_id == id && f.manifest.is_some())
                 .ok_or_else(|| ApiError::not_found("Theme not found"))?;
-            let (pkg, _, _) =
-                theme::read_folder_theme_package(&themes_root.0, &discovered.slug)?;
+            let (pkg, _, _) = theme::read_folder_theme_package(&themes_root.0, &discovered.slug)?;
             if pkg.manifest.theme_id != id {
                 return Err(ApiError::conflict("Discovered theme identity changed"));
             }

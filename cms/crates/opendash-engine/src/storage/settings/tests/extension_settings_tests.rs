@@ -90,13 +90,12 @@ async fn v1_baseline_schema_under_object_limit_with_owner_tables() {
         "theme_option_values",
         "theme_option_media_refs",
     ] {
-        let exists: Option<i64> = sqlx::query_scalar(
-            "SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?",
-        )
-        .bind(required)
-        .fetch_optional(&db)
-        .await
-        .unwrap();
+        let exists: Option<i64> =
+            sqlx::query_scalar("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?")
+                .bind(required)
+                .fetch_optional(&db)
+                .await
+                .unwrap();
         assert!(exists.is_some(), "missing table {required}");
     }
 }

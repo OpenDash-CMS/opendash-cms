@@ -1020,10 +1020,7 @@ async fn upgrade_0031_to_0033_and_interrupted_job_recovery() {
         )
         .await
         .unwrap();
-    sqlx::migrate!("../../migrations")
-        .run(&pool)
-        .await
-        .unwrap();
+    sqlx::migrate!("../../migrations").run(&pool).await.unwrap();
     sqlx::query(
         "UPDATE site_general_settings SET site_title = 'Legacy 0031 Site', tagline = 'Tag' WHERE id = 1",
     )

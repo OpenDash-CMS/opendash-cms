@@ -89,10 +89,10 @@ fn walk(
         let key = node.block_id.as_str();
         if matches!(key, "core/product-list" | "core/related-products")
             && (node.children.len() > 1
-            || node
-                .children
-                .iter()
-                .any(|child| child.block_id != "core/product-card"))
+                || node
+                    .children
+                    .iter()
+                    .any(|child| child.block_id != "core/product-card"))
         {
             return Err(BuilderError::Invalid(
                 "Product lists accept a single product-card template",

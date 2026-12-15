@@ -187,11 +187,9 @@ mod tests {
 
         // Remove version 86 and corrupt version 1 checksum -> clean-break checksum error
         rt.block_on(async {
-            let pool = SqlitePool::connect_with(
-                SqliteConnectOptions::new().filename(&db_path),
-            )
-            .await
-            .unwrap();
+            let pool = SqlitePool::connect_with(SqliteConnectOptions::new().filename(&db_path))
+                .await
+                .unwrap();
             pool.execute("DELETE FROM _sqlx_migrations WHERE version = 86")
                 .await
                 .unwrap();

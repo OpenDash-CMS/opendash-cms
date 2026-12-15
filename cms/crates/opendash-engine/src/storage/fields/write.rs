@@ -267,10 +267,7 @@ fn index_prev_nodes_rec<'a>(
     out: &mut BTreeMap<String, (&'a str, &'a BTreeMap<String, Value>)>,
 ) {
     for node in nodes {
-        out.insert(
-            node.id.clone(),
-            (node.block_id.as_str(), &node.props),
-        );
+        out.insert(node.id.clone(), (node.block_id.as_str(), &node.props));
         index_prev_nodes_rec(&node.children, out);
     }
 }
@@ -297,9 +294,9 @@ pub async fn validate_document_block_refs_in_conn(
     );
 
     for (node, descriptor, list_scope) in active_nodes {
-        let prev_vals = prev_nodes
-            .get(&node.id)
-            .and_then(|(prev_block_id, vals)| (*prev_block_id == node.block_id.as_str()).then_some(*vals));
+        let prev_vals = prev_nodes.get(&node.id).and_then(|(prev_block_id, vals)| {
+            (*prev_block_id == node.block_id.as_str()).then_some(*vals)
+        });
         let is_manual_list = node.block_id == "core/list"
             && node.props.get("query_mode").and_then(Value::as_str) == Some("manual");
         let filtered_fields: Vec<_>;

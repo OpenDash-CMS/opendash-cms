@@ -64,8 +64,7 @@ pub async fn plugin_list(
     let mut items = Vec::new();
     for item in list {
         items.push(
-            crate::routes::themes::package_lifecycle::extend_plugin_view(&db, &root, &item)
-                .await?,
+            crate::routes::themes::package_lifecycle::extend_plugin_view(&db, &root, &item).await?,
         );
     }
     Ok(Json(items).into_response())

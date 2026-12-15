@@ -91,11 +91,7 @@ pub(super) async fn inspect_builder_doc_refs(
         let child_list_types = if canonical == "core/list" {
             if is_manual_list {
                 let mut cpts = std::collections::BTreeSet::new();
-                if let Some(items) = node
-                    .props
-                    .get("include_ids")
-                    .and_then(Value::as_array)
-                {
+                if let Some(items) = node.props.get("include_ids").and_then(Value::as_array) {
                     for item in items.iter().take(24) {
                         if let Some(id) = parse_positive_i64(Some(item))
                             && let Some((tk, _)) = cache.entry_info(&mut *conn, id).await?

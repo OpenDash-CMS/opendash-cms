@@ -367,7 +367,10 @@ async fn upgrade_0040_preserves_explicit_site_null_and_absent_choices() {
     let after = get_settings(&db).await.unwrap();
     assert_eq!(after.post_structure, "/%postname%");
     assert_eq!(after.content_type_bases.get("books"), Some(&None));
-    assert_eq!(after.content_type_bases.get("magazines"), Some(&Some("issues".to_owned())));
+    assert_eq!(
+        after.content_type_bases.get("magazines"),
+        Some(&Some("issues".to_owned()))
+    );
     assert!(!after.content_type_bases.contains_key("not_selected"));
     assert_eq!(after.taxonomy_bases.get("genre"), Some(&None));
     let defaults: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM provider_rewrite_defaults")

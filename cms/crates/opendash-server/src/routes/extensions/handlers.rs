@@ -173,19 +173,17 @@ pub(super) async fn render_trusted_layout_doc(
             "HTML response from the extension route exceeds the 4 MiB limit.",
         );
     }
-    let normalized_body = match document::normalize_public_document_with_options(
-        &raw_body_owned,
-        true,
-    ) {
-        Ok(h) => h,
-        Err(_) => {
-            return json_error_response(
-                StatusCode::BAD_GATEWAY,
-                "invalid_html_output",
-                "Could not normalize HTML returned by the extension route.",
-            );
-        }
-    };
+    let normalized_body =
+        match document::normalize_public_document_with_options(&raw_body_owned, true) {
+            Ok(h) => h,
+            Err(_) => {
+                return json_error_response(
+                    StatusCode::BAD_GATEWAY,
+                    "invalid_html_output",
+                    "Could not normalize HTML returned by the extension route.",
+                );
+            }
+        };
     let raw_title = obj
         .get("title")
         .and_then(Value::as_str)

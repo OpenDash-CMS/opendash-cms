@@ -145,7 +145,9 @@ fn visible(fields: &[FieldSpec], values: &Values, root: &[FieldSpec], props: &Va
 impl Graph {
     fn walk(&mut self, key: &str, blocks: &[BlockNode], catalog: &Catalog, effective: bool) {
         for block in blocks {
-            let Some(def) = catalog.get(&block.block_id) else { continue };
+            let Some(def) = catalog.get(&block.block_id) else {
+                continue;
+            };
             let schema = &def.descriptor.schema;
             let values = schema.apply_field_defaults(&block.props);
             let show = effective

@@ -103,13 +103,12 @@ async fn post_commit_cleanup_files(
         if digest.len() != 64 || !digest.bytes().all(|b| b.is_ascii_hexdigit()) {
             continue;
         }
-        let still_used: Option<i64> = sqlx::query_scalar(
-            "SELECT 1 FROM theme_revisions WHERE revision_digest = ? LIMIT 1",
-        )
-        .bind(&digest)
-        .fetch_optional(db)
-        .await
-        .unwrap_or(Some(1));
+        let still_used: Option<i64> =
+            sqlx::query_scalar("SELECT 1 FROM theme_revisions WHERE revision_digest = ? LIMIT 1")
+                .bind(&digest)
+                .fetch_optional(db)
+                .await
+                .unwrap_or(Some(1));
         if still_used.is_none() {
             let _ = std::fs::remove_dir_all(themes_root.join("revisions").join(&digest));
         }

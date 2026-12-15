@@ -916,8 +916,7 @@ async fn s01_sqlx_compiled_migration_refuses_unknown_newer_version_and_optional_
         let stdout = String::from_utf8_lossy(&output.stdout);
         let combined = format!("{stdout}\n{stderr}");
         assert!(
-            combined.contains("1")
-                || combined.to_lowercase().contains("migration"),
+            combined.contains("1") || combined.to_lowercase().contains("migration"),
             "expected migration refusal diagnostics from old binary, got: {combined}"
         );
     }

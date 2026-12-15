@@ -225,10 +225,7 @@ mod tests {
 
     #[test]
     fn excluded_calls_remain_auditable() {
-        for path in [
-            "commerce/shop.html",
-            "templates/commerce/shop.html",
-        ] {
+        for path in ["commerce/shop.html", "templates/commerce/shop.html"] {
             assert!(overrides_shop(path));
         }
         assert!(!overrides_shop("templates/commerce/shop.json"));

@@ -146,12 +146,10 @@ pub async fn activate_folder_plugin(
 ) -> Result<i64, String> {
     let result: crate::error::ApiResult<i64> = async {
         let registration = crate::package_fs::gate().write().await;
-        let plugin_id =
-            sync_folder_plugin_calendar_unlocked(db_pool, plugins_root, slug).await?;
-        let generation =
-            crate::storage::package_installations::find(db_pool, "plugin", &plugin_id)
-                .await?
-                .map_or(0, |p| p.install_generation);
+        let plugin_id = sync_folder_plugin_calendar_unlocked(db_pool, plugins_root, slug).await?;
+        let generation = crate::storage::package_installations::find(db_pool, "plugin", &plugin_id)
+            .await?
+            .map_or(0, |p| p.install_generation);
         drop(registration);
         if enable {
             super::set_plugin_enabled_cas(db_pool, &plugin_id, true, None, plugins_root)

@@ -264,11 +264,12 @@ async fn upgrade_from_0031_preserves_data_and_startup_marks_inflight_jobs_interr
             .expect("query preserved setting");
     assert_eq!(preserved, "PreUpgradeSite");
 
-    let has_v1: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM _sqlx_migrations WHERE version = 1 AND success = 1")
-            .fetch_one(&pool)
-            .await
-            .expect("query _sqlx_migrations");
+    let has_v1: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM _sqlx_migrations WHERE version = 1 AND success = 1",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("query _sqlx_migrations");
     assert_eq!(has_v1, 1);
 
     let gen_row: i64 =

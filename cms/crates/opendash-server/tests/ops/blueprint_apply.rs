@@ -188,7 +188,10 @@ async fn blueprint_apply_dry_run_upsert_and_validation_422() {
 
     // Bearer tokens are denied on /api/admin/blueprint/apply; admin UI uses Cookie + Origin + CSRF.
     let bearer_denied = client
-        .post(format!("{}/api/admin/blueprint/apply?dry_run=true", srv.origin))
+        .post(format!(
+            "{}/api/admin/blueprint/apply?dry_run=true",
+            srv.origin
+        ))
         .header(header::AUTHORIZATION, format!("Bearer {pat}"))
         .json(&blueprint)
         .send()

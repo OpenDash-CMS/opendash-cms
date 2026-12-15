@@ -31,9 +31,7 @@ pub(super) use crate::{
     package::{V2ZipError, is_valid_zip_content_type},
     storage::{
         overrides, patterns,
-        theme::{
-            self, RevisionActivationOutcome, RevisionInstallOutcome, ThemeRevisionRecord,
-        },
+        theme::{self, RevisionActivationOutcome, RevisionInstallOutcome, ThemeRevisionRecord},
     },
     theme::parse_theme_zip,
 };

@@ -121,17 +121,14 @@ fn node_list_or_pattern_in_slice(
         ) {
             return true;
         }
-        if schemas
-            .get(&node.block_id)
-            .is_some_and(|entry| {
-                entry.status == ProviderStatus::Active
-                    && entry.declaration_state == DeclarationState::Declared
-                    && entry
-                        .descriptor
-                        .schema
-                        .has_non_empty_pattern_source_value(&node.props)
-            })
-        {
+        if schemas.get(&node.block_id).is_some_and(|entry| {
+            entry.status == ProviderStatus::Active
+                && entry.declaration_state == DeclarationState::Declared
+                && entry
+                    .descriptor
+                    .schema
+                    .has_non_empty_pattern_source_value(&node.props)
+        }) {
             return true;
         }
         node_list_or_pattern_in_slice(&node.children, schemas)
@@ -156,8 +153,11 @@ fn strip_node_defaults(
     {
         // Presence selects native layout inside a product card. Removing even a
         // default-valued field can turn a configured wrapper into a legacy one.
-        let wrapper =
-            in_product_card && matches!(node.block_id.as_str(), "core/row" | "core/column" | "core/stack");
+        let wrapper = in_product_card
+            && matches!(
+                node.block_id.as_str(),
+                "core/row" | "core/column" | "core/stack"
+            );
         if !wrapper {
             // A list may have a different fallback from the shared grid schema
             // (related products use four columns, categories use a 16px gap).

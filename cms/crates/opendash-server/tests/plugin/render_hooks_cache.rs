@@ -339,14 +339,7 @@ async fn s02_render_hooks_trust_seo_protection_cache_invalidation_and_safe_mode(
     let b_st = resp.status();
     let b_txt = resp.text().await.unwrap();
     assert_eq!(b_st, StatusCode::CREATED, "install plugin B: {b_txt}");
-    current::enable(
-        &client,
-        &base_url,
-        &cookie,
-        &csrf,
-        "uncached-render-plugin",
-    )
-    .await;
+    current::enable(&client, &base_url, &cookie, &csrf, "uncached-render-plugin").await;
 
     // 4. Install & Activate Theme with functions.js subscribing to all 3 render filters
     let theme_manifest = json!({

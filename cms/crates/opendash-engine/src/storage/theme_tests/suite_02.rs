@@ -388,10 +388,12 @@ async fn migration_0063_clean_slate_and_restore_pre_v1_rejection() {
         .is_err(),
         "V1 baseline CHECK must reject non-v1 theme revisions"
     );
-    sqlx::query("INSERT INTO users(username,password_hash,role) VALUES('rest_admin','hash','admin')")
-        .execute(&db)
-        .await
-        .unwrap();
+    sqlx::query(
+        "INSERT INTO users(username,password_hash,role) VALUES('rest_admin','hash','admin')",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
     let has_adj_idx: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM sqlite_schema WHERE type='index' AND name='idx_content_entries_pub_order'",
     )

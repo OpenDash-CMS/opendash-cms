@@ -1812,10 +1812,7 @@ async fn c4_upgrade_0040_to_0041_keeps_published_routes_site_choices_and_history
         )
         .await
         .unwrap();
-    sqlx::migrate!("../../migrations")
-        .run(&db)
-        .await
-        .unwrap();
+    sqlx::migrate!("../../migrations").run(&db).await.unwrap();
 
     let type_key = "legacy_books_c4";
     let kind = "legacy_genre_c4";
