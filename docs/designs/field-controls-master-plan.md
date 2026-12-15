@@ -359,6 +359,8 @@ python3 cms/scripts/run-tests.py --changed
 python3 cms/scripts/field_controls_and_models_ux_e2e.py --binary "$BINARY" --artifact-dir "$ARTIFACTS/models"
 python3 cms/scripts/studio_template_regions_e2e.py --binary "$BINARY" --artifacts "$ARTIFACTS/studio"
 python3 cms/scripts/field_controls_matrix_e2e.py --binary "$BINARY" --artifact-dir "$ARTIFACTS/fields"
+python3 cms/scripts/autosave_discard_e2e.py --binary "$BINARY"
+python3 cms/scripts/tinymce_editor_e2e.py --binary "$BINARY" --artifacts "$ARTIFACTS/richtext"
 git diff --check
 ```
 
