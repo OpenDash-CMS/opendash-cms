@@ -1,9 +1,11 @@
 # Customize Studio IA, Core Built-in Page Layouts & Inspector UX (`studio-layout-ux-and-core-page-layouts`)
 
-- **Status:** Draft
+- **Status:** Approved
 - **Slug:** `studio-layout-ux-and-core-page-layouts`
 - **Date:** 2026-12-16
 - **Author:** Orion / Elephant
+- **Approved By:** Owner
+- **Approval Evidence:** Owner approved in chat on 2026-12-16 ("duyệt").
 - **Baseline:** `main` @ `8a35118d`
 - **Migrations:** None (`0` SQL migrations)
 - **Dependencies:** None (zero new Cargo crates or npm packages; no Plugin ABI change)
@@ -333,7 +335,7 @@ Customize Studio (`#/studio/*`) hiện có bốn điểm chưa khớp kỳ vọn
   - `cms/scripts/e2e/studio/studio_layout_ux_and_core_page_layouts_e2e.py` (new)
 - **Acceptance Criteria:**
   - Bổ sung đầy đủ đúng 9 chuỗi i18n mới trong `opendash.pot` & `vi.po`: `"Shared parts"`, `"Advanced parts"`, `"Page templates & layouts"`, `"System pages"`, `"Using core default"`, `"Restore core default"`, `"Shared component"`, `"Shared component · {{count}} layouts"`, `"Not directly referenced by any active theme layout."`; `node cms/scripts/check-i18n.mjs --strict` PASS.
-  - Rust tests: xác minh `core_page_layouts` qua `prepare_full_document_source` + `parse_optional_layout_region` + `core-catalog.json`; `merged_page_layouts` giữ theme trước; `layout_documents` edit/save/reset/audit/source_media (public media HTTP 200)/revision restore trên minimal theme; `template_overrides.rs` (`active/layouts`, Core `canvas` không render header/footer) + `cloud_library_api_mcp.rs` mặc định `full_width` trên minimal theme.
+  - Rust tests: `opendash-core` xác minh `core_page_layouts`, `find_core_page_layout`, `is_available_page_layout` và `merged_page_layouts` (giữ theme trước, không đột biến `ThemeManifest`); `opendash-engine` (`layout_documents.rs`) xác minh HTML của `core_page_layouts` qua `prepare_full_document_source` + `parse_optional_layout_region` + `core-catalog.json`, cùng edit/save/reset/audit/source_media/revision restore trên minimal theme; `template_overrides.rs` (`active/layouts`, Core `canvas` không render header/footer, public media HTTP 200) + `cloud_library_api_mcp.rs` mặc định `full_width` trên minimal theme.
   - Node tests (`test-studio-ux.mjs`): cập nhật assertion cũ tại `#L961, #L964` (`buckets3.pages.length === 2`, `buckets3.core.length === 0`) + bổ sung unit tests cho `sharedParts`, `partitionSharedPartsGroup`, `partitionPagesGroup`, `studioHeaderSourceBadge`, `studioSaveStatusText`, và `resolveInspectorPolicyPlacement` (tất cả trạng thái policy).
   - Chrome E2E (`cms/scripts/e2e/studio/studio_layout_ux_and_core_page_layouts_e2e.py`) chạy trên site tạm cô lập xác nhận cả 4 hạng mục UX (gồm mở/đóng/Escape popover `Shared component`, ẩn khi vào Inspector, Editing policy cuối/đầu Inspector, mở/sửa/lưu Core Page Layout) + `cms/scripts/e2e/themes/theme_builder_queries_e2e.py` PASS.
 - **Rollback:** Revert commit Slice S04.
