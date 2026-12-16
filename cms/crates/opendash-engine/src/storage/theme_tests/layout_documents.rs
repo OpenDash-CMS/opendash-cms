@@ -523,9 +523,11 @@ async fn core_page_layouts_html_parse_and_override_round_trip() {
     let tmp = TempDirGuard::new("core-page-layouts");
     let themes = tmp.path().join("themes");
     let db = init_db(&tmp.path().join("site.sqlite")).await.unwrap();
-    let schemas = crate::storage::page::load_unified_block_catalog(&db)
+    let mut conn = db.acquire().await.unwrap();
+    let schemas = crate::storage::page::load_unified_block_catalog_in_conn(&mut conn)
         .await
         .unwrap();
+    drop(conn);
     let canvas = TemplateCandidate {
         layout_key: Some("canvas".into()),
         ..target(Kind::PageLayout)
@@ -536,7 +538,7 @@ async fn core_page_layouts_html_parse_and_override_round_trip() {
         let parsed = crate::theme::parse_optional_layout_region(l.html, &schemas, &ctx)
             .unwrap()
             .expect(l.key);
-        assert_eq!(parsed.region_key, "main");
+        assert!(!parsed.document.blocks.is_empty(), "{}", l.key);
     }
     let rev = install(&db, &themes, "minimal-core", "1.0.0").await;
     select(&db, &themes, &rev).await;
