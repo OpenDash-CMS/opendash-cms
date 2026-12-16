@@ -24,6 +24,7 @@ import urllib.parse
 import zipfile
 from playwright.sync_api import expect, sync_playwright
 from e2e_helpers import admin_login, api_json, launch_server, stop_server, confirm_dialog
+from studio_template_regions_e2e import activate
 
 
 def build_studio_ux_theme_zip() -> bytes:
@@ -124,16 +125,7 @@ def exercise(ctx, base: str) -> None:
         data=build_studio_ux_theme_zip(),
     )
     assert uploaded.status == 201, (uploaded.status, uploaded.text()[:300])
-    selection = api_json(ctx, "GET", base, "/api/admin/themes")["selection"]
-    api_json(
-        ctx,
-        "PUT",
-        base,
-        "/api/admin/themes/active",
-        {"theme_id": "studio-ux-core-layouts"},
-        csrf,
-        {"If-Match": f'"v{selection["version"]}"'},
-    )
+    activate(ctx, base, csrf, {"theme_id": "studio-ux-core-layouts", "revision_id": uploaded.json().get("revision_id")})
 
     page = ctx.new_page()
     page.goto(base + "/admin/#/studio", wait_until="networkidle")
