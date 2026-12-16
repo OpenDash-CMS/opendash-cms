@@ -281,6 +281,57 @@ async fn home_and_posts_page_use_distinct_templates_and_preserve_deleted_ids() {
     assert!(!blog_html.contains("Blog Secret Body"));
     assert!(!blog_html.contains("Blog Not Displayed"));
 
+    let blog_admin_view = client
+        .get(format!("{}/s03-blog", site.base))
+        .header(header::COOKIE, &cookie)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(blog_admin_view.status(), StatusCode::OK);
+    let blog_admin_html = blog_admin_view.text().await.unwrap();
+    assert!(
+        blog_admin_html.contains("id=\"od-admin-bar\""),
+        "{blog_admin_html}"
+    );
+    assert!(
+        blog_admin_html.contains("Edit Templates"),
+        "{blog_admin_html}"
+    );
+    assert!(
+        blog_admin_html.contains("/admin/#/studio/templates/archive%3Atype%3Apost"),
+        "{blog_admin_html}"
+    );
+    assert!(
+        blog_admin_html.contains("/admin/#/studio/templates/part%3Aheader"),
+        "{blog_admin_html}"
+    );
+    assert!(
+        blog_admin_html.contains("/admin/#/studio/templates/part%3Aarchive-heading"),
+        "{blog_admin_html}"
+    );
+    assert!(
+        blog_admin_html.contains("/admin/#/studio/templates/part%3Afooter"),
+        "{blog_admin_html}"
+    );
+    assert!(
+        !blog_admin_html.contains("/admin/#/studio/entry/page/"),
+        "{blog_admin_html}"
+    );
+
+    let admin_html_res = client
+        .get(format!("{}/admin/", site.base))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(admin_html_res.status(), StatusCode::OK);
+    assert_eq!(
+        admin_html_res
+            .headers()
+            .get(header::CACHE_CONTROL)
+            .and_then(|v| v.to_str().ok()),
+        Some("no-cache")
+    );
+
     let xml = sitemap_ready::ready_part(&client, &site.base, &cookie).await;
     assert_eq!(
         xml.matches("<loc>https://example.com/</loc>").count(),

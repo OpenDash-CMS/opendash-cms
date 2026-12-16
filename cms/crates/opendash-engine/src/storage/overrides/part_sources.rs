@@ -149,6 +149,7 @@ pub(in crate::storage) async fn render_public_theme_segment(
                     continue;
                 }
                 if let Some(child) = ctx.active.and_then(|a| a.parts.get(&key)) {
+                    budget.record_rendered_part(&key);
                     let edges = template_sec::preview_template_part_keys_with_loader(
                         &key,
                         child,

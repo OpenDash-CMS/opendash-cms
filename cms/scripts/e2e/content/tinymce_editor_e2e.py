@@ -19,6 +19,7 @@ import shutil
 import pathlib
 import subprocess
 import os
+import re
 import time
 import urllib.request
 import tempfile
@@ -116,6 +117,50 @@ def dom_checks(page, base, artifacts, media):
     return result
 
 DOM_CHECKS = 'async ({bundle, media, readable})=>{\n const F=MixedBodyFixture;\n const text=\'<p>Hello <strong>world</strong></p>\';\n const source=\'<!-- od:core/section {"id":"section-one"} --><!-- od:core/row {"id":"row-one"} --><!-- od:core/column {"id":"column-one"} --><!-- od:core/text {"id":"text-one"} -->\\n\'+text+\'\\n<!-- /od:core/text --><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->\';\n const catalog=[\'section\',\'row\',\'column\',\'text\'].map(name=>({block_id:\'core/\'+name,status:\'active\',declaration_state:\'declared\',schema:{id:\'core/\'+name,title:name,supports_children:name!==\'text\',allowed_children:name===\'row\'?[\'core/column\']:name===\'section\'?[\'core/row\']:[\'*\'],fields:name===\'text\'?[{type:\'richtext\',key:\'content\',label:\'Content\'}]:[]}}));\n const projection=F.projectMixedBody(source,catalog);\n const tiny=(await import(\'/assets/\'+bundle)).default;\n const [editor]=await tiny.init({target:document.querySelector(\'#fixture\'),license_key:\'gpl\',skin_url:\'default\',content_css:\'default\',menubar:false,editable_root:false,noneditable_class:\'od-builder-protected\',editable_class:\'od-builder-editable\',extended_valid_elements:\'div[class|contenteditable|data-od-shell|data-od-slot]\'});\n editor.setContent(projection.html); F.bindProjection(projection,editor.getBody());\n if(F.extractMixedBody(projection,editor.getBody())!==source)throw Error(\'No-op changed canonical source\');\n const slot=projection.slots.find(s=>s.block?.payload.id===\'text-one\');\n editor.getBody().querySelector(\'[data-od-slot="\'+slot.token+\'"]\').innerHTML=\'<p>Edited <em>text</em></p>\';\n const changed=F.extractMixedBody(projection,editor.getBody());\n if(!changed.includes(\'<p>Edited <em>text</em></p>\')||!changed.includes(\'"id":"section-one"\'))throw Error(\'Edit failed\');\n const before=projection.slots[0];editor.getBody().querySelector(\'[data-od-slot="\'+before.token+\'"]\').innerHTML=\'<p>Added before</p>\';\n const added=F.extractMixedBody(projection,editor.getBody());\n const fixtureDoc=F.prepareBodyForStudio(added,catalog);\n if(fixtureDoc.blocks[0].block_id!==\'core/text\'||fixtureDoc.blocks[1].id!==\'section-one\')throw Error(\'Wrong wrap position\');\n const readableSource=\'<!-- od:core/text {"id":"readable-text"} -->\\n<p>Readable image <img src="\'+readable+\'" data-od-media-id="\'+media+\'" alt="Keep image"></p>\\n<!-- /od:core/text -->\';\n await F.resolveMixedBodyMedia(readableSource);\n const readableProjection=F.projectMixedBody(readableSource,catalog);\n editor.setContent(readableProjection.html);F.bindProjection(readableProjection,editor.getBody());\n const imageSlot=readableProjection.slots.find(s=>s.block?.payload.id===\'readable-text\');\n editor.getBody().querySelector(\'[data-od-slot="\'+imageSlot.token+\'"] p\').append(\' edited\');\n const readableResult=F.extractMixedBody(readableProjection,editor.getBody());\n if(!readableResult.includes(\'/media/\'+media+\'/file\')||!readableResult.includes(\' edited\'))throw Error(\'Readable image lost\');\n editor.setContent(projection.html);F.bindProjection(projection,editor.getBody());\n const parts=F.splitTextHtml(\'<p><strong>\'+(\'α😀\'.repeat(700000))+\'</strong></p>\');\n if(parts.length<2||parts.some(x=>Array.from(x).length>F.TEXT_CHARS||new TextEncoder().encode(x).length>4194304))throw Error(\'Chunk budget\');\n if(parts.map(x=>new DOMParser().parseFromString(x,\'text/html\').body.textContent).join(\'\')!==\'α😀\'.repeat(700000))throw Error(\'Chunk data loss\');\n editor.getBody().querySelector(\'[data-od-shell]\').remove();let refused=false;try{F.extractMixedBody(projection,editor.getBody())}catch{refused=true}if(!refused)throw Error(\'Deleted shell accepted\');\n return {noop:true,edit:true,wrap:true,unicode_chunks:parts.length,deleted_shell_refused:refused,readable_image_preserved:true};\n}'
+
+
+def check_chunk_error_and_posts_page_ux(ctx, page, base, csrf, entry, checks):
+    chunk_pattern = "**/assets/tinyMceBundle-*.js"
+    def fail_chunk(route):
+        route.fulfill(status=404, content_type="text/plain", body="Missing stale chunk")
+    page.goto("about:blank")
+    page.route(chunk_pattern, fail_chunk)
+    try:
+        page.goto(base + f'/admin/#/pages/{entry["id"]}/edit')
+        expect(page.get_by_test_id("tinymce-editor-error")).to_be_visible(timeout=20000)
+        expect(page.get_by_test_id("tinymce-editor-reload")).to_be_visible()
+        assert page.locator('[data-testid="tinymce-editor"] textarea').evaluate(
+            "el => el.getBoundingClientRect().width <= 2 && !el.value.includes('od-builder-editable')"
+        )
+    finally:
+        page.unroute(chunk_pattern, fail_chunk)
+    page.get_by_test_id("tinymce-editor-reload").click()
+    projected_editor(page)
+    checks["tinymce_stale_chunk_and_hidden_fallback"] = "PASS"
+
+    csrf = api_json(ctx, "GET", base, "/auth/me")["csrf_token"]
+    reading_res = ctx.request.get(base + "/api/admin/settings/reading")
+    assert reading_res.status == 200
+    api_json(
+        ctx, "PUT", base, "/api/admin/settings/reading",
+        {"homepage_page_id": None, "posts_page_id": entry["id"]},
+        csrf, {"If-Match": reading_res.headers["etag"]},
+    )
+    page.goto("about:blank")
+    page.goto(base + f'/admin/#/pages/{entry["id"]}/edit')
+    expect(page.get_by_test_id("single-edit-posts-page-banner")).to_be_visible(timeout=20000)
+    page.get_by_test_id("single-edit-posts-page-open-studio").click()
+    expect(page).to_have_url(re.compile(r"#/studio/templates/archive"), timeout=20000)
+    checks["posts_page_banner_opens_studio_archive"] = "PASS"
+
+    page.goto(base + f'/{entry["slug"]}')
+    bar = page.locator("#od-admin-bar")
+    expect(bar).to_be_visible(timeout=20000)
+    bar.locator("summary", has_text="Edit Templates").click()
+    expect(bar.locator('a[href*="/admin/#/studio/templates/archive%3Atype%3Apost"]')).to_be_visible()
+    expect(bar.locator('a[href*="/admin/#/studio/templates/part%3Aheader"]')).to_be_visible()
+    expect(bar.locator('a[href*="/admin/#/studio/templates/part%3Afooter"]')).to_be_visible()
+    checks["archive_admin_bar_edit_templates"] = "PASS"
 
 
 def run(binary, artifacts):
@@ -315,6 +360,7 @@ def run(binary, artifacts):
                 assert api_json(ctx, "GET", base, entry_path)["values"]["body"] == original_body
                 pending_recovery(page, base, entry["id"], original_body, checks)
                 assert api_json(ctx, "GET", base, entry_path)["values"]["body"] == original_body
+                check_chunk_error_and_posts_page_ux(ctx, page, base, csrf, entry, checks)
                 assert not external, external
                 assert not errors, errors
                 checks["packaged_same_origin_assets_no_external_requests"] = "PASS"
