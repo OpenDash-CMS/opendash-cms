@@ -1,7 +1,9 @@
 mod auto_discover;
+mod core_page_layouts;
 mod declarations;
 mod part_editor;
 pub use auto_discover::*;
+pub use core_page_layouts::*;
 pub use part_editor::*;
 mod design_tokens;
 mod diagnostics;

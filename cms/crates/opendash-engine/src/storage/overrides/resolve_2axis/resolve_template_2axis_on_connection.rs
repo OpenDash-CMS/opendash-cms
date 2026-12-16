@@ -20,6 +20,19 @@ pub(in crate::storage) async fn resolve_template_2axis_on_connection(
                 html: html.to_owned(),
             });
         }
+        if candidate.kind == TemplateCandidateKind::PageLayout
+            && templates.is_some()
+            && layouts.is_some()
+            && let Some(core) = candidate
+                .layout_key
+                .as_deref()
+                .and_then(opendash_core::theme::find_core_page_layout)
+        {
+            return Ok(TemplateResolution::CorePageLayout {
+                target_key: key,
+                html: core.html.to_owned(),
+            });
+        }
     }
     Ok(TemplateResolution::CoreFallback)
 }

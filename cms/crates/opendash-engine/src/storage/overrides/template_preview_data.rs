@@ -143,7 +143,8 @@ pub(in crate::storage) async fn inspect_preview_surfaces_in_tx(
                 )
                 .await?;
             }
-            TemplateResolution::ActiveTheme { target_key, html } => {
+            TemplateResolution::ActiveTheme { target_key, html }
+            | TemplateResolution::CorePageLayout { target_key, html } => {
                 inspect_theme_root_in_tx(
                     tx, target_key, html, active, url_policy, &schemas, &mut acc,
                 )
@@ -159,7 +160,7 @@ pub(in crate::storage) async fn inspect_preview_surfaces_in_tx(
 
     if target.kind != TemplateCandidateKind::Part
         && !is_canvas
-        && !matches!(resolution, Some(TemplateResolution::ActiveTheme { .. }))
+        && !resolution.is_some_and(TemplateResolution::is_theme_or_core_root)
     {
         inspect_part_slot_in_tx(
             tx, "header", 1, &stack, active, url_policy, &schemas, &mut acc,

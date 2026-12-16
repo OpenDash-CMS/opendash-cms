@@ -376,7 +376,8 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
                 precompiled_shell: inspection.precompiled_shell,
             })
         }
-        TemplateResolution::ActiveTheme { target_key, html } => {
+        TemplateResolution::ActiveTheme { target_key, html }
+        | TemplateResolution::CorePageLayout { target_key, html } => {
             let empty_pages = BTreeMap::new();
             let search_data =
                 route_ctx

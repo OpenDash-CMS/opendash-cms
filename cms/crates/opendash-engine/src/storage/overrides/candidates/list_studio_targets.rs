@@ -1,5 +1,76 @@
 use super::*;
 
+pub(in crate::storage) fn push_studio_target_item(
+    items: &mut Vec<StudioTargetItem>,
+    seen: &mut BTreeSet<String>,
+    overrides_map: &BTreeMap<String, &TemplateOverrideRecord>,
+    active: Option<&ActiveTheme>,
+    target: TemplateCandidate,
+    label: String,
+    group: &'static str,
+) -> ApiResult<()> {
+    let key = target.canonical_key().map_err(ApiError::bad_request)?;
+    if !seen.insert(key.clone()) {
+        return Ok(());
+    }
+    let effective = effective_layout_source_for_candidate(&target, &key, active);
+    let has_theme_source = effective.is_some_and(|(_, from_theme)| from_theme);
+    let existing = overrides_map.get(&key).copied();
+    let effective_source = if let Some(record) = existing {
+        TemplateResolution::DbOverride(record.clone()).effective_source()
+    } else if has_theme_source {
+        TemplateResolution::ActiveTheme {
+            target_key: key.clone(),
+            html: String::new(),
+        }
+        .effective_source()
+    } else if effective.is_some() {
+        TemplateResolution::CorePageLayout {
+            target_key: key.clone(),
+            html: String::new(),
+        }
+        .effective_source()
+    } else {
+        TemplateResolution::CoreFallback.effective_source()
+    };
+    let entry_content_rule = entry_content_rule_for_target(target.kind);
+    let editor_kind = if existing.is_some()
+        || target.kind != TemplateCandidateKind::Part
+        || active.is_some_and(|a| {
+            target
+                .part_key
+                .as_deref()
+                .is_some_and(|k| crate::theme::is_builder_part(a, k))
+        }) {
+        "builder"
+    } else {
+        "html"
+    };
+    let part_editor = active
+        .and_then(|a| {
+            target
+                .part_key
+                .as_ref()
+                .and_then(|key| a.manifest.part_editor.get(key))
+        })
+        .cloned();
+    items.push(StudioTargetItem {
+        canonical_target_key: key,
+        label,
+        group,
+        target,
+        override_id: existing.map(|r| r.id),
+        version: existing.map(|r| r.version),
+        effective_source,
+        entry_content_rule,
+        has_theme_source,
+        editor_kind,
+        part_editor,
+        inherited_target_key: None,
+    });
+    Ok(())
+}
+
 pub async fn list_studio_targets(
     db: &SqlitePool,
     themes_root: &Path,
@@ -149,9 +220,9 @@ pub async fn list_studio_targets(
     }
 
     if let Some(ref theme) = active {
-        for layout in &theme.manifest.page_layouts {
+        for layout in opendash_core::theme::merged_page_layouts(Some(&theme.manifest)) {
             let mut target = candidate(K::PageLayout);
-            target.layout_key = Some(layout.key.clone());
+            target.layout_key = Some(layout.key);
             push_studio_target_item(
                 &mut items,
                 &mut seen,

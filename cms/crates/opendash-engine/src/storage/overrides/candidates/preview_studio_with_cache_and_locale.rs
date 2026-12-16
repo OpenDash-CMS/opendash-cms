@@ -344,17 +344,7 @@ pub async fn preview_studio_with_cache_and_locale(
             active.as_ref().map(|a| &a.page_layouts),
         )
         .await?;
-        match &resolved {
-            TemplateResolution::DbOverride(record) => {
-                canvas_layout = is_canvas_target(active.as_ref(), &record.target);
-            }
-            TemplateResolution::ActiveTheme { target_key, .. } => {
-                canvas_layout = is_canvas_resolved_key(active.as_ref(), target_key);
-            }
-            TemplateResolution::PluginFallback { .. } | TemplateResolution::CoreFallback => {
-                canvas_layout = false;
-            }
-        }
+        canvas_layout = resolved.is_canvas_layout(active.as_ref());
         PreviewMainPlan::Resolved(resolved)
     };
 
@@ -497,10 +487,7 @@ pub async fn preview_studio_with_cache_and_locale(
     let (source, draft) = match &main_plan {
         PreviewMainPlan::DraftDoc(doc) => (None, Some(*doc)),
         PreviewMainPlan::Resolved(TemplateResolution::DbOverride(r)) => (None, Some(&r.document)),
-        PreviewMainPlan::Resolved(TemplateResolution::ActiveTheme { target_key, html }) => {
-            (Some((target_key.as_str(), html.as_str())), None)
-        }
-        _ => (None, None),
+        PreviewMainPlan::Resolved(resolved) => (resolved.theme_or_core_root(), None),
     };
     let (p_src, p_draft, p_scope) = if contextual_parent.is_some() {
         (None, None, RenderAnnotationScope::None)

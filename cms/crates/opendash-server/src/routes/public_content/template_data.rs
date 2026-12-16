@@ -80,7 +80,8 @@ pub(super) async fn inspect_surface_for_resolution(
         None
     };
     let target_key_ref = match resolution {
-        TemplateResolution::ActiveTheme { target_key, .. } => Some(target_key.as_str()),
+        TemplateResolution::ActiveTheme { target_key, .. }
+        | TemplateResolution::CorePageLayout { target_key, .. } => Some(target_key.as_str()),
         _ => None,
     };
     let url_policy = overrides::active_theme_url_policy_for_route(

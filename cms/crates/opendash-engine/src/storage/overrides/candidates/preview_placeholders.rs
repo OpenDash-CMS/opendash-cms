@@ -321,7 +321,8 @@ pub async fn inspect_public_surfaces_and_precompile(
             .await?;
             is_canvas_target(active, &record.target)
         }
-        TemplateResolution::ActiveTheme { target_key, html } => {
+        TemplateResolution::ActiveTheme { target_key, html }
+        | TemplateResolution::CorePageLayout { target_key, html } => {
             inspect_theme_root_in_tx(
                 &mut tx, target_key, html, active, url_policy, &schemas, &mut acc,
             )
@@ -336,10 +337,8 @@ pub async fn inspect_public_surfaces_and_precompile(
 
     let mut shell_part_present = false;
     if !body_canvas_layout
-        && !matches!(
-            resolution,
-            TemplateResolution::ActiveTheme { .. } | TemplateResolution::PluginFallback { .. }
-        )
+        && !resolution.is_theme_or_core_root()
+        && !matches!(resolution, TemplateResolution::PluginFallback { .. })
     {
         let part_url_policy = url_policy.without_cpt_entry_fields();
         let (has_header, compiled_header) = inspect_part_slot_in_tx(
