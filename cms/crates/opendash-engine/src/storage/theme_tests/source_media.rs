@@ -1,6 +1,96 @@
 use super::{layout_documents::*, *};
 use crate::storage::theme::{RevisionInstallOutcome, stage_and_commit_revision};
 
+#[tokio::test]
+async fn core_page_layout_override_audit_and_media_reachability() {
+    let tmp = TempDirGuard::new("core-layout-media");
+    let themes = tmp.path().join("themes");
+    let db = init_db(&tmp.path().join("site.sqlite")).await.unwrap();
+    let media_id = "f".repeat(64);
+    sqlx::query("INSERT INTO media_assets (id,filename,mime_type,extension,byte_size,width,height,thumb_width,thumb_height) VALUES (?,'hero.png','image/png','png',12,1,1,1,1)")
+        .bind(&media_id)
+        .execute(&db)
+        .await
+        .unwrap();
+    let manifest = json!({"manifest_version":1,"theme_id":"minimal-media","name":"Minimal Media","version":"1.0.0","templates":[{"kind":"index","file":"index.html"}]});
+    let files = BTreeMap::from([
+        ("theme.json".into(), serde_json::to_vec(&manifest).unwrap()),
+        ("index.html".into(), br#"<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{{ od_head() }}</head><body><main>{{ od_content() }}</main>{{ od_footer() }}</body></html>"#.to_vec()),
+    ]);
+    let revision = stage_and_commit_revision(
+        &db,
+        &themes,
+        "install-min-media",
+        "minimal-media",
+        "minimal-media",
+        "1.0.0",
+        &manifest.to_string(),
+        "{}",
+        &files,
+    )
+    .await
+    .unwrap();
+    let rev = match revision {
+        RevisionInstallOutcome::Installed(r) | RevisionInstallOutcome::AlreadyExists(r) => r,
+    };
+    select(&db, &themes, &rev.revision_id).await;
+
+    let canvas = TemplateCandidate {
+        layout_key: Some("canvas".into()),
+        ..target(Kind::PageLayout)
+    };
+    let doc_res = document_when_package_ready(&db, &themes, &canvas, None)
+        .await
+        .unwrap();
+    let custom_doc: BuilderDocument = serde_json::from_value(json!({"schema_version":1,"blocks":[{"id":"s","block_id":"core/section","children":[{"id":"r","block_id":"core/row","children":[{"id":"c","block_id":"core/column","children":[{"id":"img","block_id":"core/image","props":{"image":media_id,"alt":"Hero"}},{"id":"ec","block_id":"core/entry-content","props":{}}]}]}]}]})).unwrap();
+    let saved = save_when_package_ready(
+        &db,
+        &themes,
+        &canvas,
+        &custom_doc,
+        None,
+        &doc_res.source_token,
+        Some("main"),
+    )
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO content_entries (content_type_key,slug,title,values_json,publication_status,locale,translation_group_id,page_layout_key) VALUES ('page','canvas-page','Canvas','{}','published','en','tg-canvas','canvas')").execute(&db).await.unwrap();
+
+    let audit = crate::storage::theme::audit_theme(&db, &themes, "minimal-media", None, None, None)
+        .await
+        .unwrap();
+    assert!(
+        !audit["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["code"] == "override.stale"),
+        "{audit}"
+    );
+    assert!(
+        public_content::media_is_referenced(&db, &media_id)
+            .await
+            .unwrap()
+    );
+    let after = document_when_package_ready(&db, &themes, &canvas, None)
+        .await
+        .unwrap();
+    reset_when_package_ready(
+        &db,
+        &themes,
+        saved.id,
+        Some(saved.version),
+        &after.source_token,
+    )
+    .await
+    .unwrap();
+    assert!(
+        !public_content::media_is_referenced(&db, &media_id)
+            .await
+            .unwrap()
+    );
+}
+
 fn photo(id: &str) -> BuilderDocument {
     serde_json::from_value(json!({"schema_version":1,"blocks":[{"id":"section","block_id":"core/section","children":[{"id":"row","block_id":"core/row","children":[{"id":"column","block_id":"core/column","children":[{"id":"photo","block_id":"core/image","props":{"image":id,"alt":"Photo"}}]}]}]}]})).unwrap()
 }

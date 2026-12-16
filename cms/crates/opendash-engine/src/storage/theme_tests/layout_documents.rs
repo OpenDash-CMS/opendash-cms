@@ -517,3 +517,62 @@ async fn corrupt_selected_starter_remains_in_selected_scope_but_cannot_edit_core
         .unwrap();
     assert_eq!(count, 1);
 }
+
+#[tokio::test]
+async fn core_page_layouts_html_parse_and_override_round_trip() {
+    let tmp = TempDirGuard::new("core-page-layouts");
+    let themes = tmp.path().join("themes");
+    let db = init_db(&tmp.path().join("site.sqlite")).await.unwrap();
+    let schemas = crate::storage::page::load_unified_block_catalog(&db)
+        .await
+        .unwrap();
+    let canvas = TemplateCandidate {
+        layout_key: Some("canvas".into()),
+        ..target(Kind::PageLayout)
+    };
+    let ctx = crate::theme::builder_context_for_manifest(&canvas, None);
+    for l in opendash_core::theme::core_page_layouts() {
+        crate::document::prepare_full_document_source_for_template(l.html).expect(l.key);
+        let parsed = crate::theme::parse_optional_layout_region(l.html, &schemas, &ctx)
+            .unwrap()
+            .expect(l.key);
+        assert_eq!(parsed.region_key, "main");
+    }
+    let rev = install(&db, &themes, "minimal-core", "1.0.0").await;
+    select(&db, &themes, &rev).await;
+    let doc_res = document_when_package_ready(&db, &themes, &canvas, None)
+        .await
+        .unwrap();
+    assert!(doc_res.editable && doc_res.effective_source.kind == "core_fallback");
+    let saved = save_when_package_ready(
+        &db,
+        &themes,
+        &canvas,
+        &document("Canvas", true),
+        None,
+        &doc_res.source_token,
+        Some("main"),
+    )
+    .await
+    .unwrap();
+    let after = document_when_package_ready(&db, &themes, &canvas, None)
+        .await
+        .unwrap();
+    assert_eq!(after.effective_source.kind, "db_override");
+    reset_when_package_ready(
+        &db,
+        &themes,
+        saved.id,
+        Some(saved.version),
+        &after.source_token,
+    )
+    .await
+    .unwrap();
+    assert!(
+        document_when_package_ready(&db, &themes, &canvas, None)
+            .await
+            .unwrap()
+            .override_id
+            .is_none()
+    );
+}

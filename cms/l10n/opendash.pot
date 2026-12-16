@@ -42881,3 +42881,39 @@ msgstr ""
 
 msgid "Recent"
 msgstr ""
+
+#: admin:studio.shared_parts
+msgid "Shared parts"
+msgstr ""
+
+#: admin:studio.advanced_parts
+msgid "Advanced parts"
+msgstr ""
+
+#: admin:studio.page_templates_and_layouts
+msgid "Page templates & layouts"
+msgstr ""
+
+#: admin:studio.system_pages
+msgid "System pages"
+msgstr ""
+
+#: admin:studio.using_core_default
+msgid "Using core default"
+msgstr ""
+
+#: admin:studio.restore_core_default
+msgid "Restore core default"
+msgstr ""
+
+#: admin:studio.shared_component
+msgid "Shared component"
+msgstr ""
+
+#: admin:studio.shared_component_count
+msgid "Shared component · {{count}} layouts"
+msgstr ""
+
+#: admin:studio.shared_component_unreferenced
+msgid "Not directly referenced by any active theme layout."
+msgstr ""

@@ -40,18 +40,10 @@ pub(super) fn core_page_layout_source(
     );
     target.layout_key = Some(layout.key.to_owned());
     let ctx = crate::theme::builder_context_for_manifest(&target, Some(manifest));
-    let document = crate::theme::parse_optional_layout_region_preserving_inactive(
-        layout.html,
-        catalog,
-        &ctx,
-    )
-    .map_err(|_| {
-        ApiError::bad_request(format!(
-            "Invalid core page layout region in page_layout:{}",
-            layout.key
-        ))
-    })?
-    .map(|parsed| parsed.document);
+    let document =
+        crate::theme::parse_optional_layout_region_preserving_inactive(layout.html, catalog, &ctx)
+            .map_err(|err| ApiError::bad_request(err.to_string()))?
+            .map(|parsed| parsed.document);
     let calls = if layout.chrome == opendash_core::theme::PageLayoutChrome::Default {
         BTreeSet::from(["part:header".to_owned(), "part:footer".to_owned()])
     } else {

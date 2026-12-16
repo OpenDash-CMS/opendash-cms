@@ -867,6 +867,9 @@ async fn v3_page_canvas_and_custom_single_selections_survive_theme_switch() {
         .map(current::normalize)
         .unwrap();
     assert_eq!(choices["page_layouts"][0]["key"], "canvas");
+    assert_eq!(choices["page_layouts"].as_array().unwrap().len(), 3);
+    assert_eq!(choices["page_layouts"][1]["key"], "default");
+    assert_eq!(choices["page_layouts"][2]["key"], "full_width");
     assert_eq!(choices["custom_templates"][0]["custom_key"], "feature");
 
     let make_entry = |kind: &'static str, slug: &'static str, selected: &'static str| {
@@ -1202,4 +1205,258 @@ async fn typed_preview_mixed_graph_uses_db_precedence_and_rejects_draft_cycles()
         .map(current::normalize)
         .unwrap();
     assert_eq!(before, after);
+}
+
+#[tokio::test]
+async fn core_page_layouts_api_canvas_public_media_and_revision_restore() {
+    let srv = spawn_server().await;
+    let client = Client::new();
+    let origin = srv.base_url.as_str();
+    let setup = client
+        .post(format!("{origin}/auth/setup"))
+        .header("Origin", origin)
+        .json(&json!({"username":"admin","password":"AdminPassword123!"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(setup.status(), 201);
+    let (cookie, csrf) = login(&client, origin, "admin", "AdminPassword123!").await;
+
+    let minimal = build_theme_v3_zip(
+        "minimal-v3",
+        "<header>SHOULD_NOT_SHOW_HEADER</header>",
+        "<article>{{ entry.title }}{{ od_content() }}</article>",
+    );
+    let up = client
+        .post(format!("{origin}/api/admin/themes"))
+        .header("Cookie", &cookie)
+        .header("Origin", origin)
+        .header("X-CSRF-Token", &csrf)
+        .header("Content-Type", "application/zip")
+        .body(minimal)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(up.status(), 201);
+    let rev: Value = up.json().await.map(current::normalize).unwrap();
+    let act = client
+        .put(format!("{origin}/api/admin/themes/active"))
+        .header("Cookie", &cookie)
+        .header("Origin", origin)
+        .header("X-CSRF-Token", &csrf)
+        .header(
+            "If-Match",
+            current::selection_etag(&client, origin, &cookie).await,
+        )
+        .json(&json!({"theme_id": current::theme_id(&(rev["revision_id"]))}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(act.status(), 200);
+
+    let layouts: Value = client
+        .get(format!("{origin}/api/admin/themes/active/layouts"))
+        .header("Cookie", &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .map(current::normalize)
+        .unwrap();
+    let keys: Vec<_> = layouts["page_layouts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|l| l["key"].as_str().unwrap())
+        .collect();
+    assert_eq!(keys, vec!["default", "full_width", "canvas"]);
+
+    let png = {
+        let img = image::RgbaImage::from_pixel(4, 4, image::Rgba([10, 80, 160, 255]));
+        let mut out = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::ImageRgba8(img)
+            .write_to(&mut out, image::ImageFormat::Png)
+            .unwrap();
+        out.into_inner()
+    };
+    let media_res = client
+        .post(format!("{origin}/api/admin/media"))
+        .header("Cookie", &cookie)
+        .header("Origin", origin)
+        .header("X-CSRF-Token", &csrf)
+        .header("Content-Type", "image/png")
+        .header("X-File-Name", "canvas-hero.png")
+        .body(png)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(media_res.status(), 201);
+    let media_id = media_res.json::<Value>().await.unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+
+    let tpl: Value = client
+        .get(format!(
+            "{origin}/api/admin/studio/template-document?target=page_layout%3Acanvas"
+        ))
+        .header("Cookie", &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .map(current::normalize)
+        .unwrap();
+    assert_eq!(tpl["editable"], true);
+    assert_eq!(tpl["effective_source"]["kind"], "core_fallback");
+
+    let doc = json!({
+        "schema_version": 1,
+        "blocks": [{
+            "id": "c-sec", "block_id": "core/section",
+            "children": [{
+                "id": "c-row", "block_id": "core/row",
+                "children": [{
+                    "id": "c-col", "block_id": "core/column",
+                    "children": [
+                        { "id": "c-img", "block_id": "core/image", "props": { "image": media_id, "alt": "Core Canvas" } },
+                        { "id": "c-ec", "block_id": "core/entry-content", "props": {} }
+                    ]
+                }]
+            }]
+        }]
+    });
+    let prev: Value = client
+        .post(format!("{origin}/api/admin/studio/preview"))
+        .header("Cookie", &cookie)
+        .header("Origin", origin)
+        .header("X-CSRF-Token", &csrf)
+        .json(&json!({"target": tpl["target"], "document": doc}))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .map(current::normalize)
+        .unwrap();
+    let saved = client
+        .put(format!("{origin}/api/admin/template-overrides"))
+        .header("Cookie", &cookie)
+        .header("Origin", origin)
+        .header("X-CSRF-Token", &csrf)
+        .json(&json!({
+            "target": tpl["target"], "document": doc, "region_key": tpl["region_key"],
+            "source_token": tpl["source_token"], "candidate_token": prev["candidate_token"]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(saved.status(), 201);
+
+    let cfg: Value = client
+        .get(format!(
+            "{origin}/api/admin/content-types/page/effective-editor-config"
+        ))
+        .header("Cookie", &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .map(current::normalize)
+        .unwrap();
+    let created: Value = client
+        .post(format!(
+            "{origin}/api/admin/content-types/page/entries/composite"
+        ))
+        .header("Cookie", &cookie)
+        .header("Origin", origin)
+        .header("X-CSRF-Token", &csrf)
+        .json(&json!({
+            "expected_schema_token": cfg["schema_token"], "title": "Minimal Canvas Page",
+            "slug": "minimal-canvas", "publication_status": "published",
+            "values": {}, "page_layout_key": "canvas"
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .map(current::normalize)
+        .unwrap();
+    let pid = created["entry"]["id"].as_i64().unwrap();
+
+    let public = client
+        .get(format!("{origin}/minimal-canvas"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(public.status(), 200);
+    let html = public.text().await.unwrap();
+    assert!(
+        !html.contains("SHOULD_NOT_SHOW_HEADER"),
+        "Core canvas must omit theme header"
+    );
+    assert_eq!(
+        client
+            .get(format!("{origin}/media/{media_id}/file"))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+
+    let upd = client
+        .put(format!(
+            "{origin}/api/admin/content-types/page/entries/{pid}/composite"
+        ))
+        .header("Cookie", &cookie)
+        .header("Origin", origin)
+        .header("X-CSRF-Token", &csrf)
+        .json(&json!({
+            "expected_version": 1, "expected_schema_token": cfg["schema_token"],
+            "title": "Minimal Default", "slug": "minimal-canvas", "publication_status": "published",
+            "values": {}, "page_layout_key": null
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(upd.status(), 200);
+    let revs: Value = client
+        .get(format!(
+            "{origin}/api/admin/content-types/page/entries/{pid}/revisions"
+        ))
+        .header("Cookie", &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let rev1 = revs["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["revision_number"] == 1)
+        .unwrap()["id"]
+        .as_i64()
+        .unwrap();
+    let restored = client
+        .post(format!(
+            "{origin}/api/admin/content-types/page/entries/{pid}/revisions/{rev1}/restore"
+        ))
+        .header("Cookie", &cookie)
+        .header("Origin", origin)
+        .header("X-CSRF-Token", &csrf)
+        .header("If-Match", "\"v2\"")
+        .json(&json!({}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(restored.status(), 200);
+    let restored_json: Value = restored.json().await.map(current::normalize).unwrap();
+    assert_eq!(restored_json["entry"]["page_layout_key"], "canvas");
 }

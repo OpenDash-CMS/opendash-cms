@@ -917,21 +917,31 @@ test('classifyStudioTargets groups dynamic CPTs cleanly and filterThemeOptionFie
   });
   const {
     classifyStudioTargets,
+    partitionSharedPartsGroup,
+    partitionPagesGroup,
+    studioHeaderSourceBadge,
+    studioSaveStatusText,
     buildPreviewSwitcherOptions,
     resolveAutoPreviewTargetKey,
   } = await import(`data:text/javascript;base64,${Buffer.from(groupsCode).toString('base64')}`);
 
-  const makeTarget = (key, kind, content_type, taxonomy, group = 'core') => ({
+  const makeTarget = (key, kind, content_type, taxonomy, group = 'core', extra = {}) => ({
     canonical_target_key: key,
     label: key,
     group,
-    target: { kind, ...(content_type ? { content_type } : {}), ...(taxonomy ? { taxonomy } : {}) },
+    target: {
+      kind,
+      ...(kind === 'part' ? { part_key: key.replace(/^part:/, '') } : {}),
+      ...(content_type ? { content_type } : {}),
+      ...(taxonomy ? { taxonomy } : {}),
+    },
     override_id: null,
     version: null,
     effective_source: { kind: 'active_theme', label: 'Theme', target_key: key },
     entry_content_rule: 'optional_max_one',
     has_theme_source: true,
     editor_kind: 'builder',
+    ...extra,
   });
   const makeCpt = (key, label) => ({
     owner: { kind: 'user' },
@@ -958,12 +968,59 @@ test('classifyStudioTargets groups dynamic CPTs cleanly and filterThemeOptionFie
     makeCpt('book', 'Books'),
   ], true);
   assert.equal(buckets3.headerFooter.length, 1);
-  assert.equal(buckets3.pages.length, 1);
+  assert.equal(buckets3.sharedParts.length, 0);
+  assert.equal(buckets3.pages.length, 2);
   assert.equal(buckets3.blog.length, 1);
   assert.equal(buckets3.commerce.length, 1);
-  assert.equal(buckets3.core.length, 1);
+  assert.equal(buckets3.core.length, 0);
   assert.equal(buckets3.cptGroups.length, 3);
   assert.equal(buckets3.collapseCptRoot, false);
+
+  const uxBuckets = classifyStudioTargets([
+    makeTarget('part:header', 'part', undefined, undefined, 'parts'),
+    makeTarget('part:footer', 'part', undefined, undefined, 'parts'),
+    makeTarget('part:shop-picks', 'part', undefined, undefined, 'parts'),
+    makeTarget('part:debug-json', 'part', undefined, undefined, 'parts', { part_editor: { group: 'advanced', label: 'Debug JSON' } }),
+    makeTarget('page', 'page', undefined, undefined, 'core'),
+    makeTarget('page_layout:canvas', 'page_layout', undefined, undefined, 'page_layouts'),
+    makeTarget('index', 'index', undefined, undefined, 'core'),
+    makeTarget('search', 'search', undefined, undefined, 'core'),
+    makeTarget('not_found', 'not_found', undefined, undefined, 'core'),
+    makeTarget('single', 'single', undefined, undefined, 'core'),
+  ], [], false);
+  assert.deepEqual(uxBuckets.headerFooter.map(t => t.canonical_target_key), ['part:header', 'part:footer']);
+  assert.deepEqual(uxBuckets.sharedParts.map(t => t.canonical_target_key), ['part:shop-picks', 'part:debug-json']);
+  const partsSplit = partitionSharedPartsGroup(uxBuckets.sharedParts);
+  assert.deepEqual(partsSplit.primary.map(t => t.canonical_target_key), ['part:shop-picks']);
+  assert.deepEqual(partsSplit.advanced.map(t => t.canonical_target_key), ['part:debug-json']);
+  const pagesSplit = partitionPagesGroup(uxBuckets.pages);
+  assert.deepEqual(pagesSplit.layouts.map(t => t.canonical_target_key), ['page', 'page_layout:canvas']);
+  assert.deepEqual(pagesSplit.systemPages.map(t => t.canonical_target_key), ['index', 'search', 'not_found']);
+  assert.deepEqual(uxBuckets.core.map(t => t.canonical_target_key), ['single']);
+
+  assert.deepEqual(studioHeaderSourceBadge('db_override', null), { label: 'Customized', tone: 'success' });
+  assert.deepEqual(studioHeaderSourceBadge('core_fallback', 'single'), { label: 'Inherited', tone: 'neutral' });
+  assert.deepEqual(studioHeaderSourceBadge('core_fallback', null), { label: 'Core default', tone: 'warning' });
+  assert.deepEqual(studioHeaderSourceBadge('active_theme', null), { label: 'Theme', tone: 'neutral' });
+  assert.equal(studioSaveStatusText({ saving: true, dirty: true, issueCount: 0, validated: true }), 'Saving…');
+  assert.equal(studioSaveStatusText({ saving: false, dirty: false, effectiveSourceKind: 'core_fallback', issueCount: 0, validated: true }), 'Using core default');
+  assert.equal(studioSaveStatusText({ saving: false, dirty: false, effectiveSourceKind: 'active_theme', issueCount: 0, validated: true }), 'Using theme default');
+  assert.equal(studioSaveStatusText({ saving: false, dirty: true, issueCount: 1, validated: true }), 'Layout needs attention');
+  assert.equal(studioSaveStatusText({ saving: false, dirty: true, issueCount: 0, validated: false }), 'Validating layout…');
+
+  const { outputFiles: [{ text: policyCode }] } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/builder/document/nodePolicy.ts', import.meta.url))],
+    bundle: true, write: false, platform: 'node', format: 'esm', target: 'es2022',
+  });
+  const { resolveInspectorPolicyPlacement } = await import(`data:text/javascript;base64,${Buffer.from(policyCode).toString('base64')}`);
+  assert.deepEqual(resolveInspectorPolicyPlacement({ locked: true, hasSchema: true, sourceId: 'n1', nodeId: 'n1', fixed: true, hasSavePolicy: true }), { showTopBanner: false, showTopSelector: false, showDetailsSelector: false });
+  assert.deepEqual(resolveInspectorPolicyPlacement({ locked: false, hasSchema: true, sourceId: null, nodeId: 'n1', fixed: false, hasSavePolicy: true }), { showTopBanner: false, showTopSelector: false, showDetailsSelector: true });
+  assert.deepEqual(resolveInspectorPolicyPlacement({ locked: false, hasSchema: false, sourceId: null, nodeId: 'n1', fixed: false, hasSavePolicy: true }), { showTopBanner: false, showTopSelector: false, showDetailsSelector: false });
+  assert.deepEqual(resolveInspectorPolicyPlacement({ locked: false, hasSchema: true, sourceId: null, nodeId: 'n1', fixed: false, hasSavePolicy: false }), { showTopBanner: false, showTopSelector: false, showDetailsSelector: false });
+  assert.deepEqual(resolveInspectorPolicyPlacement({ locked: false, hasSchema: true, sourceId: 'p1', nodeId: 'n1', fixed: false, hasSavePolicy: true }), { showTopBanner: true, showTopSelector: false, showDetailsSelector: true });
+  assert.deepEqual(resolveInspectorPolicyPlacement({ locked: false, hasSchema: true, sourceId: 'p1', nodeId: 'n1', fixed: true, hasSavePolicy: true }), { showTopBanner: true, showTopSelector: false, showDetailsSelector: false });
+  assert.deepEqual(resolveInspectorPolicyPlacement({ locked: false, hasSchema: true, sourceId: 'n1', nodeId: 'n1', fixed: false, hasSavePolicy: true }), { showTopBanner: true, showTopSelector: true, showDetailsSelector: false });
+  assert.deepEqual(resolveInspectorPolicyPlacement({ locked: false, hasSchema: true, sourceId: 'n1', nodeId: 'n1', fixed: true, hasSavePolicy: true }), { showTopBanner: true, showTopSelector: true, showDetailsSelector: false });
 
   const buckets4 = classifyStudioTargets(
     [...baseTargets, makeTarget('single:type:course', 'single', 'course', undefined, 'content_types')],

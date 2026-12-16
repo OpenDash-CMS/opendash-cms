@@ -48,8 +48,8 @@ pub(super) async fn part_usage_in_tx(
     let mut graph = BTreeMap::new();
     for owner in owners {
         let key = owner.canonical_key().map_err(ApiError::bad_request)?;
-        let source = effective_layout_source_for_candidate(&owner, &key, Some(active))
-            .map(|(html, _)| html);
+        let source =
+            effective_layout_source_for_candidate(&owner, &key, Some(active)).map(|(html, _)| html);
         let ctx = crate::theme::builder_context_for_manifest(&owner, Some(&active.manifest));
         let doc = overrides.get(&key).cloned().or_else(|| {
             source.and_then(|source| {

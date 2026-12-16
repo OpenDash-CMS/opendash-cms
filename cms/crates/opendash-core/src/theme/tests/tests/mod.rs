@@ -192,3 +192,40 @@ fn design_tokens_container_merge_and_css_guards() {
     };
     assert!(fluid.validate().is_ok());
 }
+
+#[test]
+fn core_page_layouts_merge_and_preserve_theme_manifest() {
+    assert_eq!(
+        core_page_layouts()
+            .iter()
+            .map(|l| l.key)
+            .collect::<Vec<_>>(),
+        vec!["default", "full_width", "canvas"]
+    );
+    assert_eq!(
+        find_core_page_layout("canvas").map(|l| l.chrome),
+        Some(PageLayoutChrome::None)
+    );
+    assert!(find_core_page_layout("missing").is_none());
+
+    assert!(!is_available_page_layout(None, "default"));
+    assert!(merged_page_layouts(None).is_empty());
+
+    let manifest = theme_manifest();
+    assert!(is_available_page_layout(Some(&manifest), "default"));
+    assert!(is_available_page_layout(Some(&manifest), "full_width"));
+    assert!(is_available_page_layout(Some(&manifest), "canvas"));
+    assert!(!is_available_page_layout(Some(&manifest), "custom_only"));
+
+    let merged = merged_page_layouts(Some(&manifest));
+    assert_eq!(
+        merged.iter().map(|l| l.key.as_str()).collect::<Vec<_>>(),
+        vec!["canvas", "default", "full_width"]
+    );
+    assert!(!merged[0].is_core_default);
+    assert_eq!(merged[0].label, "Canvas");
+    assert_eq!(merged[0].chrome, PageLayoutChrome::Default);
+    assert!(merged[1].is_core_default);
+    assert!(merged[2].is_core_default);
+    assert_eq!(manifest.page_layouts.len(), 1);
+}
