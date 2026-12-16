@@ -42,7 +42,7 @@ async fn core_page_layout_override_audit_and_media_reachability() {
     let doc_res = document_when_package_ready(&db, &themes, &canvas, None)
         .await
         .unwrap();
-    let custom_doc: BuilderDocument = serde_json::from_value(json!({"schema_version":1,"blocks":[{"id":"s","block_id":"core/section","children":[{"id":"r","block_id":"core/row","children":[{"id":"c","block_id":"core/column","children":[{"id":"img","block_id":"core/image","props":{"image":media_id,"alt":"Hero"}},{"id":"ec","block_id":"core/entry-content","props":{}}]}]}]}]})).unwrap();
+    let custom_doc: BuilderDocument = serde_json::from_value(json!({"schema_version":1,"blocks":[{"id":"section","block_id":"core/section","children":[{"id":"row","block_id":"core/row","children":[{"id":"column","block_id":"core/column","children":[{"id":"photo","block_id":"core/image","props":{"image":media_id,"alt":"Hero"}},{"id":"content","block_id":"core/entry-content","props":{}}]}]}]}]})).unwrap();
     let saved = save_when_package_ready(
         &db,
         &themes,
@@ -54,7 +54,13 @@ async fn core_page_layout_override_audit_and_media_reachability() {
     )
     .await
     .unwrap();
-    sqlx::query("INSERT INTO content_entries (content_type_key,slug,title,values_json,publication_status,locale,translation_group_id,page_layout_key) VALUES ('page','canvas-page','Canvas','{}','published','en','tg-canvas','canvas')").execute(&db).await.unwrap();
+    sqlx::query("INSERT INTO content_entries (content_type_key,slug,title,values_json,publication_status,locale,translation_group_id,page_layout_key) VALUES ('page','canvas-page','Canvas','{}','draft',(SELECT code FROM site_locales WHERE is_default=1 LIMIT 1),'tg-canvas','canvas')").execute(&db).await.unwrap();
+    sqlx::query(
+        "UPDATE content_entries SET publication_status='published' WHERE slug='canvas-page'",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
 
     let audit = crate::storage::theme::audit_theme(&db, &themes, "minimal-media", None, None, None)
         .await
