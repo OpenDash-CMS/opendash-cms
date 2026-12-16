@@ -36,21 +36,20 @@ pub(super) async fn part_usage_in_tx(
         target.part_key = Some(key.clone());
         target
     }));
-    owners.extend(active.manifest.page_layouts.iter().map(|layout| {
-        let mut target = candidate(TemplateCandidateKind::PageLayout);
-        target.layout_key = Some(layout.key.clone());
-        target
-    }));
+    owners.extend(
+        opendash_core::theme::merged_page_layouts(Some(&active.manifest))
+            .into_iter()
+            .map(|layout| {
+                let mut target = candidate(TemplateCandidateKind::PageLayout);
+                target.layout_key = Some(layout.key);
+                target
+            }),
+    );
     let mut graph = BTreeMap::new();
     for owner in owners {
         let key = owner.canonical_key().map_err(ApiError::bad_request)?;
-        let source = theme_source_for_candidate(
-            &owner,
-            &key,
-            Some(&active.templates),
-            Some(&active.parts),
-            Some(&active.page_layouts),
-        );
+        let source = effective_layout_source_for_candidate(&owner, &key, Some(active))
+            .map(|(html, _)| html);
         let ctx = crate::theme::builder_context_for_manifest(&owner, Some(&active.manifest));
         let doc = overrides.get(&key).cloned().or_else(|| {
             source.and_then(|source| {

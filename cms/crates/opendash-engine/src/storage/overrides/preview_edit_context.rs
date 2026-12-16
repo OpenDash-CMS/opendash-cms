@@ -158,13 +158,8 @@ pub(in crate::storage) async fn contextual_parent_in_tx(
             ));
         }
         let key = current.canonical_key().map_err(ApiError::bad_request)?;
-        let source = theme_source_for_candidate(
-            &current,
-            &key,
-            Some(&active.templates),
-            Some(&active.parts),
-            Some(&active.page_layouts),
-        );
+        let source = effective_layout_source_for_candidate(&current, &key, Some(active))
+            .map(|(html, _)| html);
         let saved = get_typed_override_on_connection(&mut **tx, &key).await?;
         let default = if saved.is_none() {
             if current.kind == TemplateCandidateKind::Part {

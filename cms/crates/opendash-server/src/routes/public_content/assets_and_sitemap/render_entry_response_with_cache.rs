@@ -47,13 +47,10 @@ pub(crate) async fn render_entry_response_with_cache(
             .page_layout_key
             .as_ref()
             .filter(|key| {
-                active.as_ref().is_some_and(|theme| {
-                    theme
-                        .manifest
-                        .page_layouts
-                        .iter()
-                        .any(|layout| &layout.key == *key)
-                })
+                opendash_core::theme::is_available_page_layout(
+                    active.as_ref().map(|theme| &theme.manifest),
+                    key,
+                )
             })
             .cloned();
         // Preserve the Page's own Builder body. Only the shared template

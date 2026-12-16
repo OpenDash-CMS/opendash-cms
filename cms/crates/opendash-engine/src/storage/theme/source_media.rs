@@ -85,6 +85,15 @@ async fn project(
             graph::virtual_commerce_shop_source(),
         );
     }
+    for layout in opendash_core::theme::core_page_layouts() {
+        let key = format!("page_layout:{}", layout.key);
+        if !sources.contains_key(&key) {
+            sources.insert(
+                key,
+                graph::core_page_layout_source(layout, catalog, manifest)?,
+            );
+        }
+    }
     let rows=sqlx::query_as::<_,(String,i64,i64,String)>("SELECT canonical_target_key,id,version,ast_json FROM template_overrides WHERE base_theme_scope=?")
  .bind(&manifest.theme_id).fetch_all(&mut *conn).await?;
     let overrides = rows

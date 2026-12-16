@@ -256,10 +256,10 @@ pub(in crate::storage) async fn resolve_entry_template_patches_in_tx(
     };
     manifest.validate().map_err(ApiError::internal)?;
     if needs_layout_validation
-        && !manifest
-            .page_layouts
-            .iter()
-            .any(|layout| Some(layout.key.as_str()) == next.0.as_deref())
+        && !next
+            .0
+            .as_deref()
+            .is_some_and(|key| opendash_core::theme::is_available_page_layout(Some(&manifest), key))
     {
         return Err(ApiError::unprocessable(
             "Page Layout không có trong theme đang hoạt động.",

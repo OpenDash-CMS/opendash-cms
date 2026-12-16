@@ -285,16 +285,15 @@ pub async fn active_layouts(
     let active = theme::load_active_theme(&db, &themes_root.0).await?;
     let (active_theme_id, page_layouts, custom_templates) = match active {
         Some(active) => {
-            let layouts: Vec<_> = active
-                .manifest
-                .page_layouts
-                .iter()
-                .map(|layout| {
-                    serde_json::json!({
-                        "key": layout.key, "label": layout.label,
+            let layouts: Vec<_> =
+                opendash_core::theme::merged_page_layouts(Some(&active.manifest))
+                    .into_iter()
+                    .map(|layout| {
+                        serde_json::json!({
+                            "key": layout.key, "label": layout.label,
+                        })
                     })
-                })
-                .collect();
+                    .collect();
             let customs: Vec<_> = active
                 .manifest
                 .templates
