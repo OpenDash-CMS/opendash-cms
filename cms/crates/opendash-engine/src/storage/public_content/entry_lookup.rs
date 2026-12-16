@@ -235,13 +235,10 @@ pub async fn load_entry_render_snapshot_with_options_and_visitor(
             .page_layout_key
             .as_ref()
             .filter(|key| {
-                active.as_ref().is_some_and(|theme| {
-                    theme
-                        .manifest
-                        .page_layouts
-                        .iter()
-                        .any(|layout| &layout.key == *key)
-                })
+                opendash_core::theme::is_available_page_layout(
+                    active.as_ref().map(|theme| &theme.manifest),
+                    key,
+                )
             })
             .cloned();
         overrides::PublicTemplateContext::Page { page_layout_key }

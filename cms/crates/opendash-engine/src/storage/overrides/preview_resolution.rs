@@ -16,13 +16,10 @@ pub(super) fn public_preview_candidates(
                 .page_layout_key
                 .as_ref()
                 .filter(|key| {
-                    active.is_some_and(|theme| {
-                        theme
-                            .manifest
-                            .page_layouts
-                            .iter()
-                            .any(|layout| &layout.key == *key)
-                    })
+                    opendash_core::theme::is_available_page_layout(
+                        active.map(|theme| &theme.manifest),
+                        key,
+                    )
                 })
                 .cloned(),
         }),

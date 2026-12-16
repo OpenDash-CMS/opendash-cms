@@ -122,18 +122,21 @@ pub(in crate::storage) async fn validate_effective_roles_in_tx(
     for decl in &active.manifest.templates {
         let key = decl.canonical_key().map_err(ApiError::bad_request)?;
         if let Some(source) = active.templates.get(&key) {
-            roots.push((decl.candidate(), source));
+            roots.push((decl.candidate(), source.as_str()));
         }
     }
-    for layout in &active.manifest.page_layouts {
-        if let Some(source) = active.page_layouts.get(&layout.key) {
-            roots.push((
-                TemplateCandidate {
-                    layout_key: Some(layout.key.clone()),
-                    ..candidate(TemplateCandidateKind::PageLayout)
-                },
-                source,
-            ));
+    for layout in opendash_core::theme::merged_page_layouts(Some(&active.manifest)) {
+        let target_candidate = TemplateCandidate {
+            layout_key: Some(layout.key),
+            ..candidate(TemplateCandidateKind::PageLayout)
+        };
+        let key = target_candidate
+            .canonical_key()
+            .map_err(ApiError::bad_request)?;
+        if let Some((source, _)) =
+            effective_layout_source_for_candidate(&target_candidate, &key, Some(active))
+        {
+            roots.push((target_candidate, source));
         }
     }
     for (root, source) in roots {

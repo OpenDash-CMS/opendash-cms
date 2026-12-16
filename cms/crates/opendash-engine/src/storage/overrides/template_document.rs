@@ -86,13 +86,7 @@ pub(in crate::storage) async fn base_theme_document_in_conn(
     active: Option<&ActiveTheme>,
 ) -> ApiResult<Option<BuilderDocument>> {
     let key = target.canonical_key().map_err(ApiError::bad_request)?;
-    let Some(source) = theme_source_for_candidate(
-        target,
-        &key,
-        active.map(|a| &a.templates),
-        active.map(|a| &a.parts),
-        active.map(|a| &a.page_layouts),
-    ) else {
+    let Some((source, _)) = effective_layout_source_for_candidate(target, &key, active) else {
         if active.is_some()
             && is_commerce_shop_target(target)
             && crate::storage::settings::is_commerce_enabled_in_conn(conn).await?
@@ -146,14 +140,12 @@ pub(in crate::storage) async fn template_document_in_tx(
     let scope = active_theme_scope_in_conn(&mut **tx).await?;
     let active = active
         .filter(|a| a.manifest.theme_id == scope && !scope.is_empty() && a.is_render_source());
-    let source = theme_source_for_candidate(
-        target,
-        &key,
-        active.as_ref().map(|a| &a.templates),
-        active.as_ref().map(|a| &a.parts),
-        active.as_ref().map(|a| &a.page_layouts),
-    );
-    let virtual_shop = source.is_none()
+    let effective_pair = effective_layout_source_for_candidate(target, &key, active.as_ref());
+    let is_theme_source = effective_pair.is_some_and(|(_, from_theme)| from_theme);
+    let is_core_layout = effective_pair.is_some_and(|(_, from_theme)| !from_theme);
+    let has_layout_source = effective_pair.is_some();
+    let source = effective_pair.map(|(html, _)| html);
+    let virtual_shop = !has_layout_source
         && active.is_some()
         && is_commerce_shop_target(target)
         && crate::storage::settings::is_commerce_enabled_in_conn(&mut **tx).await?;
@@ -164,7 +156,7 @@ pub(in crate::storage) async fn template_document_in_tx(
         .is_some_and(|r| row_to_record(r.clone()).is_err());
     let identity = raw.clone().map(row_for_replacement).transpose()?;
     let row = if active.is_some()
-        && (source.is_some() || virtual_shop || target.kind == TemplateCandidateKind::Part)
+        && (has_layout_source || virtual_shop || target.kind == TemplateCandidateKind::Part)
     {
         raw.and_then(|r| row_to_record(r).ok())
     } else {
@@ -174,7 +166,7 @@ pub(in crate::storage) async fn template_document_in_tx(
         "incompatible_override"
     } else if row.is_some() {
         "db_override"
-    } else if source.is_some() {
+    } else if is_theme_source {
         "active_theme"
     } else {
         "core_fallback"
@@ -259,8 +251,14 @@ pub(in crate::storage) async fn template_document_in_tx(
     )?;
     let mut effective_source = if let Some(r) = &row {
         TemplateResolution::DbOverride(r.clone()).effective_source()
-    } else if source.is_some() {
+    } else if is_theme_source {
         TemplateResolution::ActiveTheme {
+            target_key: key.clone(),
+            html: String::new(),
+        }
+        .effective_source()
+    } else if is_core_layout {
+        TemplateResolution::CorePageLayout {
             target_key: key.clone(),
             html: String::new(),
         }
@@ -269,7 +267,7 @@ pub(in crate::storage) async fn template_document_in_tx(
         TemplateResolution::CoreFallback.effective_source()
     };
     let mut inherited_target_key = None;
-    if source.is_none() && !virtual_shop && target.kind != TemplateCandidateKind::Part {
+    if !has_layout_source && !virtual_shop && target.kind != TemplateCandidateKind::Part {
         let chain = build_reset_candidate_chain_in_conn(&mut **tx, target).await?;
         let resolution = resolve_template_2axis_on_connection(
             &mut **tx,

@@ -325,9 +325,7 @@ async fn inspect_missing_templates(
     }
     let manifest = cache.ensure_manifest(&mut *conn).await?.cloned();
     if layout_changed && let Some(ref key) = payload.page_layout_key {
-        let ok = manifest
-            .as_ref()
-            .is_some_and(|m| m.page_layouts.iter().any(|l| &l.key == key));
+        let ok = opendash_core::theme::is_available_page_layout(manifest.as_ref(), key);
         if !ok {
             report.missing_templates.push(MissingTemplateRef {
                 kind: "page_layout".to_owned(),

@@ -42934,3 +42934,39 @@ msgstr "Trang này đang được gán làm trang Bài viết (Posts page) trong
 
 msgid "Edit Blog archive in Studio"
 msgstr "Sửa mẫu Blog archive trong Studio"
+
+#: admin:studio.shared_parts
+msgid "Shared parts"
+msgstr "Thành phần dùng chung"
+
+#: admin:studio.advanced_parts
+msgid "Advanced parts"
+msgstr "Thành phần nâng cao"
+
+#: admin:studio.page_templates_and_layouts
+msgid "Page templates & layouts"
+msgstr "Mẫu & bố cục trang"
+
+#: admin:studio.system_pages
+msgid "System pages"
+msgstr "Trang hệ thống"
+
+#: admin:studio.using_core_default
+msgid "Using core default"
+msgstr "Đang dùng mặc định lõi"
+
+#: admin:studio.restore_core_default
+msgid "Restore core default"
+msgstr "Khôi phục mặc định lõi"
+
+#: admin:studio.shared_component
+msgid "Shared component"
+msgstr "Thành phần dùng chung"
+
+#: admin:studio.shared_component_count
+msgid "Shared component · {{count}} layouts"
+msgstr "Thành phần dùng chung · {{count}} bố cục"
+
+#: admin:studio.shared_component_unreferenced
+msgid "Not directly referenced by any active theme layout."
+msgstr "Chưa được tham chiếu trực tiếp bởi bố cục nào của giao diện hiện tại."

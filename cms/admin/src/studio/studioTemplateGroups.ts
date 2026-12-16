@@ -10,6 +10,7 @@ export interface StudioCptTemplateGroup {
 
 export interface StudioTemplateBuckets {
   headerFooter: StudioTargetItem[];
+  sharedParts: StudioTargetItem[];
   pages: StudioTargetItem[];
   blog: StudioTargetItem[];
   commerce: StudioTargetItem[];
@@ -46,6 +47,7 @@ export function classifyStudioTargets(
   cptTaxonomies: Readonly<Record<string, ReadonlyArray<{ key: string; label?: string }>>> = {},
 ): StudioTemplateBuckets {
   const headerFooter: StudioTargetItem[] = [];
+  const sharedParts: StudioTargetItem[] = [];
   const pages: StudioTargetItem[] = [];
   const blog: StudioTargetItem[] = [];
   const commerce: StudioTargetItem[] = [];
@@ -79,7 +81,13 @@ export function classifyStudioTargets(
     const { kind, content_type: contentType, taxonomy } = item.target;
 
     if (item.group === 'parts' || kind === 'part') {
-      headerFooter.push(item);
+      const partKey = item.target.part_key
+        ?? (item.canonical_target_key.startsWith('part:') ? item.canonical_target_key.slice(5) : '');
+      if (partKey === 'header' || partKey === 'footer') {
+        headerFooter.push(item);
+      } else {
+        sharedParts.push(item);
+      }
       continue;
     }
 
@@ -88,6 +96,7 @@ export function classifyStudioTargets(
       || kind === 'page_layout'
       || ((kind === 'single' || kind === 'singular') && contentType === 'page')
       || (kind === 'single_custom' && (!contentType || contentType === 'page'))
+      || ((kind === 'index' || kind === 'search' || kind === 'not_found' || kind === 'singular') && !contentType)
     ) {
       pages.push(item);
       continue;
@@ -138,6 +147,7 @@ export function classifyStudioTargets(
 
   return {
     headerFooter,
+    sharedParts,
     pages,
     blog,
     commerce,
@@ -145,6 +155,60 @@ export function classifyStudioTargets(
     collapseCptRoot: cptGroups.length >= 4,
     core,
   };
+}
+
+export function partitionSharedPartsGroup(
+  items: readonly StudioTargetItem[],
+): { primary: StudioTargetItem[]; advanced: StudioTargetItem[] } {
+  const primary: StudioTargetItem[] = [];
+  const advanced: StudioTargetItem[] = [];
+  for (const item of items) {
+    if (item.part_editor?.group === 'advanced') advanced.push(item);
+    else primary.push(item);
+  }
+  return { primary, advanced };
+}
+
+export function partitionPagesGroup(
+  items: readonly StudioTargetItem[],
+): { layouts: StudioTargetItem[]; systemPages: StudioTargetItem[] } {
+  const layouts: StudioTargetItem[] = [];
+  const systemPages: StudioTargetItem[] = [];
+  for (const item of items) {
+    const { kind, content_type: contentType } = item.target;
+    if ((kind === 'index' || kind === 'search' || kind === 'not_found' || kind === 'singular') && !contentType) {
+      systemPages.push(item);
+    } else {
+      layouts.push(item);
+    }
+  }
+  return { layouts, systemPages };
+}
+
+export function studioHeaderSourceBadge(
+  effectiveSourceKind: string | undefined,
+  inheritedTargetKey: string | null | undefined,
+  translate: (text: string) => string = text => text,
+): { label: string; tone: 'success' | 'neutral' | 'warning' } {
+  if (effectiveSourceKind === 'db_override') return { label: translate('Customized'), tone: 'success' };
+  if (inheritedTargetKey) return { label: translate('Inherited'), tone: 'neutral' };
+  if (effectiveSourceKind === 'core_fallback') return { label: translate('Core default'), tone: 'warning' };
+  return { label: translate('Theme'), tone: 'neutral' };
+}
+
+export function studioSaveStatusText(
+  input: { saving: boolean; dirty: boolean; effectiveSourceKind?: string; issueCount: number; validated: boolean },
+  translate: (text: string) => string = text => text,
+): string {
+  if (input.saving) return translate('Saving…');
+  if (!input.dirty) {
+    if (input.effectiveSourceKind === 'active_theme') return translate('Using theme default');
+    if (input.effectiveSourceKind === 'core_fallback') return translate('Using core default');
+    return translate('All changes saved');
+  }
+  if (input.issueCount > 0) return translate('Layout needs attention');
+  if (!input.validated) return translate('Validating layout…');
+  return translate('Unsaved changes');
 }
 
 export function buildPreviewSwitcherOptions(

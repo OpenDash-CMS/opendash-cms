@@ -11,6 +11,7 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 
 | Design Document | Date | Author | Status | Components | Description |
 | --- | --- | --- | --- | --- | --- |
+| [Customize Studio IA, Core Built-in Page Layouts & Inspector UX (`studio-layout-ux-and-core-page-layouts`)](studio-layout-ux-and-core-page-layouts.md) | 2026-12-16 | Orion | Implemented | Core, Engine, Server, Admin, Studio | Tách `Header & footer` vs `Shared parts`, đưa toàn bộ page templates + Core Page Layouts (`default`, `full_width`, `canvas`) vào `Pages`, thu gọn `Shared component` (Phương án A) và dời `Editing policy` xuống nhóm thuộc tính mở rộng. |
 | [Portable taxonomy data for theme demos](demo-taxonomy.md) | 2026-12-16 | Codex | Implemented ([Verification](../verification/demo-taxonomy.md)) | Core, Engine, CLI | Package selected public term fields and descriptions. |
 | [OpenDash Studio Block Experience Master Plan](studio-block-experience-master-plan.md) | 2026-12-15 | Codex | Implemented ([Verification](../verification/studio-block-experience.md)) | Engine, Admin, Studio, Themes | BX01–BX12 · Layout responsive, Spacing, Add block, kiểm kê Core và QA theme. |
 | [Blueprint Homepage and Posts Page](blueprint-posts-page.md) | 2026-12-16 | Codex | Implemented ([Verification](../verification/blueprint-posts-page.md)) | Core, Engine, Blueprint | Select both Reading Pages by slug when importing site content. |

@@ -198,6 +198,7 @@ export function useStudioMode1Controller(p: StudioMode1ControllerParams) {
   if (panel === 'templates-group' && subRoute?.templateGroupKey) {
     const gk = subRoute.templateGroupKey;
     if (gk === 'header-footer') templatesGroupTitle = __("Header & footer");
+    else if (gk === 'parts') templatesGroupTitle = __("Shared parts");
     else if (gk === 'pages') templatesGroupTitle = __("Pages");
     else if (gk === 'blog') templatesGroupTitle = __("Blog");
     else if (gk === 'core') templatesGroupTitle = __("Core templates");

@@ -43,7 +43,7 @@ export const StudioTargetList: React.FC<StudioTargetListProps> = ({
   const activeFilterCount = (source !== 'all' ? 1 : 0) + (editable ? 1 : 0) + (advanced ? 1 : 0);
   const filtered = targets.filter(item => (advanced || item.part_editor?.group !== 'advanced')
     && (source === 'all' || (source === 'inherited' ? Boolean(item.inherited_target_key) : !item.inherited_target_key && item.effective_source.kind === source))
-    && (!editable || item.editor_kind === 'builder' && !item.inherited_target_key && (item.has_theme_source || item.override_id !== null))
+    && (!editable || item.editor_kind === 'builder' && !item.inherited_target_key && (item.has_theme_source || item.override_id !== null || item.target.kind === 'page_layout'))
     && `${item.label} ${item.part_editor?.label ?? ''} ${item.canonical_target_key}`.toLowerCase().includes(query.toLowerCase()));
   const groupLabels: Record<StudioTargetGroup, string> = {
     parts: __("Shared components (Parts)"),

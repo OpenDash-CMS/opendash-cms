@@ -29,6 +29,32 @@ pub(super) fn virtual_commerce_shop_source() -> Source {
         document: Some(overrides::default_commerce_shop_document()),
     }
 }
+
+pub(super) fn core_page_layout_source(
+    layout: &opendash_core::theme::CorePageLayout,
+    catalog: &Catalog,
+    manifest: &ThemeManifest,
+) -> ApiResult<Source> {
+    let mut target = opendash_core::theme::TemplateCandidate::new(
+        opendash_core::theme::TemplateCandidateKind::PageLayout,
+    );
+    target.layout_key = Some(layout.key.to_owned());
+    let ctx = crate::theme::builder_context_for_manifest(&target, Some(manifest));
+    let document =
+        crate::theme::parse_optional_layout_region_preserving_inactive(layout.html, catalog, &ctx)
+            .map_err(|err| ApiError::bad_request(err.to_string()))?
+            .map(|parsed| parsed.document);
+    let calls = if layout.chrome == opendash_core::theme::PageLayoutChrome::Default {
+        BTreeSet::from(["part:header".to_owned(), "part:footer".to_owned()])
+    } else {
+        BTreeSet::new()
+    };
+    Ok(Source {
+        calls,
+        shop_calls: BTreeSet::new(),
+        document,
+    })
+}
 #[derive(Default)]
 pub(super) struct Graph {
     pub nodes: Vec<(String, String, String, String, String)>,

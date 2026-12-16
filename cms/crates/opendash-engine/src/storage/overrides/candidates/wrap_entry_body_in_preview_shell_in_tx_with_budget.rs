@@ -147,15 +147,7 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_with_budget(
     let route = Some((record.content_type_key.as_str(), record.slug.as_str()));
     let mut diagnostics = entry_rendered.diagnostics;
     let mut has_active_contact_form = entry_rendered.has_active_contact_form;
-    let canvas_layout = match &resolution {
-        TemplateResolution::DbOverride(override_rec) => {
-            is_canvas_target(active.as_ref(), &override_rec.target)
-        }
-        TemplateResolution::ActiveTheme { target_key, .. } => {
-            is_canvas_resolved_key(active.as_ref(), target_key)
-        }
-        TemplateResolution::PluginFallback { .. } | TemplateResolution::CoreFallback => false,
-    };
+    let canvas_layout = resolution.is_canvas_layout(active.as_ref());
     let mut shell_part_docs = Vec::new();
     if !canvas_layout {
         for slot_key in ["header", "footer"] {
@@ -180,15 +172,7 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_with_budget(
         }
     }
 
-    let preview_is_canvas = match &resolution {
-        TemplateResolution::DbOverride(override_rec) => {
-            is_canvas_target(active.as_ref(), &override_rec.target)
-        }
-        TemplateResolution::ActiveTheme { target_key, .. } => {
-            is_canvas_resolved_key(active.as_ref(), target_key)
-        }
-        TemplateResolution::PluginFallback { .. } | TemplateResolution::CoreFallback => false,
-    };
+    let preview_is_canvas = canvas_layout;
     let effective_target = match &resolution {
         TemplateResolution::DbOverride(override_rec) => override_rec.target.clone(),
         _ => candidates
@@ -252,12 +236,7 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_with_budget(
 
     let (source, draft) = match &resolution {
         TemplateResolution::DbOverride(record) => (None, Some(&record.document)),
-        TemplateResolution::ActiveTheme { target_key, html } => {
-            (Some((target_key.as_str(), html.as_str())), None)
-        }
-        TemplateResolution::PluginFallback { .. } | TemplateResolution::CoreFallback => {
-            (None, None)
-        }
+        other => (other.theme_or_core_root(), None),
     };
     let rendered = render_preview_document(
         db,

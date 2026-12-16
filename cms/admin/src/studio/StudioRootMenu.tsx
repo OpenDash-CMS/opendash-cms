@@ -95,6 +95,14 @@ export function StudioRootMenu({
           testId="studio-nav-group-header-footer"
           onClick={() => onNavigateHash('#/studio/templates-group/header-footer')}
         />
+        {templateBuckets.sharedParts.length > 0 ? (
+          <StudioFlatMenuRow
+            title={__('Shared parts')}
+            badge={String(templateBuckets.sharedParts.length)}
+            testId="studio-nav-group-parts"
+            onClick={() => onNavigateHash('#/studio/templates-group/parts')}
+          />
+        ) : null}
         <StudioFlatMenuRow
           title={__('Pages')}
           badge={String(templateBuckets.pages.length)}

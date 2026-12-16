@@ -44,6 +44,10 @@ pub enum TemplateResolution {
         target_key: String,
         html: String,
     },
+    CorePageLayout {
+        target_key: String,
+        html: String,
+    },
     PluginFallback {
         plugin_id: String,
         target_key: String,
@@ -74,6 +78,11 @@ impl TemplateResolution {
                 label: format!("Active theme: {target_key}"),
                 target_key: Some(target_key.clone()),
             },
+            Self::CorePageLayout { target_key, .. } => EffectiveSourceDescriptor {
+                kind: "core_fallback",
+                label: format!("Core layout: {target_key}"),
+                target_key: Some(target_key.clone()),
+            },
             Self::PluginFallback {
                 plugin_id,
                 target_key,
@@ -89,6 +98,29 @@ impl TemplateResolution {
                 target_key: None,
             },
         }
+    }
+
+    pub(in crate::storage) fn is_canvas_layout(&self, active: Option<&ActiveTheme>) -> bool {
+        match self {
+            Self::DbOverride(record) => is_canvas_target(active, &record.target),
+            Self::ActiveTheme { target_key, .. } | Self::CorePageLayout { target_key, .. } => {
+                is_canvas_resolved_key(active, target_key)
+            }
+            Self::PluginFallback { .. } | Self::CoreFallback => false,
+        }
+    }
+
+    pub(in crate::storage) fn theme_or_core_root(&self) -> Option<(&str, &str)> {
+        match self {
+            Self::ActiveTheme { target_key, html } | Self::CorePageLayout { target_key, html } => {
+                Some((target_key.as_str(), html.as_str()))
+            }
+            Self::DbOverride(_) | Self::PluginFallback { .. } | Self::CoreFallback => None,
+        }
+    }
+
+    pub(in crate::storage) fn is_theme_or_core_root(&self) -> bool {
+        self.theme_or_core_root().is_some()
     }
 }
 
@@ -274,6 +306,33 @@ pub(in crate::storage) fn theme_source_for_candidate<'a>(
             .and_then(|map| map.get(target_key))
             .map(String::as_str),
     }
+}
+
+/// Resolve either the active theme's declared source (`true`) or Core default page layout (`false`).
+pub(in crate::storage) fn effective_layout_source_for_candidate<'a>(
+    candidate: &TemplateCandidate,
+    target_key: &str,
+    active: Option<&'a ActiveTheme>,
+) -> Option<(&'a str, bool)> {
+    if let Some(html) = theme_source_for_candidate(
+        candidate,
+        target_key,
+        active.map(|a| &a.templates),
+        active.map(|a| &a.parts),
+        active.map(|a| &a.page_layouts),
+    ) {
+        return Some((html, true));
+    }
+    if active.is_some()
+        && candidate.kind == TemplateCandidateKind::PageLayout
+        && let Some(core) = candidate
+            .layout_key
+            .as_deref()
+            .and_then(opendash_core::theme::find_core_page_layout)
+    {
+        return Some((core.html, false));
+    }
+    None
 }
 
 #[derive(Debug, Deserialize)]
@@ -470,75 +529,4 @@ pub struct StudioTargetsResponse {
     pub active_theme_id: Option<String>,
     pub active_theme_name: Option<String>,
     pub items: Vec<StudioTargetItem>,
-}
-
-pub(in crate::storage) fn push_studio_target_item(
-    items: &mut Vec<StudioTargetItem>,
-    seen: &mut BTreeSet<String>,
-    overrides_map: &BTreeMap<String, &TemplateOverrideRecord>,
-    active: Option<&ActiveTheme>,
-    target: TemplateCandidate,
-    label: String,
-    group: &'static str,
-) -> ApiResult<()> {
-    let key = target.canonical_key().map_err(ApiError::bad_request)?;
-    if !seen.insert(key.clone()) {
-        return Ok(());
-    }
-    let has_theme_source = theme_source_for_candidate(
-        &target,
-        &key,
-        active.map(|a| &a.templates),
-        active.map(|a| &a.parts),
-        active.map(|a| &a.page_layouts),
-    )
-    .is_some();
-    let existing = overrides_map.get(&key).copied();
-    let effective_source = if let Some(record) = existing {
-        TemplateResolution::DbOverride(record.clone()).effective_source()
-    } else if has_theme_source {
-        TemplateResolution::ActiveTheme {
-            target_key: key.clone(),
-            html: String::new(),
-        }
-        .effective_source()
-    } else {
-        TemplateResolution::CoreFallback.effective_source()
-    };
-    let entry_content_rule = entry_content_rule_for_target(target.kind);
-    let editor_kind = if existing.is_some()
-        || target.kind != TemplateCandidateKind::Part
-        || active.is_some_and(|a| {
-            target
-                .part_key
-                .as_deref()
-                .is_some_and(|k| crate::theme::is_builder_part(a, k))
-        }) {
-        "builder"
-    } else {
-        "html"
-    };
-    let part_editor = active
-        .and_then(|a| {
-            target
-                .part_key
-                .as_ref()
-                .and_then(|key| a.manifest.part_editor.get(key))
-        })
-        .cloned();
-    items.push(StudioTargetItem {
-        canonical_target_key: key,
-        label,
-        group,
-        target,
-        override_id: existing.map(|r| r.id),
-        version: existing.map(|r| r.version),
-        effective_source,
-        entry_content_rule,
-        has_theme_source,
-        editor_kind,
-        part_editor,
-        inherited_target_key: None,
-    });
-    Ok(())
 }

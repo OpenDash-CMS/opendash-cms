@@ -41,9 +41,13 @@ pub fn is_canvas_page_layout(active: Option<&ActiveTheme>, layout_key: Option<&s
                 .iter()
                 .find(|decl| decl.key == layout_key)
         })
-        .map_or(layout_key == "canvas", |decl| {
-            decl.chrome == PageLayoutChrome::None
-        })
+        .map_or_else(
+            || {
+                opendash_core::theme::find_core_page_layout(layout_key)
+                    .is_some_and(|core| core.chrome == PageLayoutChrome::None)
+            },
+            |decl| decl.chrome == PageLayoutChrome::None,
+        )
 }
 
 pub(in crate::storage) fn is_canvas_target(

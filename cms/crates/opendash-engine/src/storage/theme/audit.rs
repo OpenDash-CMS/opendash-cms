@@ -341,7 +341,12 @@ pub async fn audit_theme(
             continue;
         };
         report.inventory.describe("invalid", Some(&key), None, None);
-        if !regions.contains(&key) {
+        let is_core_page_layout = t.kind == opendash_core::theme::TemplateCandidateKind::PageLayout
+            && t.layout_key
+                .as_deref()
+                .and_then(opendash_core::theme::find_core_page_layout)
+                .is_some();
+        if !regions.contains(&key) && !is_core_page_layout {
             report.issue(
                 "overrides",
                 &target,

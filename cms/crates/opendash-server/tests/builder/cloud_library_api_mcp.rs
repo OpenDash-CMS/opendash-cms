@@ -1108,4 +1108,87 @@ async fn cloud_library_rest_v1_compose_and_mcp_flows() {
     assert!(actions.contains(&"api.post./api/v1/cloud-library/import"));
     assert!(actions.contains(&"mcp.import_cloud_template"));
     assert!(actions.contains(&"mcp.compose_page_from_patterns"));
+
+    // 7. Minimal theme without declared page_layouts defaults imported pages to Core full_width.
+    let minimal_zip = {
+        use std::io::Write;
+        use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
+        let mut bytes = Vec::new();
+        {
+            let mut writer = ZipWriter::new(std::io::Cursor::new(&mut bytes));
+            let file_opts =
+                SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+            let manifest = br#"{"manifest_version":1,"theme_id":"minimal-cloud-theme","name":"Minimal Cloud","version":"1.0.0","templates":[{"kind":"index","file":"index.html"},{"kind":"page","file":"page.html"}]}"#;
+            for (path, content) in [
+                ("theme.json", manifest.as_slice()),
+                ("index.html", b"<main>{{ od_content() }}</main>".as_slice()),
+                ("page.html", b"<main>{{ od_content() }}</main>".as_slice()),
+            ] {
+                writer.start_file(path, file_opts).unwrap();
+                writer.write_all(content).unwrap();
+            }
+            writer.finish().unwrap();
+        }
+        crate::current_packages::current_theme_fixture_zip(bytes)
+    };
+    let min_up = client
+        .post(format!("{}/api/admin/themes", site.base))
+        .header(header::COOKIE, &admin_cookie)
+        .header(header::ORIGIN, &site.base)
+        .header("X-CSRF-Token", &admin_csrf)
+        .header(header::CONTENT_TYPE, "application/zip")
+        .body(minimal_zip)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(min_up.status(), StatusCode::CREATED);
+    let min_act = client
+        .put(format!("{}/api/admin/themes/active", site.base))
+        .header(header::COOKIE, &admin_cookie)
+        .header(header::ORIGIN, &site.base)
+        .header("X-CSRF-Token", &admin_csrf)
+        .header(
+            header::IF_MATCH,
+            crate::current_packages::selection_etag(&client, &site.base, &admin_cookie).await,
+        )
+        .json(&json!({ "theme_id": "minimal-cloud-theme" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(min_act.status(), StatusCode::OK);
+
+    let min_default = client
+        .post(format!("{}/api/v1/cloud-library/import", site.base))
+        .bearer_auth(&full_tok)
+        .json(&json!({ "slug": "hero-smoke", "mode": "create_draft_page", "title": "Minimal Default" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(min_default.status(), StatusCode::CREATED);
+    assert_eq!(
+        min_default.json::<Value>().await.unwrap()["page_layout_key"],
+        "full_width"
+    );
+
+    let min_canvas = client
+        .post(format!("{}/api/v1/cloud-library/import", site.base))
+        .bearer_auth(&full_tok)
+        .json(&json!({ "slug": "hero-smoke", "mode": "create_draft_page", "page_layout_key": "canvas", "title": "Minimal Canvas" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(min_canvas.status(), StatusCode::CREATED);
+    assert_eq!(
+        min_canvas.json::<Value>().await.unwrap()["page_layout_key"],
+        "canvas"
+    );
+
+    let min_bad = client
+        .post(format!("{}/api/v1/cloud-library/import", site.base))
+        .bearer_auth(&full_tok)
+        .json(&json!({ "slug": "hero-smoke", "mode": "create_draft_page", "page_layout_key": "missing-layout" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(min_bad.status(), StatusCode::UNPROCESSABLE_ENTITY);
 }

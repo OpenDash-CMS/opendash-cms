@@ -28,19 +28,7 @@ pub(in crate::storage) async fn render_preview_document(
 ) -> ApiResult<RenderedLayout> {
     let key = target.canonical_key().map_err(ApiError::bad_request)?;
     let raw = source.map(|(_, html)| html).or_else(|| {
-        inputs.active.and_then(|a| {
-            if target.kind == TemplateCandidateKind::Part {
-                a.parts
-                    .get(target.part_key.as_deref().unwrap_or(""))
-                    .map(String::as_str)
-            } else if target.kind == TemplateCandidateKind::PageLayout {
-                a.page_layouts
-                    .get(target.layout_key.as_deref().unwrap_or(""))
-                    .map(String::as_str)
-            } else {
-                a.templates.get(&key).map(String::as_str)
-            }
-        })
+        effective_layout_source_for_candidate(target, &key, inputs.active).map(|(html, _)| html)
     });
     let transient_docs: Vec<_> = budget.transient_part_documents.values().cloned().collect();
     let catalog = inputs.state.unified_block_schemas()?;

@@ -166,13 +166,10 @@ async fn resolve_cloud_page_layout_in_conn(
     }
     let active = crate::storage::theme::load_active_theme_in_conn(conn, themes_root).await?;
     if let Some(key) = requested {
-        let is_declared = active.as_ref().is_some_and(|theme| {
-            theme
-                .manifest
-                .page_layouts
-                .iter()
-                .any(|layout| layout.key == key)
-        });
+        let is_declared = opendash_core::theme::is_available_page_layout(
+            active.as_ref().map(|theme| &theme.manifest),
+            key,
+        );
         if !is_declared {
             return Err(ApiError::unprocessable(
                 "Page Layout không có trong theme đang hoạt động.",
@@ -191,6 +188,7 @@ async fn resolve_cloud_page_layout_in_conn(
                     .any(|layout| layout.key == candidate)
                     .then(|| candidate.to_owned())
             })
+            .or_else(|| Some("full_width".to_owned()))
     });
     Ok(default_layout)
 }

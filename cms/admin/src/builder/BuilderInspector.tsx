@@ -3,7 +3,7 @@ import { applyStudioContextualFieldPolicy, organizeLayoutBlockFields } from './l
 import { SectionHeightControl } from './SectionHeightControl.tsx';
 import { listTransition } from './document/listTransition.ts';
 import { inheritMetadataDisplay } from '../i18n/metadata.ts';
-import { policySource, setPolicy } from './document/nodePolicy.ts';
+import { policySource, resolveInspectorPolicyPlacement, setPolicy } from './document/nodePolicy.ts';
 import { normalizeFooterContactProps } from './document/component_expansion.ts';
 import type { TemplateEditPolicy } from '../api/studio.ts';
 import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
@@ -180,6 +180,28 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
   const toggleVisibility = (key: 'hide_desktop' | 'hide_tablet' | 'hide_mobile', checked: boolean): void => {
     onChangeMeta(node.id, { visibility: { ...visibility, [key]: checked } });
   };
+  const policyPlacement = resolveInspectorPolicyPlacement({
+    locked,
+    hasSchema: Boolean(schema),
+    sourceId: source?.id ?? null,
+    nodeId: node.id,
+    fixed,
+    hasSavePolicy: Boolean(onSavePolicy),
+  });
+  const policySelector = onSavePolicy ? (
+    <label className="block text-xs font-medium text-zinc-800">{__("Editing policy")}
+      <select
+        className="mt-1 w-full rounded border border-zinc-300 bg-white p-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
+        value={node.meta?.edit_policy ?? ''}
+        onChange={event => onSavePolicy(setPolicy(document, node.id, event.target.value as 'structure' | 'locked' | ''))}
+      >
+        <option value="">{__("Inherit")}</option>
+        <option value="structure">{__("Protect structure")}</option>
+        <option value="locked">{__("Lock entire block")}</option>
+      </select>
+      <span className="mt-1 block font-normal text-zinc-500">{__("Changing this setting saves it immediately.")}</span>
+    </label>
+  ) : null;
 
   return (
     <div className="min-w-0 bg-white">
@@ -201,21 +223,16 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
         </div>
       )}
 
-      {!locked && (source || onSavePolicy) && (
+      {(policyPlacement.showTopBanner || policyPlacement.showTopSelector) && (
         <div className="space-y-2 border-b border-zinc-200 bg-zinc-50/60 px-3 py-2.5 text-xs text-zinc-700">
-          {source && <p>{fixed ? __("Locked by {{name}}", { name: source.meta?.name || source.id }) :
-            __("Structure protected by {{name}}. Content and styles remain editable.", { name: source.meta?.name || source.id })}</p>}
-          {onSavePolicy && (!fixed || source?.id === node.id) && (
-            <label className="block font-medium text-zinc-800">{__("Editing policy")}
-              <select className="mt-1 w-full rounded border border-zinc-300 bg-white p-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent" value={node.meta?.edit_policy ?? ''}
-                onChange={event => onSavePolicy(setPolicy(document, node.id, event.target.value as 'structure' | 'locked' | ''))}>
-                <option value="">{__("Inherit")}</option>
-                <option value="structure">{__("Protect structure")}</option>
-                <option value="locked">{__("Lock entire block")}</option>
-              </select>
-              <span className="mt-1 block font-normal text-zinc-500">{__("Changing this setting saves it immediately.")}</span>
-            </label>
+          {policyPlacement.showTopBanner && source && (
+            <p>
+              {fixed
+                ? __("Locked by {{name}}", { name: source.meta?.name || source.id })
+                : __("Structure protected by {{name}}. Content and styles remain editable.", { name: source.meta?.name || source.id })}
+            </p>
           )}
+          {policyPlacement.showTopSelector && policySelector}
         </div>
       )}
       {fixed && !locked ? null : locked || !schema ? (
@@ -371,6 +388,11 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
                   ))}
                 </div>
               </div>
+              {policyPlacement.showDetailsSelector && (
+                <div className="border-t border-zinc-200 pt-2.5">
+                  {policySelector}
+                </div>
+              )}
             </div>
           </details>
         </>
