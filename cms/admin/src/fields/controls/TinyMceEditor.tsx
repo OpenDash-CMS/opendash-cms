@@ -23,6 +23,11 @@ export interface TinyMceEditorProps {
   validate?: () => boolean;
 }
 
+export function isDynamicImportError(cause: unknown): boolean {
+  const message = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause ?? '');
+  return /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|ChunkLoadError|Unable to preload CSS/i.test(message);
+}
+
 export function TinyMceEditor(props: TinyMceEditorProps) {
   const { __, uiLocale, bootstrap } = useI18n();
   const contextUnfiltered = useUnfilteredHtmlEnabled();
@@ -37,7 +42,9 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
   const emitted = useRef(props.value);
   const serialized = useRef('');
   const replacement = useRef(false); replacement.current = props.value !== emitted.current;
+  const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
+  const [chunkError, setChunkError] = useState(false);
   const [retry, setRetry] = useState(0);
   const [picker, setPicker] = useState(false);
   const languageToken = `${uiLocale}:${bootstrap.catalog_etag}`;
@@ -62,7 +69,9 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
   useEffect(() => {
     let cancelled = false;
     let created: Editor | null = null;
+    setReady(false);
     setError('');
+    setChunkError(false);
     void Promise.all([import('./tinyMceBundle.ts'), latest.current.projected ? Promise.resolve() : resolveRichTextMedia(latest.current.value)]).then(async ([{ default: tiny, registerTinyMceLanguage }]) => {
       if (cancelled || !target.current) return;
       const editors = await tiny.init({
@@ -103,6 +112,7 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
             editor.setContent(latest.current.projected ? latest.current.value : sanitizeRichHtmlForVisual(latest.current.value, { unfiltered }));
             serialized.current = editor.getContent(); emitted.current = latest.current.value; replacement.current = false;
             editor.mode.set(latest.current.disabled ? 'readonly' : 'design');
+            setReady(true);
             latest.current.onReady?.(editor);
             const draft = languageDraft.current;
             languageDraft.current = null;
@@ -166,7 +176,16 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
       });
       if (cancelled) editors.forEach(editor => editor.remove());
       else if (!editors.length) setError(__('Could not load the text editor. Your content is retained.'));
-    }).catch(() => { if (!cancelled) setError(__('Could not load the text editor. Your content is retained.')); });
+    }).catch(cause => {
+      if (cancelled) return;
+      const staleChunk = isDynamicImportError(cause);
+      setChunkError(staleChunk);
+      setError(
+        staleChunk
+          ? __('The editor assets were updated. Reload the page to load the latest editor. Your content is retained.')
+          : __('Could not load the text editor. Your content is retained.'),
+      );
+    });
     const unregister = registerRichTextFlush(() => !target.current?.isConnected || emit());
     return () => {
       if (created && !created.removed && languageToken !== desiredLanguage.current && !replacement.current) {
@@ -204,8 +223,32 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
   useEffect(() => { instance.current?.mode.set(props.disabled || replacement.current ? 'readonly' : 'design'); }, [props.disabled, props.value]);
   return <div ref={wrapperRef} data-testid="tinymce-editor" className={props.hideLabel ? 'min-w-0' : 'min-w-0 space-y-2'}>
     {!props.hideLabel && <label htmlFor={id} className="text-xs font-semibold text-zinc-700">{metadataLabel(props, 'label', props.label)}</label>}
-    <textarea readOnly ref={target} id={id} aria-label={metadataLabel(props, 'label', props.label)} defaultValue={props.value} />
-    {error && <div role="alert" className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{error} <button type="button" className="ml-2 font-medium underline" onClick={() => setRetry(n => n + 1)}>{__('Retry')}</button></div>}
+    <textarea
+      readOnly
+      ref={target}
+      id={id}
+      aria-label={metadataLabel(props, 'label', props.label)}
+      defaultValue={props.projected ? '' : props.value}
+      className="sr-only"
+      tabIndex={-1}
+      aria-hidden="true"
+    />
+    {!ready && !error && (
+      <div role="status" data-testid="tinymce-editor-loading" className="flex min-h-[240px] items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50/60 px-3 py-6 text-xs text-zinc-500">
+        {__('Loading text editor…')}
+      </div>
+    )}
+    {error && (
+      <div role="alert" data-testid="tinymce-editor-error" className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+        <span>{error}</span>
+        <button type="button" className="font-medium underline" onClick={() => setRetry(n => n + 1)}>{__('Retry')}</button>
+        {chunkError && (
+          <button type="button" data-testid="tinymce-editor-reload" className="font-medium underline" onClick={() => window.location.reload()}>
+            {__('Reload page')}
+          </button>
+        )}
+      </div>
+    )}
     {picker && <MediaPicker mode="image" selectedIds={[]} csrfToken={props.csrfToken ?? null}
       onClose={() => setPicker(false)} onError={cause => setError(String(cause))}
       onApply={ids => { setPicker(false); const mediaId = ids[0]; if (!mediaId) return;

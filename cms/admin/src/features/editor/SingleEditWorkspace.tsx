@@ -45,6 +45,7 @@ import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { buildCompositeEntrySavePayload } from './entrySavePayload.ts';
 import { applyMetaboxSaveOutcome, MetaboxBridgeRegistry, metaboxPendingStore, runMetaboxSaveActions } from './metaboxHelpers.ts';
 import { SingleEditBuilderPromptDialog } from './SingleEditBuilderPromptDialog.tsx';
+import { PostsPageNoticeBanner } from './PostsPageNoticeBanner.tsx';
 import { SingleEditTranslationsPanel } from './SingleEditTranslationsPanel.tsx';
 import {
   displayEditorConfigWithActiveKeys,
@@ -1076,6 +1077,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
           onApiError={onApiError}
         />
       )}
+      {typeKey === 'page' && entryId !== null && entryId === readingSettings?.posts_page_id && <PostsPageNoticeBanner isAdmin={user?.role === 'admin'} onNavigateHash={onNavigateHash} />}
       <div>
       <PanelRegionRenderer
         config={editorConfig ?? config}

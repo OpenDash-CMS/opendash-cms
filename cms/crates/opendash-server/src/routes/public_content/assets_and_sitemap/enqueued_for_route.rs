@@ -1,4 +1,5 @@
 use super::*;
+use crate::routes::public_content::admin_bar;
 
 pub(crate) fn enqueued_for_route(
     active: Option<&theme_storage::ActiveTheme>,
@@ -461,6 +462,10 @@ pub(crate) async fn render_canonical_archive(
     // exposure-filtered EntryView values.
     let ct_value = serde_json::json!({ "key": schema.key, "label": display_type_label });
     let cache = crate::page::BlockTemplateCache::global();
+    let tpl_key = resolution
+        .effective_source()
+        .target_key
+        .unwrap_or_else(|| format!("archive:type:{type_key}"));
     let body = render_resolved_public_template_html_with_surface(
         &db,
         resolution,
@@ -518,8 +523,6 @@ pub(crate) async fn render_canonical_archive(
         cache,
     )
     .await?;
-    let (header, footer, shell_has_form): (Option<String>, Option<String>, bool) =
-        (None, None, false);
     let seo_view = seo::build_archive_seo_view_for_locale(
         &db,
         &type_key,
@@ -535,9 +538,9 @@ pub(crate) async fn render_canonical_archive(
     let canonical_query =
         crate::cache::canonicalize_public_query(raw.as_deref(), QueryScope::ContentArchive);
     let composed = content_render::compose_document_with_seo_with_assets(
-        header.as_deref(),
+        None,
         &body.html,
-        footer.as_deref(),
+        None,
         &seo_view,
         &["od-route-archive", &type_class],
         &enqueued,
@@ -557,7 +560,7 @@ pub(crate) async fn render_canonical_archive(
     .await?;
     let csp_policy =
         crate::routes::public::resolve_services_csp_policy(&db, services.as_ref()).await;
-    Ok(crate::routes::public::apply_preview_theme_response_headers(
+    let mut resp = crate::routes::public::apply_preview_theme_response_headers(
         crate::routes::public::rendered_layout_with_csp_policy(
             content_render::finalize_document_commerce_shell(
                 content_render::finalize_document_blocks_js(
@@ -578,9 +581,12 @@ pub(crate) async fn render_canonical_archive(
                     .and_then(|s| s.commerce_shell_config(&locale))
                     .as_ref(),
             )?,
-            body.has_active_contact_form || shell_has_form,
+            body.has_active_contact_form,
             &csp_policy,
         ),
         services.as_ref(),
-    ))
+    );
+    let tpl_label = admin_bar::archive_template_label(&tpl_key, display_type_label);
+    admin_bar::attach_context(&mut resp, tpl_key, tpl_label, &budget.rendered_parts, None);
+    Ok(resp)
 }

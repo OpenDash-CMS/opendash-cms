@@ -441,6 +441,7 @@ pub(in crate::storage) async fn render_public_part(
         get_typed_override_for_theme_on_connection(&mut conn, &canonical, ctx.active).await?
     };
     if let Some(row) = row {
+        budget.record_rendered_part(key);
         let schemas = ctx.state.unified_block_schemas()?;
         let (_, slots, entry_blocks) = document_slot_scan_with_schemas(&row.document, &schemas)?;
         validate_content_slots(&target, slots, entry_blocks)?;
@@ -467,6 +468,7 @@ pub(in crate::storage) async fn render_public_part(
     let Some(source) = active.parts.get(key) else {
         return Ok(None);
     };
+    budget.record_rendered_part(key);
     let schemas = ctx.state.unified_block_schemas()?;
     if let Some(document) = theme_part_document(ctx.active, &target, &schemas)? {
         let mut next = stack.to_vec();

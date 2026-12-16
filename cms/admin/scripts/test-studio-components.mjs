@@ -625,3 +625,83 @@ test('BX04 UnifiedFieldForm renders studio_block spacing accordions without infi
   assert.match(openMixedHtml, /data-testid="field-spacing-padding"/);
   assert.doesNotMatch(openMixedHtml, /data-testid="field-accordion-od_studio_spacing"/);
 });
+
+test('isDynamicImportError detects stale chunk load failures and ignores generic errors', async () => {
+  const tinymceBundle = await build({
+    entryPoints: [fileURLToPath(new URL('../src/fields/controls/TinyMceEditor.tsx', import.meta.url))],
+    bundle: true,
+    write: false,
+    platform: 'node',
+    format: 'cjs',
+    external: ['tinymce', 'tinymce/*'],
+  });
+  const mod = { exports: {} };
+  new Function('require', 'module', 'exports', tinymceBundle.outputFiles[0].text)(
+    createRequire(import.meta.url),
+    mod,
+    mod.exports,
+  );
+  const { isDynamicImportError } = mod.exports;
+  assert.equal(isDynamicImportError(new TypeError('Failed to fetch dynamically imported module: https://example.com/assets/tinyMceBundle-abc.js')), true);
+  assert.equal(isDynamicImportError(new Error('Importing a module script failed.')), true);
+  assert.equal(isDynamicImportError(new Error('error loading dynamically imported module: /assets/chunk.js')), true);
+  assert.equal(isDynamicImportError(Object.assign(new Error('Loading chunk 4 failed.'), { name: 'ChunkLoadError' })), true);
+  assert.equal(isDynamicImportError(new Error('Unable to preload CSS for /assets/style.css')), true);
+  assert.equal(isDynamicImportError(new Error('Unexpected token')), false);
+  assert.equal(isDynamicImportError(null), false);
+});
+
+test('resolveBlogArchiveTargetKey prefers post archive when defined and falls back to inherited archive', async () => {
+  const bannerBundle = await build({
+    entryPoints: [fileURLToPath(new URL('../src/features/editor/PostsPageNoticeBanner.tsx', import.meta.url))],
+    bundle: true,
+    write: false,
+    platform: 'node',
+    format: 'cjs',
+  });
+  const mod = { exports: {} };
+  new Function('require', 'module', 'exports', bannerBundle.outputFiles[0].text)(
+    createRequire(import.meta.url),
+    mod,
+    mod.exports,
+  );
+  const { resolveBlogArchiveTargetKey } = mod.exports;
+  const targetStub = (key, overrides = {}) => ({
+    canonical_target_key: key,
+    label: key,
+    group: 'core',
+    target: { kind: 'archive' },
+    override_id: null,
+    version: null,
+    effective_source: { kind: 'active_theme', label: key, target_key: key },
+    entry_content_rule: 'forbidden',
+    has_theme_source: false,
+    editor_kind: 'builder',
+    inherited_target_key: null,
+    ...overrides,
+  });
+  assert.equal(
+    resolveBlogArchiveTargetKey([
+      targetStub('archive', { has_theme_source: true }),
+      targetStub('archive:type:post', {
+        effective_source: { kind: 'db_override', label: 'Site template: archive', target_key: 'archive' },
+        inherited_target_key: 'archive',
+      }),
+    ]),
+    'archive',
+  );
+  assert.equal(
+    resolveBlogArchiveTargetKey([
+      targetStub('archive', { has_theme_source: true }),
+      targetStub('archive:type:post', { has_theme_source: true }),
+    ]),
+    'archive:type:post',
+  );
+  assert.equal(
+    resolveBlogArchiveTargetKey([
+      targetStub('archive', { has_theme_source: true }),
+      targetStub('archive:type:post', { override_id: 12 }),
+    ]),
+    'archive:type:post',
+  );
+});
