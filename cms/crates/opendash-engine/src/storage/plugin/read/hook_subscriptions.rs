@@ -213,32 +213,6 @@ pub async fn read_raw_owner_option_map(
     Ok(map)
 }
 
-/// Rows and total share a single predicate, including the locale and provider
-/// scope, rather than independently counting unfiltered rows.
-pub(crate) async fn list_entries_for_host(
-    db: &SqlitePool,
-    type_key: &str,
-    limit: i64,
-    offset: i64,
-    filters: crate::storage::entries::EntryFilters,
-    published_only: bool,
-    enforce_public_locale: bool,
-) -> crate::error::ApiResult<(Vec<crate::storage::entries::ContentEntryRecord>, i64)> {
-    let mut tx = db.begin().await?;
-    let result = crate::storage::entries::list_host_entries_in_tx(
-        &mut tx,
-        type_key,
-        limit,
-        offset,
-        filters,
-        published_only,
-        enforce_public_locale,
-    )
-    .await?;
-    tx.commit().await?;
-    Ok(result)
-}
-
 pub async fn is_actor_role_active(
     conn: &mut sqlx::SqliteConnection,
     user_id: i64,

@@ -7,10 +7,7 @@ use opendash_core::commerce::{
 use serde_json::{Value, json};
 use sqlx::{Row, SqliteConnection, SqlitePool};
 
-use crate::{
-    auth::SessionContext,
-    error::{ApiError, ApiResult},
-};
+use crate::{auth::SessionContext, error::ApiResult};
 
 use super::upsert_product_commerce_in_tx;
 

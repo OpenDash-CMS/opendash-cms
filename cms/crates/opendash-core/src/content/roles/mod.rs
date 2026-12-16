@@ -22,7 +22,7 @@ pub use definitions::*;
 mod effective_schema;
 pub use effective_schema::*;
 mod declarations;
-pub use declarations::*;
+pub(crate) use declarations::*;
 mod editor_panels;
 pub use editor_panels::*;
 mod panel_fields;

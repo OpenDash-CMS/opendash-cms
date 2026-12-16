@@ -10,7 +10,7 @@ pub use api_handlers::*;
 pub use handlers::*;
 pub use multipart::*;
 pub use response_fmt::*;
-pub use root_fallback::*;
+pub(crate) use root_fallback::*;
 pub use types::*;
 
 #[allow(clippy::too_many_arguments)]

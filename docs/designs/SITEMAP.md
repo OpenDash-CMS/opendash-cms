@@ -23,7 +23,8 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 | [Tái cấu trúc Customize Studio 4 Nhóm, Live Design Tokens Editor & Preview Switcher (`studio-customizer-ia-and-design-tokens`)](studio-customizer-ia-and-design-tokens.md) | 2026-12-14 | Orion | Implemented | Core, Engine | Tái cấu trúc Studio 4 nhóm. |
 | [Core-first theme authoring and review](theme-core-first.md) | 2026-12-14 | Codex | Implemented ([Verif](../verification/theme-core-first.md)) | Admin, Skills, S… | Prefer editable Core. |
 | [Public media in conditional Shop parts](conditional-shop-media.md) | 2026-12-14 | Codex | Implemented ([Verif](../verification/conditional-shop-media.md)) | Engine, Commerce | Track eligible Shop-only. |
-| [Theme Demo Package Master Plan](theme-demo-package-master-plan.md) | 2026-12-14 | Codex | Approved | Core, Engine, CLI | D01–D03 portable layouts. |
+| [Theme Demo Distribution](theme-demo-distribution.md) | 2026-12-14 | Codex | Approved | Core, Engine, CLI | D04–D06 design approved with A–H. Implementation deferred by Owner. |
+| [Theme Demo Package Master Plan](theme-demo-package-master-plan.md) | 2026-12-14 | Codex | Implemented ([Verif](../verification/theme-demo-package.md)) | Core, Engine, CLI | D01–D03 portable layouts. |
 | [Commerce Simplification](commerce-simplification.md) | 2026-12-14 | Codex | Implemented ([Verif](../verification/commerce-simplification.md)) | Commerce, Admin… | Retire layout authoring. |
 | [Theme quality, guided installation and Commerce layout creation](theme-admin-readiness.md) | 2026-12-14 | Codex | Implemented ([Verif](../verification/theme-admin-readiness.md)) | Admin, Engine, C… | Ba công cụ quản trị giao. |
 | [Plugin icons and theme development discovery](theme-plugin-icons-and-discovery.md) | 2026-12-14 | Codex | Implemented ([Verif](../verification/theme-plugin-icons-and-discovery.md)) | Plugin, Builder… | R15–R16 đăng ký icon theo. |

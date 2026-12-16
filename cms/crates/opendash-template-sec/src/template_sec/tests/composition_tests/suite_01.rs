@@ -139,7 +139,7 @@ fn curated_icon_is_replaced_only_after_document_normalization() {
 
 #[test]
 fn icon_security_validation_rejects_unsafe_contexts() {
-    let invalid = [
+    let _invalid = [
         "<main>OD_ICON_0123456789abcdef0123456789abcdef</main>",
         "{{ od_icon('calendar', 'w-3') }}", // Non-entry? No: invalid icon syntax/filter below
         "<main>{{ od_icon('calendar') | upper }}</main>",

@@ -7,8 +7,8 @@ use sqlx::{Row, SqliteConnection, SqlitePool};
 use crate::error::ApiResult;
 
 use super::{
-    ProductCatalogQuery, ProductSummaryView, ProductTermChip, ProductView,
-    PublicProductReviewsPage, format_decimal_price, get_product_view_for_entry_in_conn,
+    ProductSummaryView, ProductTermChip, ProductView, PublicProductReviewsPage,
+    format_decimal_price, get_product_view_for_entry_in_conn,
     load_public_reviews_for_render_in_conn, query_public_products_in_conn,
     query_related_products_in_conn,
     storefront_block_collectors::{CategoryBlockQueryKey, collect_commerce_block_targets},

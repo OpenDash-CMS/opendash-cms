@@ -6,8 +6,8 @@ use serde_json::{Value, json};
 use crate::error::ApiResult;
 
 use super::{
-    BuilderCommerceHydration, ProductCatalogQuery, ProductCategoryCardView, ProductSummaryView,
-    ProductTermChip, ProductView, attribute_filters::Selection,
+    BuilderCommerceHydration, ProductCatalogQuery, ProductSummaryView, ProductTermChip,
+    ProductView, attribute_filters::Selection,
 };
 
 #[derive(Debug, Clone)]

@@ -115,7 +115,7 @@ struct ThemeCandidate {
     id: String,
     zip: Option<Vec<u8>>,
     href: String,
-    generation: i64,
+    _generation: i64,
 }
 // Prepare a new installation, or hold update bytes until the tested apply action.
 async fn prepare_candidate(
@@ -148,7 +148,7 @@ async fn prepare_candidate(
             id,
             zip: Some(zip),
             href: p["hrefs"]["package"].as_str().unwrap().into(),
-            generation: p["install_generation"].as_i64().unwrap(),
+            _generation: p["install_generation"].as_i64().unwrap(),
         };
     }
     let response = client
@@ -166,7 +166,7 @@ async fn prepare_candidate(
         id,
         zip: None,
         href: String::new(),
-        generation: 0,
+        _generation: 0,
     }
 }
 async fn apply_candidate(

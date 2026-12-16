@@ -1,5 +1,4 @@
 use super::sitemap_privacy_matrix_tests::{execute, fenced, fixture, positive};
-use serde_json::{Value, json};
 
 #[tokio::test]
 async fn real_plugin_projection_writer_fences_before_any_worker_or_hook_epoch() {

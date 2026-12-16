@@ -77,7 +77,7 @@ python3 cms/scripts/check-tier1-fast.py
 # (+ `npm --prefix cms/admin run build` nếu sửa cms/admin/)
 python3 cms/scripts/run-tests.py --changed
 # Khi sửa schema/migration, kiểm ngân sách compiled schema và hiện cảnh báo 75%:
-cargo test --manifest-path cms/Cargo.toml -p opendash-server --bin opendash storage::restore::budget_tests::compiled_schema_budget -- --nocapture
+cargo test --manifest-path cms/Cargo.toml --locked -p opendash-engine --lib storage::restore::budget_tests::compiled_schema_budget -- --nocapture
 git diff --check
 
 # Tầng 2 (theo đợt release sau khi gom 3–5 tính năng, hoặc khi Owner yêu cầu):

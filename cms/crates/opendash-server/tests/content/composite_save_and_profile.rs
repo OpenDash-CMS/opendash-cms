@@ -1,6 +1,5 @@
 use std::{
     fs,
-    io::Write,
     net::TcpListener,
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
@@ -10,7 +9,6 @@ use std::{
 
 use reqwest::{Client, StatusCode};
 use serde_json::{Value, json};
-use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
 static TEST_COUNTER: AtomicU64 = AtomicU64::new(0);
 
@@ -83,20 +81,6 @@ impl Drop for RunningServer {
             let _ = child.wait();
         }
     }
-}
-
-fn build_zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
-    let mut buf = Vec::new();
-    {
-        let mut zw = ZipWriter::new(std::io::Cursor::new(&mut buf));
-        for (name, data) in entries {
-            let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
-            zw.start_file(*name, opts).unwrap();
-            zw.write_all(data).unwrap();
-        }
-        zw.finish().unwrap();
-    }
-    buf
 }
 
 async fn setup_and_login_admin(client: &Client, base: &str) -> (String, String) {

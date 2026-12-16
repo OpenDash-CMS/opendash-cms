@@ -288,20 +288,6 @@ impl ThemeUrlPolicy {
         copy
     }
 
-    pub(crate) fn allows_cite_href(&self, expr: &str) -> bool {
-        self.permitted_href_expressions.contains(expr)
-    }
-
-    pub(crate) fn allows_media_src(&self, expr: &str) -> bool {
-        self.permitted_src_expressions.contains(expr)
-    }
-
-    pub(crate) fn allows_declared_asset(&self, path: &str) -> bool {
-        self.declared_assets.contains(path)
-            || (self.declared_assets.is_empty()
-                && opendash_core::theme::valid_theme_asset_path(path))
-    }
-
     pub fn canonical_digest(&self) -> String {
         use sha2::{Digest, Sha256};
         let loader_suffix =

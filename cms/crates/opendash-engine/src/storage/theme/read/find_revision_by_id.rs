@@ -16,22 +16,6 @@ pub async fn find_revision_by_id(
     row.map(row_to_revision).transpose()
 }
 
-pub(in crate::storage) async fn find_revision_by_digest(
-    conn: &mut sqlx::SqliteConnection,
-    digest: &str,
-) -> ApiResult<Option<ThemeRevisionRecord>> {
-    let row: Option<RevisionRow> = sqlx::query_as(
-        "SELECT revision_id, theme_id, version, revision_digest, source_format,
-                manifest_json, file_digests_json, provenance_json, created_at
-         FROM runtime_theme_revisions
-         WHERE revision_digest = ?",
-    )
-    .bind(digest)
-    .fetch_optional(conn)
-    .await?;
-    row.map(row_to_revision).transpose()
-}
-
 /// Stage validated V1 theme files durably under `themes/.staging/<run_uuid>/`,
 /// atomically publish to `themes/revisions/<revision_digest>/` with `.complete` marker,
 /// and commit metadata to SQLite (`BEGIN IMMEDIATE`) without activating it.

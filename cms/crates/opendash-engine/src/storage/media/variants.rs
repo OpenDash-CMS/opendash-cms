@@ -12,8 +12,6 @@ use crate::{
     media::{GeneratedVariant, MediaStore},
 };
 
-const VARIANT_SQL_CHUNK: usize = 500;
-
 #[derive(Debug, Clone, Serialize)]
 pub struct MediaVariantsStatus {
     pub total_images: i64,

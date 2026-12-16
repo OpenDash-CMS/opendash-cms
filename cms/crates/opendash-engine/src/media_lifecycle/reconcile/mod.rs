@@ -8,4 +8,4 @@ pub use purge_and_diagnostics::*;
 mod reconcile_ops;
 pub use reconcile_ops::*;
 mod tree_scan;
-pub use tree_scan::*;
+pub(crate) use tree_scan::*;

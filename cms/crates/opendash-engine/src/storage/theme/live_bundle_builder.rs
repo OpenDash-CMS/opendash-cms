@@ -156,7 +156,6 @@ pub(super) fn assemble_live_bundle_from_pkg(
         Some(&theme_field_sets),
     )
     .map_err(|msg| LiveBundleBuildError::Validation(msg.to_owned()))?;
-    let functions_js = pkg.files.get("functions.js").cloned();
     let effective_assets = pkg.manifest.assets.clone();
     let resolved_manifest_json = serde_json::to_string(&pkg.manifest)
         .map_err(|e| LiveBundleBuildError::Validation(e.to_string()))?;
@@ -166,7 +165,6 @@ pub(super) fn assemble_live_bundle_from_pkg(
         theme_id: pkg.manifest.theme_id.clone(),
         slug: slug.to_owned(),
         manifest: pkg.manifest,
-        raw_manifest_json: pkg.manifest_json,
         resolved_manifest_json,
         templates,
         parts,
@@ -176,7 +174,6 @@ pub(super) fn assemble_live_bundle_from_pkg(
         effective_assets,
         custom_icons,
         blocks,
-        functions_js,
         compiled_digest: fingerprint.clone(),
         fingerprint,
         content_digest,

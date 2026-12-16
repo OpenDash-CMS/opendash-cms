@@ -2,8 +2,6 @@ pub(super) use std::{collections::BTreeMap, fs, io::Write, path::Path};
 
 pub(super) use opendash_core::{block_schema::BlockSchema, registry::ProviderStatus};
 
-pub(super) use sha2::Digest;
-
 pub(super) use sqlx::{Row, SqliteConnection, SqlitePool};
 
 pub(in crate::storage) const COMPLETE_MARKER: &str = ".complete";

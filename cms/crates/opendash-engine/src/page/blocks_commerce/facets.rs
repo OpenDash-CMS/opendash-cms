@@ -1,5 +1,5 @@
 use super::super::escape_html as esc;
-use super::{BlockNode, BuilderRenderContext, prefix_url};
+use super::{BlockNode, BuilderRenderContext};
 
 pub(super) fn render(state: &BuilderRenderContext, node: &BlockNode, vi: bool) -> String {
     let shop = esc(&super::storefront_url(

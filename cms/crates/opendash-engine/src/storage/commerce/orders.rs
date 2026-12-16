@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use opendash_core::commerce::{
     FulfillmentStatus, PaymentStatus, can_restock_on_transition, format_money,
     validate_fulfillment_transition, validate_payment_transition, validate_tracking_url,

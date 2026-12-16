@@ -20,5 +20,5 @@ pub use commerce_claims::*;
 mod max_claims;
 pub use max_claims::*;
 mod sync_claims_with_options_and_swap_and_limit;
-pub use sync_claims_with_options_and_swap_and_limit::*;
+pub(crate) use sync_claims_with_options_and_swap_and_limit::*;
 mod permalinkputerror;

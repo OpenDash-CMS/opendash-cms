@@ -264,7 +264,6 @@ pub fn validate_seo_input(input: &SeoMetadataInput) -> ApiResult<SeoMetadataInpu
 }
 
 const SITEMAP_MAX_LOC_BYTES: usize = 2047;
-const SITEMAP_MAX_PART_BYTES: usize = 50 * 1024 * 1024;
 
 fn escape_xml(input: &str) -> String {
     let mut out = String::with_capacity(input.len());

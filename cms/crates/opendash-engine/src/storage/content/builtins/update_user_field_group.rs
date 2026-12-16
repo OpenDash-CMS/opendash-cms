@@ -1,7 +1,6 @@
 use super::*;
 use crate::storage::content::builtins::sync_field_groups::{
-    TargetDomainSnapshots, collect_target_snapshots_in_tx, upsert_group_targets_in_tx,
-    verify_snapshots_after_write_in_tx,
+    collect_target_snapshots_in_tx, upsert_group_targets_in_tx, verify_snapshots_after_write_in_tx,
 };
 
 pub(in crate::storage) async fn create_user_field_group_in_tx(
@@ -133,20 +132,17 @@ pub async fn update_user_field_group(
         ));
     }
 
-    let mut old_snapshots = TargetDomainSnapshots::default();
-    if existing.domain == norm.domain {
+    let old_snapshots = if existing.domain == norm.domain {
         let mut combined: Vec<(String, String)> = existing
             .targets
             .iter()
             .map(|t| (t.target_kind.clone(), t.target_key.clone()))
             .collect();
         combined.extend(incoming_targets.iter().cloned());
-        old_snapshots =
-            collect_target_snapshots_in_tx(&mut tx, norm.domain, &combined, false).await?;
+        collect_target_snapshots_in_tx(&mut tx, norm.domain, &combined, false).await?
     } else {
-        old_snapshots =
-            collect_target_snapshots_in_tx(&mut tx, norm.domain, &incoming_targets, false).await?;
-    }
+        collect_target_snapshots_in_tx(&mut tx, norm.domain, &incoming_targets, false).await?
+    };
 
     let any_target_has_data = old_has_persisted_data
         || old_snapshots.content.values().any(|(_, h)| *h)

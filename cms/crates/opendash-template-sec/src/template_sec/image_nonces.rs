@@ -5,22 +5,19 @@ use std::sync::{
 
 use minijinja::{
     Environment, Value,
-    machinery::ast::{CallArg, Expr},
     value::{Enumerator, Kwargs, Object, ObjectRepr, Rest, ValueOrKwargs, from_args},
 };
 use opendash_core::{
     field_schema::valid_sha256_media_id,
-    icons::valid_icon_class_attr,
     media::{
-        ResponsivePictureInput, render_responsive_picture_html, valid_image_decoding_attr,
-        valid_image_fetchpriority_attr, valid_image_loading_attr, valid_image_sizes_attr,
-        valid_media_render_url, valid_media_srcset,
+        ResponsivePictureInput, render_responsive_picture_html, valid_media_render_url,
+        valid_media_srcset,
     },
 };
 
 use super::{
-    MAX_ICON_DOCUMENT_BYTES, MAX_RENDERED_HTML_BYTES, extract_attr_chain, filter_invalid_op,
-    json_to_safe_value, substitute_nonces_into_body, validate_expr,
+    MAX_ICON_DOCUMENT_BYTES, MAX_RENDERED_HTML_BYTES, filter_invalid_op, json_to_safe_value,
+    substitute_nonces_into_body,
 };
 
 pub const IMAGE_NONCE_PREFIX: &str = "OD_IMAGE_";
@@ -230,136 +227,6 @@ pub(crate) fn new_image_nonce() -> Result<String, &'static str> {
         write!(&mut nonce, "{byte:02x}").map_err(|_| "Could not generate image nonce.")?;
     }
     Ok(nonce)
-}
-
-pub(crate) struct OdImageCall<'a> {
-    pub media_expr: &'a Expr<'a>,
-    pub media_root: &'a str,
-    pub media_attrs: Vec<&'a str>,
-    pub alt_expr: Option<&'a Expr<'a>>,
-    pub param_exprs: Vec<&'a Expr<'a>>,
-}
-
-const IMAGE_PARAM_NAMES: [&str; 7] = [
-    "sizes",
-    "class",
-    "alt",
-    "loading",
-    "decoding",
-    "fetchpriority",
-    "picture_class",
-];
-
-fn validate_od_image_param_expr<'a>(
-    slot: usize,
-    expr: &'a Expr<'a>,
-) -> Result<(Option<&'a Expr<'a>>, Option<&'a Expr<'a>>), &'static str> {
-    if slot == 2 {
-        return match expr {
-            Expr::Const(c) if c.value.as_str().is_some() => Ok((None, None)),
-            Expr::Const(_) => Err("od_image() alt literal must be a string."),
-            other => {
-                validate_expr(other)?;
-                Ok((Some(other), None))
-            }
-        };
-    }
-    let Expr::Const(c) = expr else {
-        validate_expr(expr)?;
-        return Ok((None, Some(expr)));
-    };
-    let s = c
-        .value
-        .as_str()
-        .ok_or("od_image() attribute parameter must be a string.")?;
-    let ok = match slot {
-        0 => valid_image_sizes_attr(s),
-        1 | 6 => s.is_empty() || valid_icon_class_attr(s),
-        3 => valid_image_loading_attr(s),
-        4 => valid_image_decoding_attr(s),
-        5 => valid_image_fetchpriority_attr(s),
-        _ => false,
-    };
-    if !ok {
-        return Err("od_image() attribute value is invalid under strict template policy.");
-    }
-    Ok((None, None))
-}
-
-pub(crate) fn parse_od_image_call<'a>(
-    expr: &'a Expr<'a>,
-) -> Result<Option<OdImageCall<'a>>, &'static str> {
-    let Expr::Call(call) = expr else {
-        return Ok(None);
-    };
-    let Expr::Var(var) = &call.expr else {
-        return Ok(None);
-    };
-    if var.id != "od_image" {
-        return Ok(None);
-    }
-    let [CallArg::Pos(first_arg), rest @ ..] = call.args.as_slice() else {
-        return Err("od_image() requires a media argument in the first position.");
-    };
-    let (media_root, media_attrs) = if let Some((root, attrs)) = extract_attr_chain(first_arg) {
-        (root, attrs)
-    } else {
-        validate_expr(first_arg)?;
-        ("", Vec::new())
-    };
-
-    let mut seen = [false; 7];
-    let mut pos_idx = 0usize;
-    let mut seen_kwarg = false;
-    let mut alt_expr = None;
-    let mut param_exprs = Vec::new();
-
-    for arg in rest {
-        match arg {
-            CallArg::Pos(e) => {
-                if seen_kwarg || pos_idx >= IMAGE_PARAM_NAMES.len() {
-                    return Err("od_image() received too many positional parameters.");
-                }
-                seen[pos_idx] = true;
-                let (alt, dyn_param) = validate_od_image_param_expr(pos_idx, e)?;
-                if let Some(a) = alt {
-                    alt_expr = Some(a);
-                }
-                if let Some(p) = dyn_param {
-                    param_exprs.push(p);
-                }
-                pos_idx += 1;
-            }
-            CallArg::Kwarg(name, e) => {
-                seen_kwarg = true;
-                let Some(slot) = IMAGE_PARAM_NAMES.iter().position(|n| n == name) else {
-                    return Err("od_image() contains an unsupported keyword parameter.");
-                };
-                if seen[slot] {
-                    return Err("od_image() received duplicate parameters.");
-                }
-                seen[slot] = true;
-                let (alt, dyn_param) = validate_od_image_param_expr(slot, e)?;
-                if let Some(a) = alt {
-                    alt_expr = Some(a);
-                }
-                if let Some(p) = dyn_param {
-                    param_exprs.push(p);
-                }
-            }
-            CallArg::PosSplat(_) | CallArg::KwargSplat(_) => {
-                return Err("od_image() does not allow splat (*args/**kwargs).");
-            }
-        }
-    }
-
-    Ok(Some(OdImageCall {
-        media_expr: first_arg,
-        media_root,
-        media_attrs,
-        alt_expr,
-        param_exprs,
-    }))
 }
 
 fn extract_str_arg(

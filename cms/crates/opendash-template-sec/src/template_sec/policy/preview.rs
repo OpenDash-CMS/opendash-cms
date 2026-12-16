@@ -75,6 +75,7 @@ impl Default for PreviewCompositionBudget {
 
 /// Validated literal edges in source order, including repeated occurrences.
 /// No execution is needed to discover the mixed preview graph.
+#[cfg(test)]
 pub(crate) fn preview_template_part_keys(
     name: &str,
     source: &str,
@@ -117,6 +118,7 @@ pub(crate) fn preview_composition_sites(
 /// Private preview bridge. Theme descendants share their parent's lexical
 /// MiniJinja context. Only DB Builder children (or a server-owned missing-part
 /// fallback) are supplied as already rendered, trusted HTML.
+#[cfg(test)]
 pub(crate) fn render_preview_template_fragment(
     name: &str,
     source: &str,
@@ -136,6 +138,7 @@ pub(crate) fn render_preview_template_fragment(
     )
 }
 
+#[cfg(test)]
 pub(crate) fn render_preview_template_fragment_with_theme_urls(
     name: &str,
     source: &str,
@@ -157,6 +160,7 @@ pub(crate) fn render_preview_template_fragment_with_theme_urls(
     )
 }
 
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn render_preview_template_fragment_with_theme_urls_and_config(
     name: &str,
@@ -181,6 +185,7 @@ pub(crate) fn render_preview_template_fragment_with_theme_urls_and_config(
     )
 }
 
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn render_preview_template_fragment_with_loader_and_config(
     name: &str,

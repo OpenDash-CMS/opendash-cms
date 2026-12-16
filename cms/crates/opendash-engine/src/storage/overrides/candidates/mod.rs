@@ -39,7 +39,7 @@ pub(super) use crate::{
 mod publictemplatecontext;
 pub use publictemplatecontext::*;
 mod render_preview_part;
-pub use render_preview_part::*;
+pub(in crate::storage) use render_preview_part::*;
 mod preview_placeholders;
 pub use preview_placeholders::*;
 mod list_studio_targets;
@@ -49,4 +49,4 @@ pub use preview_studio_with_cache_and_locale::*;
 mod preview_finalize;
 pub(in crate::storage) use preview_finalize::finalize_preview_html_document;
 mod wrap_entry_body_in_preview_shell_in_tx_with_budget;
-pub use wrap_entry_body_in_preview_shell_in_tx_with_budget::*;
+pub(in crate::storage) use wrap_entry_body_in_preview_shell_in_tx_with_budget::*;

@@ -3,7 +3,7 @@ use opendash_core::commerce::{
     SavedCustomerAddressInput, normalize_saved_customer_addresses,
 };
 use serde::Serialize;
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value};
 use sqlx::{Row, SqliteConnection, SqlitePool};
 
 use crate::{

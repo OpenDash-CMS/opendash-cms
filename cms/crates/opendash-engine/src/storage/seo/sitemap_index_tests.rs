@@ -3,7 +3,7 @@ use super::{
     sitemap_index::*, sitemap_index_queue::*, sitemap_index_worker::run_sitemap_index_chunk,
 };
 use crate::{config::RecoveryState, operations::SiteCoordinator, paths::SitePaths, storage};
-use sqlx::{Connection, SqlitePool};
+use sqlx::SqlitePool;
 use std::{
     path::PathBuf,
     sync::Arc,

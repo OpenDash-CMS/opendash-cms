@@ -1,5 +1,5 @@
 use super::*;
-use std::io::{Read, Write};
+use std::io::Write;
 use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
 fn build_zip(entries: &[(&str, &[u8], CompressionMethod)]) -> Vec<u8> {

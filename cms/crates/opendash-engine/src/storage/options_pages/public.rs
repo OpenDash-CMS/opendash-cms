@@ -147,6 +147,7 @@ async fn validate_and_apply_options_page_transient_in_conn(
     Ok(())
 }
 
+#[cfg(test)]
 pub(in crate::storage) async fn load_public_options_page_values_in_conn(
     conn: &mut SqliteConnection,
     page_ref: &str,

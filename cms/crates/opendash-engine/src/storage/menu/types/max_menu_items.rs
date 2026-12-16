@@ -264,7 +264,10 @@ pub(in crate::storage) fn validate_menu_items_plan(
         }
     }
 
-    Ok(ValidatedMenuPlan { parent_idx, order })
+    Ok(ValidatedMenuPlan {
+        parent_idx,
+        _order: order,
+    })
 }
 
 pub async fn replace_menu_items_in_tx(

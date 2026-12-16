@@ -56,9 +56,9 @@ pub(crate) struct CompositionSite {
 }
 
 mod allowlists;
-pub use allowlists::*;
+pub(crate) use allowlists::*;
 mod composition_calls;
-pub use composition_calls::*;
+pub(crate) use composition_calls::*;
 mod html_scan_state;
 pub use html_scan_state::*;
 mod url_and_css;
@@ -66,4 +66,4 @@ pub use url_and_css::*;
 mod ast_validation;
 pub use ast_validation::*;
 mod html_attributes;
-pub use html_attributes::*;
+pub(crate) use html_attributes::*;

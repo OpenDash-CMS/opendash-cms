@@ -38,7 +38,7 @@ struct Registered {
     owner_id: String,
     local_key: String,
     declaration: Declaration,
-    generation: i64,
+    _generation: i64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -90,7 +90,7 @@ async fn active_in_conn(conn: &mut SqliteConnection) -> ApiResult<Vec<Registered
                 owner_id: row.try_get("owner_id")?,
                 local_key: row.try_get("local_key")?,
                 declaration,
-                generation: row.try_get("generation")?,
+                _generation: row.try_get("generation")?,
             })
         })
         .collect()

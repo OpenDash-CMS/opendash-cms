@@ -60,10 +60,6 @@ pub enum EffectiveFieldStatus {
     Withdrawn,
 }
 
-pub(crate) const fn default_declaration_declared() -> DeclarationState {
-    DeclarationState::Declared
-}
-
 pub(crate) const fn default_panel_order_50() -> i32 {
     50
 }

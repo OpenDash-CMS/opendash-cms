@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! Positive fixtures wait for background preparation; withdrawal tests do not.
 use reqwest::Client;
 use serde_json::Value;

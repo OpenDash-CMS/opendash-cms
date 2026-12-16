@@ -1,5 +1,7 @@
 # Báo cáo kiểm chứng
 
+- [Theme Demo Package — D01–D03](theme-demo-package.md)
+
 - [Portable taxonomy data for theme demos](demo-taxonomy.md) · V2 `terms.json`, `capabilities --json`, create-only install, Skills & Studio tooling verification.
 
 - [Studio Block Experience BX01–BX12](studio-block-experience.md) · Trải nghiệm dựng trang trực quan, 99 Core blocks, kiểm kê consumer, đo cuộn Add block (`-95.4%`) và Playwright E2E.

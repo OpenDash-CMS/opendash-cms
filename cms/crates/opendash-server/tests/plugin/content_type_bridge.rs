@@ -36,7 +36,7 @@ impl Drop for TempDir {
 
 struct ServerHandle {
     child: Child,
-    base_url: String,
+    _base_url: String,
 }
 
 impl Drop for ServerHandle {
@@ -114,7 +114,10 @@ async fn spawn_server(site_root: &Path, port: u16) -> ServerHandle {
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
 
-    ServerHandle { child, base_url }
+    ServerHandle {
+        child,
+        _base_url: base_url,
+    }
 }
 
 async fn setup_and_login(client: &Client, base_url: &str) -> (String, String) {

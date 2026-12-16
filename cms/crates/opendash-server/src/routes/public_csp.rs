@@ -71,7 +71,7 @@ pub async fn effective_public_csp_policy(
     }
 }
 
-pub async fn resolve_services_csp_policy(
+pub(crate) async fn resolve_services_csp_policy(
     db: &SqlitePool,
     services: Option<&PublicRenderServices>,
 ) -> PublicCspPolicy {

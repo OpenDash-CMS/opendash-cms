@@ -5,9 +5,9 @@ mod path_builders;
 mod public_resolve;
 mod types;
 
-pub use claims_swap::*;
+pub(crate) use claims_swap::*;
 pub use claims_sync::*;
-pub use live_claims::*;
+pub(crate) use live_claims::*;
 pub use path_builders::*;
 pub use public_resolve::*;
 pub use types::*;

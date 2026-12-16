@@ -70,17 +70,3 @@ pub(in crate::storage) fn apply_builder_list_term_remap(
 ) -> bool {
     remap_nodes(&mut doc.blocks, remap)
 }
-
-pub(in crate::storage) async fn missing_or_stale(
-    db: &SqlitePool,
-    type_key: &str,
-    id: i64,
-) -> ApiResult<ApiError> {
-    if get_entry(db, type_key, id).await?.is_some() {
-        Ok(ApiError::precondition_failed(
-            "Phiên bản nội dung đã thay đổi. Hãy tải lại trước khi lưu.",
-        ))
-    } else {
-        Ok(ApiError::not_found("Không tìm thấy nội dung."))
-    }
-}

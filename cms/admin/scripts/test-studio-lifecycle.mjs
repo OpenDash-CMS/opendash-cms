@@ -31,7 +31,7 @@ const plugins = [{ name: 'controlled-lifecycle', setup(build) {
       builder: 'export const putTemplateOverride = (...args) => globalThis.__studioLifecycle.write(...args);',
       settings: 'export const saveGeneralSettings = async (...args) => {globalThis.__studioLifecycle.generalWrites.push(args);return {...args[0],version:2};}; export const saveGlobalSiteOptions = async () => ({});export const saveReadingSettings = async () => ({});',
     };
-    return { contents: sources[args.path] ?? 'export const useState = (...args) => globalThis.__studioLifecycle.useState(...args);export const useRef = (...args) => globalThis.__studioLifecycle.useRef(...args);export const useEffect = (...args) => globalThis.__studioLifecycle.useEffect(...args);export const jsx = (type,props) => ({type,props});export const jsxs = jsx;export const Fragment = "Fragment";', loader: 'js' };
+    return { contents: sources[args.path] ?? 'export const createContext = (defaultValue) => ({ _currentValue: defaultValue, Provider: "Provider" });export const useContext = (ctx) => ctx?._currentValue;export const useState = (...args) => globalThis.__studioLifecycle.useState(...args);export const useRef = (...args) => globalThis.__studioLifecycle.useRef(...args);export const useEffect = (...args) => globalThis.__studioLifecycle.useEffect(...args);export const useLayoutEffect = (...args) => globalThis.__studioLifecycle.useEffect(...args);export const useMemo = (fn) => fn();export const useCallback = (fn) => fn;export const useId = () => "id";export const jsx = (type,props) => ({type,props});export const jsxs = jsx;export const Fragment = "Fragment";', loader: 'js' };
   });
 } }];
 async function load(name) {

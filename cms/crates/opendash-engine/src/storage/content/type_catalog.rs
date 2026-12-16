@@ -109,14 +109,6 @@ pub(in crate::storage) async fn load_content_type_definition_in_conn(
     .transpose()
 }
 
-pub(in crate::storage) async fn has_persisted_group_values_for_type_in_tx(
-    conn: &mut SqliteConnection,
-    type_key: &str,
-    fields: &[opendash_core::field_schema::FieldSpec],
-) -> ApiResult<bool> {
-    has_persisted_group_values_for_target_in_tx(conn, "content_type", type_key, fields).await
-}
-
 pub(in crate::storage) async fn has_persisted_group_values_for_target_in_tx(
     conn: &mut SqliteConnection,
     target_kind: &str,

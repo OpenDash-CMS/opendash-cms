@@ -9,13 +9,13 @@ mod taxonomy_render;
 mod template_data;
 mod types;
 
-pub use assets_and_sitemap::*;
-pub use index_home_render::*;
+pub(crate) use assets_and_sitemap::*;
+pub(crate) use index_home_render::*;
 pub use media_delivery::*;
-pub use pages_and_render::*;
-pub use search_render::*;
-pub use services::*;
-pub use taxonomy_render::*;
+pub(crate) use pages_and_render::*;
+pub(crate) use search_render::*;
+pub(crate) use services::*;
+pub(crate) use taxonomy_render::*;
 pub use types::*;
 
 mod html_sitemap;

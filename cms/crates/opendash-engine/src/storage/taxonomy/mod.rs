@@ -7,7 +7,7 @@ mod types;
 pub use definitions::*;
 pub use delete_term::*;
 pub use meta::*;
-pub use terms::*;
+pub(in crate::storage) use terms::*;
 pub use types::*;
 
 #[cfg(test)]

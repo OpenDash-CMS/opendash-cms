@@ -116,6 +116,7 @@ pub async fn init_preseeded_db(
     Ok(db)
 }
 
+#[cfg(test)]
 pub(crate) async fn init_db_with_fast_mode(
     db_path: &Path,
     fast: bool,

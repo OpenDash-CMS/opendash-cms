@@ -23,7 +23,7 @@ pub struct DocumentNormalizationDiagnostic {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum TokenKind<'a> {
+pub(crate) enum TokenKind<'a> {
     Text(&'a str),
     Comment(&'a str),
     Doctype(&'a str),

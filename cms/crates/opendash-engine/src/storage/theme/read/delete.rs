@@ -1,6 +1,5 @@
 use super::*;
 use crate::storage::theme::read::folder::{parse_folder_provenance, valid_folder_slug};
-use opendash_core::registry::ProviderStatus;
 use sqlx::{Row, SqliteConnection, SqlitePool};
 use std::path::Path;
 
@@ -52,35 +51,6 @@ async fn check_active_and_cas_in_tx(
         return Err(ApiError::conflict(
             "Cannot delete the active theme revision.",
         ));
-    }
-    Ok(())
-}
-
-async fn cleanup_theme_owner_data_in_tx(
-    conn: &mut SqliteConnection,
-    theme_id: &str,
-) -> ApiResult<()> {
-    crate::storage::admin_extensions::set_owner_status_in_conn(conn, "theme", theme_id, false)
-        .await?;
-    crate::storage::page::set_owner_block_status_in_tx(
-        conn,
-        "theme",
-        theme_id,
-        ProviderStatus::ProviderInactive,
-    )
-    .await?;
-    for sql in [
-        "DELETE FROM owner_template_selections WHERE owner_kind = 'theme' AND owner_id = ?",
-        "DELETE FROM plugin_kv WHERE owner_kind = 'theme' AND plugin_id = ?",
-        "DELETE FROM plugin_entry_projections WHERE owner_kind = 'theme' AND plugin_id = ?",
-        "DELETE FROM plugin_logs WHERE owner_kind = 'theme' AND plugin_id = ?",
-        "DELETE FROM theme_option_media_refs WHERE owner_kind IN ('theme', 'theme_functions') AND owner_id = ?",
-        "DELETE FROM theme_option_locale_values WHERE owner_kind IN ('theme', 'theme_functions') AND owner_id = ?",
-        "DELETE FROM theme_option_locale_versions WHERE owner_kind IN ('theme', 'theme_functions') AND owner_id = ?",
-        "DELETE FROM theme_option_values WHERE owner_kind IN ('theme', 'theme_functions') AND owner_id = ?",
-        "DELETE FROM theme_option_versions WHERE owner_kind IN ('theme', 'theme_functions') AND owner_id = ?",
-    ] {
-        sqlx::query(sql).bind(theme_id).execute(&mut *conn).await?;
     }
     Ok(())
 }

@@ -62,30 +62,6 @@ pub(crate) fn expand_local_metadata(
     ))
 }
 
-impl PluginPackage {
-    pub(crate) fn from_stored_files(
-        files: BTreeMap<String, Vec<u8>>,
-        engine: &wasmi::Engine,
-    ) -> Result<Self, &'static str> {
-        if files.len() > MAX_PLUGIN_FILES
-            || files.values().map(Vec::len).sum::<usize>() > MAX_UNCOMPRESSED_TOTAL_BYTES
-        {
-            return Err("Installed plugin exceeds bounds");
-        }
-        for (name, bytes) in &files {
-            let bound = if matches!(name.as_str(), "blocks.json" | "admin-extensions.json") {
-                crate::package::V2_MAX_TEXT_BYTES
-            } else {
-                plugin_entry_max_bytes(name).ok_or("Unsupported installed plugin file")?
-            };
-            if bytes.len() > bound {
-                return Err("Installed plugin file exceeds bound");
-            }
-        }
-        Self::finish_from_file_map(files, engine)
-    }
-}
-
 pub(super) fn walk_plugin_dir(
     dir: &Path,
     rel_prefix: &str,

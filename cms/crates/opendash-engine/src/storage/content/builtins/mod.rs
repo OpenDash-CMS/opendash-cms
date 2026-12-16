@@ -39,7 +39,7 @@ mod delete_content_type;
 pub use delete_content_type::*;
 mod sync_field_groups;
 mod sync_owner_cnt_declarations_in_tx;
-pub use sync_owner_cnt_declarations_in_tx::*;
+pub(in crate::storage) use sync_owner_cnt_declarations_in_tx::*;
 mod update_user_field_group;
 pub use update_user_field_group::*;
 mod put_site_taxonomy_eligibility;

@@ -181,10 +181,7 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
             .await?
         }
     };
-    let template_data::PreInspectedSurface {
-        url_policy: _,
-        inspection,
-    } = pre;
+    let template_data::PreInspectedSurface { inspection } = pre;
 
     if !inspection.has_shell_or_theme && matches!(&resolution, TemplateResolution::CoreFallback) {
         return Ok(ResolvedPublicHtml {

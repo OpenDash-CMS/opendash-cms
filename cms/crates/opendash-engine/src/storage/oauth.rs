@@ -1,7 +1,7 @@
 use opendash_core::api_auth::{ApiScope, parse_scopes_json, serialize_scopes};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
-use sqlx::{Acquire, SqlitePool};
+use sqlx::SqlitePool;
 use subtle::ConstantTimeEq;
 
 use crate::{

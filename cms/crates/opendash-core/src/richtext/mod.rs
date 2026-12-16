@@ -3,7 +3,7 @@ mod media;
 mod sanitizer;
 pub use entities::*;
 pub use media::extract_richtext_media_ids_with_limits;
-pub use sanitizer::*;
+use sanitizer::*;
 
 #[cfg(test)]
 #[path = "tests/tests.rs"]

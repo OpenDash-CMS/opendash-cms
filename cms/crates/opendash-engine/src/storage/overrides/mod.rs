@@ -5,7 +5,7 @@ pub(in crate::storage) use demo_layouts::*;
 mod template_edit_policy;
 pub use template_edit_policy::*;
 mod override_write;
-pub use override_write::*;
+pub(in crate::storage) use override_write::*;
 mod preview_edit_context;
 pub use preview_edit_context::*;
 mod preview_document;
@@ -33,7 +33,7 @@ mod theme_policy;
 
 pub use candidates::*;
 pub use preview_context::*;
-pub use preview_options::*;
+pub(in crate::storage) use preview_options::*;
 pub(in crate::storage) use preview_samples::*;
 pub use preview_theme::*;
 pub use public_render::*;

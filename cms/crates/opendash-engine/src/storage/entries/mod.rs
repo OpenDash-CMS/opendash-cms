@@ -16,7 +16,7 @@ pub use host_query_builder::*;
 pub use list_query::*;
 pub use mutations_and_status::*;
 pub use slug_resolution::*;
-pub(crate) use sync_terms::*;
+pub(in crate::storage) use sync_terms::*;
 
 #[cfg(test)]
 #[path = "tests/tests/mod.rs"]

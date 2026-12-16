@@ -6,27 +6,6 @@ use crate::template_sec::{
 };
 use opendash_core::theme::{TemplateCandidate, TemplateDiagnostic, ThemePartFormat};
 
-pub(crate) fn validate_theme_source_maps(
-    manifest: &ThemeManifest,
-    templates: &BTreeMap<String, String>,
-    parts: &BTreeMap<String, String>,
-    layouts: &BTreeMap<String, String>,
-    blocks: &[(BlockSchema, String)],
-    policy: &ThemeUrlPolicy,
-    declarations: &ThemeDeclarations,
-) -> Result<(), String> {
-    validate_theme_source_maps_detailed(
-        manifest,
-        templates,
-        parts,
-        layouts,
-        blocks,
-        policy,
-        declarations,
-    )
-    .map_err(|e| e.summary)
-}
-
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn validate_theme_source_maps_with_loader(
     manifest: &ThemeManifest,
@@ -49,28 +28,6 @@ pub(crate) fn validate_theme_source_maps_with_loader(
         declarations,
     )
     .map_err(|e| e.summary)
-}
-
-pub(crate) fn validate_theme_source_maps_detailed(
-    manifest: &ThemeManifest,
-    templates: &BTreeMap<String, String>,
-    parts: &BTreeMap<String, String>,
-    layouts: &BTreeMap<String, String>,
-    blocks: &[(BlockSchema, String)],
-    policy: &ThemeUrlPolicy,
-    declarations: &ThemeDeclarations,
-) -> Result<(), ThemeValidationError> {
-    let empty_loader = BTreeMap::new();
-    validate_theme_source_maps_detailed_with_loader(
-        manifest,
-        templates,
-        parts,
-        layouts,
-        &empty_loader,
-        blocks,
-        policy,
-        declarations,
-    )
 }
 
 #[allow(clippy::too_many_arguments)]

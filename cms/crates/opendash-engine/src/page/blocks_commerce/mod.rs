@@ -91,14 +91,6 @@ pub(super) fn bool_map_prop(props: &BTreeMap<String, Value>, key: &str, default:
     props.get(key).and_then(Value::as_bool).unwrap_or(default)
 }
 
-pub(super) fn str_prop<'a>(node: &'a BlockNode, key: &str) -> &'a str {
-    str_map_prop(&node.props, key)
-}
-
-pub(super) fn bool_prop(node: &BlockNode, key: &str, default: bool) -> bool {
-    bool_map_prop(&node.props, key, default)
-}
-
 pub(super) fn commerce_props<'a>(
     _state: &BuilderRenderContext,
     node: &'a BlockNode,

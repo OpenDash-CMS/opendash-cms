@@ -8,7 +8,7 @@ mod routes_actions;
 pub use cron::*;
 pub use field_access::*;
 pub use permissions::*;
-pub use permissions_validate::*;
+pub(crate) use permissions_validate::*;
 pub use public_assets::{parse_public_asset_path, public_asset_href, public_asset_mime};
 pub use routes_actions::*;
 

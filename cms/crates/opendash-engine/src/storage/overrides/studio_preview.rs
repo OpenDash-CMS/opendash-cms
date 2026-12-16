@@ -448,22 +448,6 @@ pub struct PrecompiledPublicShell {
     pub footer: Option<Arc<template_sec::CompiledTemplateComposition>>,
 }
 
-pub(in crate::storage) fn template_content_kind_for_target_key(
-    target_key: &str,
-) -> template_sec::TemplateContentKind {
-    if target_key == "index" {
-        template_sec::TemplateContentKind::Index
-    } else if matches!(target_key, "home" | "page" | "singular" | "single")
-        || target_key.starts_with("single:")
-        || target_key.starts_with("single_custom:")
-        || target_key.starts_with("page_layout:")
-    {
-        template_sec::TemplateContentKind::Entry
-    } else {
-        template_sec::TemplateContentKind::NonEntry
-    }
-}
-
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TransientStudioOverrides {

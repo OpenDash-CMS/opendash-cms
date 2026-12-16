@@ -18,7 +18,7 @@ use super::host_ops::{self, HostContext, WorkerExecutionResult};
 mod bootstrap_js;
 pub use bootstrap_js::*;
 mod bootstrap_sdk_ext;
-pub use bootstrap_sdk_ext::*;
+use bootstrap_sdk_ext::*;
 mod worker_exec;
 pub use worker_exec::*;
 

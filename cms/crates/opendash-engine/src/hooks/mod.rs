@@ -4,8 +4,8 @@ mod render_filters;
 mod route_dispatch;
 mod types;
 
-pub use content_hooks::*;
-pub use render_filters::*;
+use content_hooks::*;
+use render_filters::*;
 pub use route_dispatch::*;
 pub use types::*;
 

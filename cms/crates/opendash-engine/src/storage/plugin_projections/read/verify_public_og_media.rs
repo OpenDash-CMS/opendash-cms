@@ -82,7 +82,7 @@ pub(in crate::storage) async fn load_published_entry_source(
     });
 
     Ok(Some(EntryProjectionSource {
-        entry_id,
+        _entry_id: entry_id,
         version,
         content_type_key,
         locale,

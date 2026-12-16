@@ -231,26 +231,6 @@ pub struct CompositeEntrySaveInput {
     pub commerce: Option<opendash_core::commerce::ProductCommerceInput>,
 }
 
-pub(in crate::storage) async fn resolve_auto_unique_slug_in_tx(
-    conn: &mut sqlx::SqliteConnection,
-    type_key: &str,
-    base_slug: &str,
-    term_ids: Option<&[i64]>,
-    primary_category_term_id: Option<i64>,
-    has_custom_path: bool,
-) -> ApiResult<String> {
-    resolve_auto_unique_slug_for_locale_in_tx(
-        conn,
-        type_key,
-        base_slug,
-        term_ids,
-        primary_category_term_id,
-        has_custom_path,
-        None,
-    )
-    .await
-}
-
 pub(crate) async fn resolve_auto_unique_slug_for_locale_in_tx(
     conn: &mut sqlx::SqliteConnection,
     type_key: &str,

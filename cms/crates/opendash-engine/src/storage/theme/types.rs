@@ -5,8 +5,7 @@ use super::*;
 
 pub(super) use std::{
     collections::BTreeMap,
-    fs::{self, File},
-    io::Write,
+    fs,
     path::{Component, Path, PathBuf},
 };
 

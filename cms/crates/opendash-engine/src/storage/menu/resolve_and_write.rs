@@ -116,7 +116,7 @@ pub(in crate::storage) enum NodeKey {
 
 pub(in crate::storage) struct ValidatedMenuPlan {
     pub(in crate::storage) parent_idx: Vec<Option<usize>>,
-    pub(in crate::storage) order: Vec<usize>,
+    pub(in crate::storage) _order: Vec<usize>,
 }
 
 pub async fn resolve_active_slot_menus_for_path(
