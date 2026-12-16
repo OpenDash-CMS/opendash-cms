@@ -138,8 +138,8 @@ pub(crate) fn collect_scoped_css_for_fields(
     mobile_rules: &mut String,
 ) {
     use opendash_core::field_schema::{
-        FieldType, MediaFieldKind, SpacingProperty, SpacingValue, valid_color_value,
-        valid_css_select_value, valid_css_var_name, valid_sha256_media_id,
+        FieldType, MediaFieldKind, SpacingValue, valid_color_value, valid_css_select_value,
+        valid_css_var_name, valid_sha256_media_id,
     };
 
     for spec in fields {

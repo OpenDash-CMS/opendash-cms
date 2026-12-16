@@ -73,19 +73,6 @@ impl SurfaceScanAcc {
             .extend(other.custom_field_keys.iter().cloned());
     }
 
-    pub(in crate::storage) fn merge_theme_compiled(
-        &mut self,
-        compiled: &template_sec::CompiledTemplateComposition,
-    ) {
-        self.uses_related_entries |= compiled.uses_related_entries;
-        self.uses_recent_posts |= compiled.uses_recent_posts;
-        self.uses_taxonomies |= compiled.uses_taxonomies;
-        if compiled.uses_related_entries {
-            self.related_limit = self.related_limit.max(6);
-        }
-        self.loop_projection = opendash_core::builder::LoopProjection::all();
-    }
-
     pub(in crate::storage) fn into_inspection(
         self,
         precompiled_body: Option<Arc<template_sec::CompiledTemplateComposition>>,

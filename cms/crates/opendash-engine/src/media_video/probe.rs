@@ -45,7 +45,7 @@ pub struct ValidatedVideo {
     pub audio_codec: Option<String>,
 }
 
-pub(super) struct InspectCtx {
+pub(crate) struct InspectCtx {
     pub(super) started: Instant,
     pub(super) box_count: usize,
     pub(super) total_samples: u64,
@@ -53,18 +53,18 @@ pub(super) struct InspectCtx {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub(super) struct BoxHeader {
+pub(crate) struct BoxHeader {
     pub(super) kind: [u8; 4],
     pub(super) payload_start: u64,
     pub(super) box_end: u64,
 }
 
-pub(super) struct SliceBox<'a> {
+pub(crate) struct SliceBox<'a> {
     pub(super) kind: [u8; 4],
     pub(super) payload: &'a [u8],
 }
 
-pub(super) enum TrackResult {
+pub(crate) enum TrackResult {
     Video {
         width: u32,
         height: u32,

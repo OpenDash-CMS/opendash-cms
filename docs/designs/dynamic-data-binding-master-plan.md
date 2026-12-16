@@ -1,5 +1,5 @@
 # OpenDash Dynamic Data Binding Master Plan
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 **Approved By:** Owner
 **Approval Evidence:** 2026-12-15 — Owner approved amendments A–H and implementation of F09 and F11a.
 **Goldfish Review:** One round at 262dccf2. design_critic and implementation_readiness contributed 11 findings, resolved in the eight binding decisions below.

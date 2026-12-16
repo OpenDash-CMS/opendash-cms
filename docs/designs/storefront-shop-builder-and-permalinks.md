@@ -1,7 +1,7 @@
 # Đặc tả Thiết kế: Tùy biến Đường dẫn Ecommerce (`Settings → Permalinks → Ecommerce`), Dựng Trang `/shop` Kéo-Thả Builder & Chọn Nhanh Link Cửa Hàng Trong Menu Studio
 
 - **Slug:** `storefront-shop-builder-and-permalinks`
-- **Status:** Implemented
+- **Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 - **Date:** 2026-12-14
 - **Author:** Orion / Elephant (Antigravity)
 - **Baseline:** `main` @ `30af952a` (PR #783)

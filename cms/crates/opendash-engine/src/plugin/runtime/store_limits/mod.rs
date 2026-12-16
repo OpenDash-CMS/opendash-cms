@@ -49,8 +49,8 @@ pub use host_read::*;
 mod host_read_ext;
 pub use host_read_ext::*;
 mod host_imports;
-pub use host_imports::*;
+pub(crate) use host_imports::*;
 mod runtime_exec;
 mod runtime_lifecycle;
 #[cfg(test)]
-pub use runtime_lifecycle::*;
+pub(crate) use runtime_lifecycle::*;

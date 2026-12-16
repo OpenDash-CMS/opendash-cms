@@ -1,4 +1,5 @@
 use super::*;
+#[cfg(test)]
 pub(in crate::storage) fn canonical_blocks_json(
     owner_id: &str,
     blocks: &[(BlockSchema, String)],

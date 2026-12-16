@@ -2,57 +2,6 @@ pub(crate) const MAX_FILTER_STRING_BYTES: usize = 128 * 1024;
 
 pub(crate) const MAX_FILTER_SEQ_ITEMS: usize = 500;
 
-/// Constructs the restricted `Environment::empty()` with unconditional HTML auto-escaping,
-/// strict undefined behavior, fuel budget, and recursion limit.
-pub(crate) const ALLOWED_FILTERS: &[&str] = &[
-    "default",
-    "d",
-    "trim",
-    "lower",
-    "upper",
-    "length",
-    "first",
-    "last",
-    "join",
-    "replace",
-    "int",
-    "float",
-    "string",
-    "list",
-    "abs",
-    "round",
-    "sort",
-    "reverse",
-    "unique",
-    "title",
-    "capitalize",
-    "date_format",
-    "truncate",
-    "format_number",
-    "batch",
-    "selectattr",
-    "rejectattr",
-    "map",
-];
-
-pub(crate) const TRUSTED_EXTRA_FILTERS: &[&str] = &[
-    "tojson",
-    "tojson_attr",
-    "split",
-    "slice",
-    "urlencode",
-    "striptags",
-    "safe",
-    "dictsort",
-    "groupby",
-    "sum",
-    "min",
-    "max",
-    "items",
-    "indent",
-    "wordcount",
-];
-
 pub(crate) const UNARY_ALLOWED_TESTS: &[&str] = &[
     "defined",
     "undefined",
@@ -78,28 +27,4 @@ pub(crate) const BINARY_ALLOWED_TESTS: &[&str] = &[
     "in",
     "startingwith",
     "endingwith",
-];
-
-pub(crate) const ALLOWED_TESTS: &[&str] = &[
-    "defined",
-    "undefined",
-    "in",
-    "startingwith",
-    "endingwith",
-    "even",
-    "odd",
-    "number",
-    "string",
-    "sequence",
-    "mapping",
-    "eq",
-    "equalto",
-    "ne",
-    "lt",
-    "le",
-    "gt",
-    "ge",
-    "none",
-    "true",
-    "false",
 ];

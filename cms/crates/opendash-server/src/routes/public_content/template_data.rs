@@ -58,7 +58,6 @@ impl OwnedPublicTemplateData {
 }
 
 pub(super) struct PreInspectedSurface {
-    pub(super) url_policy: crate::template_sec::ThemeUrlPolicy,
     pub(super) inspection: overrides::PublicSurfaceInspection,
 }
 
@@ -95,10 +94,7 @@ pub(super) async fn inspect_surface_for_resolution(
     let inspection =
         overrides::inspect_public_surfaces_and_precompile(db, resolution, active, &url_policy)
             .await?;
-    Ok(PreInspectedSurface {
-        url_policy,
-        inspection,
-    })
+    Ok(PreInspectedSurface { inspection })
 }
 
 pub(super) struct BuildPublicTemplateDataInput<'a> {

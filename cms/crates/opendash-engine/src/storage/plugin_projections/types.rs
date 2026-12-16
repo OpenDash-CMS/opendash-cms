@@ -77,7 +77,7 @@ pub struct MergedEntryProjection {
 }
 
 pub(in crate::storage) struct EntryProjectionSource {
-    pub(in crate::storage) entry_id: i64,
+    pub(in crate::storage) _entry_id: i64,
     pub(in crate::storage) version: i64,
     pub(in crate::storage) content_type_key: String,
     pub(in crate::storage) locale: String,

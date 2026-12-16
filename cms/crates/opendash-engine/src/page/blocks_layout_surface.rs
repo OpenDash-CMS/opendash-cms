@@ -1,9 +1,6 @@
 use std::collections::BTreeMap;
 
-use opendash_core::{
-    builder::BlockNode,
-    field_schema::{CssUnit, FieldSpec, SpacingProperty, SpacingValue},
-};
+use opendash_core::field_schema::{CssUnit, FieldSpec, SpacingProperty, SpacingValue};
 use serde_json::Value;
 
 use super::blocks_layout::{spacing_classes_or_attr, str_prop};

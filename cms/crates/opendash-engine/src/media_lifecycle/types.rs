@@ -159,7 +159,7 @@ pub(super) fn hex_encode(bytes: &[u8]) -> String {
     out
 }
 
-pub(super) struct ScannedFile {
+pub(crate) struct ScannedFile {
     pub(super) logical_key: String,
     pub(super) abs_path: PathBuf,
     pub(super) media_id: String,
@@ -168,7 +168,7 @@ pub(super) struct ScannedFile {
     pub(super) modified_unix_secs: u64,
 }
 
-pub(super) struct ScannedSecretBlob {
+pub(crate) struct ScannedSecretBlob {
     pub(super) secret_ref: String,
     pub(super) abs_path: PathBuf,
     pub(super) modified_unix_secs: u64,

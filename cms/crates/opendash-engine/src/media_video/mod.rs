@@ -2,7 +2,7 @@ mod probe;
 mod streaming;
 
 pub use probe::*;
-pub use streaming::*;
+pub use streaming::inspect_mp4;
 
 #[cfg(test)]
 #[path = "tests/test_fixtures.rs"]

@@ -177,6 +177,7 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                     "api_version": { "const": 1 },
                     "manifest_schema": { "const": 4 },
                     "min_host_version": { "type": "string" },
+                    "text_domain": { "type": "string" },
                     "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,62}$" },
                     "name": { "type": "string" },
                     "version": { "type": "string" },
@@ -234,10 +235,29 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                             ]
                         }
                     },
+                    "hook_priority": { "type": "integer" },
                     "routes": routes_schema,
                     "actions": { "type": "array", "items": { "type": "object" } },
+                    "render_cache": { "type": "string", "enum": ["by_route", "global", "none"] },
+                    "declarations": { "type": "object" },
+                    "field_groups": { "type": ["array", "null"], "items": { "type": "object" } },
                     "admin_extensions": admin_extensions_schema,
-                    "editor_panels": editor_panels_schema
+                    "editor_panels": editor_panels_schema,
+                    "settings_schema": { "type": "array", "items": { "type": "object" } },
+                    "cron": {
+                        "type": "array",
+                        "maxItems": 8,
+                        "items": {
+                            "type": "object",
+                            "required": ["id", "schedule"],
+                            "properties": {
+                                "id": { "type": "string" },
+                                "schedule": { "type": "string" },
+                                "description": { "type": "string" }
+                            },
+                            "additionalProperties": false
+                        }
+                    }
                 }
             }))
         }
@@ -524,5 +544,14 @@ mod tests {
             builder_schema["required"],
             json!(["schema_version", "blocks"])
         );
+
+        let plugin_schema = schema_json_for_kind("plugin").expect("plugin schema");
+        let plugin_props: BTreeSet<String> = plugin_schema["properties"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect();
+        assert_eq!(plugin_props.len(), 23);
     }
 }

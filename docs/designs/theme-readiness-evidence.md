@@ -1,6 +1,6 @@
 # Theme editability and installation evidence — R13, R14
 
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 **Approved By:** Owner
 **Approval Evidence:** 2026-12-14 — Owner approved all seven amendments and R13–R14 implementation on the existing R12 branch. Keep #778 open and Skills 1.4.0 unreleased.
 **Goldfish Review:** One round on 4abd6592, design_critic and implementation_readiness completed. A–G address one Blocker and ten Major findings.

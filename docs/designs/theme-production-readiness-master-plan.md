@@ -1,6 +1,6 @@
 # OpenDash Theme Production Readiness Master Plan
 
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 **Approved By:** Owner
 **Approval Evidence:** 2026-12-13 — Owner approved the first delivery and accepted all six amendments A–F in the design review conversation.
 **Goldfish Review:** Round 1, design_critic and implementation_readiness, baseline 225d303c. Eleven observations (three Blocker, seven Major, one Nit) resolved in six approved amendments A–F.

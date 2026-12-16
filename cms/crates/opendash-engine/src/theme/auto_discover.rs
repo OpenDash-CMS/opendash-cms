@@ -1,7 +1,7 @@
 use super::*;
 use opendash_core::{
     id::valid_snake_key,
-    theme::{TemplateDiagnostic, ThemePatternFile, ThemePatternMeta, valid_theme_asset_path},
+    theme::{TemplateDiagnostic, ThemePatternFile, ThemePatternMeta},
 };
 
 const IGNORED_DEV_DIRS: &[&str] = &[
@@ -251,26 +251,6 @@ pub(crate) fn collect_pattern_files(
         }
     }
     Ok((meta_map, docs))
-}
-
-pub(crate) fn effective_assets_for_paths<'a>(
-    declared: &'a [String],
-    paths: impl Iterator<Item = &'a String>,
-) -> Vec<String> {
-    let mut seen: BTreeSet<String> = BTreeSet::new();
-    let mut out = Vec::new();
-    for item in declared {
-        if seen.insert(item.clone()) {
-            out.push(item.clone());
-        }
-    }
-    for path in paths {
-        if path.starts_with("assets/") && valid_theme_asset_path(path) && seen.insert(path.clone())
-        {
-            out.push(path.clone());
-        }
-    }
-    out
 }
 
 #[cfg(test)]

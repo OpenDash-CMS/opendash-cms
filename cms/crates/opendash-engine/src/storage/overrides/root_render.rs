@@ -148,7 +148,7 @@ pub async fn render_theme_root_with_template_data_for_locale(
         state: &state,
         active: Some(active),
         theme_context: &effective_context,
-        route_entry,
+        _route_entry: route_entry,
         render_locale: &effective_locale,
         list_pages,
         list_base_path,

@@ -116,6 +116,7 @@ pub async fn init_preseeded_db(
     Ok(db)
 }
 
+#[cfg(test)]
 pub(crate) async fn init_db_with_fast_mode(
     db_path: &Path,
     fast: bool,
@@ -127,7 +128,7 @@ pub(crate) async fn init_db_with_options(
     db_path: &Path,
     fast: bool,
     use_template: bool,
-    template_override: Option<&str>,
+    _template_override: Option<&str>,
 ) -> Result<SqlitePool, Box<dyn std::error::Error>> {
     let db_path = crate::paths::sqlite_open_path(db_path);
     let db_existed = db_path.exists();
@@ -141,8 +142,8 @@ pub(crate) async fn init_db_with_options(
     let prepared_from_template = if cfg!(debug_assertions) && fast && use_template {
         #[cfg(debug_assertions)]
         {
-            if template_override.is_some() {
-                fast_test_template::try_prepare_db_from_template_at(&db_path, template_override)
+            if _template_override.is_some() {
+                fast_test_template::try_prepare_db_from_template_at(&db_path, _template_override)
                     .await?
             } else {
                 fast_test_template::try_prepare_db_from_template(&db_path).await?

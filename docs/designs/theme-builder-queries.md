@@ -1,6 +1,6 @@
 # Builder editing policies and contextual lists — R08, R09
 
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 **Approved By:** Owner
 **Approval Evidence:** 2026-12-13 — Owner approved amendments A–G and implementation of R08 and R09. Skills 1.4.0 remains unreleased.
 **Goldfish Review:** Round 1 on 6692b991. design_critic and implementation_readiness completed. One Blocker and eight Majors addressed below in seven amendments.

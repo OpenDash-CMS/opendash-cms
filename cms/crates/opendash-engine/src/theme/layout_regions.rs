@@ -188,17 +188,6 @@ pub fn parse_layout_region(
     })
 }
 
-/// Used by strict callers expecting a present main layout region.
-pub(crate) fn replace_layout_region(source: &str) -> Result<String, LayoutSourceError> {
-    replace_optional_layout_region(source)?.ok_or_else(|| {
-        error(
-            source,
-            0,
-            "Layout requires one <!-- od:layout {\"key\":\"main\"} --> region.",
-        )
-    })
-}
-
 fn region_ranges(source: &str) -> Result<Option<(Range<usize>, Range<usize>)>, LayoutSourceError> {
     let mut pos = 0;
     let mut elements: Vec<String> = Vec::new();

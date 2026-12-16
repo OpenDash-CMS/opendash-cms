@@ -3,7 +3,7 @@ use opendash_core::builder::BlockNode;
 use super::super::blocks_archive::grid_cols_classes;
 use super::super::blocks_layout_surface::{block_spacing_wrappers, wrap_margin_if_needed};
 use super::super::escape_html;
-use super::{bool_map_prop, commerce_props, prefix_url, resolve_grid_vars, str_map_prop};
+use super::{bool_map_prop, commerce_props, resolve_grid_vars, str_map_prop};
 use crate::storage::builder::BuilderRenderContext;
 
 pub(super) fn render_product_categories_node(

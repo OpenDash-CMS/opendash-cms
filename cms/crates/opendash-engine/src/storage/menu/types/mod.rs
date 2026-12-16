@@ -9,8 +9,6 @@ pub(super) use serde::{Deserialize, Serialize};
 
 pub(super) use sqlx::{SqliteConnection, SqlitePool};
 
-pub(super) use url::Url;
-
 pub(super) use crate::error::{ApiError, ApiResult};
 
 mod max_menu_items;

@@ -60,6 +60,10 @@ def build_check_specs(root: Path, *, skip_i18n: bool = False) -> list[tuple[str,
     if not skip_i18n:
         specs.append(("i18n-strict", ("node", str(root / "cms/scripts/check-i18n.mjs"), "--strict")))
         specs.append(("sdk-package-parity", ("node", str(root / "cms/packages/opendash-sdk/test.mjs"))))
+        admin_test_files = tuple(str(p) for p in sorted((root / "cms/admin/scripts").glob("test-*.mjs")))
+        specs.append(
+            ("admin-unit-tests", ("node", "--test", *admin_test_files) if admin_test_files else ("node", "--version"))
+        )
     specs.append(("git-diff-check", ("git", "diff", "--check")))
     return specs
 
@@ -136,11 +140,13 @@ class Tier1FastTests(unittest.TestCase):
             root = Path(tmp)
             full_specs = dict(build_check_specs(root, skip_i18n=False))
             self.assertIn("i18n-strict", full_specs)
+            self.assertIn("admin-unit-tests", full_specs)
             self.assertIn("worktree-self-test", full_specs)
             self.assertEqual(full_specs["standards"][0], sys.executable)
 
             no_i18n = dict(build_check_specs(root, skip_i18n=True))
             self.assertNotIn("i18n-strict", no_i18n)
+            self.assertNotIn("admin-unit-tests", no_i18n)
 
     def test_missing_typescript_prereq_fails_closed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -159,7 +165,7 @@ class Tier1FastTests(unittest.TestCase):
 
             code, results = execute_checks(root, workers=4, runner=ok_runner)
             self.assertEqual(code, 0)
-            self.assertEqual(len(results), 16)
+            self.assertEqual(len(results), 17)
 
             def fail_runner(cmd, cwd=None, capture_output=True, text=True, check=False):
                 rc = 1 if "--self-test" in cmd and "worktree.py" in cmd[1] else 0

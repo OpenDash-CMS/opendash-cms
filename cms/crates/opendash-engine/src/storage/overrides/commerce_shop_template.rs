@@ -342,7 +342,7 @@ pub async fn render_public_commerce_shop_root(
         state: &state,
         active: Some(active),
         theme_context: &theme_context,
-        route_entry: None,
+        _route_entry: None,
         render_locale: &effective_locale,
         list_pages: &empty_pages,
         list_base_path: shop_path,

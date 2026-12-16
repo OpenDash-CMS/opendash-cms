@@ -1,5 +1,5 @@
 # Theme Demo Package Master Plan
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 **Approved By:** Owner
 **Approval Evidence:** 2026-12-14 — Owner approved all eight amendments and implementation of D01–D03. No release.
 **Goldfish Review:** One round on 39581539 by design_critic and implementation_readiness. Three Blockers, seven Majors and one Nit addressed by A–H.

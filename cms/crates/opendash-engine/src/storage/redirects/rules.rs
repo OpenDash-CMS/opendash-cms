@@ -1,9 +1,8 @@
 use std::collections::BTreeMap;
 
 use opendash_core::redirects::{
-    MAX_MANUAL_REDIRECTS_TOTAL, ManualRedirectCsvRow, ManualRedirectInput, RedirectValidationError,
-    check_not_self_redirect, normalize_redirect_note, normalize_redirect_source_path,
-    normalize_redirect_target_url,
+    MAX_MANUAL_REDIRECTS_TOTAL, ManualRedirectCsvRow, ManualRedirectInput, check_not_self_redirect,
+    normalize_redirect_note, normalize_redirect_source_path, normalize_redirect_target_url,
 };
 use serde::Serialize;
 use sqlx::{SqliteConnection, SqlitePool};
@@ -464,8 +463,4 @@ pub async fn export_manual_redirects_csv(
             },
         )
         .collect())
-}
-
-pub(super) fn validation_or_db(err: RedirectValidationError) -> RedirectStorageError {
-    RedirectStorageError::Validation(err)
 }

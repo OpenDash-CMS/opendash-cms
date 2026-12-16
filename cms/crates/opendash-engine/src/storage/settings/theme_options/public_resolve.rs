@@ -470,31 +470,7 @@ pub async fn get_active_public_theme_options(
     get_active_public_theme_options_for_locale(db, None).await
 }
 
-/// Resolve merged global + public theme values against the revision already captured by the caller.
-pub(in crate::storage) async fn get_public_theme_options_in_conn_for_locale_with_nonces(
-    conn: &mut SqliteConnection,
-    theme_id: &str,
-    manifest_json: &str,
-    requested_locale: Option<&str>,
-    richtext_nonces: Option<&mut crate::template_sec::RichTextNonceTable>,
-) -> ApiResult<(
-    BTreeMap<String, serde_json::Value>,
-    BTreeMap<String, serde_json::Value>,
-)> {
-    resolve_merged_public_options_with_overrides_in_conn_with_options(
-        conn,
-        Some((theme_id, manifest_json)),
-        None,
-        None,
-        None,
-        false,
-        requested_locale,
-        richtext_nonces,
-        true,
-    )
-    .await
-}
-
+#[cfg(test)]
 pub(in crate::storage) async fn get_public_theme_options_in_conn_for_locale(
     conn: &mut SqliteConnection,
     theme_id: &str,

@@ -1,6 +1,6 @@
 # OpenDash icon library and theme registration
 
-* **Status:** Approved
+* **Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 * **Approved By:** Owner
 * **Approval Evidence:** Owner chat 2026-12-12 “Duyệt, áp dụng cả 8 đề xuất vào đặc tả rồi triển khai T13 đi.”
 * **Goldfish Review:** design_critic and implementation_readiness, 2026-12-12, 6 Major and 2 Nit accepted

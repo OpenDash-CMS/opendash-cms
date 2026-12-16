@@ -1,5 +1,9 @@
 # Báo cáo kiểm chứng
 
+- [Đợt Kiểm chứng Tầng 2 (`--release`) chuẩn bị phát hành `v0.5.0` (2026-12-16)](2026-12-16-v0-5-0-release-verified.md) — nâng đồng bộ `0.5.0` trên `7` crates + `Cargo.lock`, dọn `0` cảnh báo compiler, nối đủ `26` unit tests JS Admin (`192/192` + `6/6` Starter) vào `check-tier1-fast.py` (`17/17`), đồng bộ plugin schema (`23` keys, `0` drift), Rust `--release` `1,236 passed / 0 failed / 4 skipped` (`0e4ae8cd...`), `compiled_schema_budget` `487/1,024`, `check-theme-schemas.py`, `7/7` Chrome Playwright E2E, smoke binary `152,464,936 B` (`opendash 0.5.0`, SHA-256 `f0b508afc6...`) & bundle `53,619,663 B` (`fee17149d5...`).
+
+- [Theme Demo Package — D01–D03](theme-demo-package.md)
+
 - [Portable taxonomy data for theme demos](demo-taxonomy.md) · V2 `terms.json`, `capabilities --json`, create-only install, Skills & Studio tooling verification.
 
 - [Studio Block Experience BX01–BX12](studio-block-experience.md) · Trải nghiệm dựng trang trực quan, 99 Core blocks, kiểm kê consumer, đo cuộn Add block (`-95.4%`) và Playwright E2E.

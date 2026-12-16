@@ -1,6 +1,6 @@
 # Theme Development Kit — catalog integrity and remote acceptance
 
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 **Approved By:** Owner
 **Approval Evidence:** 2026-12-13 — “Duyệt, áp dụng cả 6 đề xuất vào đặc tả rồi triển khai K10–K11 đi.”
 **Goldfish Review:** Round 1 on dce8718a, design_critic and implementation_readiness. Five Major and one Nit accepted.

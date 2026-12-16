@@ -1,6 +1,6 @@
 # OpenDash Theme Development Kit Master Plan
 
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 **Approved By:** Owner
 **Approval Evidence:** 2026-12-13 — “Duyệt, áp dụng cả 6 đề xuất vào đặc tả rồi triển khai K01–K05 đi.”
 **Goldfish Review:** One round on 39da4d24, design_critic and implementation_readiness. All five Major findings and one Nit accepted below.

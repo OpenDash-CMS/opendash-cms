@@ -124,7 +124,7 @@ pub(in crate::storage) async fn render_preview_document(
             state: inputs.state,
             graph: &graph,
             theme_context: inputs.theme_context,
-            route: inputs.route,
+            _route: inputs.route,
             render_locale: inputs.locale,
             cache: inputs.cache,
             url_policy: inputs.policy,

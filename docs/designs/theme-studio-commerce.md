@@ -1,6 +1,6 @@
 # Theme Studio Commerce — T06, T07, T08
 
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 
 **Approved By:** Owner
 

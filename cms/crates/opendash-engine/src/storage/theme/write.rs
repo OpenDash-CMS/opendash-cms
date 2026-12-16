@@ -118,79 +118,6 @@ pub fn verify_revision_durability(
     RevisionDurabilityStatus::Valid
 }
 
-pub(in crate::storage) fn dir_matches_revision(
-    rev_dir: &Path,
-    digest: &str,
-    file_digests: &BTreeMap<String, String>,
-) -> bool {
-    let marker_path = rev_dir.join(COMPLETE_MARKER);
-    let Ok(marker) = fs::read_to_string(&marker_path) else {
-        return false;
-    };
-    if marker.trim() != digest {
-        return false;
-    }
-    for (rel, expected_hex) in file_digests {
-        let Ok(clean) = safe_relative_path(rel) else {
-            return false;
-        };
-        let Ok(bytes) = fs::read(rev_dir.join(clean)) else {
-            return false;
-        };
-        if &sha256_hex(&bytes) != expected_hex {
-            return false;
-        }
-    }
-    true
-}
-
-fn sync_staged_file(file: &File) -> std::io::Result<()> {
-    #[cfg(target_os = "macos")]
-    {
-        use std::os::fd::AsRawFd;
-        // On macOS, std::fs::File::sync_data() calls F_FULLFSYNC per file.
-        // Flush each staged file with fsync(2); the revision's `.complete`
-        // marker in `stage_and_commit_revision` still calls `sync_all()`
-        // (`F_FULLFSYNC`) as the single durable barrier after rename.
-        let rc = unsafe { libc::fsync(file.as_raw_fd()) };
-        if rc == 0 {
-            Ok(())
-        } else {
-            Err(std::io::Error::last_os_error())
-        }
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        file.sync_data()
-    }
-}
-
-pub(in crate::storage) fn write_files_durably(
-    staging_dir: &Path,
-    files: &BTreeMap<String, Vec<u8>>,
-) -> ApiResult<()> {
-    fs::create_dir_all(staging_dir)
-        .map_err(|_| ApiError::internal("Không thể tạo thư mục staging cho theme."))?;
-    for (rel, bytes) in files {
-        let clean = safe_relative_path(rel)?;
-        let dest = staging_dir.join(clean);
-        if let Some(parent) = dest.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|_| ApiError::internal("Không thể tạo thư mục con cho file theme."))?;
-        }
-        {
-            let mut f = File::create(&dest)
-                .map_err(|_| ApiError::internal("Không thể ghi file theme vào staging."))?;
-            f.write_all(bytes)
-                .map_err(|_| ApiError::internal("Lỗi ghi nội dung file theme."))?;
-            sync_staged_file(&f)
-                .map_err(|_| ApiError::internal("Lỗi đồng bộ file theme xuống đĩa."))?;
-            // File handle is dropped here before rename (required on Windows).
-        }
-    }
-    Ok(())
-}
-
 pub(in crate::storage) type RevisionRow = (
     String,
     String,
@@ -247,38 +174,6 @@ pub(in crate::storage) fn validate_owner_template_selection_key(
         ));
     }
     validate_package_id(owner_id).map_err(ApiError::bad_request)
-}
-
-impl CapturedTheme {
-    pub(super) fn part(&self, key: &str) -> ApiResult<Option<String>> {
-        if let Some(ref snap) = self.dev_overlay {
-            return Ok(snap.parts.get(key).cloned());
-        }
-        if let Some(ref bundle) = self.live_bundle {
-            return Ok(bundle.parts.get(key).cloned());
-        }
-        let Some(file) = self.manifest.parts.get(key) else {
-            return Ok(None);
-        };
-        let target = self.rev_dir.join(safe_relative_path(file)?);
-        let bytes = crate::package_fs::read_bounded_owned_file(
-            &self.rev_dir,
-            &target,
-            crate::package::V2_MAX_THEME_TEMPLATE_TEXT_BYTES,
-        )
-        .ok_or_else(|| ApiError::bad_request("Preview theme part unavailable."))?;
-        if parse_folder_provenance(&self.revision.provenance_json).is_none()
-            && !self.revision.revision_id.starts_with("current:")
-            && self.revision.file_digests.get(file) != Some(&sha256_hex(&bytes))
-        {
-            return Err(ApiError::bad_request(
-                "Preview theme part failed integrity check.",
-            ));
-        }
-        Ok(Some(String::from_utf8(bytes).map_err(|_| {
-            ApiError::bad_request("Invalid theme part UTF-8.")
-        })?))
-    }
 }
 
 /// Synchronizes a mounted `--dev-theme` manifest declarations, blocks, and admin extensions

@@ -1,6 +1,6 @@
 # Commerce Storefront UX, Navigation Parity & Product Media Unification
 
-- **Status:** Approved
+- **Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 - **Approved By:** Owner
 - **Approval Evidence:** 2026-12-13 — Owner approved EGM spec artifact commerce-storefront-ux-and-media.md ("The user has approved this document")
 - **Goldfish Review:** Round 1 (egm-codebase-details + egm-design on main 218e9d22, 2026-12-13) — 3 Blockers & 6 Majors resolved in spec

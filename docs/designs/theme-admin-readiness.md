@@ -1,5 +1,5 @@
 # Theme quality, guided installation and Commerce layout creation
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 **Approved By:** Owner
 **Approval Evidence:** 2026-12-14 — Owner approved all seven amendments and implementation of the three Admin features and inventory pagination.
 **Goldfish Review:** One round on d3a3afab by design_critic and implementation_readiness. Two Blockers, seven Majors and one Nit addressed by A–G.

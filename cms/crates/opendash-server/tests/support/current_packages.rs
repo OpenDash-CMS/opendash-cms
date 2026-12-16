@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! Current-package client adapters for rendering/content fixture tests.
 //! The projection contains one current snapshot per package, never version history.
 use serde::Serialize;

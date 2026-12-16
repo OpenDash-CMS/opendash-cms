@@ -1,6 +1,6 @@
 # Theme Layout Foundation — T01, T02, T03
 
-* **Status:** Approved
+* **Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 * **Approved By:** Owner
 * **Approval Evidence:** 2026-12-13, “Duyệt, áp dụng cả 6 đề xuất vào đặc tả rồi triển khai T01, T02, T03 đi.”
 * **Goldfish Review:** design_critic và implementation_readiness, 2026-12-13, 7 Major và 1 Nit gộp thành 6 sửa đổi đã duyệt.

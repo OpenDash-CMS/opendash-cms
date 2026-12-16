@@ -1,6 +1,6 @@
 # Theme Development Kit — versioned distribution
 
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 **Approved By:** Owner
 **Approval Evidence:** 2026-12-13 — “Duyệt, áp dụng cả 8 đề xuất vào đặc tả rồi triển khai K12 đi.”
 **Goldfish Review:** Round 1 on a7f7f603, design_critic and implementation_readiness. All five Major and three Nit findings accepted.

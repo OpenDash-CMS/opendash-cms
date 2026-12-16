@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::{Sqlite, SqliteConnection, Transaction};
 
 use crate::error::ApiResult;
-use crate::storage::entries::{ContentEntryRecord, EntryFilters};
+use crate::storage::entries::ContentEntryRecord;
 
 /// Public taxonomy term metadata attached to a hydrated `ListItem`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -86,61 +86,6 @@ pub async fn resolve_term_id_for_locale_in_conn(
     .fetch_optional(&mut *conn)
     .await?;
     Ok(target_id)
-}
-
-pub(super) enum LocalizedListFilterOutcome {
-    Ready(EntryFilters),
-    MissingConfig,
-    EmptyDueToMissingTranslation,
-}
-
-/// Translates saved taxonomy IDs in a list filter to `active_locale` while preserving
-/// `MissingConfig` when the raw type/taxonomy/term is invalid or ineligible.
-pub(super) async fn resolve_list_filters_for_locale_in_tx(
-    tx: &mut Transaction<'_, Sqlite>,
-    type_key: &str,
-    mut filters: EntryFilters,
-    active_locale: &str,
-) -> ApiResult<LocalizedListFilterOutcome> {
-    let raw_filters = filters.clone();
-    let mut missing_translation = false;
-
-    if let Some(cat_id) = filters.category_id {
-        match resolve_term_id_for_locale_in_conn(&mut **tx, cat_id, "category", active_locale)
-            .await?
-        {
-            Some(resolved) => filters.category_id = Some(resolved),
-            None => missing_translation = true,
-        }
-    }
-    if let Some(tag_id) = filters.tag_id {
-        match resolve_term_id_for_locale_in_conn(&mut **tx, tag_id, "tag", active_locale).await? {
-            Some(resolved) => filters.tag_id = Some(resolved),
-            None => missing_translation = true,
-        }
-    }
-    if let (Some(kind), Some(term_id)) = (filters.taxonomy_key.as_deref(), filters.term_id) {
-        match resolve_term_id_for_locale_in_conn(&mut **tx, term_id, kind, active_locale).await? {
-            Some(resolved) => filters.term_id = Some(resolved),
-            None => missing_translation = true,
-        }
-    }
-
-    if missing_translation {
-        if crate::storage::entries::preflight_published_list_filters_in_tx(
-            tx,
-            type_key,
-            &raw_filters,
-        )
-        .await?
-        .is_err()
-        {
-            return Ok(LocalizedListFilterOutcome::MissingConfig);
-        }
-        return Ok(LocalizedListFilterOutcome::EmptyDueToMissingTranslation);
-    }
-
-    Ok(LocalizedListFilterOutcome::Ready(filters))
 }
 
 fn select_cover_field_key(schema: &EffectiveContentSchema) -> Option<String> {

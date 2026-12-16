@@ -31,6 +31,7 @@ pub(in crate::storage) async fn refresh_override_media_refs_in_tx(
     Ok(())
 }
 
+#[cfg(test)]
 pub(in crate::storage) async fn save_typed_override_in_tx(
     tx: &mut Transaction<'_, Sqlite>,
     target: &TemplateCandidate,

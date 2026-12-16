@@ -1,7 +1,5 @@
 use std::path::Path;
 
-use crate::storage::plugin as plugin_storage;
-
 pub(super) async fn resolve_plugin_executable(
     db: &sqlx::SqlitePool,
     plugins_root: &Path,

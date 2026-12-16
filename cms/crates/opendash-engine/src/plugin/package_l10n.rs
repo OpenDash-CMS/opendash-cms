@@ -129,24 +129,6 @@ pub(crate) fn compile_l10n_files_to_mo_map(
     out
 }
 
-pub(crate) fn write_staged_plugin_l10n_dir(
-    staging_dir: &Path,
-    l10n_files: &BTreeMap<String, Vec<u8>>,
-) -> Result<(), String> {
-    if l10n_files.is_empty() {
-        return Ok(());
-    }
-    fs::create_dir_all(staging_dir.join("languages"))
-        .map_err(|e| format!("Could not create languages/ directory: {e}"))?;
-    for (rel, bytes) in l10n_files {
-        if !is_supported_l10n_rel_path(rel) {
-            return Err("Invalid plugin languages/ path.".to_owned());
-        }
-        crate::storage::plugin::write_durable_file(&staging_dir.join(rel), bytes)?;
-    }
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -261,12 +261,6 @@ pub(crate) async fn read_render_context_for_locale_tx(
     })
 }
 
-pub(crate) async fn read_render_context_tx(
-    tx: &mut Transaction<'_, Sqlite>,
-) -> ApiResult<BuilderRenderContext> {
-    read_render_context_for_locale_tx(tx, None, false, None).await
-}
-
 /// Resolve references once for the entire parent AST. Missing IDs (for
 /// example after an explicit force-delete) produce safe public omissions and
 /// preview diagnostics. A Pattern cannot pull a second Pattern or ContentList.

@@ -6,9 +6,7 @@ use std::io::{Read, Write};
 use std::os::unix::fs::OpenOptionsExt as _;
 use std::path::{Path, PathBuf};
 
-use opendash_core::backup::{
-    BackupFileKind, BackupFileRecord, PortableRuntimeConfigV1, validate_logical_key,
-};
+use opendash_core::backup::{BackupFileKind, BackupFileRecord, PortableRuntimeConfigV1};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 

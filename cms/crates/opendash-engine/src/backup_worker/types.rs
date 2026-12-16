@@ -122,7 +122,7 @@ pub(super) fn hex_encode(bytes: &[u8]) -> String {
     out
 }
 
-pub(super) struct PlannedCopy {
+pub(crate) struct PlannedCopy {
     pub(super) kind: BackupFileKind,
     pub(super) logical_key: String,
     pub(super) source_path: Option<PathBuf>,

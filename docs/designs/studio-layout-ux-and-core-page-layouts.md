@@ -1,6 +1,6 @@
 # Customize Studio IA, Core Built-in Page Layouts & Inspector UX (`studio-layout-ux-and-core-page-layouts`)
 
-- **Status:** Approved
+- **Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 - **Slug:** `studio-layout-ux-and-core-page-layouts`
 - **Date:** 2026-12-16
 - **Author:** Orion / Elephant

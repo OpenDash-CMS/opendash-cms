@@ -1,5 +1,5 @@
 # Blueprint Homepage and Posts Page
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 **Approved By:** Owner
 **Approval Evidence:** 2026-12-16 — Owner approved all four amendments, implementation and a clean site installation.
 **Goldfish Review:** One round at 535cb710 by design_critic and implementation_readiness. The two Major and two Nit amendments A–D are incorporated.

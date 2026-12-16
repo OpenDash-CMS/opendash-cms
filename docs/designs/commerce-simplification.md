@@ -1,5 +1,5 @@
 # Commerce Simplification
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 **Approved By:** Owner
 **Approval Evidence:** 2026-12-14 — Owner approved all seven proposals and implementation of Commerce Simplification.
 **Goldfish Review:** One round on f5a440d2 by design_critic and implementation_readiness. One Blocker, eight Majors and one Nit addressed by amendments A–G.

@@ -90,7 +90,7 @@ pub async fn list_files(
 }
 
 #[derive(serde::Deserialize)]
-pub(crate) struct ReadFileQuery {
+pub struct ReadFileQuery {
     #[serde(default)]
     pub encoding: Option<String>,
 }

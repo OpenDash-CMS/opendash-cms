@@ -9,7 +9,7 @@ use serde_json::Value;
 use super::{
     blocks_chrome::{align_justify_classes, bool_prop, preview_empty_placeholder},
     blocks_interactive::{pad_attr, wrap_margin_padding},
-    blocks_layout::{NativeParentInfo, responsive_str_cascade, spacing_classes_or_attr, str_prop},
+    blocks_layout::{NativeParentInfo, spacing_classes_or_attr, str_prop},
     html_helpers::responsive_positive_int_or_str_cascade,
     media_render::{render_responsive_image_html_with_priority, versioned_media_file_url},
     render::escape_html,

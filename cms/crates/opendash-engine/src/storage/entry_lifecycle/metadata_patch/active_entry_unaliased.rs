@@ -1,7 +1,5 @@
 use super::*;
 
-pub(crate) const ACTIVE_ENTRY_UNALIASED: &str = "trashed_at IS NULL";
-
 /// Server-only committed entry mutation kind for trusted post-commit hooks and receipts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -130,15 +128,6 @@ pub(crate) async fn load_retained_preflight_in_conn(
             trashed_at,
         },
     ))
-}
-
-pub(crate) async fn load_retained_preflight(
-    db: &SqlitePool,
-    type_key: &str,
-    entry_id: i64,
-) -> ApiResult<Option<RetainedEntryPreflight>> {
-    let mut conn = db.acquire().await?;
-    load_retained_preflight_in_conn(&mut conn, type_key, entry_id).await
 }
 
 /// Validates that an authorized ordinary mutation targets an existing, active row

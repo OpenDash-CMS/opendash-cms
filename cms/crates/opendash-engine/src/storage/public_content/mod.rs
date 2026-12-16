@@ -12,7 +12,7 @@ mod taxonomy_queries;
 
 pub use adjacent_entries::*;
 pub use archive_filters::*;
-pub use entry_context_loaders::*;
+pub(in crate::storage) use entry_context_loaders::*;
 pub use entry_lookup::*;
 pub use entry_render_meta::*;
 pub use hydration_and_related::*;

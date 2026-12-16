@@ -26,6 +26,6 @@ pub use limits::*;
 mod validate_context_caps;
 pub(crate) use validate_context_caps::*;
 mod validate_single_spec;
-pub use validate_single_spec::*;
+pub(crate) use validate_single_spec::*;
 mod validate_non_responsive;
-pub use validate_non_responsive::*;
+pub(crate) use validate_non_responsive::*;

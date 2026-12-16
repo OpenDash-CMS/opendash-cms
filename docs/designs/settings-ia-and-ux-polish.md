@@ -1,6 +1,6 @@
 # Cải tổ IA, An toàn Dữ liệu & Hoàn thiện UX cho Các Màn Hình Cài Đặt (`settings-ia-and-ux-polish`)
 
-- **Status:** Approved
+- **Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 - **Date:** 2026-12-13
 - **Author:** Orion / Elephant (Antigravity)
 - **Baseline:** `main` @ `fe9b0748`

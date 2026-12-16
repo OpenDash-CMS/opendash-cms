@@ -1,5 +1,5 @@
 # Portable taxonomy data for theme demos
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 **Approved By:** Owner
 **Approval Evidence:** On 2026-12-16 the Owner approved all six amendments A–F and requested an Antigravity implementation handoff.
 **Goldfish Review:** One round at 4a1ec9c2 with design_critic (Feature Spec) and implementation_readiness (Implementation Readiness). All five Major and three Nit findings are addressed in six amendments. Implementation and merge remain separate steps.

@@ -161,42 +161,6 @@ pub(crate) async fn list_published_filtered_with_total_in_tx(
     Ok((entries, total))
 }
 
-/// Plugin host reads share the same SQL predicate and snapshot for rows and total.
-pub(in crate::storage) async fn list_host_entries_in_tx(
-    tx: &mut Transaction<'_, Sqlite>,
-    type_key: &str,
-    limit: i64,
-    offset: i64,
-    filters: EntryFilters,
-    published_only: bool,
-    enforce_public_locale: bool,
-) -> ApiResult<(Vec<ContentEntryRecord>, i64)> {
-    if published_only && type_key == "pattern" {
-        return Err(ApiError::not_found("Pattern là nội dung riêng tư."));
-    }
-    validate_filter_in_tx(tx, type_key, &filters, published_only).await?;
-    let total = count_entries_filtered_in_tx(
-        tx,
-        type_key,
-        &filters,
-        published_only,
-        enforce_public_locale,
-    )
-    .await?;
-    let rows = query_entries_filtered(
-        tx,
-        type_key,
-        limit,
-        offset,
-        filters,
-        published_only,
-        enforce_public_locale,
-        PublishedListSort::IdDesc,
-    )
-    .await?;
-    Ok((rows, total))
-}
-
 /// Validates list query configuration, taxonomy visibility, and eligibility
 /// before executing the paginated query. Distinguishes request errors (`Err`)
 /// from missing/ineligible Builder configuration (`Ok(Err(missing))`).

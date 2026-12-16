@@ -9,7 +9,7 @@ use serde_json::Value;
 use super::blocks_layout_grid::{
     column_order_classes, column_row_span_classes, column_span_classes,
     gap_classes_and_fallback_with_var, resolve_row_layout_mode, resolve_row_stack_below,
-    responsive_i64_cascade_flags, row_grid_classes,
+    row_grid_classes,
 };
 use super::blocks_layout_surface::{
     container_surface_classes, stack_max_width_class, z_index_class,
@@ -95,15 +95,6 @@ pub(super) fn responsive_str_cascade<'a>(
             (false, v, v, v)
         }
     }
-}
-
-pub(super) fn responsive_i64_cascade(
-    props: &BTreeMap<String, Value>,
-    key: &str,
-    default: i64,
-) -> (bool, i64, i64, i64, bool) {
-    let (is_resp, d, t, m, _has_t, has_m) = responsive_i64_cascade_flags(props, key, default);
-    (is_resp, d, t, m, has_m)
 }
 
 pub(super) fn spacing_attr(pad_fb: bool, mar_fb: bool) -> &'static str {

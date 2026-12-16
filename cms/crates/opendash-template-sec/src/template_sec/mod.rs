@@ -22,11 +22,10 @@ pub use block_validator::*;
 pub use cache::*;
 pub use composition::*;
 pub use css_trust::validate_trusted_css_breakout_only;
-pub use filters::*;
+pub(crate) use filters::*;
 pub use image_nonces::*;
 pub use nonces::*;
 pub use policy::*;
-pub use theme_validator::*;
 
 #[cfg(test)]
 #[path = "tests/composition_tests/mod.rs"]
