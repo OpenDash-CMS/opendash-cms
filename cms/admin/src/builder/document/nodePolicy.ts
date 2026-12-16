@@ -53,3 +53,37 @@ export function setPolicy(doc: BuilderDocument, id: string, policy: Policy | '')
   visit(next.blocks);
   return next;
 }
+
+export function resolveInspectorPolicyPlacement(input: {
+  locked: boolean;
+  hasSchema: boolean;
+  sourceId: string | null;
+  nodeId: string;
+  fixed: boolean;
+  hasSavePolicy: boolean;
+}): { showTopBanner: boolean; showTopSelector: boolean; showDetailsSelector: boolean } {
+  if (input.locked) {
+    return { showTopBanner: false, showTopSelector: false, showDetailsSelector: false };
+  }
+  const selfOwnedPolicy = Boolean(input.sourceId && input.sourceId === input.nodeId);
+  const canEditPolicy = Boolean(input.hasSavePolicy && (!input.fixed || selfOwnedPolicy));
+  if (!input.sourceId) {
+    return {
+      showTopBanner: false,
+      showTopSelector: false,
+      showDetailsSelector: input.hasSchema && canEditPolicy,
+    };
+  }
+  if (selfOwnedPolicy) {
+    return {
+      showTopBanner: true,
+      showTopSelector: canEditPolicy,
+      showDetailsSelector: false,
+    };
+  }
+  return {
+    showTopBanner: true,
+    showTopSelector: false,
+    showDetailsSelector: input.hasSchema && canEditPolicy,
+  };
+}

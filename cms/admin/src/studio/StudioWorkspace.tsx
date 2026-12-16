@@ -49,7 +49,7 @@ import { StudioSidebarFooter } from './StudioSidebarFooter.tsx';
 import type { StudioMenuRequest } from './StudioBlockTree.tsx';
 import { buildStudioHeaderExtraMenuItems, resetStudioTemplateOverrideAction, saveStudioEditingPolicyAction } from './studioHeaderActions.ts';
 import { buildStudioHash } from './studioOptionsSections.ts';
-import { buildPreviewSwitcherOptions, resolveAutoPreviewTargetKey } from './studioTemplateGroups.ts';
+import { buildPreviewSwitcherOptions, resolveAutoPreviewTargetKey, studioHeaderSourceBadge, studioSaveStatusText } from './studioTemplateGroups.ts';
 import { StudioTemplateReconcile } from './StudioTemplateReconcile.tsx';
 import { useStudioTemplateStatus } from './useStudioTemplateStatus.ts';
 import { validateStudioTemplate } from './studioTemplatePolicy.ts';
@@ -1043,19 +1043,18 @@ export const StudioWorkspace: React.FC<Props> = ({
             title={contextTitle}
             badge={contextBadge}
             metaKey={!isMode2 && panel === 'templates' && selectedTarget ? selectedTarget.canonical_target_key : undefined}
-            sourceBadge={!isMode2 && panel === 'templates' && selectedTarget ? (() => {
-              const kind = (templateDocument.snapshot?.effective_source ?? selectedTarget.effective_source).kind;
-              if (kind === 'db_override') return { label: __("Customized"), tone: 'success' as const };
-              if (selectedTarget.inherited_target_key) return { label: __("Inherited"), tone: 'warning' as const };
-              return { label: __("Theme"), tone: 'neutral' as const };
-            })() : null}
+            sourceBadge={!isMode2 && panel === 'templates' && selectedTarget ? studioHeaderSourceBadge(
+              (templateDocument.snapshot?.effective_source ?? selectedTarget.effective_source).kind,
+              selectedTarget.inherited_target_key,
+              __,
+            ) : null}
             dirty={totalDirty}
             saving={saving}
             onExit={handleExit}
             backLabel={contextBack}
             onBack={contextBack ? (!isMode2 && panel === 'templates' && selectedTarget ? () => templateScope.navigate(null) : handleContextBack) : undefined}
             canReset={canResetStudio}
-            resetLabel={__("Restore theme defaults")}
+            resetLabel={!selectedTarget || selectedTarget.has_theme_source || selectedTarget.target.kind !== 'page_layout' ? __("Restore theme defaults") : __("Restore core default")}
             onReset={() => void handleResetTemplate()}
             extraMenuItems={headerExtraMenuItems}
             conflict={conflict || localeDraftBlocked}
@@ -1170,11 +1169,15 @@ export const StudioWorkspace: React.FC<Props> = ({
               )}
             </div>
           )}
+          {!isMode2 && panel === 'templates' && templateDocument.snapshot && (templateScope.parent || (selectedTarget?.target.kind === 'part' && builderView === 'tree')) && (
+            <div className="shrink-0 relative z-20 space-y-1.5 border-b border-zinc-200 bg-zinc-50/70 px-3 py-2 text-xs" data-testid="studio-shared-scope">
+              {templateScope.parent && <button type="button" className="font-medium text-od-accent hover:underline" onClick={templateScope.back}>← {__("Return to template")}: {templateScope.parent}</button>}
+              {selectedTarget?.target.kind === 'part' && builderView === 'tree' && (
+                <StudioSharedUsage key={selectedTarget.canonical_target_key} snapshot={templateDocument.snapshot} targets={targets} onOpen={templateScope.navigate} />
+              )}
+            </div>
+          )}
           <div data-studio-field-scroll="" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          {!isMode2 && panel === 'templates' && templateDocument.snapshot && (templateScope.parent || selectedTarget?.target.kind === 'part') && <div className="space-y-1.5 border-b border-zinc-200 bg-zinc-50/70 px-3 py-2 text-xs" data-testid="studio-shared-scope">
-            {templateScope.parent && <button type="button" className="font-medium text-sky-700 hover:underline" onClick={templateScope.back}>← {__("Return to template")}: {templateScope.parent}</button>}
-            {selectedTarget?.target.kind === 'part' && <StudioSharedUsage snapshot={templateDocument.snapshot} targets={targets} onOpen={templateScope.navigate} />}
-          </div>}
           {!isMode2 && (templatePreviewDiagnostic || templateDiagnostics.length > 0) && (
             <div className="px-2 pt-2">
               <DiagnosticsBanner
@@ -1307,7 +1310,13 @@ export const StudioWorkspace: React.FC<Props> = ({
             const showStatus = saving || (templateDirty && (!templateStatus.validated || templateStatus.issues.length > 0));
             return (
               <div className={showStatus ? 'border-t px-3 py-1.5 text-xs' : 'sr-only'} role="status" data-testid="studio-template-save-status">
-                {saving ? __("Saving…") : !templateDirty ? (templateDocument.snapshot?.effective_source.kind === 'active_theme' ? __("Using theme default") : __("All changes saved")) : templateStatus.issues.length ? __("Layout needs attention") : !templateStatus.validated ? __("Validating layout…") : __("Unsaved changes")}
+                {studioSaveStatusText({
+                  saving,
+                  dirty: templateDirty,
+                  effectiveSourceKind: templateDocument.snapshot?.effective_source.kind,
+                  issueCount: templateStatus.issues.length,
+                  validated: templateStatus.validated,
+                }, __)}
                 {templateStatus.issues.map((issue, index) => <button key={index} type="button" className="block text-left text-rose-700" onClick={() => { if (issue.node_id) { setTemplateSelectedNodeId(issue.node_id); setBuilderView('properties'); } }}>{issue.message_key}</button>)}
               </div>
             );
