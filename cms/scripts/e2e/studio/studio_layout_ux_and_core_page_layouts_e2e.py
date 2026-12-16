@@ -258,7 +258,7 @@ if __name__ == "__main__":
     parser.add_argument("--binary", type=pathlib.Path, required=True)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="opendash-studio-ux-layouts-") as folder:
-        root = pathlib.Path(folder)
+        root = pathlib.Path(folder).resolve()
         server, base = launch_server(args.binary.resolve(), root)
         try:
             with sync_playwright() as pw:

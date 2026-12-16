@@ -1142,24 +1142,15 @@ async fn cloud_library_rest_v1_compose_and_mcp_flows() {
         .await
         .unwrap();
     assert_eq!(min_up.status(), StatusCode::CREATED);
-    let sel_res = client
-        .get(format!("{}/api/admin/themes", site.base))
-        .header(header::COOKIE, &admin_cookie)
-        .send()
-        .await
-        .unwrap();
-    let sel_etag = sel_res
-        .headers()
-        .get(header::ETAG)
-        .and_then(|v| v.to_str().ok())
-        .unwrap()
-        .to_owned();
     let min_act = client
         .put(format!("{}/api/admin/themes/active", site.base))
         .header(header::COOKIE, &admin_cookie)
         .header(header::ORIGIN, &site.base)
         .header("X-CSRF-Token", &admin_csrf)
-        .header(header::IF_MATCH, sel_etag)
+        .header(
+            header::IF_MATCH,
+            crate::current_packages::selection_etag(&client, &site.base, &admin_cookie).await,
+        )
         .json(&json!({ "theme_id": "minimal-cloud-theme" }))
         .send()
         .await
