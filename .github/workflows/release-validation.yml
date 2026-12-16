@@ -11,6 +11,8 @@ on:
       - 'cms/scripts/bump-version.py'
       - 'cms/scripts/test-deploy-scripts.py'
       - 'cms/deploy/**'
+      - 'cms/crates/opendash-engine/src/v1_migration/**'
+      - 'cms/crates/opendash-engine/src/operations_worker_process.rs'
       - '.github/workflows/release-validation.yml'
       - '.github/workflows/release.yml'
 
