@@ -42922,3 +42922,15 @@ msgstr "Số cột bằng nhau"
 
 msgid "Recent"
 msgstr "Gần đây"
+
+msgid "The editor assets were updated. Reload the page to load the latest editor. Your content is retained."
+msgstr "Tài nguyên trình soạn thảo vừa được cập nhật. Hãy tải lại trang để nạp phiên bản mới nhất. Nội dung của bạn vẫn được giữ nguyên."
+
+msgid "Reload page"
+msgstr "Tải lại trang"
+
+msgid "This page is assigned as the Posts page in Reading Settings. Its URL renders the Blog archive template instead of Main content; any content here stays safely stored in the database."
+msgstr "Trang này đang được gán làm trang Bài viết (Posts page) trong Reading Settings. Đường dẫn của trang sẽ hiển thị mẫu Blog archive thay vì Nội dung chính; nội dung bạn lưu ở đây vẫn được giữ nguyên trong cơ sở dữ liệu."
+
+msgid "Edit Blog archive in Studio"
+msgstr "Sửa mẫu Blog archive trong Studio"

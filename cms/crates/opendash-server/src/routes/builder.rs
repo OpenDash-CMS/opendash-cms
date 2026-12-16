@@ -99,6 +99,7 @@ pub async fn builder(State(state): State<crate::state::AppState>, headers: Heade
         Some(data) => (
             [
                 (header::CONTENT_TYPE, "text/html; charset=utf-8".to_owned()),
+                (header::CACHE_CONTROL, "no-cache".to_owned()),
                 (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_owned()),
                 (header::X_FRAME_OPTIONS, "DENY".to_owned()),
                 (header::REFERRER_POLICY, "same-origin".to_owned()),

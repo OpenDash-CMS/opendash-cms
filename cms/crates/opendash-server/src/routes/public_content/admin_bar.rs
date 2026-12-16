@@ -56,6 +56,29 @@ pub fn build_parts_list(rendered_parts: &[String]) -> Vec<(String, String)> {
     out
 }
 
+pub fn archive_template_label(template_key: &str, display_type_label: &str) -> String {
+    if template_key == "archive" || display_type_label.trim().is_empty() {
+        "Archive".to_owned()
+    } else {
+        format!("Archive: {display_type_label}")
+    }
+}
+
+pub fn attach_context(
+    resp: &mut Response,
+    template_key: String,
+    template_label: String,
+    rendered_parts: &[String],
+    entry_edit: Option<(String, i64)>,
+) {
+    resp.extensions_mut().insert(PublicAdminBarContext {
+        template_key,
+        template_label,
+        used_parts: build_parts_list(rendered_parts),
+        entry_edit,
+    });
+}
+
 pub fn render_admin_bar_html(username: &str, role: &str, ctx: &PublicAdminBarContext) -> String {
     let is_admin = role == "admin";
     let mut left_items =
@@ -213,5 +236,38 @@ mod tests {
         let wrapped = inject_admin_bar_into_html("<html><body><p>Hi</p></body></html>", &admin_bar);
         assert!(wrapped.contains("id=\"od-admin-bar\""));
         assert!(wrapped.ends_with("</body></html>"));
+    }
+
+    #[test]
+    fn archive_context_shows_templates_without_entry_edit() {
+        assert_eq!(archive_template_label("archive", "Posts"), "Archive");
+        assert_eq!(
+            archive_template_label("archive:type:post", "Posts"),
+            "Archive: Posts"
+        );
+        let mut resp = "<html><body><main>Archive</main></body></html>".into_response();
+        attach_context(
+            &mut resp,
+            "archive".to_owned(),
+            archive_template_label("archive", "Posts"),
+            &[
+                "header".to_owned(),
+                "news-head".to_owned(),
+                "footer".to_owned(),
+            ],
+            None,
+        );
+        let attached = resp.extensions().get::<PublicAdminBarContext>().unwrap();
+        assert_eq!(attached.template_key, "archive");
+        assert_eq!(attached.used_parts.len(), 3);
+        let admin_bar = render_admin_bar_html("alice", "admin", attached);
+        assert!(admin_bar.contains("Edit Templates"));
+        assert!(admin_bar.contains("/admin/#/studio/templates/archive"));
+        assert!(admin_bar.contains("/admin/#/studio/templates/part%3Anews-head"));
+        assert!(admin_bar.contains("Customize Studio"));
+        assert!(!admin_bar.contains("/admin/#/studio/entry/"));
+        let editor_bar = render_admin_bar_html("bob", "editor", attached);
+        assert!(!editor_bar.contains("Edit Templates"));
+        assert!(!editor_bar.contains("/admin/#/studio/entry/"));
     }
 }
