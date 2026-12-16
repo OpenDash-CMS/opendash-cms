@@ -1,5 +1,5 @@
 # Core-first theme authoring and review
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 **Approved By:** Owner
 **Approval Evidence:** 2026-12-14 — Owner approved all seven amendments and authorized F01–F04 followed by the private refactor.
 **Goldfish Review:** One round of design_critic and implementation_readiness at def22c5e. Two Blockers, seven Majors and one Nit addressed by A–G.

@@ -1,7 +1,7 @@
 # Đặc tả Thiết kế: Tái cấu trúc Customize Studio 4 Nhóm (WordPress Style), Live Design Tokens Editor & Preview Switcher
 
 - **Slug:** `studio-customizer-ia-and-design-tokens`
-- **Status:** Approved
+- **Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 - **Date:** 2026-12-14
 - **Author:** Orion / Elephant (Antigravity)
 - **Baseline:** `main` @ `8169506f` (PR #781)

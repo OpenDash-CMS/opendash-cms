@@ -1,6 +1,6 @@
 # Commerce style controls in Studio — R12
 
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 **Approved By:** Owner
 **Approval Evidence:** 2026-12-14 — Owner approved all seven amendments A–G and R12 implementation. Skills 1.4.0 remains unreleased.
 **Goldfish Review:** One round on 03ff92cf. design_critic and implementation_readiness completed. All nine Major findings and two Nits are covered by amendments A–G below.

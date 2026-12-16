@@ -1,6 +1,6 @@
 # Responsive grids and Commerce layouts in Studio — R10, R11
 
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 **Approved By:** Owner
 **Approval Evidence:** 2026-12-13 — Owner approved all seven amendments and implementation of R10 and R11. No Skills 1.4.0 release.
 **Goldfish Review:** One round on 4f8386d4. design_critic and implementation_readiness completed. Nine Major findings and one Nit addressed in A–G.

@@ -233,7 +233,8 @@ def exercise(ctx, guest, base):
     product_ast['blocks'][0]['children'][0]['children'][0]['children'].append({
         'id': 'product-faq', 'block_id': 'core/accordion', 'props': dict(props, taxonomy_key='product_cat')})
     save(ctx, base, csrf, product, product_ast)
-    public.goto(base + '/products/sample-cup')
+    product_response = public.goto(base + '/product/sample-cup')
+    assert product_response.status == 200, (product_response.status, public.content()[:500])
     expect(public.locator('details.od-accordion-item')).to_have_count(2)
     frame = open_studio(page, base, 'single:type:product')
     expect(frame.locator('[data-od-binding-term]')).to_have_text('Cups', timeout=20000)

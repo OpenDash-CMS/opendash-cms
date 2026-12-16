@@ -1,6 +1,6 @@
 # Đặc tả Cải tiến Admin UI & Sửa Lỗi Preview Pattern (`admin-ui-fixes`)
 
-- **Status:** Approved (`Implemented` on `feat/admin-ui-fixes`)
+- **Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 - **Date:** 2026-12-13
 - **Author:** Orion / Elephant (Antigravity)
 - **Baseline:** `main` @ `f517e36d`

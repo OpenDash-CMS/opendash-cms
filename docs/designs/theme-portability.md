@@ -1,6 +1,6 @@
 # Theme portability and audit — R04, R05, R06
 
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 **Approved By:** Owner
 **Approval Evidence:** 2026-12-13 — Owner approved all seven amendments and implementation of R04, R05 and R06 after the review.
 **Goldfish Review:** Round 1 on f517e36d. design_critic and implementation_readiness raised two blockers and seven major findings. All resolved by amendments A–G below.

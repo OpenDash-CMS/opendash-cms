@@ -1,6 +1,6 @@
 # OpenDash V1 Database Migrator
 
-- **Status:** Approved
+- **Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 - **Approved By:** Owner
 - **Approval Evidence:** 2026-12-15, Owner approved all nine amendments, implementation of S01–S04 and conversion of real databases into separate candidates. Activation and shared executable replacement remain separate decisions.
 - **Goldfish Review:** Round 1 on 23b831c3, design_critic and implementation_readiness. All 15 findings resolved in nine amendments, three blocking and six major.

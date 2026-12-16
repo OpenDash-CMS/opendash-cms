@@ -1,6 +1,6 @@
 use super::*;
 
-pub(crate) const TRASHED_ENTRY_PREDICATE: &str = "e.trashed_at IS NULL";
+pub(crate) const TRASHED_ENTRY_PREDICATE: &str = "e.trashed_at IS NOT NULL";
 
 /// Shared predicate limiting Trash/maintenance queries to currently manageable (non-deleted, non-parked) locales.
 pub(crate) const MANAGEABLE_LOCALE_EXISTS_SQL: &str = "EXISTS (SELECT 1 FROM site_locales sl \

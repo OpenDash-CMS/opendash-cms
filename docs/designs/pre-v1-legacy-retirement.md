@@ -1,6 +1,6 @@
 # Pre-V1 Compatibility Layer Retirement, Format-1 Branch Removal & Documentation Hygiene (`pre-v1-legacy-retirement`)
 
-- **Status:** Approved
+- **Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 - **Date:** 2026-12-15
 - **Author:** Orion / Elephant
 - **Approved By:** Owner

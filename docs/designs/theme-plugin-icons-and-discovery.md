@@ -1,6 +1,6 @@
 # Plugin icons and theme development discovery — R15, R16
 
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 **Approved By:** Owner
 **Approval Evidence:** 2026-12-14 — Owner approved amendments A–G and implementation of R15–R16. Keep #778 open and Skills 1.4.0 unreleased.
 **Goldfish Review:** One round on ceeafaa6. design_critic and implementation_readiness completed. Seven amendments cover one Blocker, eleven Major findings and one Nit.

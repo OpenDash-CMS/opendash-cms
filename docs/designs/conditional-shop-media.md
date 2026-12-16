@@ -1,5 +1,5 @@
 # Public media in conditional Shop parts
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 **Approved By:** Owner
 **Approval Evidence:** 2026-12-14 — Owner approved all five amendments A–E and implementation of CMS-23.
 **Goldfish Review:** One round at dd8e4a22 with design_critic and implementation_readiness. Four Major and two Nit findings addressed in A–E.

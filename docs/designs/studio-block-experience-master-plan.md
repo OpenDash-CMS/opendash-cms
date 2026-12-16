@@ -1,6 +1,6 @@
 # OpenDash Studio Block Experience Master Plan
 
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 **Approved By:** Owner
 **Approval Evidence:** 2026-12-16 — Owner duyệt áp dụng cả Q01–Q08, chuyển đặc tả sang Approved và giao Antigravity triển khai trọn BX01–BX12 từ bước 5. Merge và phát hành vẫn cần quyết định riêng.
 **Goldfish Review:** 2026-12-16 · một vòng trên `cbe80931`, L1–152 · design_critic theo Feature Spec và implementation_readiness theo Implementation Readiness. 2 Blocker, 8 Major, 1 Nit, gộp thành 8 quyết định đã duyệt. Chưa nghiệm thu mã.

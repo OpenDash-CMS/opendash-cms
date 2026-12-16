@@ -1,6 +1,6 @@
 # OpenDash Field Controls UI/UX Master Plan
 
-**Status:** Approved
+**Status:** Verified (Tier-2 `--release` [2026-12-16](../verification/2026-12-16-v0-5-0-release-verified.md))
 **Approved By:** Owner
 **Approval Evidence:** 2026-12-15 — Owner duyệt A, B, D, E, F và triển khai FC01–FC04 cùng phần Choose entry của FC07. Owner tiếp tục yêu cầu FC05–FC06, sửa focus của Choose entry, chỉnh nút mở Editor và chuyển thông báo bỏ autosave thành toast. Sau nghiệm thu #788, Owner yêu cầu sửa lỗi 500 khi bỏ bản tự lưu và triển khai phần còn lại của FC07 cùng FC08. Sau nghiệm thu #789, Owner yêu cầu hiện lỗi 500 bị ẩn trong Studio và tiếp tục FC09. Trong lúc review #790, Owner yêu cầu dùng icon cho bốn thao tác Repeater, chỉ mở danh sách taxonomy khi chọn ô và xếp Gallery ba cột có kéo thả. Sau nghiệm thu #790, Owner yêu cầu triển khai FC10 và FC11.
 **Goldfish Review:** Một vòng design_critic và implementation_readiness tại 161668b5. Gộp 10 nhận xét thành 6 quyết định. Giữ HTML thay cho C theo yêu cầu Owner sau review.

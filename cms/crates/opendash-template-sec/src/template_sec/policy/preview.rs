@@ -288,9 +288,9 @@ pub fn render_preview_template_fragment_with_loader_config_and_queries(
         .get_template(name)
         .map_err(|_| "Không tìm thấy theme preview.")?
         .render_captured(context)
-        .map_err(|error| {
+        .map_err(|_error| {
             #[cfg(debug_assertions)]
-            eprintln!("Theme segment render failed [{name}]: {error}");
+            eprintln!("Theme segment render failed [{name}]: {_error}");
             if overflowed.load(std::sync::atomic::Ordering::Relaxed) {
                 budget.html_bytes_used = MAX_RENDERED_HTML_BYTES + 1;
             }
