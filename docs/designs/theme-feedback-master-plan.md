@@ -45,7 +45,7 @@ This Master Plan organizes those approved capabilities into **three cohesive imp
 - **FR-2 (Wave 1):** Localize breadcrumbs via `core_l10n.home_label` across public routes and Studio placeholders; populate full multi-level `.od-breadcrumbs` & `BreadcrumbList` JSON-LD across all 8 `StorefrontRoute` variants; enable vertical & popup-hosted `core/menu` submenu runtime JS + dialog-aware capture-phase `Escape`; support `core/search-form` in shared header/footer `template-part`s; add portable `form_slug` lookup & builder validation to `core/contact-form`.
 - **FR-3 (Wave 1):** Enforce deterministic document `<head>` stylesheet cascade (`#od-theme-tokens` -> `opendash-tailwind.css` -> Commerce CSS slot -> theme `styles[]` -> `head_scripts`); sanitize `COMMERCE_CSS_MARKER` (`css_trust.rs`) and restore `.od-prose` editorial spacing.
 - **FR-4 (Wave 1):** Hydrate `MainCatalogRuntimeContext` (`locked_taxonomy`, `catalog_base_url`) for `taxonomy-product_cat` and `taxonomy-product_tag` builders across public SSR and Studio preview; extend `blueprint_import` to support V1.2 optional `permalinks` (with `SchemaWrite` scope and non-starter guard), schema-typed reference resolution (`$entry:`, `$post:`, `$term:`, `$menu:`) with 2-stage cycle upsert across `bp.entries` & `bp.commerce.products`, and narrowed `MutationLease` outside `dry_run` and media decoding.
-- **FR-5 (Wave 2):** Upgrade `core/product-categories` (`grid`, `slider`, `pills`, term thumbnails, arrows/dots, responsive columns matching `core/product-list`) and ship lightweight progressive-enhancement core blocks: `core/slider`, `core/tabs`, `core/accordion`, `core/marquee`, `core/countdown`, and `core/modal`.
+- **FR-5 (Wave 2):** Upgrade `core/product-categories` (`grid`, `row`, `slider`, `pills`, legacy `cards`, term thumbnails, arrows/dots, responsive columns matching `core/product-list`) and extend `blueprint.terms[]` with optional `description` and `featured_image` (`$media:<key>`). *(Codebase audit note: the 7 interactive/utility blocks originally anticipated—`core/slider`, `core/tabs`, `core/accordion`, `core/logo-strip` marquee, `core/countdown`, `core/popup` modal/drawer, and `core/spec-list`—already exist in OpenDash Core's 99-block catalog and are reused directly without duplication; see [`theme-feedback-wave2.md`](theme-feedback-wave2.md).)*
 - **FR-6 (Wave 3):** Deliver Hybrid Wishlist (guest `localStorage` + CSRF-protected `POST` merge into SQLite on `/account` login), Client-side Compare (`localStorage` up to 4 items), Quick View (`<dialog>` overlay), Flash Sale campaigns (scheduled window, promotional price, quota/per-customer cap), and order-driven `sold_count` exposed on `core/product-list` / product badges.
 
 ### 3.2 Non-Functional Requirements
@@ -81,10 +81,11 @@ Wave 1 (Platform Foundation, CSS Cascade, Blueprint V1.2 & Core DX)
   └── S06: Commerce taxonomy-product_cat Runtime/Studio Parity & Blueprint V1.2 Portability
         │
         ▼
-Wave 2 (Interactive Core Blocks & core/product-categories Grid/Slider)
-  ├── W2.1: core/product-categories (thumbnails + grid/slider/pills parity with core/product-list)
-  ├── W2.2: Interactive Layout Blocks (core/slider, core/tabs, core/accordion, core/marquee)
-  └── W2.3: Utility Storefront Blocks (core/countdown, core/modal, sticky bar/spec table helpers)
+Wave 2 (core/product-categories Media & Carousel Parity & Blueprint Term Portability)
+  ├── S01: core/product-categories Term Thumbnail Hydration & Limit Alignment (1..48)
+  ├── S02: core/product-categories grid/row/slider/pills/cards, Controls, JS/CSS & Contracts
+  ├── S03: Blueprint V1.2 terms[].description & featured_image ($media:) Portability
+  └── S04: Integration Tests, Public Commerce Slider JS Tests & Governance Verification
         │
         ▼
 Wave 3 (Hybrid Wishlist, Client Compare, Quick View, Flash Sale & sold_count)
@@ -107,15 +108,15 @@ Wave 3 (Hybrid Wishlist, Client Compare, Quick View, Flash Sale & sold_count)
   - Every item in S01–S06 meets its automated unit, integration, and security invariants without touching existing SQLite schema migrations.
 - **Rollback:** Revert the single Wave 1 feature merge commit on `main`; zero SQLite schema migrations exist in Wave 1.
 
-### Slice W2: Wave 2 — Interactive Core Blocks & `core/product-categories` Grid/Slider
+### Slice W2: Wave 2 — `core/product-categories` Grid/Slider/Thumbnails & Blueprint Term Portability
 
-- **Goal:** Eliminate repeated custom theme blocks by adding term thumbnails + `grid`/`slider`/`pills` modes to `core/product-categories` (matching `core/product-list`) alongside `core/slider`, `core/tabs`, `core/accordion`, `core/marquee`, `core/countdown`, and `core/modal`. Will be detailed in a dedicated Wave 2 design document (`docs/designs/theme-feedback-wave2.md`) prior to implementation.
-- **Dependencies:** `Slice W1` (reuses Wave 1 CSS cascade determinism, `opendash-blocks.js` runtime modularity, `assets/` discovery, and conditional `budget.needs_blocks_js` gating).
-- **File Ownership:** `cms/crates/opendash-server/src/builtin_blocks/`, `cms/crates/opendash-engine/src/page/`, `cms/admin/src/builder/`, `cms/admin/src/public-blocks/`, `cms/admin/src/tailwind-public.css`, `cms/crates/opendash-server/src/builtin_themes/opendash-blocks.js`, `cms/crates/opendash-server/src/builtin_themes/opendash-tailwind.css`, `cms/contracts/core-catalog.json`, `cms/l10n/`.
+- **Goal:** Detailed in [`theme-feedback-wave2.md`](theme-feedback-wave2.md): upgrade `core/product-categories` with term thumbnail hydration and `grid`/`row`/`slider`/`pills` (plus legacy `cards`) carousel parity matching `core/product-list`, and add portable `description`/`featured_image` support to `blueprint.terms[]`. *(Audit note: `core/slider`, `core/tabs`, `core/accordion`, `core/logo-strip` marquee, `core/countdown`, `core/popup`, and `core/spec-list` already exist in the 99-block core catalog and are intentionally not duplicated.)*
+- **Dependencies:** `Slice W1` (reuses Wave 1 CSS cascade ordering, Blueprint V1.2 media/preflight foundations, and Commerce CSS/JS shell).
+- **File Ownership:** Full exact file list defined per slice (`S01`–`S04`) and in `Target Files to Create / Modify` of [`theme-feedback-wave2.md`](theme-feedback-wave2.md).
 - **Acceptance Criteria:**
-  - `core/product-categories` supports `grid`, `slider`, and `pills` with term thumbnail rendering, responsive columns, and carousel controls parity-matched with `core/product-list`.
-  - All new interactive blocks load public JS/CSS only when rendered on a page, pass keyboard/a11y navigation checks, and work cleanly inside Studio Inspector and SSR preview.
-- **Rollback:** Revert the Wave 2 feature commit and rebuilt public bundles; zero DB migrations exist in Wave 2.
+  - `core/product-categories` supports `grid`, `cards`, `row`, `slider`, and `pills` with active term thumbnail rendering, responsive columns, and carousel controls parity-matched with `core/product-list`.
+  - `blueprint.terms[]` seeds `description` and `featured_image` (`$media:<key>`) safely during import/preflight; zero duplicate core blocks and zero SQLite schema migrations.
+- **Rollback:** Revert the Wave 2 feature merge commit and rebuilt assets; zero DB migrations exist in Wave 2.
 
 ### Slice W3: Wave 3 — Hybrid Wishlist, Client Compare, Quick View, Flash Sale & Order-Driven `sold_count`
 
@@ -136,12 +137,12 @@ Wave 3 (Hybrid Wishlist, Client Compare, Quick View, Flash Sale & sold_count)
 | --- | --- | --- |
 | Design Docs (All Waves) | `python cms/scripts/check-plans.py` ; `git diff --check` | Clean markdown links, valid EGM slices, zero whitespace errors, strict public-repo privacy hygiene. |
 | Wave 1 | `cargo test --workspace` ; `node cms/admin/scripts/test-public-blocks-js.mjs` ; `npm --prefix cms/admin run build:public-css` & `build:public-js` | All Rust unit/integration suites + public JS tests pass; regenerated public assets committed cleanly; zero DB migrations. |
-| Wave 2 | `cargo test --workspace` ; `node cms/admin/scripts/test-public-blocks-js.mjs` ; `npm --prefix cms/admin run typecheck` | Category slider/grid & new interactive block SSR + inspector contracts verified; bundles rebuilt & synced. |
+| Wave 2 | `cargo test --locked` (commerce + ops + changed workspace) ; `node cms/admin/scripts/test-public-commerce-js.mjs` ; `python cms/scripts/check-studio-blocks.py` ; `npm --prefix cms/admin run build:public-tailwind` & `typecheck` | Category slider/grid/thumbnails & Blueprint `terms[]` seeding verified; contracts/l10n/Tailwind rebuilt & synced. |
 | Wave 3 | `cargo test --workspace` ; `python cms/scripts/check-v1-migration-profiles.py` ; concurrency & CSRF integration tests | Additive migrations compatible across all V1 profiles; Flash Sale atomic reservation & Wishlist merge invariants hold. |
 
 ---
 
-## 8. Risks & Mitigations
+## 6. Risks & Mitigations
 
 | Risk | Likelihood | Mitigation |
 | --- | --- | --- |
@@ -152,8 +153,9 @@ Wave 3 (Hybrid Wishlist, Client Compare, Quick View, Flash Sale & sold_count)
 
 ---
 
-## 9. Reference Links
+## 7. Reference Links
 
 - [Wave 1 Detailed Design Specification (`theme-feedback-wave1`)](theme-feedback-wave1.md)
+- [Wave 2 Detailed Design Specification (`theme-feedback-wave2`)](theme-feedback-wave2.md)
 - [EGM Design Document Sitemap](SITEMAP.md)
 - [M8 Writer & Transaction Inventory](../contracts/M8_WRITER_INVENTORY.md)

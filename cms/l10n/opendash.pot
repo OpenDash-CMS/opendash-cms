@@ -42940,3 +42940,18 @@ msgstr ""
 #: admin:studio.shared_component_unreferenced
 msgid "Not directly referenced by any active theme layout."
 msgstr ""
+
+msgid "Show Category Image"
+msgstr ""
+
+msgid "Show Description"
+msgstr ""
+
+msgid "Category Cards (Legacy Grid)"
+msgstr ""
+
+msgid "1:1 Circle"
+msgstr ""
+
+msgid "Content Alignment"
+msgstr ""

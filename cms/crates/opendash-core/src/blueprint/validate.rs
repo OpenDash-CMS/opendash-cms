@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use super::{BlueprintFieldError, SiteBlueprintV1, valid_blueprint_ref_key};
+use super::{BlueprintFieldError, SiteBlueprintV1, valid_blueprint_ref_key, validate_terms};
 
 impl SiteBlueprintV1 {
     pub fn validate(&self) -> Result<(), Vec<BlueprintFieldError>> {
@@ -202,37 +202,7 @@ fn validate_schema_items(bp: &SiteBlueprintV1, errors: &mut Vec<BlueprintFieldEr
             });
         }
     }
-    for (i, term) in bp.terms.iter().enumerate() {
-        if !crate::id::valid_snake_key(&term.taxonomy) {
-            errors.push(BlueprintFieldError {
-                path: format!("terms[{i}].taxonomy"),
-                message: "invalid taxonomy snake_key".into(),
-            });
-        }
-        if term.slug.trim().is_empty()
-            || term.slug.len() > 120
-            || term.slug.chars().any(char::is_control)
-        {
-            errors.push(BlueprintFieldError {
-                path: format!("terms[{i}].slug"),
-                message: "term slug must be non-empty <= 120 chars".into(),
-            });
-        }
-        if term.name.trim().is_empty() || term.name.chars().any(char::is_control) {
-            errors.push(BlueprintFieldError {
-                path: format!("terms[{i}].name"),
-                message: "term name must be non-empty without control chars".into(),
-            });
-        }
-        if let Some(loc) = term.locale.as_deref()
-            && !crate::id::valid_bcp47_tag(loc)
-        {
-            errors.push(BlueprintFieldError {
-                path: format!("terms[{i}].locale"),
-                message: "invalid BCP47 locale tag".into(),
-            });
-        }
-    }
+    validate_terms::validate_term_specs(&bp.terms, errors);
 }
 
 fn validate_entries(bp: &SiteBlueprintV1, errors: &mut Vec<BlueprintFieldError>) {

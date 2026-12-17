@@ -1,7 +1,7 @@
 # Theme Authoring Follow-up Post Wave 1: Candidate Slugs, Product Facet Labels, Reading Settings & Blueprint Diagnostics (`theme-feedback-post-wave1`)
 
 - **Document ID:** `theme-feedback-post-wave1`
-- **Status:** Approved
+- **Status:** Implemented
 - **Approved By:** Owner
 - **Approval Evidence:** Owner approval in session chat (2026-12-17)
 - **Date:** 2026-12-17

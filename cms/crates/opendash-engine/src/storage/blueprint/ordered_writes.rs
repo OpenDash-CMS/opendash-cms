@@ -69,6 +69,7 @@ pub(super) async fn preview(
     .map_err(|e| remap(e, &paths))?;
     preflight::validate_dry_run_placeholders(&projected, &media.media_map, forms)
         .map_err(|e| remap(e, &paths))?;
+    super::preflight_terms::validate_dry_run_term_media_in_conn(conn, bp, media).await?;
     Ok(plan.bindings())
 }
 

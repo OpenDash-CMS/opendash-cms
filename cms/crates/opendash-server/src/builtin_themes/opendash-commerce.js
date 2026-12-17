@@ -749,36 +749,50 @@
   function initProductSliders() {
     var reducedMotion =
       window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.querySelectorAll(".od-product-list").forEach(function (sec) {
+    var scrollBehavior = reducedMotion ? "auto" : "smooth";
+    var loc = (
+      (shellCfg && shellCfg.locale) ||
+      (document.documentElement && document.documentElement.lang) ||
+      "en"
+    ).toLowerCase();
+    var slidePrefix = loc.indexOf("vi") === 0 ? "Trang " : "Slide ";
+    document.querySelectorAll(".od-product-list, .od-product-categories").forEach(function (sec) {
       var track = sec.querySelector("[data-od-product-slider]");
-      if (!track) return;
+      if (!track || (track.dataset && track.dataset.odSliderInit === "1")) return;
+      if (track.dataset) track.dataset.odSliderInit = "1";
       var loop = track.getAttribute("data-loop") === "true";
       var autoplaySec = parseInt(track.getAttribute("data-autoplay") || "0", 10) || 0;
       var dotsHost = sec.querySelector("[data-od-slider-dots]");
       var timer = null;
+      var ended = false;
 
       function stepPx() {
         return Math.max(240, Math.round(track.clientWidth * 0.8));
       }
 
       function scrollDir(forward) {
+        ended = false;
         var maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
         if (loop && maxScroll > 2) {
           if (forward && track.scrollLeft >= maxScroll - 4) {
-            track.scrollTo({ left: 0, behavior: "smooth" });
+            track.scrollTo({ left: 0, behavior: scrollBehavior });
             return;
           }
           if (!forward && track.scrollLeft <= 4) {
-            track.scrollTo({ left: maxScroll, behavior: "smooth" });
+            track.scrollTo({ left: maxScroll, behavior: scrollBehavior });
             return;
           }
         }
-        track.scrollBy({ left: forward ? stepPx() : -stepPx(), behavior: "smooth" });
+        track.scrollBy({ left: forward ? stepPx() : -stepPx(), behavior: scrollBehavior });
       }
 
       function syncDots() {
         if (!dotsHost) return;
-        var pages = Math.max(1, Math.ceil(track.scrollWidth / Math.max(1, track.clientWidth)));
+        var maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+        var pages =
+          maxScroll <= 2
+            ? 1
+            : Math.max(1, Math.ceil(track.scrollWidth / Math.max(1, track.clientWidth)));
         if (dotsHost.children.length !== pages) {
           dotsHost.innerHTML = "";
           if (pages <= 1) return;
@@ -786,19 +800,22 @@
             var btn = document.createElement("button");
             btn.type = "button";
             btn.className = "od-slider-dot";
-            btn.setAttribute("aria-label", "Slide " + (i + 1));
+            btn.setAttribute("aria-label", slidePrefix + (i + 1));
             (function (idx) {
               btn.addEventListener("click", function () {
-                track.scrollTo({ left: idx * track.clientWidth, behavior: "smooth" });
+                ended = false;
+                var curMax = Math.max(0, track.scrollWidth - track.clientWidth);
+                var target = pages > 1 ? Math.round((idx / (pages - 1)) * curMax) : 0;
+                track.scrollTo({ left: target, behavior: scrollBehavior });
               });
             })(i);
             dotsHost.appendChild(btn);
           }
         }
-        var activeIdx = Math.min(
-          pages - 1,
-          Math.max(0, Math.round(track.scrollLeft / Math.max(1, track.clientWidth)))
-        );
+        var activeIdx =
+          maxScroll > 0 && pages > 1
+            ? Math.min(pages - 1, Math.max(0, Math.round((track.scrollLeft / maxScroll) * (pages - 1))))
+            : 0;
         Array.prototype.forEach.call(dotsHost.children, function (el, idx) {
           if (idx === activeIdx) el.setAttribute("aria-current", "true");
           else el.removeAttribute("aria-current");
@@ -826,13 +843,19 @@
           }
         };
         var start = function () {
+          if (ended && !loop) return;
           stop();
           timer = setInterval(function () {
             var maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
             if (track.scrollLeft >= maxScroll - 4) {
-              track.scrollTo({ left: 0, behavior: "smooth" });
+              if (loop) {
+                track.scrollTo({ left: 0, behavior: scrollBehavior });
+              } else {
+                ended = true;
+                stop();
+              }
             } else {
-              track.scrollBy({ left: stepPx(), behavior: "smooth" });
+              track.scrollBy({ left: stepPx(), behavior: scrollBehavior });
             }
           }, autoplaySec * 1000);
         };

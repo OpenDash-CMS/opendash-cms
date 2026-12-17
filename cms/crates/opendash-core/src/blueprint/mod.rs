@@ -4,6 +4,9 @@ pub mod references;
 mod validate;
 #[path = "validate_menus.rs"]
 mod validate_menus;
+mod validate_terms;
+
+pub use validate_terms::blueprint_term_translation_group_id;
 
 use std::collections::BTreeMap;
 
@@ -158,6 +161,10 @@ pub struct BlueprintTermSpec {
     pub name: String,
     #[serde(default)]
     pub locale: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub featured_image: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

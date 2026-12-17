@@ -21,6 +21,7 @@ mod media;
 mod ordered_writes;
 mod permalinks;
 mod preflight;
+mod preflight_terms;
 mod reading;
 mod references;
 mod schema;
@@ -337,7 +338,15 @@ async fn apply_blueprint_tx(
     .flatten();
 
     commerce::apply_commerce_setup_in_tx(&mut tx, blueprint).await?;
-    apply_schema_in_tx(&mut tx, blueprint, effective_default_locale, starter).await?;
+    apply_schema_in_tx(
+        &mut tx,
+        blueprint,
+        effective_default_locale,
+        mode,
+        &ingested.media_map,
+        starter,
+    )
+    .await?;
     permalinks::apply_in_tx(&mut tx, blueprint, starter).await?;
     let resolved = ordered_writes::write(
         &mut tx,
