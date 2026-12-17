@@ -36,7 +36,11 @@ pub fn required_blueprint_scopes(bp: &SiteBlueprintV1) -> Vec<ApiScope> {
             scopes.push(scope);
         }
     };
-    if !bp.content_types.is_empty() || !bp.field_groups.is_empty() || !bp.taxonomies.is_empty() {
+    if !bp.content_types.is_empty()
+        || !bp.field_groups.is_empty()
+        || !bp.taxonomies.is_empty()
+        || bp.permalinks.is_some()
+    {
         push(ApiScope::SchemaWrite);
     }
     if !bp.terms.is_empty() || !bp.entries.is_empty() {
@@ -86,6 +90,7 @@ pub(super) async fn prepare_blueprint_preflight_in_conn(
     if mode == BlueprintApplyMode::CreateOnly {
         check_create_only_conflicts_in_conn(conn, blueprint, &plan).await?;
     }
+    super::permalinks::preflight_in_conn(conn, blueprint, mode).await?;
     check_trashed_entry_collisions_in_conn(conn, blueprint, &plan).await?;
     super::reading::preflight(conn, blueprint, &plan).await?;
     validate_menu_targets_in_conn(conn, blueprint, &plan).await?;

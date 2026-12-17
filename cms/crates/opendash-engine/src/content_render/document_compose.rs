@@ -73,16 +73,36 @@ pub fn inject_tailwind_runtime_if_needed(html: String) -> String {
     }
 }
 
+/// Strips server-only head markers (`HEAD_END_MARKER` and `COMMERCE_CSS_MARKER`)
+/// for preview paths that do not run the commerce shell finalizer.
+pub fn strip_internal_markers(mut html: String) -> String {
+    if html.contains(HEAD_END_MARKER) {
+        html = html.replace(HEAD_END_MARKER, "");
+    }
+    if html.contains(COMMERCE_CSS_MARKER) {
+        html = html.replace(COMMERCE_CSS_MARKER, "");
+    }
+    html
+}
+
 /// Injects `/assets/opendash-commerce.css?v=<hash>` (CSS-only, zero JS) for Studio iframe previews
-/// when Commerce is active, placing it right before `</head>` or prepending for fragments.
-pub fn inject_commerce_css_if_enabled(html: String, commerce_enabled: bool) -> String {
+/// when Commerce is active, occupying `COMMERCE_CSS_MARKER` first (stripping duplicates) or falling back before `</head>`.
+pub fn inject_commerce_css_if_enabled(mut html: String, commerce_enabled: bool) -> String {
     if !commerce_enabled || html.contains("/assets/opendash-commerce.css") {
+        if html.contains(COMMERCE_CSS_MARKER) {
+            html = html.replace(COMMERCE_CSS_MARKER, "");
+        }
         return html;
     }
     let link = format!(
         "<link rel=\"stylesheet\" href=\"/assets/opendash-commerce.css?v={}\">",
         crate::builtin_themes::public_commerce_css_version_hash()
     );
+    if html.contains(COMMERCE_CSS_MARKER) {
+        return html
+            .replacen(COMMERCE_CSS_MARKER, &link, 1)
+            .replace(COMMERCE_CSS_MARKER, "");
+    }
     let lower = html.to_ascii_lowercase();
     if let Some(head_close) = lower.rfind("</head>") {
         let mut out = String::with_capacity(html.len() + link.len());
@@ -111,20 +131,33 @@ pub fn finalize_document_commerce_shell(
         html = html.replace(HEAD_END_MARKER, "");
     }
     let Some(cfg) = cfg else {
+        if html.contains(COMMERCE_CSS_MARKER) {
+            html = html.replace(COMMERCE_CSS_MARKER, "");
+        }
         return Ok(html);
     };
-    if !html.contains("/assets/opendash-commerce.css") {
-        let lower = html.to_ascii_lowercase();
-        if let Some(head_close) = lower.rfind("</head>") {
-            let link = format!(
-                "<link rel=\"stylesheet\" href=\"/assets/opendash-commerce.css?v={}\">",
-                crate::builtin_themes::public_commerce_css_version_hash()
-            );
-            let mut next = String::with_capacity(html.len() + link.len());
-            next.push_str(&html[..head_close]);
-            next.push_str(&link);
-            next.push_str(&html[head_close..]);
-            html = next;
+    if html.contains("/assets/opendash-commerce.css") {
+        if html.contains(COMMERCE_CSS_MARKER) {
+            html = html.replace(COMMERCE_CSS_MARKER, "");
+        }
+    } else {
+        let link = format!(
+            "<link rel=\"stylesheet\" href=\"/assets/opendash-commerce.css?v={}\">",
+            crate::builtin_themes::public_commerce_css_version_hash()
+        );
+        if html.contains(COMMERCE_CSS_MARKER) {
+            html = html
+                .replacen(COMMERCE_CSS_MARKER, &link, 1)
+                .replace(COMMERCE_CSS_MARKER, "");
+        } else {
+            let lower = html.to_ascii_lowercase();
+            if let Some(head_close) = lower.rfind("</head>") {
+                let mut next = String::with_capacity(html.len() + link.len());
+                next.push_str(&html[..head_close]);
+                next.push_str(&link);
+                next.push_str(&html[head_close..]);
+                html = next;
+            }
         }
     }
     let mut body_inject = String::new();

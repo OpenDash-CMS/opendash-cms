@@ -100,7 +100,8 @@ fn active_test_catalog() -> RegistryCatalog<RegisteredBlockSchema> {
             "render": "native",
             "allowed_contexts": ["*", "!theme_pattern"],
             "fields": [
-                { "type": "select", "key": "form_id", "label": "Form", "options_source": "contact_forms", "required": true }
+                { "type": "select", "key": "form_id", "label": "Form", "options_source": "contact_forms" },
+                { "type": "text", "key": "form_slug", "label": "Form Slug", "max_chars": 64 }
             ]
         }),
         json!({
@@ -198,6 +199,44 @@ fn entry_ctx() -> BuilderContextTarget {
     BuilderContextTarget::EntryBody {
         content_type: "page".into(),
     }
+}
+
+#[test]
+fn contact_form_accepts_form_slug_and_rejects_empty_or_invalid_slug() {
+    let catalog = active_test_catalog();
+    let ctx = entry_ctx();
+    let valid_slug = BuilderDocument {
+        schema_version: 1,
+        blocks: vec![node(
+            "cf-ok",
+            "core/contact-form",
+            serde_json::json!({ "form_slug": "contact-us" }),
+            vec![],
+        )],
+    };
+    valid_slug.validate_for_save(&catalog, &ctx, None).unwrap();
+
+    let bad_slug = BuilderDocument {
+        schema_version: 1,
+        blocks: vec![node(
+            "cf-bad",
+            "core/contact-form",
+            serde_json::json!({ "form_slug": "Bad Slug" }),
+            vec![],
+        )],
+    };
+    assert!(bad_slug.validate_for_save(&catalog, &ctx, None).is_err());
+
+    let empty_form = BuilderDocument {
+        schema_version: 1,
+        blocks: vec![node(
+            "cf-empty",
+            "core/contact-form",
+            serde_json::json!({}),
+            vec![],
+        )],
+    };
+    assert!(empty_form.validate_for_save(&catalog, &ctx, None).is_err());
 }
 
 mod suite_01;

@@ -308,7 +308,8 @@ pub(super) fn render_product_list_node(
             if is_preview {
                 Some("#".to_owned())
             } else {
-                Some(rt.page_url(&shop_href, p))
+                let base_href = rt.catalog_base_url.as_deref().unwrap_or(&shop_href);
+                Some(rt.page_url(base_href, p))
             }
         };
         let prev = (pg.page > 1).then(|| link_for(pg.page - 1)).flatten();

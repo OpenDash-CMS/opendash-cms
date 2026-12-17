@@ -185,11 +185,34 @@ fn inspect(
                     }
                 }
                 if node.block_id == "core/contact-form" {
-                    let val = node
+                    let fid = node
                         .props
                         .get("form_id")
-                        .and_then(|v| v.as_i64().or_else(|| v.as_str()?.parse().ok()));
-                    if !forms.values().any(|&id| Some(id) == val) {
+                        .and_then(|v| v.as_i64().or_else(|| v.as_str()?.trim().parse().ok()))
+                        .filter(|&id| id > 0);
+                    let fslug = node
+                        .props
+                        .get("form_slug")
+                        .and_then(|v| v.as_str())
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty());
+                    if let Some(id) = fid {
+                        if !forms.values().any(|&v| v == id) {
+                            return Some(Issue::new(
+                                "builder.invalid_reference",
+                                format!("{path}.props.form_id"),
+                                "Unknown contact form",
+                            ));
+                        }
+                    } else if let Some(slug) = fslug {
+                        if !forms.contains_key(slug) {
+                            return Some(Issue::new(
+                                "builder.invalid_reference",
+                                format!("{path}.props.form_slug"),
+                                "Unknown contact form",
+                            ));
+                        }
+                    } else {
                         return Some(Issue::new(
                             "builder.invalid_reference",
                             format!("{path}.props.form_id"),
@@ -236,6 +259,7 @@ pub(super) async fn validate(
     final_check: bool,
     deferred: bool,
     allow_initial: bool,
+    treat_as_new_stub: bool,
 ) -> Result<()> {
     if let Some(opts) = bp.theme.as_ref().and_then(|t| t.options.as_ref()) {
         let specs = option_specs(conn, next).await?;
@@ -315,7 +339,7 @@ pub(super) async fn validate(
         let check_policy = |doc: Option<&BuilderDocument>| -> Result<()> {
             use crate::storage::builder::policy_guard::{guard, guard_body};
             use opendash_core::builder::PolicyIntent;
-            let intent = if allow_initial && prior.is_none() {
+            let intent = if allow_initial && (prior.is_none() || treat_as_new_stub) {
                 PolicyIntent::AdminCreate
             } else {
                 PolicyIntent::Preserve

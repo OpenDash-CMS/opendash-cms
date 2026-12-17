@@ -103,6 +103,11 @@ fn build_outline_summarizes_universal_core_blocks() {
             ),
             mk("b12", "core/embed", json!({ "title": "Product Tour" })),
             mk("b13", "core/countdown", json!({ "label": "Release Day" })),
+            mk(
+                "b14",
+                "core/contact-form",
+                json!({ "form_slug": "support-desk" }),
+            ),
         ],
     };
     let outline = build_outline(&doc);
@@ -119,4 +124,5 @@ fn build_outline_summarizes_universal_core_blocks() {
     assert_eq!(outline[10].summary.as_deref(), Some("Contents (max h2)"));
     assert_eq!(outline[11].summary.as_deref(), Some("Product Tour"));
     assert_eq!(outline[12].summary.as_deref(), Some("Release Day"));
+    assert_eq!(outline[13].summary.as_deref(), Some("support-desk"));
 }

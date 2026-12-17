@@ -12249,6 +12249,14 @@ msgstr "Form liên hệ tham chiếu không tồn tại hoặc chưa kích hoạ
 msgid "Referenced contact form ID is invalid."
 msgstr "ID form liên hệ tham chiếu không hợp lệ."
 
+#: server:error:fields.invalid_contact_form_slug
+msgid "Referenced contact form slug is invalid."
+msgstr "Slug form liên hệ không hợp lệ."
+
+#: server:error:theme.missing_declared_asset
+msgid "Theme manifest declares an asset missing from package files"
+msgstr "Manifest của theme khai báo tài nguyên không có trong gói."
+
 #: server:error:fields.content_type_not_found
 msgid "Referenced content type does not exist or is inactive."
 msgstr "Loại nội dung tham chiếu không tồn tại hoặc không hoạt động."
@@ -26065,6 +26073,9 @@ msgstr "Danh sách chọn thả xuống"
 
 msgid "Select Form"
 msgstr "Chọn biểu mẫu"
+
+msgid "Form Slug"
+msgstr "Slug biểu mẫu"
 
 msgid "Select Pattern"
 msgstr "Chọn mẫu khối"

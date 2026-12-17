@@ -193,6 +193,14 @@ pub fn resolve_effective_manifest(
     pattern_meta: &BTreeMap<String, ThemePatternMeta>,
 ) -> Result<ThemeManifest, &'static str> {
     manifest.validate_structural()?;
+    if !file_paths.is_empty()
+        && manifest
+            .assets
+            .iter()
+            .any(|asset| !file_paths.contains(asset.as_str()))
+    {
+        return Err("Theme manifest declares an asset missing from package files");
+    }
 
     let mut resolved = manifest.clone();
 
@@ -435,5 +443,33 @@ mod tests {
 
         let legacy = br#"{"sections":[]}"#;
         assert!(ThemePatternFile::from_json(legacy).is_err());
+    }
+
+    #[test]
+    fn missing_declared_asset_is_rejected_and_partial_assets_discover_siblings() {
+        let mut raw = minimal_manifest();
+        let files = BTreeSet::from([
+            "theme.json".to_owned(),
+            "index.html".to_owned(),
+            "page-about.html".to_owned(),
+            "template-part/hero-block.html".to_owned(),
+            "assets/screenshot.png".to_owned(),
+            "assets/style.css".to_owned(),
+            "assets/site.js".to_owned(),
+        ]);
+        raw.assets = vec!["assets/screenshot.png".to_owned()];
+        let eff = resolve_effective_manifest(&raw, &files, &BTreeMap::new()).unwrap();
+        assert_eq!(
+            eff.assets,
+            vec![
+                "assets/screenshot.png",
+                "assets/site.js",
+                "assets/style.css",
+            ]
+        );
+        assert!(eff.validate().is_ok());
+
+        raw.assets.push("assets/missing.css".to_owned());
+        assert!(resolve_effective_manifest(&raw, &files, &BTreeMap::new()).is_err());
     }
 }

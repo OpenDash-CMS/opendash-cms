@@ -139,7 +139,7 @@ fn theme_presentation(
     digest: &str,
     folder_slug: Option<&str>,
 ) -> (String, Option<String>, Option<String>) {
-    let Some(manifest) = manifest.filter(|m| m.validate().is_ok()) else {
+    let Some(manifest) = manifest.filter(|m| m.validate_structural().is_ok()) else {
         return (id.into(), None, None);
     };
     let screenshot = manifest.screenshot.as_ref().map(|path| {

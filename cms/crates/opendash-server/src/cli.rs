@@ -545,7 +545,9 @@ fn print_blueprint_failure(err: crate::storage::blueprint::BlueprintApplyError) 
             serde_json::json!({"field_errors":errors,"truncated":truncated})
         ),
         Error::Validation(errors) => eprintln!("{}", serde_json::json!({"field_errors":errors})),
-        Error::Conflict(msg) | Error::Forbidden(msg) => eprintln!("Blueprint apply failed: {msg}"),
+        Error::Conflict(msg) | Error::Forbidden(msg) | Error::ServiceUnavailable(msg) => {
+            eprintln!("Blueprint apply failed: {msg}")
+        }
         Error::Internal(_) => {
             eprintln!("Blueprint apply failed. Verify theme selection and media before retrying.")
         }

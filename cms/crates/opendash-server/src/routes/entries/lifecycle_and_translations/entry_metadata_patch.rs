@@ -176,11 +176,17 @@ pub(crate) async fn render_admin_single_fallback_html(
         ..Default::default()
     };
     let definition = &effective.base.descriptor;
-    let breadcrumbs = content_render::single_breadcrumbs(
-        content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
-        Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
+    let home_label = content_render::core_l10n(&record.locale).home_label;
+    let display_type_label = content_render::localized_core_content_type_label(
         type_key,
         &definition.label,
+        &record.locale,
+    );
+    let breadcrumbs = content_render::single_breadcrumbs(
+        home_label.as_ref(),
+        Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
+        type_key,
+        display_type_label,
         definition.settings.has_archive,
         archive_url.clone(),
         view.primary_category.as_ref(),

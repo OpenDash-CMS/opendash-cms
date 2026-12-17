@@ -444,8 +444,11 @@ export function pluginValuesReadyForFreshNode(
   values: Record<string, unknown>,
   schema: BlockSchema,
 ): boolean {
-  if (Object.keys(values).length > 64 || new TextEncoder().encode(JSON.stringify(values)).byteLength > 64 * 1024) {
-    return false;
+  if (Object.keys(values).length > 64 || new TextEncoder().encode(JSON.stringify(values)).byteLength > 64 * 1024) return false;
+  if (schema.id === 'core/contact-form') {
+    const slug = typeof values.form_slug === 'string' ? values.form_slug.trim() : '';
+    const slugOk = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 64;
+    if ((slug.length > 0 && !slugOk) || (parsePositiveInt(values.form_id) === null && !slugOk)) return false;
   }
   if (schema.id === 'core/accordion' && values.source === 'term_repeater') {
     for (const key of ['taxonomy_key', 'field_key', 'title_key', 'body_key', 'link_key']) {

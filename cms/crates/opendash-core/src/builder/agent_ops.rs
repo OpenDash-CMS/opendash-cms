@@ -82,8 +82,13 @@ fn extract_node_summary(block_id: &str, props: &BTreeMap<String, Value>) -> Opti
             }),
         "core/contact-form" => props
             .get("form_id")
-            .and_then(Value::as_i64)
-            .map(|id| format!("form #{id}")),
+            .and_then(|v| {
+                v.as_i64()
+                    .or_else(|| v.as_str().and_then(|s| s.trim().parse::<i64>().ok()))
+            })
+            .filter(|&id| id > 0)
+            .map(|id| format!("form #{id}"))
+            .or_else(|| str_prop(props, "form_slug").and_then(clamp_outline_text)),
         "core/template-part" => str_prop(props, "part_key")
             .or_else(|| str_prop(props, "slug"))
             .or_else(|| str_prop(props, "area"))

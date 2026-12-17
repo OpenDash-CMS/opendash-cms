@@ -20,6 +20,17 @@ impl SiteBlueprintV1 {
                 message: "blueprint_version must be 1".into(),
             });
         }
+        if let Some(sv) = self.schema_version.as_deref()
+            && !matches!(sv, "1" | "1.0" | "1.1" | "1.2")
+        {
+            errors.push(BlueprintFieldError {
+                path: "schema_version".into(),
+                message: "schema_version must be one of 1, 1.0, 1.1, or 1.2".into(),
+            });
+        }
+        if let Some(perms) = &self.permalinks {
+            validate_permalinks(perms, &mut errors);
+        }
         if let Some(site) = &self.site {
             if let Some(t) = site.title.as_deref() {
                 let trimmed = t.trim();
@@ -88,6 +99,68 @@ impl SiteBlueprintV1 {
             Ok(())
         } else {
             Err(errors)
+        }
+    }
+}
+
+fn validate_permalinks(
+    perms: &super::BlueprintPermalinksConfig,
+    errors: &mut Vec<BlueprintFieldError>,
+) {
+    if let Some(ps) = perms.post_structure.as_deref()
+        && (ps.is_empty()
+            || !ps.starts_with('/')
+            || ps.chars().count() > 256
+            || ps.chars().any(char::is_control))
+    {
+        errors.push(BlueprintFieldError {
+            path: "permalinks.post_structure".into(),
+            message: "permalinks.post_structure must start with '/' and be <= 256 chars".into(),
+        });
+    }
+    for (k, v) in &perms.content_type_bases {
+        if !crate::id::valid_snake_key(k) || matches!(k.as_str(), "pattern" | "section") {
+            errors.push(BlueprintFieldError {
+                path: format!("permalinks.content_type_bases.{k}"),
+                message: "invalid content type key in permalinks".into(),
+            });
+            continue;
+        }
+        if matches!(k.as_str(), "post" | "page") && v.is_some() {
+            errors.push(BlueprintFieldError {
+                path: format!("permalinks.content_type_bases.{k}"),
+                message: "post and page do not accept rewrite_base".into(),
+            });
+            continue;
+        }
+        if let Some(base) = v.as_deref()
+            && (base.trim().is_empty()
+                || base.chars().count() > 128
+                || base.chars().any(char::is_control))
+        {
+            errors.push(BlueprintFieldError {
+                path: format!("permalinks.content_type_bases.{k}"),
+                message: "rewrite_base must be non-empty <= 128 chars".into(),
+            });
+        }
+    }
+    for (k, v) in &perms.taxonomy_bases {
+        if !crate::id::valid_snake_key(k) {
+            errors.push(BlueprintFieldError {
+                path: format!("permalinks.taxonomy_bases.{k}"),
+                message: "invalid taxonomy key in permalinks".into(),
+            });
+            continue;
+        }
+        if let Some(base) = v.as_deref()
+            && (base.trim().is_empty()
+                || base.chars().count() > 128
+                || base.chars().any(char::is_control))
+        {
+            errors.push(BlueprintFieldError {
+                path: format!("permalinks.taxonomy_bases.{k}"),
+                message: "rewrite_base must be non-empty <= 128 chars".into(),
+            });
         }
     }
 }

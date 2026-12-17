@@ -143,16 +143,17 @@ pub(crate) async fn render_entry_response_with_cache(
         .await;
         (path, view, entry_allow)
     };
+    let home_label = content_render::core_l10n(&entry_locale).home_label;
     let display_type_label =
         content_render::localized_core_content_type_label(&type_key, &schema.label, &entry_locale);
     let breadcrumbs = if is_home {
         content_render::home_breadcrumbs(
-            content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
+            home_label.as_ref(),
             Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
         )
     } else {
         content_render::single_breadcrumbs(
-            content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
+            home_label.as_ref(),
             Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
             &type_key,
             display_type_label,
@@ -352,6 +353,7 @@ pub(crate) async fn render_entry_response_with_cache(
             list_pages: Some(&list_pages),
             search: &inactive_search,
             commerce: None,
+            main_catalog_runtime: None,
             current_customer: services.and_then(|s| s.current_customer.as_ref()),
             cart_token_hash: services.and_then(|s| s.cart_token_hash.as_deref()),
             cart_used: services.map(|s| s.cart_used.clone()),

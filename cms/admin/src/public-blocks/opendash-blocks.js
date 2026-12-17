@@ -6,6 +6,7 @@ import { initPopups } from "./popup.js";
 import { initToc } from "./toc.js";
 import { initEmbeds } from "./embed.js";
 import { initCountdowns } from "./countdown.js";
+import { initMenuSubmenus } from "./menu.js";
 import { initReveal } from "./reveal.js";
 
 let lifecycle;
@@ -18,6 +19,7 @@ function boot() {
   initGalleries(signal);
   initShare(signal);
   initPopups(signal);
+  initMenuSubmenus(signal);
   initToc();
   initEmbeds(signal);
   initCountdowns(signal);

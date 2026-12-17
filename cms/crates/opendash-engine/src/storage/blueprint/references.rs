@@ -187,6 +187,7 @@ pub(super) struct Plan {
     options: Node,
     keys: Vec<Key>,
     pub order: Vec<usize>,
+    pub cyclic: Vec<usize>,
     values: BTreeMap<Key, Value>,
     provisional: BTreeSet<Key>,
 }
@@ -465,24 +466,7 @@ pub(super) async fn plan(
             }
         }
     }
-    if order.len() != nodes.len() {
-        for (i, n) in nodes.iter().enumerate() {
-            if waiting[i] > 0
-                && let Some(p) = n
-                    .patches
-                    .iter()
-                    .find(|p| producers.get(&p.key).is_some_and(|idx| waiting[*idx] > 0))
-            {
-                let mut err = opendash_core::builder::BuilderDiagnostic::new(
-                    "builder.invalid_reference",
-                    &p.path,
-                    "Circular content reference",
-                );
-                err.related_path = Some(nodes[producers[&p.key]].root.clone());
-                return Err(BlueprintApplyError::Builder(vec![err], false));
-            }
-        }
-    }
+    let cyclic: Vec<usize> = (0..nodes.len()).filter(|i| waiting[*i] > 0).collect();
     Ok(Plan {
         nodes,
         keys,
@@ -490,6 +474,7 @@ pub(super) async fn plan(
         provisional,
         options,
         order,
+        cyclic,
     })
 }
 

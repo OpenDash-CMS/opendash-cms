@@ -96,6 +96,9 @@ fn map_error(err: BlueprintApplyError) -> ApiV1Error {
         BlueprintApplyError::Forbidden(_) => {
             ApiV1Error::new(StatusCode::FORBIDDEN, "forbidden", "Missing starter scope")
         }
+        BlueprintApplyError::ServiceUnavailable(msg) => {
+            ApiV1Error::new(StatusCode::SERVICE_UNAVAILABLE, "service_unavailable", msg)
+        }
         BlueprintApplyError::Internal(_) => ApiV1Error::new(
             StatusCode::INTERNAL_SERVER_ERROR,
             "starter_failed",

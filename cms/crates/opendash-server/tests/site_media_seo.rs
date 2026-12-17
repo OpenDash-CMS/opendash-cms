@@ -1,3 +1,5 @@
+#[path = "site_media_seo/contact_form_slug.rs"]
+mod contact_form_slug;
 #[path = "site_media_seo/contact_form_ui.rs"]
 mod contact_form_ui;
 #[path = "site_media_seo/contact_forms.rs"]
@@ -8,6 +10,8 @@ mod contact_google_sheets;
 mod current_packages;
 #[path = "site_media_seo/manual_redirects_404/mod.rs"]
 mod manual_redirects_404;
+#[path = "site_media_seo/media_limits_v1.rs"]
+mod media_limits_v1;
 #[path = "site_media_seo/menus.rs"]
 mod menus;
 #[path = "site_media_seo/multi_provider_email.rs"]

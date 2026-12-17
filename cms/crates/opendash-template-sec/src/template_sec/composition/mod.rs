@@ -23,6 +23,8 @@ pub(crate) const FULL_FOOTER_MARKER: &str = "<!-- OD_FULL_DOCUMENT_FOOTER -->";
 
 pub(crate) const HEAD_END_MARKER: &str = "<!-- opendash-head-end -->";
 
+pub(crate) const COMMERCE_CSS_MARKER: &str = "<!--OD_COMMERCE_CSS_SLOT-->";
+
 pub const MAX_RICHTEXT_NONCES_PER_REQUEST: usize = 1024;
 
 pub const MAX_RICHTEXT_NONCE_REPEATS: usize = 64;

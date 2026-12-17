@@ -255,6 +255,26 @@ impl Checks<'_> {
                     );
                 }
             }
+            if id == "core/contact-form"
+                && let Some(slug) = node
+                    .props
+                    .get("form_slug")
+                    .and_then(|v| v.as_str())
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                && crate::storage::contact::get_form_by_slug_in_conn(conn, slug)
+                    .await?
+                    .is_none_or(|r| r.status != "active")
+            {
+                out.issue(
+                    k,
+                    target,
+                    &path,
+                    "builder.invalid_reference",
+                    "Unresolved contact form slug",
+                    false,
+                );
+            }
         }
         if self.active
             && fields::validate_document_block_refs_in_conn(

@@ -486,3 +486,27 @@ fn theme_tailwind_mode_resolves_explicit_and_legacy_core_tailwind() {
     assert!(!enq_none.include_core_tailwind);
     assert_eq!(enq_none.tailwind_mode, ThemeTailwindMode::None);
 }
+
+#[test]
+fn resolve_enqueued_assets_splits_tokens_style_out_of_head_styles() {
+    let mut m = enqueue_manifest();
+    let mut tokens = crate::theme::ThemeDesignTokens::default();
+    tokens.colors.insert("primary".into(), "#0f766e".into());
+    m.design_tokens = Some(tokens);
+    let enq = resolve_enqueued_assets(&m, &"a".repeat(64), EnqueueCondition::Home);
+    let tok = enq
+        .tokens_style
+        .as_deref()
+        .expect("tokens_style must hold #od-theme-tokens");
+    assert!(tok.starts_with("<style id=\"od-theme-tokens\">"));
+    assert!(tok.contains("--od-color-primary:#0f766e"));
+    assert!(
+        !enq.head_styles.is_empty()
+            && enq
+                .head_styles
+                .iter()
+                .all(|s| !s.contains("od-theme-tokens")),
+        "head_styles must exclude #od-theme-tokens: {:?}",
+        enq.head_styles
+    );
+}

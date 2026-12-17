@@ -513,11 +513,24 @@ fn sanitize_block_node(
     {
         return false;
     }
-    if node.block_id == "core/contact-form"
-        && parse_positive_i64(node.props.get("form_id"))
-            .is_some_and(|fid| ctx.missing_forms.contains(&fid))
-    {
-        return false;
+    if node.block_id == "core/contact-form" {
+        let fid_opt = parse_positive_i64(node.props.get("form_id"));
+        let missing_id = fid_opt.is_some_and(|fid| ctx.missing_forms.contains(&fid));
+        let missing_slug = fid_opt.is_none()
+            && node
+                .props
+                .get("form_slug")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .is_some_and(|slug| {
+                    ctx.missing_dynamic
+                        .get(&(node.id.as_str(), "contact_form_slugs"))
+                        .is_some_and(|vals| vals.contains(slug))
+                });
+        if missing_id || missing_slug {
+            return false;
+        }
     }
 
     if let Some(entry) = schemas.get(&node.block_id)

@@ -287,7 +287,7 @@ pub fn extract_declared_menu_slots(manifest_json: &str) -> Vec<String> {
     else {
         return Vec::new();
     };
-    if manifest.validate().is_err() {
+    if manifest.validate_structural().is_err() {
         return Vec::new();
     }
     let Some(menus_val) = manifest.menus else {

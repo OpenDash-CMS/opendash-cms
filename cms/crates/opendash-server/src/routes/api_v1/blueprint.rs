@@ -14,10 +14,9 @@ use serde_json::{Value, json};
 use crate::{
     app::AppState,
     auth::{AuthMethod, require_admin_api_scope_for_mutation},
-    operations::AdmittedMutation,
     routes::themes::ThemeStoreRoot,
     storage::blueprint::{
-        BlueprintApplyError, BlueprintApplyOptions, apply_blueprint_with_options,
+        BlueprintApplyError, BlueprintApplyOptions, apply_blueprint_with_coordinator,
         required_blueprint_scopes,
     },
 };
@@ -40,7 +39,6 @@ pub fn router() -> Router<AppState> {
 }
 
 async fn blueprint_apply_handler(
-    AdmittedMutation(_lease): AdmittedMutation,
     State(state): State<AppState>,
     themes_root: Option<Extension<ThemeStoreRoot>>,
     headers: HeaderMap,
@@ -80,13 +78,15 @@ async fn blueprint_apply_handler(
         forbid_commerce_admin: actor.auth_method == AuthMethod::BearerToken,
     };
 
-    let report = apply_blueprint_with_options(
+    let report = apply_blueprint_with_coordinator(
         &state.db,
         &root,
         &blueprint,
         query.mode,
         query.dry_run,
         &opts,
+        None,
+        Some(&state.coordinator),
     )
     .await
     .map_err(|err| match err {
@@ -107,6 +107,9 @@ async fn blueprint_apply_handler(
         }
         BlueprintApplyError::Forbidden(msg) => {
             ApiV1Error::new(StatusCode::FORBIDDEN, "forbid_bearer_token", msg)
+        }
+        BlueprintApplyError::ServiceUnavailable(msg) => {
+            ApiV1Error::new(StatusCode::SERVICE_UNAVAILABLE, "service_unavailable", msg)
         }
         BlueprintApplyError::Internal(msg) => ApiV1Error::new(
             StatusCode::INTERNAL_SERVER_ERROR,

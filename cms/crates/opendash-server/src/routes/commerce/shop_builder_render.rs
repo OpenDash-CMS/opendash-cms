@@ -82,6 +82,18 @@ pub(crate) async fn try_render_builder_shop(
     seo_view.robots = "index,follow".to_owned();
     seo_view.canonical_url = canonical_url.clone();
     seo_view.og_url = canonical_url;
+    let shop_breadcrumbs = super::storefront_labels::build_storefront_breadcrumbs(
+        super::storefront_context::StorefrontRoute::Shop,
+        resolved_locale,
+        &locale_render_ctx.home_url,
+        canonical_path,
+        "",
+    );
+    if let Some(bc_ld) =
+        content_render::build_breadcrumb_json_ld(&shop_breadcrumbs, site_ctx.origin)
+    {
+        seo_view.json_ld.push(bc_ld);
+    }
 
     let mut enqueued =
         crate::routes::public_content::enqueued_for_route(Some(active), EnqueueCondition::Archive);

@@ -216,9 +216,73 @@ pub struct BlueprintReadingSpec {
     pub posts_page_slug: Option<String>,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BlueprintPermalinksConfig {
+    #[serde(
+        default,
+        alias = "post_permalink_structure",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub post_structure: Option<String>,
+    #[serde(
+        default,
+        alias = "content_type_prefixes",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub content_type_bases: BTreeMap<String, Option<String>>,
+    #[serde(
+        default,
+        alias = "taxonomy_prefixes",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub taxonomy_bases: BTreeMap<String, Option<String>>,
+}
+
+fn deserialize_opt_schema_version<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    struct SchemaVersionVisitor;
+    impl<'de> serde::de::Visitor<'de> for SchemaVersionVisitor {
+        type Value = Option<String>;
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("schema_version string or number (1, 1.0, 1.1, 1.2)")
+        }
+        fn visit_none<E: serde::de::Error>(self) -> Result<Self::Value, E> {
+            Ok(None)
+        }
+        fn visit_unit<E: serde::de::Error>(self) -> Result<Self::Value, E> {
+            Ok(None)
+        }
+        fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<Self::Value, E> {
+            Ok(Some(v.to_owned()))
+        }
+        fn visit_string<E: serde::de::Error>(self, v: String) -> Result<Self::Value, E> {
+            Ok(Some(v))
+        }
+        fn visit_i64<E: serde::de::Error>(self, v: i64) -> Result<Self::Value, E> {
+            Ok(Some(v.to_string()))
+        }
+        fn visit_u64<E: serde::de::Error>(self, v: u64) -> Result<Self::Value, E> {
+            Ok(Some(v.to_string()))
+        }
+        fn visit_f64<E: serde::de::Error>(self, v: f64) -> Result<Self::Value, E> {
+            Ok(Some(v.to_string()))
+        }
+    }
+    deserializer.deserialize_any(SchemaVersionVisitor)
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SiteBlueprintV1 {
     pub blueprint_version: u8,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_opt_schema_version",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub schema_version: Option<String>,
     #[serde(default)]
     pub site: Option<BlueprintSiteSpec>,
     #[serde(default)]
@@ -241,6 +305,8 @@ pub struct SiteBlueprintV1 {
     pub contact_forms: Vec<BlueprintContactFormSpec>,
     #[serde(default)]
     pub reading: Option<BlueprintReadingSpec>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub permalinks: Option<BlueprintPermalinksConfig>,
     #[serde(default)]
     pub commerce: Option<BlueprintCommerceSpec>,
 }

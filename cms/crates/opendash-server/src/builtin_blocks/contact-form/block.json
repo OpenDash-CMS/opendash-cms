@@ -14,8 +14,13 @@
       "type": "select",
       "key": "form_id",
       "label": "Select Form",
-      "options_source": "contact_forms",
-      "required": true
+      "options_source": "contact_forms"
+    },
+    {
+      "type": "text",
+      "key": "form_slug",
+      "label": "Form Slug",
+      "max_chars": 64
     },
     {
       "type": "text",

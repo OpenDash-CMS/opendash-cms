@@ -1,5 +1,23 @@
 use super::*;
 
+pub(in crate::storage) async fn update_settings_row_in_tx(
+    conn: &mut SqliteConnection,
+    input: &PermalinkSettingsInput,
+) -> ApiResult<()> {
+    let cpt_json = serde_json::to_string(&input.content_type_bases)?;
+    let taxonomy_json = serde_json::to_string(&input.taxonomy_bases)?;
+    sqlx::query(
+        "UPDATE site_permalink_settings SET version=version+1, post_structure=?,
+           content_type_bases_json=?, taxonomy_bases_json=? WHERE id=1",
+    )
+    .bind(&input.post_structure)
+    .bind(cpt_json)
+    .bind(taxonomy_json)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
 /// Serialized writer, optimistic configuration CAS, and whole-namespace validation.
 pub async fn put_settings(
     db: &SqlitePool,

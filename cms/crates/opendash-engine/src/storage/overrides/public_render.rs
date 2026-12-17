@@ -283,6 +283,42 @@ pub async fn render_resolved_public_builder_with_template_data_for_locale(
     budget: &mut PublicCompositionBudget,
     cache: &page::BlockTemplateCache,
 ) -> ApiResult<RenderedLayout> {
+    render_resolved_public_builder_with_commerce_runtime(
+        db,
+        record,
+        active,
+        theme_context,
+        route_entry,
+        locale,
+        slot,
+        list_pages,
+        list_base_path,
+        search,
+        template_data,
+        None,
+        budget,
+        cache,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn render_resolved_public_builder_with_commerce_runtime(
+    db: &SqlitePool,
+    record: &TemplateOverrideRecord,
+    active: Option<&ActiveTheme>,
+    theme_context: &serde_json::Value,
+    route_entry: Option<(&str, &str)>,
+    locale: Option<&str>,
+    slot: Option<&str>,
+    list_pages: &BTreeMap<String, i64>,
+    list_base_path: &str,
+    search: Option<page::BuilderSearchData<'_>>,
+    template_data: Option<&content_render::TemplateRenderData<'_>>,
+    main_catalog_runtime: Option<&crate::storage::commerce::MainCatalogRuntimeContext>,
+    budget: &mut PublicCompositionBudget,
+    cache: &page::BlockTemplateCache,
+) -> ApiResult<RenderedLayout> {
     let mut tx = db.begin().await?;
     let effective_locale = settings::resolve_requested_locale_in_conn(&mut *tx, locale).await?;
     let mut state = builder::read_render_context_for_locale_tx(
@@ -293,6 +329,9 @@ pub async fn render_resolved_public_builder_with_template_data_for_locale(
     )
     .await?;
     state.current_entry_id = template_data.and_then(|td| td.entry.map(|e| e.id));
+    if let Some(rt) = main_catalog_runtime {
+        state.commerce.main_catalog_runtime = Some(rt.clone());
+    }
     overlay_preview_theme_blocks_on_state(&mut state, active);
     collect_db_docs_and_hydrate_state_for_theme_in_tx(
         &mut tx,

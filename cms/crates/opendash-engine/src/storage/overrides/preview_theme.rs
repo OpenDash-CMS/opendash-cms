@@ -106,17 +106,22 @@ async fn load_preview_source(
     if verify_revision_durability(themes_root, &revision) != RevisionDurabilityStatus::Valid {
         return Ok(None);
     }
-    let Ok(manifest) = serde_json::from_str::<ThemeManifest>(&revision.manifest_json) else {
+    let Ok(raw_manifest) = serde_json::from_str::<ThemeManifest>(&revision.manifest_json) else {
         return Ok(None);
     };
-    if manifest.validate().is_err() {
-        return Ok(None);
-    }
     let rev_dir = resolve_revision_source(
         themes_root,
         &revision.revision_digest,
         &revision.provenance_json,
     );
+    let paths: std::collections::BTreeSet<String> = revision.file_digests.keys().cloned().collect();
+    let Ok(manifest) = crate::storage::theme::resolve_revision_manifest_from_paths(
+        &raw_manifest,
+        &paths,
+        Some(&rev_dir),
+    ) else {
+        return Ok(None);
+    };
     let mut loader_templates = BTreeMap::new();
     for rel_path in revision.file_digests.keys() {
         if crate::theme::is_loader_template_path(rel_path)

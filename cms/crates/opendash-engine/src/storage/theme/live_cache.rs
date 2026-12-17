@@ -462,24 +462,41 @@ pub(crate) async fn resolve_live_manifest_in_conn(
         Some(r) => Some(r.to_path_buf()),
         None => infer_themes_root_from_conn(conn).await,
     };
-    if let Some(root) = root
-        && let Ok(file_digests) =
-            serde_json::from_str::<BTreeMap<String, String>>(&file_digests_json)
-    {
-        let rev_dir = super::read::resolve_revision_source(&root, &rev_digest, &provenance_json);
+    let parsed_digests = serde_json::from_str::<BTreeMap<String, String>>(&file_digests_json).ok();
+    let file_paths: std::collections::BTreeSet<String> = parsed_digests
+        .as_ref()
+        .map(|d| d.keys().cloned().collect())
+        .unwrap_or_default();
+    let mut rev_dir: Option<PathBuf> = None;
+    if let (Some(root), Some(file_digests)) = (root, parsed_digests.as_ref()) {
+        let dir = super::read::resolve_revision_source(&root, &rev_digest, &provenance_json);
         for rel_path in file_digests.keys() {
             if crate::theme::is_loader_template_path(rel_path)
-                && let Ok(source) = fs::read_to_string(rev_dir.join(rel_path))
+                && let Ok(source) = fs::read_to_string(dir.join(rel_path))
             {
                 loader_templates.insert(rel_path.clone(), source);
             }
         }
+        rev_dir = Some(dir);
     }
-    let manifest = serde_json::from_str::<ThemeManifest>(&manifest_json).ok();
+    let manifest = serde_json::from_str::<ThemeManifest>(&manifest_json)
+        .ok()
+        .and_then(|raw| {
+            super::types::resolve_revision_manifest_from_paths(
+                &raw,
+                &file_paths,
+                rev_dir.as_deref(),
+            )
+            .ok()
+        });
+    let resolved_manifest_json = manifest
+        .as_ref()
+        .and_then(|m| serde_json::to_string(m).ok())
+        .unwrap_or(manifest_json);
     Ok(Some(ResolvedActiveManifest {
         theme_id,
         manifest,
-        resolved_manifest_json: manifest_json,
+        resolved_manifest_json,
         loader_templates,
     }))
 }

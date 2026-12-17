@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use super::*;
 
 impl From<ApiError> for PermalinkPutError {
@@ -317,6 +319,16 @@ pub(in crate::storage) async fn validate_input_in_tx(
     conn: &mut SqliteConnection,
     input: &PermalinkSettingsInput,
 ) -> ApiResult<()> {
+    let empty = BTreeSet::new();
+    validate_input_with_projected_in_conn(conn, input, &empty, &empty).await
+}
+
+pub(in crate::storage) async fn validate_input_with_projected_in_conn(
+    conn: &mut SqliteConnection,
+    input: &PermalinkSettingsInput,
+    extra_public_cts: &BTreeSet<String>,
+    extra_public_taxonomies: &BTreeSet<String>,
+) -> ApiResult<()> {
     validate_post_structure(&input.post_structure)?;
     let persisted = read_settings(conn).await?;
     for (key, base) in &input.content_type_bases {
@@ -337,7 +349,10 @@ pub(in crate::storage) async fn validate_input_in_tx(
         .bind(key)
         .fetch_optional(&mut *conn)
         .await?;
-        if exists.is_none() && persisted.content_type_bases.get(key) != Some(base) {
+        if exists.is_none()
+            && !extra_public_cts.contains(key)
+            && persisted.content_type_bases.get(key) != Some(base)
+        {
             return Err(ApiError::bad_request(format!(
                 "CPT không tồn tại/không public: {key}"
             )));
@@ -361,7 +376,10 @@ pub(in crate::storage) async fn validate_input_in_tx(
         .bind(key)
         .fetch_optional(&mut *conn)
         .await?;
-        if exists.is_none() && persisted.taxonomy_bases.get(key) != Some(base) {
+        if exists.is_none()
+            && !extra_public_taxonomies.contains(key)
+            && persisted.taxonomy_bases.get(key) != Some(base)
+        {
             return Err(ApiError::bad_request(format!(
                 "Taxonomy không tồn tại/không public: {key}"
             )));

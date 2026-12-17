@@ -24,5 +24,9 @@ mod provisioning_and_products;
 mod shop_builder_and_permalinks;
 #[path = "commerce/storefront_and_blocks.rs"]
 mod storefront_and_blocks;
+#[path = "commerce/storefront_breadcrumbs.rs"]
+mod storefront_breadcrumbs;
 #[path = "commerce/storefront_ux_and_media.rs"]
 mod storefront_ux_and_media;
+#[path = "commerce/taxonomy_builder_hydration.rs"]
+mod taxonomy_builder_hydration;

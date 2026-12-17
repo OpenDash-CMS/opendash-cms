@@ -1,3 +1,7 @@
+use std::collections::BTreeSet;
+
+use opendash_core::blueprint::BlueprintEntrySpec;
+
 use super::references::{self, Plan};
 use super::*;
 use sqlx::{Sqlite, Transaction};
@@ -59,12 +63,77 @@ pub(super) async fn preview(
         false,
         plan.has_refs(),
         allow_initial,
+        false,
     )
     .await
     .map_err(|e| remap(e, &paths))?;
     preflight::validate_dry_run_placeholders(&projected, &media.media_map, forms)
         .map_err(|e| remap(e, &paths))?;
     Ok(plan.bindings())
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn materialize_node(
+    tx: &mut Transaction<'_, Sqlite>,
+    bp: &SiteBlueprintV1,
+    products: &[BlueprintEntrySpec],
+    plan: &Plan,
+    i: usize,
+    locale: &str,
+    media: &media::IngestedBlueprintMedia,
+    forms: &BTreeMap<String, i64>,
+    mode: BlueprintApplyMode,
+    package: bool,
+    allow_initial: bool,
+    treat_as_new_stub: bool,
+) -> Result<(), BlueprintApplyError> {
+    let entry = if i < bp.entries.len() {
+        &bp.entries[i]
+    } else {
+        &products[i - bp.entries.len()]
+    };
+    plan.ensure_ready(Some(i))?;
+    let resolved = plan.entry(i, entry)?;
+    let root = plan.path(i);
+    let mut single: SiteBlueprintV1 =
+        serde_json::from_value(json!({"blueprint_version":1})).expect("empty V1");
+    single.entries = vec![resolved];
+    builder_preflight::validate(
+        tx,
+        &single,
+        locale,
+        media,
+        forms,
+        None,
+        true,
+        false,
+        allow_initial,
+        treat_as_new_stub,
+    )
+    .await
+    .map_err(|e| remap(e, &[root]))?;
+    if i < bp.entries.len() {
+        entries::upsert_entries_in_tx(
+            tx,
+            &single.entries,
+            locale,
+            &media.media_map,
+            forms,
+            package,
+        )
+        .await
+        .map_err(|e| remap(e, &[root]))?;
+    } else {
+        let j = i - bp.entries.len();
+        let mut p = bp.commerce.as_ref().unwrap().products[j].clone();
+        let resolved = single.entries.pop().unwrap();
+        p.fields = resolved.fields;
+        p.builder_blocks = resolved.builder_blocks;
+        commerce::apply_product_in_tx(tx, &p, j, locale, &media.media_map, forms, mode, package)
+            .await
+            .map_err(|e| remap(e, &[root]))?;
+    }
+    Ok(())
 }
 
 pub(super) async fn write(
@@ -88,62 +157,68 @@ pub(super) async fn write(
     let mut plan: Plan = references::plan(tx, bp, locale, None, None).await?;
     plan.check(expected)?;
     let products = references::products(bp);
-    let mut single: SiteBlueprintV1 =
-        serde_json::from_value(json!({"blueprint_version":1})).expect("empty V1");
     for &i in &std::mem::take(&mut plan.order) {
-        let entry = if i < bp.entries.len() {
-            &bp.entries[i]
-        } else {
-            &products[i - bp.entries.len()]
-        };
-        plan.ensure_ready(Some(i))?;
-        let resolved = plan.entry(i, entry)?;
-        let root = plan.path(i);
-        single.entries = vec![resolved];
-        builder_preflight::validate(
+        materialize_node(
             tx,
-            &single,
+            bp,
+            &products,
+            &plan,
+            i,
             locale,
             media,
             forms,
-            None,
-            true,
-            false,
+            mode,
+            package,
             allow_initial,
+            false,
         )
-        .await
-        .map_err(|e| remap(e, &[root]))?;
-        if i < bp.entries.len() {
-            entries::upsert_entries_in_tx(
+        .await?;
+        plan.written(tx, i).await?;
+    }
+    let cyclic = std::mem::take(&mut plan.cyclic);
+    if !cyclic.is_empty() {
+        let mut newly_stubbed = BTreeSet::new();
+        for &i in &cyclic {
+            let entry = if i < bp.entries.len() {
+                &bp.entries[i]
+            } else {
+                &products[i - bp.entries.len()]
+            };
+            let loc = entry.locale.as_deref().unwrap_or(locale);
+            if entries::ensure_cyclic_stub_in_tx(
                 tx,
-                &single.entries,
-                locale,
-                &media.media_map,
-                forms,
-                package,
+                &entry.content_type,
+                &entry.slug,
+                &entry.title,
+                loc,
+                entry.page_layout_key.as_deref(),
+                mode,
             )
-            .await
-            .map_err(|e| remap(e, &[root]))?;
-        } else {
-            let j = i - bp.entries.len();
-            let mut p = bp.commerce.as_ref().unwrap().products[j].clone();
-            let resolved = single.entries.pop().unwrap();
-            p.fields = resolved.fields;
-            p.builder_blocks = resolved.builder_blocks;
-            commerce::apply_product_in_tx(
+            .await?
+            {
+                newly_stubbed.insert(i);
+            }
+        }
+        for &i in &cyclic {
+            plan.written(tx, i).await?;
+        }
+        for &i in &cyclic {
+            materialize_node(
                 tx,
-                &p,
-                j,
+                bp,
+                &products,
+                &plan,
+                i,
                 locale,
-                &media.media_map,
+                media,
                 forms,
                 mode,
                 package,
+                allow_initial,
+                newly_stubbed.contains(&i),
             )
-            .await
-            .map_err(|e| remap(e, &[root]))?;
+            .await?;
         }
-        plan.written(tx, i).await?;
     }
     plan.check(expected)?;
     plan.ensure_ready(None)?;

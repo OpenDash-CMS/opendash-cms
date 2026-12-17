@@ -216,6 +216,13 @@ pub(crate) async fn try_render_commerce_fallback(
     let theme_assets = active
         .as_ref()
         .map_or_else(BTreeMap::new, theme_storage::ActiveTheme::asset_url_map);
+    let breadcrumbs = super::storefront_labels::build_storefront_breadcrumbs(
+        route,
+        &resolved_locale,
+        &locale_render_ctx.home_url,
+        &canonical_path,
+        &account_url,
+    );
     let pagination = PaginationView::empty();
     let search = SearchView::inactive_for_locale_ctx(&locale_ctx);
     let mut theme_context = content_render::build_public_theme_context(PublicThemeContextInput {
@@ -227,7 +234,7 @@ pub(crate) async fn try_render_commerce_fallback(
         menus: &menus,
         route_kind: "extension",
         route_path: Some(&canonical_path),
-        breadcrumbs: &[],
+        breadcrumbs: &breadcrumbs,
         pagination: &pagination,
         archive_url: None,
         previous_url: None,
@@ -325,7 +332,7 @@ pub(crate) async fn try_render_commerce_fallback(
             &site_opts,
             &locale_render_ctx,
             &menus,
-            &[],
+            &breadcrumbs,
             None,
             &theme_context,
             &resolved_locale,
@@ -346,6 +353,9 @@ pub(crate) async fn try_render_commerce_fallback(
     );
     if matches!(route, StorefrontRoute::Shop) {
         seo_view.robots = "index,follow".to_owned();
+    }
+    if let Some(bc_ld) = content_render::build_breadcrumb_json_ld(&breadcrumbs, site_ctx.origin) {
+        seo_view.json_ld.push(bc_ld);
     }
     let mut enqueued = crate::routes::public_content::enqueued_for_route(
         active.as_ref(),

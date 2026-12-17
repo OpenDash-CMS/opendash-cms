@@ -12253,6 +12253,14 @@ msgstr ""
 msgid "Referenced contact form ID is invalid."
 msgstr ""
 
+#: server:error:fields.invalid_contact_form_slug
+msgid "Referenced contact form slug is invalid."
+msgstr ""
+
+#: server:error:theme.missing_declared_asset
+msgid "Theme manifest declares an asset missing from package files"
+msgstr ""
+
 #: server:error:fields.content_type_not_found
 msgid "Referenced content type does not exist or is inactive."
 msgstr ""
@@ -25997,6 +26005,9 @@ msgid "Select Dropdown"
 msgstr ""
 
 msgid "Select Form"
+msgstr ""
+
+msgid "Form Slug"
 msgstr ""
 
 msgid "Select Pattern"

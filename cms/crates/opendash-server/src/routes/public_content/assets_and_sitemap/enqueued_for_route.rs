@@ -127,6 +127,7 @@ pub(crate) async fn render_not_found_response_for_locale(
             list_pages: None,
             search: &inactive_search,
             commerce: None,
+            main_catalog_runtime: None,
             current_customer: services.and_then(|s| s.current_customer.as_ref()),
             cart_token_hash: services.and_then(|s| s.cart_token_hash.as_deref()),
             cart_used: services.map(|s| s.cart_used.clone()),
@@ -376,7 +377,7 @@ pub(crate) async fn render_canonical_archive(
     let display_type_label =
         content_render::localized_core_content_type_label(&type_key, &schema.label, &locale);
     let breadcrumbs = content_render::archive_breadcrumbs(
-        content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
+        content_render::core_l10n(&locale).home_label.as_ref(),
         Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
         display_type_label,
         Some(canonical_base.clone()),
@@ -514,6 +515,7 @@ pub(crate) async fn render_canonical_archive(
             list_pages: None,
             search: &inactive_search,
             commerce: None,
+            main_catalog_runtime: None,
             current_customer: services.as_ref().and_then(|s| s.current_customer.as_ref()),
             cart_token_hash: services.as_ref().and_then(|s| s.cart_token_hash.as_deref()),
             cart_used: services.as_ref().map(|s| s.cart_used.clone()),
@@ -523,7 +525,7 @@ pub(crate) async fn render_canonical_archive(
         cache,
     )
     .await?;
-    let seo_view = seo::build_archive_seo_view_for_locale(
+    let mut seo_view = seo::build_archive_seo_view_for_locale(
         &db,
         &type_key,
         &locale,
@@ -532,6 +534,9 @@ pub(crate) async fn render_canonical_archive(
         &query,
     )
     .await?;
+    if let Some(ld) = content_render::build_breadcrumb_json_ld(&breadcrumbs, site_ctx.origin) {
+        seo_view.json_ld.push(ld);
+    }
     let type_class = format!("od-type-{type_key}");
     let mut enqueued = enqueued_for_route(active_v3.as_ref(), EnqueueCondition::Archive);
     apply_design_tokens_override(&mut enqueued, active_v3.as_ref(), &site_opts);

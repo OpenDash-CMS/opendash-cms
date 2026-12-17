@@ -20,6 +20,7 @@ pub(super) struct InspectionCaches {
     menus: BTreeMap<String, bool>,
     contact_forms_any: BTreeMap<i64, bool>,
     contact_forms_active: BTreeMap<i64, bool>,
+    contact_form_slugs_any: BTreeMap<String, bool>,
     template_parts: BTreeMap<String, bool>,
     valid_patterns: BTreeMap<i64, bool>,
     live_entries: BTreeMap<i64, Option<(String, String)>>,
@@ -47,6 +48,7 @@ impl InspectionCaches {
             menus: BTreeMap::new(),
             contact_forms_any: BTreeMap::new(),
             contact_forms_active: BTreeMap::new(),
+            contact_form_slugs_any: BTreeMap::new(),
             template_parts: BTreeMap::new(),
             valid_patterns: BTreeMap::new(),
             live_entries: BTreeMap::new(),
@@ -163,6 +165,27 @@ impl InspectionCaches {
         } else {
             self.contact_forms_any.insert(id, valid);
         }
+        Ok(valid)
+    }
+
+    pub(super) async fn form_slug_ok(
+        &mut self,
+        conn: &mut SqliteConnection,
+        slug: &str,
+    ) -> ApiResult<bool> {
+        if !opendash_core::id::valid_kebab_segment_with_limit(slug, 64) {
+            return Ok(false);
+        }
+        if let Some(&ok) = self.contact_form_slugs_any.get(slug) {
+            return Ok(ok);
+        }
+        let ok: i64 =
+            sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM contact_forms WHERE slug = ?)")
+                .bind(slug)
+                .fetch_one(&mut *conn)
+                .await?;
+        let valid = ok != 0;
+        self.contact_form_slugs_any.insert(slug.to_owned(), valid);
         Ok(valid)
     }
 

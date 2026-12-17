@@ -23167,6 +23167,16 @@
       "theme.changed_during_shop_render",
       "Giao diện đang bật đã thay đổi trong lúc dựng trang cửa hàng.",
       "Active theme changed while rendering shop template."
+    ],
+    [
+      "theme.missing_declared_asset",
+      "Manifest của theme khai báo tài nguyên không có trong gói.",
+      "Theme manifest declares an asset missing from package files"
+    ],
+    [
+      "fields.invalid_contact_form_slug",
+      "Slug form liên hệ không hợp lệ.",
+      "Referenced contact form slug is invalid."
     ]
   ],
   "templates": [

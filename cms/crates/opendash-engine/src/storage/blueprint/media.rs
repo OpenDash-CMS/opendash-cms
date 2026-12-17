@@ -22,6 +22,19 @@ pub(super) struct IngestedBlueprintMedia {
     pub metadata_patches: Vec<MediaMetadataPatch>,
 }
 
+pub(super) struct PreparedNewMedia {
+    pub key: String,
+    pub title: Option<String>,
+    pub alt: Option<String>,
+    pub decoded: crate::media::DecodedMedia,
+}
+
+pub(super) struct PreparedBlueprintMedia {
+    pub base: IngestedBlueprintMedia,
+    pub uploads_root: PathBuf,
+    pub new_items: Vec<PreparedNewMedia>,
+}
+
 fn val_err(path: impl Into<String>, message: impl Into<String>) -> BlueprintApplyError {
     BlueprintApplyError::Validation(vec![BlueprintFieldError {
         path: path.into(),
@@ -105,13 +118,21 @@ pub(super) fn resolve_safe_asset_file(
     Ok(canon_file)
 }
 
-pub(super) async fn preflight_and_ingest_media(
+fn resolve_uploads_root(themes_root: &Path, opts: &BlueprintApplyOptions) -> PathBuf {
+    opts.uploads_root.clone().unwrap_or_else(|| {
+        themes_root
+            .parent()
+            .map(|p| p.join("uploads"))
+            .unwrap_or_else(|| PathBuf::from("uploads"))
+    })
+}
+
+pub(super) async fn prepare_and_decode_media(
     db: &SqlitePool,
     themes_root: &Path,
     blueprint: &SiteBlueprintV1,
     opts: &BlueprintApplyOptions,
-    dry_run: bool,
-) -> Result<IngestedBlueprintMedia, BlueprintApplyError> {
+) -> Result<PreparedBlueprintMedia, BlueprintApplyError> {
     if opts.assets_root.is_none()
         && let Some((idx, _)) = blueprint
             .media
@@ -125,8 +146,13 @@ pub(super) async fn preflight_and_ingest_media(
         ));
     }
 
+    let uploads_root = resolve_uploads_root(themes_root, opts);
     if blueprint.media.is_empty() {
-        return Ok(IngestedBlueprintMedia::default());
+        return Ok(PreparedBlueprintMedia {
+            base: IngestedBlueprintMedia::default(),
+            uploads_root,
+            new_items: Vec::new(),
+        });
     }
 
     let canon_root = if let Some(root_dir) = opts.assets_root.as_deref() {
@@ -142,28 +168,38 @@ pub(super) async fn preflight_and_ingest_media(
         None
     };
 
-    let uploads_root = opts.uploads_root.clone().unwrap_or_else(|| {
-        themes_root
-            .parent()
-            .map(|p| p.join("uploads"))
-            .unwrap_or_else(|| PathBuf::from("uploads"))
-    });
-    let store = crate::media::MediaStore::new(uploads_root.clone());
-
-    let mut out = IngestedBlueprintMedia::default();
-    let loop_res = ingest_media_items(
+    let mut base = IngestedBlueprintMedia::default();
+    let mut new_items = Vec::new();
+    decode_media_items(
         db,
         None,
         canon_root.as_deref(),
-        &store,
         blueprint,
-        dry_run,
-        &mut out,
+        &mut base,
+        Some(&mut new_items),
     )
-    .await;
-    if let Err(err) = loop_res {
-        if !dry_run && !out.created_ids.is_empty() {
-            cleanup_unreferenced_media(db, uploads_root, &out.created_ids).await;
+    .await?;
+
+    Ok(PreparedBlueprintMedia {
+        base,
+        uploads_root,
+        new_items,
+    })
+}
+
+pub(super) async fn commit_prepared_media(
+    db: &SqlitePool,
+    prepared: PreparedBlueprintMedia,
+) -> Result<IngestedBlueprintMedia, BlueprintApplyError> {
+    let mut out = prepared.base;
+    if prepared.new_items.is_empty() {
+        return Ok(out);
+    }
+
+    let store = crate::media::MediaStore::new(prepared.uploads_root.clone());
+    if let Err(err) = commit_prepared_items(db, &store, prepared.new_items, &mut out).await {
+        if !out.created_ids.is_empty() {
+            cleanup_unreferenced_media(db, prepared.uploads_root, &out.created_ids).await;
         }
         return Err(err);
     }
@@ -171,26 +207,101 @@ pub(super) async fn preflight_and_ingest_media(
     Ok(out)
 }
 
+async fn commit_prepared_items(
+    db: &SqlitePool,
+    store: &crate::media::MediaStore,
+    new_items: Vec<PreparedNewMedia>,
+    out: &mut IngestedBlueprintMedia,
+) -> Result<(), BlueprintApplyError> {
+    for item in new_items {
+        let decoded = item.decoded;
+        let existing_id: Option<String> = sqlx::query_scalar(
+            "SELECT id FROM media_assets WHERE (id = ? OR content_sha256 = ?) AND lifecycle_state = 'active' LIMIT 1",
+        )
+        .bind(&decoded.id)
+        .bind(&decoded.id)
+        .fetch_optional(db)
+        .await?;
+        if let Some(id) = existing_id {
+            out.media_map.insert(item.key, id);
+            continue;
+        }
+
+        let fname = format!("{}.{}", item.key, decoded.extension);
+        let mut template = decoded.metadata(fname);
+        if let Some(title) = item.title.as_deref() {
+            template.title = sanitize_plain_text(title, 200);
+        }
+        if let Some(alt) = item.alt.as_deref() {
+            template.alt_text = sanitize_plain_text(alt, 500);
+        }
+
+        let stage_dir = store
+            .create_upload_staging_dir()
+            .await
+            .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?;
+        if let Err(err) = store.stage_image_bundle(&stage_dir, &decoded).await {
+            let _ = tokio::fs::remove_dir_all(&stage_dir).await;
+            return Err(BlueprintApplyError::Internal(err.1.to_string()));
+        }
+
+        let saved = crate::storage::media::allocate_with_ownership(
+            db,
+            store,
+            &template,
+            &stage_dir,
+            Some(&decoded),
+            &decoded.variants,
+        )
+        .await;
+        let (asset, created) = match saved {
+            Ok(a) => a,
+            Err(err) => {
+                let _ = tokio::fs::remove_dir_all(&stage_dir).await;
+                return Err(BlueprintApplyError::Internal(err.1.to_string()));
+            }
+        };
+
+        if created {
+            out.created_ids.push(asset.id.clone());
+        }
+        out.media_map.insert(item.key, asset.id);
+    }
+    Ok(())
+}
+
+pub(super) async fn preflight_and_ingest_media(
+    db: &SqlitePool,
+    themes_root: &Path,
+    blueprint: &SiteBlueprintV1,
+    opts: &BlueprintApplyOptions,
+    dry_run: bool,
+) -> Result<IngestedBlueprintMedia, BlueprintApplyError> {
+    let prepared = prepare_and_decode_media(db, themes_root, blueprint, opts).await?;
+    if dry_run {
+        return Ok(prepared.base);
+    }
+    commit_prepared_media(db, prepared).await
+}
+
 pub(super) async fn inspect_media(
     db: &SqlitePool,
     conn: &mut sqlx::SqliteConnection,
-    root: &Path,
+    _root: &Path,
     bp: &SiteBlueprintV1,
 ) -> Result<IngestedBlueprintMedia, BlueprintApplyError> {
     let mut media = IngestedBlueprintMedia::default();
-    let store = crate::media::MediaStore::new(root.to_owned());
-    ingest_media_items(db, Some(conn), None, &store, bp, true, &mut media).await?;
+    decode_media_items(db, Some(conn), None, bp, &mut media, None).await?;
     Ok(media)
 }
 
-async fn ingest_media_items(
+async fn decode_media_items(
     db: &SqlitePool,
     mut snapshot: Option<&mut sqlx::SqliteConnection>,
     canon_root: Option<&Path>,
-    store: &crate::media::MediaStore,
     blueprint: &SiteBlueprintV1,
-    dry_run: bool,
     out: &mut IngestedBlueprintMedia,
+    mut new_items: Option<&mut Vec<PreparedNewMedia>>,
 ) -> Result<(), BlueprintApplyError> {
     let mut cumulative_decoded_bytes = 0usize;
     let mut cumulative_file_bytes = 0usize;
@@ -300,63 +411,16 @@ async fn ingest_media_items(
             ));
         };
 
-        if dry_run {
-            out.planned_images.push(decoded.id.clone());
-            out.media_map.insert(item.key.clone(), decoded.id);
-            continue;
+        out.planned_images.push(decoded.id.clone());
+        out.media_map.insert(item.key.clone(), decoded.id.clone());
+        if let Some(items) = new_items.as_deref_mut() {
+            items.push(PreparedNewMedia {
+                key: item.key.clone(),
+                title: item.title.clone(),
+                alt: item.alt.clone(),
+                decoded,
+            });
         }
-
-        let existing_id: Option<String> = sqlx::query_scalar(
-            "SELECT id FROM media_assets WHERE (id = ? OR content_sha256 = ?) AND lifecycle_state = 'active' LIMIT 1",
-        )
-        .bind(&decoded.id)
-        .bind(&decoded.id)
-        .fetch_optional(db)
-        .await?;
-        if let Some(id) = existing_id {
-            out.media_map.insert(item.key.clone(), id);
-            continue;
-        }
-
-        let fname = format!("{}.{}", item.key, decoded.extension);
-        let mut template = decoded.metadata(fname);
-        if let Some(title) = item.title.as_deref() {
-            template.title = sanitize_plain_text(title, 200);
-        }
-        if let Some(alt) = item.alt.as_deref() {
-            template.alt_text = sanitize_plain_text(alt, 500);
-        }
-
-        let stage_dir = store
-            .create_upload_staging_dir()
-            .await
-            .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?;
-        if let Err(err) = store.stage_image_bundle(&stage_dir, &decoded).await {
-            let _ = tokio::fs::remove_dir_all(&stage_dir).await;
-            return Err(BlueprintApplyError::Internal(err.1.to_string()));
-        }
-
-        let saved = crate::storage::media::allocate_with_ownership(
-            db,
-            store,
-            &template,
-            &stage_dir,
-            Some(&decoded),
-            &decoded.variants,
-        )
-        .await;
-        let (asset, created) = match saved {
-            Ok(a) => a,
-            Err(err) => {
-                let _ = tokio::fs::remove_dir_all(&stage_dir).await;
-                return Err(BlueprintApplyError::Internal(err.1.to_string()));
-            }
-        };
-
-        if created {
-            out.created_ids.push(asset.id.clone());
-        }
-        out.media_map.insert(item.key.clone(), asset.id);
     }
 
     Ok(())

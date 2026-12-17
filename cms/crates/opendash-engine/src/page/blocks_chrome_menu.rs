@@ -253,6 +253,10 @@ pub(super) fn render_menu_block(
     let mut nav_cls = vec!["od-menu".to_owned(), "relative".to_owned()];
     let justify = align_justify_classes(&node.props, "left");
     let items_html = render_menu_items_html(&menu.items, max_depth, 1, is_vertical, item_style);
+    let has_submenus = items_html.contains("od-menu-sub");
+    if !is_preview && has_submenus {
+        budget.needs_blocks_js = true;
+    }
 
     if is_vertical {
         let ul_cls = format!("flex flex-col list-none p-0 {}", justify.join(" "));
@@ -333,4 +337,129 @@ pub(super) fn render_menu_block(
         nav_cls.join(" "),
         escape_html(&menu.title),
     )))
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+    use crate::content_render::{LocaleRenderContext, SiteContext};
+    use crate::storage::menu::MenuViewModel;
+
+    #[test]
+    fn vertical_and_popup_menus_with_submenus_set_needs_blocks_js() {
+        let child = MenuItemView {
+            id: 2,
+            label: "Guide".into(),
+            url: "/guide".into(),
+            is_active: false,
+            is_ancestor: false,
+            is_external: false,
+            depth: 1,
+            children: vec![],
+        };
+        let menu = MenuViewModel {
+            menu_id: 1,
+            menu_key: "main".into(),
+            title: "Main".into(),
+            items: vec![MenuItemView {
+                id: 1,
+                label: "Docs".into(),
+                url: "/docs".into(),
+                is_active: false,
+                is_ancestor: false,
+                is_external: false,
+                depth: 0,
+                children: vec![child],
+            }],
+            diagnostics: vec![],
+        };
+        let site = SiteContext {
+            title: "Shop",
+            tagline: "",
+            timezone: "UTC",
+            origin: "https://shop.example",
+            current_year: 2026,
+        };
+        let loc = LocaleRenderContext {
+            code: "vi".into(),
+            bcp47_tag: "vi".into(),
+            label: "Tiếng Việt".into(),
+            direction: "ltr".into(),
+            home_url: "/".into(),
+            search_url: "/search".into(),
+            alternates: vec![],
+        };
+        let menus_by_slot = BTreeMap::from([("primary".to_owned(), menu)]);
+        let menus_by_key = BTreeMap::new();
+        let td = TemplateRenderData {
+            site: &site,
+            site_logo: None,
+            locale: &loc,
+            menus_by_slot: &menus_by_slot,
+            menus_by_key: &menus_by_key,
+            breadcrumbs: &[],
+            pagination: None,
+            entry: None,
+            entry_schema: None,
+            entry_body_html: None,
+            entry_has_builder_body: false,
+            adjacent_entries_global: None,
+            adjacent_entries_same_taxonomy: None,
+            related_entries: &[],
+            archive_entries: &[],
+            archive_taxonomy_filters: &[],
+            active_term_id: None,
+            content_type: None,
+            term: None,
+            is_preview: false,
+            query_bridge: None,
+        };
+        let l10n = crate::content_render::core_l10n("vi");
+
+        for (layout, in_popup) in [("vertical", false), ("horizontal", true)] {
+            let mut node = BlockNode {
+                id: "m1".into(),
+                block_id: "core/menu".into(),
+                props: Default::default(),
+                meta: None,
+                children: vec![],
+            };
+            node.props.insert("source_mode".into(), json!("slot"));
+            node.props.insert("slot_key".into(), json!("primary"));
+            node.props.insert("layout".into(), json!(layout));
+
+            let mut pub_budget = RenderBudget::default();
+            let pub_html = render_menu_block(
+                &node,
+                "sc",
+                Some(&td),
+                &l10n,
+                in_popup,
+                false,
+                &mut pub_budget,
+            )
+            .unwrap()
+            .unwrap();
+            assert!(pub_html.contains("od-menu-sub"));
+            assert!(
+                pub_budget.needs_blocks_js,
+                "layout={layout} in_popup={in_popup} must require blocks JS"
+            );
+
+            let mut prev_budget = RenderBudget::default();
+            let _ = render_menu_block(
+                &node,
+                "sc",
+                Some(&td),
+                &l10n,
+                in_popup,
+                true,
+                &mut prev_budget,
+            )
+            .unwrap();
+            assert!(!prev_budget.needs_blocks_js);
+        }
+    }
 }
