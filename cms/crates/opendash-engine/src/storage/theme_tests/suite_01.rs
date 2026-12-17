@@ -255,3 +255,108 @@ async fn candidate_order_covers_layout_page_taxonomy_not_found_and_parts() {
     ));
     db.close().await;
 }
+
+#[tokio::test]
+async fn candidate_builders_skip_non_kebab_selector_slugs_without_failing() {
+    let long_slug = "a".repeat(65);
+    for slug in ["2026-annual-report", long_slug.as_str()] {
+        let single = build_candidates(&PublicTemplateContext::Single {
+            content_type: "post".into(),
+            entry_id: 42,
+            slug: slug.into(),
+            custom_template_key: None,
+        })
+        .unwrap();
+        assert_eq!(
+            single
+                .iter()
+                .map(|c| c.canonical_key().unwrap())
+                .collect::<Vec<_>>(),
+            [
+                "single:type:post:id:42",
+                "single:type:post",
+                "single",
+                "singular"
+            ]
+        );
+
+        let taxonomy = build_candidates(&PublicTemplateContext::Taxonomy {
+            taxonomy: "category".into(),
+            term_id: 17,
+            slug: slug.into(),
+        })
+        .unwrap();
+        assert_eq!(
+            taxonomy
+                .iter()
+                .map(|c| c.canonical_key().unwrap())
+                .collect::<Vec<_>>(),
+            [
+                "taxonomy:key:category:id:17",
+                "taxonomy:key:category",
+                "taxonomy",
+                "archive",
+                "index",
+            ]
+        );
+    }
+
+    let tmp = TempDirGuard::new("non-kebab-reset-chain");
+    let db = init_db(&tmp.path().join("site.sqlite")).await.unwrap();
+    let entry_id: i64 = sqlx::query_scalar(
+        "INSERT INTO content_entries(content_type_key,locale,translation_group_id,slug,title,values_json,publication_status)
+         VALUES ('post',(SELECT code FROM site_locales WHERE is_default=1),'g-num','2026-reset-post','Post','{}','published')
+         RETURNING id",
+    )
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    let mut single_id_target = target(Kind::Single);
+    single_id_target.content_type = Some("post".into());
+    single_id_target.entry_id = Some(entry_id);
+    let single_chain = build_reset_candidate_chain(&db, &single_id_target)
+        .await
+        .unwrap();
+    assert_eq!(
+        single_chain
+            .iter()
+            .map(|c| c.canonical_key().unwrap())
+            .collect::<Vec<_>>(),
+        [
+            format!("single:type:post:id:{entry_id}"),
+            "single:type:post".to_string(),
+            "single".to_string(),
+            "singular".to_string(),
+            "index".to_string(),
+        ]
+    );
+
+    let term_id: i64 = sqlx::query_scalar(
+        "INSERT INTO taxonomy_terms(kind,locale,translation_group_id,name,slug)
+         VALUES ('category',(SELECT code FROM site_locales WHERE is_default=1),'tg-num','2026 Deals','2026-deals')
+         RETURNING id",
+    )
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    let mut term_id_target = target(Kind::Taxonomy);
+    term_id_target.taxonomy = Some("category".into());
+    term_id_target.term_id = Some(term_id);
+    let term_chain = build_reset_candidate_chain(&db, &term_id_target)
+        .await
+        .unwrap();
+    assert_eq!(
+        term_chain
+            .iter()
+            .map(|c| c.canonical_key().unwrap())
+            .collect::<Vec<_>>(),
+        [
+            format!("taxonomy:key:category:id:{term_id}"),
+            "taxonomy:key:category".to_string(),
+            "taxonomy".to_string(),
+            "archive".to_string(),
+            "index".to_string(),
+        ]
+    );
+    db.close().await;
+}

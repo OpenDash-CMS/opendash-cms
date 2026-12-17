@@ -92,10 +92,12 @@ pub fn build_candidates(context: &PublicTemplateContext) -> ApiResult<Vec<Templa
             specific.content_type = Some(content_type.clone());
             specific.entry_id = Some(*entry_id);
             result.push(specific);
-            let mut slugged = candidate(K::Single);
-            slugged.content_type = Some(content_type.clone());
-            slugged.selector_slug = Some(slug.clone());
-            result.push(slugged);
+            if opendash_core::id::valid_kebab_segment_with_limit(slug, 64) {
+                let mut slugged = candidate(K::Single);
+                slugged.content_type = Some(content_type.clone());
+                slugged.selector_slug = Some(slug.clone());
+                result.push(slugged);
+            }
             let mut typed = candidate(K::Single);
             typed.content_type = Some(content_type.clone());
             result.push(typed);
@@ -118,10 +120,12 @@ pub fn build_candidates(context: &PublicTemplateContext) -> ApiResult<Vec<Templa
             specific.taxonomy = Some(taxonomy.clone());
             specific.term_id = Some(*term_id);
             result.push(specific);
-            let mut slugged = candidate(K::Taxonomy);
-            slugged.taxonomy = Some(taxonomy.clone());
-            slugged.selector_slug = Some(slug.clone());
-            result.push(slugged);
+            if opendash_core::id::valid_kebab_segment_with_limit(slug, 64) {
+                let mut slugged = candidate(K::Taxonomy);
+                slugged.taxonomy = Some(taxonomy.clone());
+                slugged.selector_slug = Some(slug.clone());
+                result.push(slugged);
+            }
             let mut typed = candidate(K::Taxonomy);
             typed.taxonomy = Some(taxonomy.clone());
             result.push(typed);
@@ -187,7 +191,9 @@ pub(in crate::storage) async fn build_reset_candidate_chain_for_locale_in_conn(
                 .bind(content_type)
                 .fetch_optional(&mut *conn)
                 .await?;
-                if let Some(selector_slug) = slug {
+                if let Some(selector_slug) =
+                    slug.filter(|s| opendash_core::id::valid_kebab_segment_with_limit(s, 64))
+                {
                     let mut slugged = candidate(K::Single);
                     slugged.content_type = Some(content_type.to_owned());
                     slugged.selector_slug = Some(selector_slug);
@@ -225,7 +231,9 @@ pub(in crate::storage) async fn build_reset_candidate_chain_for_locale_in_conn(
                         .bind(taxonomy)
                         .fetch_optional(&mut *conn)
                         .await?;
-                if let Some(selector_slug) = slug {
+                if let Some(selector_slug) =
+                    slug.filter(|s| opendash_core::id::valid_kebab_segment_with_limit(s, 64))
+                {
                     let mut slugged = candidate(K::Taxonomy);
                     slugged.taxonomy = Some(taxonomy.to_owned());
                     slugged.selector_slug = Some(selector_slug);
