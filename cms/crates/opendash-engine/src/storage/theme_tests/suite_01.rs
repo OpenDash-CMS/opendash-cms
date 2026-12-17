@@ -258,6 +258,7 @@ async fn candidate_order_covers_layout_page_taxonomy_not_found_and_parts() {
 
 #[tokio::test]
 async fn candidate_builders_skip_non_kebab_selector_slugs_without_failing() {
+    use crate::storage::overrides::build_reset_candidate_chain;
     let long_slug = "a".repeat(65);
     for slug in ["2026-annual-report", long_slug.as_str()] {
         let single = build_candidates(&PublicTemplateContext::Single {
