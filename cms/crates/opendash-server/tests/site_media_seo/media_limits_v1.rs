@@ -36,12 +36,21 @@ fn noisy_png_over_64kib() -> Vec<u8> {
     let mut img = RgbaImage::new(240, 240);
     for (x, y, pixel) in img.enumerate_pixels_mut() {
         let v = x.wrapping_mul(73) ^ y.wrapping_mul(139) ^ (x ^ y).wrapping_mul(31);
-        *pixel = Rgba([(v & 0xff) as u8, ((v >> 3) & 0xff) as u8, ((v >> 6) & 0xff) as u8, 255]);
+        *pixel = Rgba([
+            (v & 0xff) as u8,
+            ((v >> 3) & 0xff) as u8,
+            ((v >> 6) & 0xff) as u8,
+            255,
+        ]);
     }
     let mut buf = Vec::new();
     img.write_to(&mut Cursor::new(&mut buf), ImageFormat::Png)
         .unwrap();
-    assert!(buf.len() > 64 * 1024, "expected noisy PNG > 64 KiB, got {}", buf.len());
+    assert!(
+        buf.len() > 64 * 1024,
+        "expected noisy PNG > 64 KiB, got {}",
+        buf.len()
+    );
     buf
 }
 
@@ -71,9 +80,16 @@ async fn api_v1_media_allows_up_to_12mib_while_non_media_keeps_64kib_cap() {
         .unwrap();
     let status = ok_resp.status();
     let body_text = ok_resp.text().await.unwrap();
-    assert_eq!(status, StatusCode::CREATED, "POST /api/v1/media failed: {body_text}");
+    assert_eq!(
+        status,
+        StatusCode::CREATED,
+        "POST /api/v1/media failed: {body_text}"
+    );
     let created: Value = serde_json::from_str(&body_text).unwrap();
-    assert!(created["id"].as_str().is_some_and(|s| !s.is_empty()), "{created}");
+    assert!(
+        created["id"].as_str().is_some_and(|s| !s.is_empty()),
+        "{created}"
+    );
 
     // 2. Non-media POST without custom limit still enforces 64 KiB MAX_ZIP_BYTES.
     let big_theme = serde_json::to_vec(&json!({

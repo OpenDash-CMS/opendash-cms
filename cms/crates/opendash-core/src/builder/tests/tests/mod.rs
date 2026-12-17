@@ -229,7 +229,12 @@ fn contact_form_accepts_form_slug_and_rejects_empty_or_invalid_slug() {
 
     let empty_form = BuilderDocument {
         schema_version: 1,
-        blocks: vec![node("cf-empty", "core/contact-form", serde_json::json!({}), vec![])],
+        blocks: vec![node(
+            "cf-empty",
+            "core/contact-form",
+            serde_json::json!({}),
+            vec![],
+        )],
     };
     assert!(empty_form.validate_for_save(&catalog, &ctx, None).is_err());
 }

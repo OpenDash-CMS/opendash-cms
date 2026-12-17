@@ -38,6 +38,8 @@ pub struct MainCatalogRuntimeContext {
     pub on_sale: bool,
     pub sort: Option<String>,
     pub page: i64,
+    pub locked_taxonomy: Option<(String, String)>,
+    pub catalog_base_url: Option<String>,
 }
 
 fn clean_param(raw: Option<&str>) -> Option<String> {
@@ -114,15 +116,44 @@ impl MainCatalogRuntimeContext {
             on_sale,
             sort,
             page: page.max(1),
+            locked_taxonomy: None,
+            catalog_base_url: None,
         })
     }
 
+    pub fn locked_kind(&self) -> Option<&str> {
+        self.locked_taxonomy.as_ref().map(|(k, _)| k.as_str())
+    }
+
+    pub fn with_locked_taxonomy(
+        mut self,
+        kind: impl Into<String>,
+        slug: impl Into<String>,
+        base_url: impl Into<String>,
+    ) -> Self {
+        let kind = kind.into();
+        let slug = slug.into();
+        self.catalog_base_url = Some(base_url.into());
+        if !slug.is_empty() {
+            match kind.as_str() {
+                "product_cat" => self.category = Some(slug.clone()),
+                "product_tag" => self.tag = Some(slug.clone()),
+                "product_brand" => self.selection.brand = Some(slug.clone()),
+                "product_collection" => self.selection.collection = Some(slug.clone()),
+                _ => {}
+            }
+        }
+        self.locked_taxonomy = Some((kind, slug));
+        self
+    }
+
     pub fn has_active_filters(&self) -> bool {
+        let locked_kind = self.locked_kind();
         self.q.is_some()
-            || self.category.is_some()
-            || self.tag.is_some()
-            || self.selection.brand.is_some()
-            || self.selection.collection.is_some()
+            || (self.category.is_some() && locked_kind != Some("product_cat"))
+            || (self.tag.is_some() && locked_kind != Some("product_tag"))
+            || (self.selection.brand.is_some() && locked_kind != Some("product_brand"))
+            || (self.selection.collection.is_some() && locked_kind != Some("product_collection"))
             || !self.selection.attrs.is_empty()
             || self.selection.stars.is_some()
             || self.raw_min.is_some()
@@ -164,14 +195,24 @@ impl MainCatalogRuntimeContext {
     }
 
     pub fn page_url(&self, base_url: &str, page: i64) -> String {
+        let locked_kind = self.locked_kind();
         let mut ser = url::form_urlencoded::Serializer::new(String::new());
         for (k, v) in self.selection.pairs() {
+            if (locked_kind == Some("product_brand") && k == "brand")
+                || (locked_kind == Some("product_collection") && k == "collection")
+            {
+                continue;
+            }
             ser.append_pair(&k, &v);
         }
-        if let Some(ref v) = self.category {
+        if locked_kind != Some("product_cat")
+            && let Some(ref v) = self.category
+        {
             ser.append_pair("category", v);
         }
-        if let Some(ref v) = self.tag {
+        if locked_kind != Some("product_tag")
+            && let Some(ref v) = self.tag
+        {
             ser.append_pair("tag", v);
         }
         if let Some(ref v) = self.q {
@@ -204,17 +245,27 @@ impl MainCatalogRuntimeContext {
     }
 
     pub fn active_chip_links(&self, base_url: &str) -> Vec<(String, String)> {
+        let locked_kind = self.locked_kind();
         let mut pairs = Vec::new();
         if let Some(ref q) = self.q {
             pairs.push(("q".to_owned(), q.clone()));
         }
-        if let Some(ref c) = self.category {
+        if locked_kind != Some("product_cat")
+            && let Some(ref c) = self.category
+        {
             pairs.push(("category".to_owned(), c.clone()));
         }
-        if let Some(ref t) = self.tag {
+        if locked_kind != Some("product_tag")
+            && let Some(ref t) = self.tag
+        {
             pairs.push(("tag".to_owned(), t.clone()));
         }
         for (k, v) in self.selection.pairs() {
+            if (locked_kind == Some("product_brand") && k == "brand")
+                || (locked_kind == Some("product_collection") && k == "collection")
+            {
+                continue;
+            }
             pairs.push((k, v));
         }
         if let Some(ref v) = self.raw_min {

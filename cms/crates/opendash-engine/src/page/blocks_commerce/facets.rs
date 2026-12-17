@@ -2,11 +2,15 @@ use super::super::escape_html as esc;
 use super::{BlockNode, BuilderRenderContext};
 
 pub(super) fn render(state: &BuilderRenderContext, node: &BlockNode, vi: bool) -> String {
-    let shop = esc(&super::storefront_url(
-        state,
-        opendash_core::commerce::StorefrontSlugRole::Shop,
-    ));
     let rt = state.commerce.main_catalog_runtime.as_ref();
+    let raw_base = rt
+        .and_then(|r| r.catalog_base_url.as_deref())
+        .map(str::to_owned)
+        .unwrap_or_else(|| {
+            super::storefront_url(state, opendash_core::commerce::StorefrontSlugRole::Shop)
+        });
+    let base_href = esc(&raw_base);
+    let locked_kind = rt.and_then(|r| r.locked_kind());
     let text = node
         .props
         .get("label")
@@ -21,28 +25,25 @@ pub(super) fn render(state: &BuilderRenderContext, node: &BlockNode, vi: bool) -
         let chips = rt
             .filter(|r| r.has_active_filters())
             .map(|r| {
-                r.active_chip_links(&super::storefront_url(
-                    state,
-                    opendash_core::commerce::StorefrontSlugRole::Shop,
-                ))
-                .into_iter()
-                .map(|(lbl, url)| {
-                    format!(
-                        "<a class=\"od-active-filter-chip\" href=\"{}\">&times; {}</a>",
-                        esc(&url),
-                        esc(&lbl)
-                    )
-                })
-                .collect::<Vec<_>>()
-                .join(" ")
+                r.active_chip_links(&raw_base)
+                    .into_iter()
+                    .map(|(lbl, url)| {
+                        format!(
+                            "<a class=\"od-active-filter-chip\" href=\"{}\">&times; {}</a>",
+                            esc(&url),
+                            esc(&lbl)
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" ")
             })
             .unwrap_or_default();
         return format!(
-            "<nav class=\"od-active-filters flex flex-wrap items-center gap-2 text-xs\" data-od-active-filters><a class=\"underline\" href=\"{shop}\">{reset}</a>{chips}</nav>"
+            "<nav class=\"od-active-filters flex flex-wrap items-center gap-2 text-xs\" data-od-active-filters><a class=\"underline\" href=\"{base_href}\">{reset}</a>{chips}</nav>"
         );
     }
     let mut html = format!(
-        "<form class=\"od-commerce-facets\" data-od-facets action=\"{shop}\" method=\"get\">"
+        "<form class=\"od-commerce-facets\" data-od-facets action=\"{base_href}\" method=\"get\">"
     );
     if node.block_id == "core/product-sort" {
         let active_sort = rt.and_then(|r| r.sort.as_deref()).unwrap_or("");
@@ -68,7 +69,7 @@ pub(super) fn render(state: &BuilderRenderContext, node: &BlockNode, vi: bool) -
         } else {
             "<details open class=\"space-y-3\"><summary class=\"font-semibold cursor-pointer\">Filters</summary>"
         });
-        if !state.commerce.filter_categories.is_empty() {
+        if locked_kind != Some("product_cat") && !state.commerce.filter_categories.is_empty() {
             let active_cat = rt.and_then(|r| r.category.as_deref()).unwrap_or("");
             let cat_lbl = if vi { "Danh mục" } else { "Category" };
             html.push_str(&format!(
@@ -89,7 +90,16 @@ pub(super) fn render(state: &BuilderRenderContext, node: &BlockNode, vi: bool) -
             html.push_str("</select></fieldset>");
         }
         for group in &state.commerce.facets {
-            let key = esc(group["key"].as_str().unwrap_or_default());
+            let raw_key = group["key"].as_str().unwrap_or_default();
+            if matches!(
+                (locked_kind, raw_key),
+                (Some("product_tag"), "tag" | "product_tag")
+                    | (Some("product_brand"), "brand")
+                    | (Some("product_collection"), "collection")
+            ) {
+                continue;
+            }
+            let key = esc(raw_key);
             let title = esc(group["label"].as_str().unwrap_or_default());
             let single = group["single"].as_bool() == Some(true);
             html.push_str(&format!("<fieldset class=\"mt-3\"><legend class=\"text-xs font-semibold uppercase tracking-wide text-od-muted mb-1\">{title}</legend>"));

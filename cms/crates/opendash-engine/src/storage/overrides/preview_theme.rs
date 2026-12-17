@@ -114,8 +114,7 @@ async fn load_preview_source(
         &revision.revision_digest,
         &revision.provenance_json,
     );
-    let paths: std::collections::BTreeSet<String> =
-        revision.file_digests.keys().cloned().collect();
+    let paths: std::collections::BTreeSet<String> = revision.file_digests.keys().cloned().collect();
     let Ok(manifest) = crate::storage::theme::resolve_revision_manifest_from_paths(
         &raw_manifest,
         &paths,

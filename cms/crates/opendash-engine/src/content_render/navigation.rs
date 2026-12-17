@@ -147,7 +147,10 @@ pub fn build_breadcrumb_json_ld(
                 serde_json::Value::String("ListItem".to_owned()),
             );
             obj.insert("position".to_owned(), serde_json::json!(idx + 1));
-            obj.insert("name".to_owned(), serde_json::Value::String(item.name.clone()));
+            obj.insert(
+                "name".to_owned(),
+                serde_json::Value::String(item.name.clone()),
+            );
             if let Some(raw_url) = item.url.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
                 let resolved = if raw_url.starts_with("https://") || raw_url.starts_with("http://")
                 {

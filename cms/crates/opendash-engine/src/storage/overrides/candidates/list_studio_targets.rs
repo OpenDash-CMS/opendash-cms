@@ -206,6 +206,9 @@ pub async fn list_studio_targets(
     .fetch_all(db)
     .await?;
     for (tax_key, tax_label) in public_taxonomies {
+        if !commerce_enabled && matches!(tax_key.as_str(), "product_cat" | "product_tag") {
+            continue;
+        }
         let mut tax_target = candidate(K::Taxonomy);
         tax_target.taxonomy = Some(tax_key);
         push_studio_target_item(
@@ -237,7 +240,10 @@ pub async fn list_studio_targets(
             // Declared slug-specific roots must be addressable before their
             // first save, just like generic and custom roots.
             let target = tpl.candidate();
-            if !commerce_enabled && !non_core_product_archive && is_commerce_shop_target(&target) {
+            if !commerce_enabled
+                && ((!non_core_product_archive && is_commerce_shop_target(&target))
+                    || is_commerce_taxonomy_target(&target))
+            {
                 continue;
             }
             let key = tpl.canonical_key().map_err(ApiError::bad_request)?;
@@ -265,7 +271,10 @@ pub async fn list_studio_targets(
     }
 
     for row in &overrides_list {
-        if !commerce_enabled && !non_core_product_archive && is_commerce_shop_target(&row.target) {
+        if !commerce_enabled
+            && ((!non_core_product_archive && is_commerce_shop_target(&row.target))
+                || is_commerce_taxonomy_target(&row.target))
+        {
             continue;
         }
         push_studio_target_item(

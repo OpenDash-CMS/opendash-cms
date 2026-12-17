@@ -89,7 +89,8 @@ pub(crate) async fn try_render_builder_shop(
         canonical_path,
         "",
     );
-    if let Some(bc_ld) = content_render::build_breadcrumb_json_ld(&shop_breadcrumbs, site_ctx.origin)
+    if let Some(bc_ld) =
+        content_render::build_breadcrumb_json_ld(&shop_breadcrumbs, site_ctx.origin)
     {
         seo_view.json_ld.push(bc_ld);
     }

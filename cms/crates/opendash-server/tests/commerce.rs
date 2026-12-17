@@ -28,3 +28,5 @@ mod storefront_and_blocks;
 mod storefront_breadcrumbs;
 #[path = "commerce/storefront_ux_and_media.rs"]
 mod storefront_ux_and_media;
+#[path = "commerce/taxonomy_builder_hydration.rs"]
+mod taxonomy_builder_hydration;

@@ -1,13 +1,71 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use opendash_core::{
-    blueprint::{BlueprintEntrySpec, BlueprintFieldError},
+    blueprint::{BlueprintApplyMode, BlueprintEntrySpec, BlueprintFieldError},
     builder::BuilderDocument,
 };
 use serde_json::{Value, json};
 use sqlx::{Sqlite, Transaction};
 
 use super::{BlueprintApplyError, forms::resolve_blueprint_placeholders};
+
+/// Ensures an uncommitted DB identity exists inside `tx` for a cyclic blueprint row.
+/// Returns `true` when a brand-new `'draft'` stub was inserted; `false` when an
+/// existing active row was reused without mutation under `Upsert`.
+pub(super) async fn ensure_cyclic_stub_in_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    content_type: &str,
+    slug: &str,
+    title: &str,
+    loc: &str,
+    page_layout_key: Option<&str>,
+    mode: BlueprintApplyMode,
+) -> Result<bool, BlueprintApplyError> {
+    let trashed_id: Option<i64> = sqlx::query_scalar(
+        "SELECT id FROM content_entries WHERE content_type_key = ? AND slug = ? AND locale = ? AND trashed_at IS NOT NULL LIMIT 1",
+    )
+    .bind(content_type)
+    .bind(slug)
+    .bind(loc)
+    .fetch_optional(&mut **tx)
+    .await?;
+    if trashed_id.is_some() {
+        return Err(BlueprintApplyError::Conflict(format!(
+            "Entry '{content_type}/{slug}' is currently in Trash for locale '{loc}'.",
+        )));
+    }
+    let existing_id: Option<i64> = sqlx::query_scalar(
+        "SELECT id FROM content_entries WHERE content_type_key = ? AND slug = ? AND locale = ? AND trashed_at IS NULL",
+    )
+    .bind(content_type)
+    .bind(slug)
+    .bind(loc)
+    .fetch_optional(&mut **tx)
+    .await?;
+    if existing_id.is_some() {
+        if mode == BlueprintApplyMode::CreateOnly {
+            return Err(BlueprintApplyError::Conflict(format!(
+                "Entry '{content_type}/{slug}' already exists.",
+            )));
+        }
+        return Ok(false);
+    }
+    let tg = format!("bp-{content_type}-{slug}");
+    sqlx::query(
+        "INSERT INTO content_entries
+            (content_type_key, locale, translation_group_id, slug, title, values_json, publication_status, content_mode, page_layout_key)
+         VALUES (?, ?, ?, ?, ?, '{}', 'draft', 'editor', ?)",
+    )
+    .bind(content_type)
+    .bind(loc)
+    .bind(&tg)
+    .bind(slug)
+    .bind(title)
+    .bind(page_layout_key)
+    .execute(&mut **tx)
+    .await?;
+    Ok(true)
+}
 
 pub(super) async fn upsert_entries_in_tx(
     tx: &mut Transaction<'_, Sqlite>,

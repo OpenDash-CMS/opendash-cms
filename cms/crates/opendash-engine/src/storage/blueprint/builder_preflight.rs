@@ -259,6 +259,7 @@ pub(super) async fn validate(
     final_check: bool,
     deferred: bool,
     allow_initial: bool,
+    treat_as_new_stub: bool,
 ) -> Result<()> {
     if let Some(opts) = bp.theme.as_ref().and_then(|t| t.options.as_ref()) {
         let specs = option_specs(conn, next).await?;
@@ -338,7 +339,7 @@ pub(super) async fn validate(
         let check_policy = |doc: Option<&BuilderDocument>| -> Result<()> {
             use crate::storage::builder::policy_guard::{guard, guard_body};
             use opendash_core::builder::PolicyIntent;
-            let intent = if allow_initial && prior.is_none() {
+            let intent = if allow_initial && (prior.is_none() || treat_as_new_stub) {
                 PolicyIntent::AdminCreate
             } else {
                 PolicyIntent::Preserve

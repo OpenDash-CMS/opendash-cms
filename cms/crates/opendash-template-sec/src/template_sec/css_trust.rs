@@ -443,5 +443,7 @@ fn commerce_css_marker_is_forbidden_internal_marker() {
     assert!(contains_forbidden_internal_marker(
         "<head><!--OD_COMMERCE_CSS_SLOT--></head>"
     ));
-    assert!(contains_forbidden_block_marker("<!--OD_COMMERCE_CSS_SLOT-->"));
+    assert!(contains_forbidden_block_marker(
+        "<!--OD_COMMERCE_CSS_SLOT-->"
+    ));
 }

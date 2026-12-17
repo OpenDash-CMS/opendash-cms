@@ -43,7 +43,8 @@ pub async fn preview_studio_with_cache_and_locale(
         builder::read_render_context_for_locale_tx(&mut tx, Some(&effective_locale), true, None)
             .await?;
     overlay_preview_theme_blocks_on_state(&mut state, active.as_ref());
-    state.commerce.is_shop_template_preview = is_commerce_shop_target(&data_target);
+    state.commerce.is_shop_template_preview =
+        is_commerce_shop_target(&data_target) || is_commerce_taxonomy_target(&data_target);
     let mut options_richtext_nonces = template_sec::RichTextNonceTable::default();
     let (general, pub_settings, site_options, options, menus) = build_preview_context_in_tx(
         &mut tx,
@@ -119,6 +120,13 @@ pub async fn preview_studio_with_cache_and_locale(
         preview_term,
         &effective_locale,
         Some(&mut shared_rb.richtext_nonces),
+    )
+    .await?;
+    configure_commerce_taxonomy_preview_state_in_tx(
+        &mut tx,
+        &data_target,
+        resolved_term.as_ref(),
+        &mut state,
     )
     .await?;
     shared_rb.richtext_nonces.extend(options_richtext_nonces);

@@ -109,7 +109,8 @@ pub async fn resolve_contact_forms_in_tx(
                     Some(found) => Some(found),
                     None => match slug_opt.as_deref() {
                         Some(slug) => {
-                            crate::storage::contact::get_form_by_slug_in_conn(&mut *tx, slug).await?
+                            crate::storage::contact::get_form_by_slug_in_conn(&mut *tx, slug)
+                                .await?
                         }
                         None => None,
                     },

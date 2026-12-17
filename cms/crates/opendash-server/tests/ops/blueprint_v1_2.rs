@@ -1,0 +1,510 @@
+use std::{
+    net::SocketAddr,
+    path::PathBuf,
+    sync::Arc,
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
+
+use opendash_engine::{
+    backup::BackupRuntimeRegistry,
+    cache::{ExtensionRenderCache, SiteCacheEpoch},
+    config::{RecoveryState, RuntimeConfigV1},
+    hooks::HookDispatcher,
+    l10n::CatalogRegistry,
+    media::MediaStore,
+    operations::SiteCoordinator,
+    page::BlockTemplateCache,
+    paths::SitePaths,
+    plugin::PluginManager,
+    state::AppState,
+    storage::{self, operations::OperationKind},
+};
+use opendash_server::app::build_router_with_themes_root;
+use reqwest::{Client, Response, StatusCode, header};
+use serde_json::{Value, json};
+use sqlx::SqlitePool;
+
+struct BlueprintSite {
+    root: PathBuf,
+    db: SqlitePool,
+    coordinator: Arc<SiteCoordinator>,
+    origin: String,
+    http: Client,
+    cookie: String,
+    csrf: String,
+    server: tokio::task::JoinHandle<()>,
+}
+
+impl Drop for BlueprintSite {
+    fn drop(&mut self) {
+        self.server.abort();
+        let _ = std::fs::remove_dir_all(&self.root);
+    }
+}
+
+impl BlueprintSite {
+    async fn start(label: &str) -> Self {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let raw_root =
+            std::env::temp_dir().join(format!("od-bp-v12-{label}-{}-{nanos}", std::process::id()));
+        std::fs::create_dir_all(&raw_root).unwrap();
+        let root = std::fs::canonicalize(&raw_root).unwrap();
+        let paths = SitePaths::from_parts(root.clone(), root.join("database/opendash.sqlite"));
+        for dir in [
+            root.join("database"),
+            paths.themes_dir(),
+            paths.uploads_dir(),
+            paths.plugins_dir(),
+            paths.runtime_dir(),
+        ] {
+            std::fs::create_dir_all(&dir).unwrap();
+        }
+        let coordinator = Arc::new(SiteCoordinator::acquire(paths.clone()).unwrap());
+        let db = storage::init_db(paths.db_path()).await.unwrap();
+        storage::theme::ensure_default_starter_theme(&db, &paths.themes_dir())
+            .await
+            .unwrap();
+        let recovery = RecoveryState::new(false);
+        let plugins =
+            Arc::new(PluginManager::new(db.clone(), false).with_recovery_state(recovery.clone()));
+        let state = AppState {
+            db: db.clone(),
+            ui_locale: Arc::new(std::sync::RwLock::new(None)),
+            plugin_manager: plugins.clone(),
+            hooks: Arc::new(HookDispatcher::new(plugins)),
+            media_store: Arc::new(MediaStore::new(paths.uploads_dir())),
+            content_registry: Arc::new(tokio::sync::RwLock::new(
+                storage::content::load_content_type_catalog(&db)
+                    .await
+                    .unwrap(),
+            )),
+            coordinator: coordinator.clone(),
+            backup_registry: Arc::new(BackupRuntimeRegistry::new()),
+            block_template_cache: BlockTemplateCache::global().clone(),
+            site_cache_epoch: Arc::clone(SiteCacheEpoch::global()),
+            render_cache: Arc::new(ExtensionRenderCache::new()),
+            catalog_registry: Arc::new(CatalogRegistry::new_empty()),
+            recovery: recovery.clone(),
+            runtime_config: RuntimeConfigV1::load(&paths).unwrap(),
+            updates_service: Arc::new(opendash_engine::updates::UpdatesService::from_env(recovery)),
+        };
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let origin = format!("http://{addr}");
+        let router = build_router_with_themes_root(state, addr.to_string(), paths.themes_dir());
+        let server = tokio::spawn(async move {
+            axum::serve(
+                listener,
+                router.into_make_service_with_connect_info::<SocketAddr>(),
+            )
+            .await
+            .unwrap();
+        });
+        let http = Client::new();
+        let creds = json!({ "username": "admin", "password": "Password123!" });
+        assert_eq!(
+            http.post(format!("{origin}/auth/setup"))
+                .header(header::ORIGIN, &origin)
+                .json(&creds)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::CREATED
+        );
+        let login = http
+            .post(format!("{origin}/auth/login"))
+            .header(header::ORIGIN, &origin)
+            .json(&creds)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(login.status(), StatusCode::OK);
+        let cookie = login
+            .headers()
+            .get_all(header::SET_COOKIE)
+            .iter()
+            .filter_map(|v| v.to_str().ok())
+            .filter_map(|s| s.split(';').next())
+            .collect::<Vec<_>>()
+            .join("; ");
+        let csrf = login.json::<Value>().await.unwrap()["csrf_token"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        Self {
+            root,
+            db,
+            coordinator,
+            origin,
+            http,
+            cookie,
+            csrf,
+            server,
+        }
+    }
+
+    async fn admin_post(&self, path: &str, body: &Value) -> Response {
+        self.http
+            .post(format!("{}{path}", self.origin))
+            .header(header::COOKIE, &self.cookie)
+            .header(header::ORIGIN, &self.origin)
+            .header("x-csrf-token", &self.csrf)
+            .json(body)
+            .send()
+            .await
+            .unwrap()
+    }
+
+    async fn v1_post(&self, path: &str, tok: &str, body: &Value) -> Response {
+        self.http
+            .post(format!("{}{path}", self.origin))
+            .bearer_auth(tok)
+            .json(body)
+            .send()
+            .await
+            .unwrap()
+    }
+
+    async fn mcp_bp(&self, tok: &str, id: u64, dry_run: bool, bp: &Value) -> Value {
+        let resp = self
+            .http
+            .post(format!("{}/mcp", self.origin))
+            .bearer_auth(tok)
+            .json(&json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "method": "tools/call",
+                "params": { "name": "blueprint_apply", "arguments": { "dry_run": dry_run, "blueprint": bp } }
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        resp.json().await.unwrap()
+    }
+
+    async fn create_token(&self, name: &str, preset: &str) -> String {
+        let resp = self
+            .admin_post(
+                "/api/admin/tokens",
+                &json!({ "name": name, "preset": preset }),
+            )
+            .await;
+        assert_eq!(resp.status(), StatusCode::CREATED);
+        resp.json::<Value>().await.unwrap()["token"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    }
+}
+
+fn tiny_png_b64() -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut png = Vec::new();
+    let img = image::RgbaImage::from_pixel(2, 2, image::Rgba([24, 144, 255, 255]));
+    image::DynamicImage::ImageRgba8(img)
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .unwrap();
+    let mut out = String::with_capacity(png.len().div_ceil(3) * 4);
+    for c in png.chunks(3) {
+        let n = ((c[0] as u32) << 16)
+            | ((*c.get(1).unwrap_or(&0) as u32) << 8)
+            | (*c.get(2).unwrap_or(&0) as u32);
+        out.push(TABLE[((n >> 18) & 0x3f) as usize] as char);
+        out.push(TABLE[((n >> 12) & 0x3f) as usize] as char);
+        out.push(if c.len() > 1 {
+            TABLE[((n >> 6) & 0x3f) as usize] as char
+        } else {
+            '='
+        });
+        out.push(if c.len() > 2 {
+            TABLE[(n & 0x3f) as usize] as char
+        } else {
+            '='
+        });
+    }
+    out
+}
+
+#[tokio::test]
+async fn blueprint_v1_2_permalinks_scope_create_only_and_starter_rejection() {
+    let site = BlueprintSite::start("permalinks").await;
+    let fs_tok = site.create_token("fs", "full_stack_developer").await;
+    let td_tok = site.create_token("td", "theme_developer").await;
+
+    let starter_bad = site
+        .v1_post(
+            "/api/v1/themes/opendash-starter/starter",
+            &fs_tok,
+            &json!({
+                "blueprint": {
+                    "blueprint_version": 1,
+                    "permalinks": { "post_structure": "/starter/%postname%" },
+                    "entries": [{ "content_type": "page", "slug": "st-p", "title": "Starter" }]
+                }
+            }),
+        )
+        .await;
+    assert_eq!(starter_bad.status(), StatusCode::UNPROCESSABLE_ENTITY);
+
+    let v12_perm = json!({
+        "blueprint_version": 1,
+        "schema_version": "1.2",
+        "content_types": [{ "key": "guide", "label": "Guides", "singular_label": "Guide", "public": true, "has_archive": true }],
+        "taxonomies": [{ "key": "topic", "label": "Topics", "hierarchical": true, "public": true }],
+        "permalinks": {
+            "post_structure": "/journal/%postname%",
+            "content_type_bases": { "guide": "handbook" },
+            "taxonomy_bases": { "topic": "subjects" }
+        },
+        "terms": [{ "taxonomy": "topic", "slug": "getting-started", "name": "Getting Started" }],
+        "entries": [
+            { "content_type": "post", "slug": "hello-perm", "title": "Hello Perm", "status": "published" },
+            { "content_type": "guide", "slug": "first-guide", "title": "First Guide", "status": "published" }
+        ]
+    });
+    assert_eq!(
+        site.v1_post("/api/v1/blueprint/apply", &td_tok, &v12_perm)
+            .await
+            .status(),
+        StatusCode::FORBIDDEN
+    );
+    let ok = site
+        .v1_post("/api/v1/blueprint/apply", &fs_tok, &v12_perm)
+        .await;
+    let ok_st = ok.status();
+    let ok_body = ok.text().await.unwrap();
+    assert_eq!(ok_st, StatusCode::OK, "v1.2 apply failed: {ok_body}");
+
+    for path in [
+        "/journal/hello-perm",
+        "/handbook/first-guide",
+        "/subjects/getting-started",
+    ] {
+        assert_eq!(
+            site.http
+                .get(format!("{}{path}", site.origin))
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::OK,
+            "missing {path}"
+        );
+    }
+    assert_eq!(
+        site.v1_post(
+            "/api/v1/blueprint/apply?mode=create_only",
+            &fs_tok,
+            &json!({ "blueprint_version": 1, "schema_version": "1.2", "permalinks": { "post_structure": "/other/%postname%" } }),
+        )
+        .await
+        .status(),
+        StatusCode::CONFLICT
+    );
+}
+
+#[tokio::test]
+async fn blueprint_v1_2_cyclic_post_and_product_refs_upsert_and_create_only() {
+    let site = BlueprintSite::start("cyclic").await;
+    let fs_tok = site.create_token("fs", "full_stack_developer").await;
+    assert_eq!(
+        site.admin_post("/api/admin/commerce/toggle", &json!({ "enabled": true }))
+            .await
+            .status(),
+        StatusCode::OK
+    );
+
+    let cyclic_bp = |ta: &str, tb: &str, tp: &str| {
+        json!({
+            "blueprint_version": 1,
+            "schema_version": "1.2",
+            "field_groups": [
+                {
+                    "key": "post_links",
+                    "title": "Post Links",
+                    "location_rules": [[{ "param": "content_type", "op": "eq", "value": "post" }]],
+                    "fields": [
+                        { "key": "related_post", "label": "Related Post", "type": "entry_ref", "target_types": ["post"] },
+                        { "key": "related_product", "label": "Related Product", "type": "entry_ref", "target_types": ["product"] },
+                        { "key": "plain_note", "label": "Plain Note", "type": "text" },
+                        { "key": "plain_url", "label": "Plain URL", "type": "url" }
+                    ]
+                },
+                {
+                    "key": "prod_links",
+                    "title": "Product Links",
+                    "location_rules": [[{ "param": "content_type", "op": "eq", "value": "product" }]],
+                    "fields": [{ "key": "featured_post", "label": "Featured Post", "type": "entry_ref", "target_types": ["post"] }]
+                }
+            ],
+            "entries": [
+                {
+                    "content_type": "post", "slug": "post-a", "title": ta, "status": "published",
+                    "fields": { "related_post": "$post:post-b", "related_product": "$product:prod-a", "plain_note": "$post:post-b", "plain_url": "https://example.test/$post:post-b" }
+                },
+                { "content_type": "post", "slug": "post-b", "title": tb, "status": "published", "fields": { "related_post": "$post:post-a" } }
+            ],
+            "commerce": {
+                "products": [{
+                    "slug": "prod-a", "title": tp, "status": "published", "fields": { "featured_post": "$post:post-a" },
+                    "commerce": {
+                        "product_kind": "simple", "gallery_media_ids": [], "taxable": true, "requires_shipping": true, "weight_grams": 200, "options": [],
+                        "variants": [{ "sku": "CYC-A", "title": "Default", "price_minor": 50000, "track_inventory": true, "stock_qty": 5, "weight_grams": 200, "is_default": true }]
+                    }
+                }]
+            }
+        })
+    };
+
+    let c1 = site
+        .v1_post(
+            "/api/v1/blueprint/apply?mode=create_only",
+            &fs_tok,
+            &cyclic_bp("Post A", "Post B", "Cycle Mug"),
+        )
+        .await;
+    let c1_st = c1.status();
+    let c1_body = c1.text().await.unwrap();
+    assert_eq!(
+        c1_st,
+        StatusCode::OK,
+        "cyclic create_only failed: {c1_body}"
+    );
+
+    let load_row = |slug: &'static str| {
+        let db = site.db.clone();
+        async move {
+            sqlx::query_as::<_, (i64, String, String, String)>(
+                "SELECT id, title, publication_status, values_json FROM content_entries WHERE slug = ? AND trashed_at IS NULL",
+            ).bind(slug).fetch_one(&db).await.unwrap()
+        }
+    };
+    let (id_a, _, st_a, val_a) = load_row("post-a").await;
+    let (id_b, _, st_b, val_b) = load_row("post-b").await;
+    let (id_p, _, st_p, val_p) = load_row("prod-a").await;
+    assert_eq!(
+        (st_a.as_str(), st_b.as_str(), st_p.as_str()),
+        ("published", "published", "published")
+    );
+
+    let (va, vb, vp): (Value, Value, Value) = (
+        serde_json::from_str(&val_a).unwrap(),
+        serde_json::from_str(&val_b).unwrap(),
+        serde_json::from_str(&val_p).unwrap(),
+    );
+    assert_eq!(
+        (
+            &va["related_post"],
+            &va["related_product"],
+            &vb["related_post"],
+            &vp["featured_post"]
+        ),
+        (&json!(id_b), &json!(id_p), &json!(id_a), &json!(id_a))
+    );
+    assert_eq!(
+        (&va["plain_note"], &va["plain_url"]),
+        (
+            &json!("$post:post-b"),
+            &json!("https://example.test/$post:post-b")
+        )
+    );
+
+    assert_eq!(
+        site.v1_post(
+            "/api/v1/blueprint/apply?mode=create_only",
+            &fs_tok,
+            &cyclic_bp("A2", "B2", "P2")
+        )
+        .await
+        .status(),
+        StatusCode::CONFLICT
+    );
+    assert_eq!(
+        site.v1_post(
+            "/api/v1/blueprint/apply?mode=upsert",
+            &fs_tok,
+            &cyclic_bp("Post A Upd", "Post B Upd", "Cycle Mug Upd")
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+    let (id_a2, title_a2, _, _) = load_row("post-a").await;
+    let (id_b2, title_b2, _, _) = load_row("post-b").await;
+    let (id_p2, title_p2, _, _) = load_row("prod-a").await;
+    assert_eq!((id_a2, id_b2, id_p2), (id_a, id_b, id_p));
+    assert_eq!(
+        (title_a2.as_str(), title_b2.as_str(), title_p2.as_str()),
+        ("Post A Upd", "Post B Upd", "Cycle Mug Upd")
+    );
+}
+
+#[tokio::test]
+async fn blueprint_v1_2_dry_run_zero_lease_and_maintenance_503() {
+    let site = BlueprintSite::start("maint").await;
+    let fs_tok = site.create_token("fs", "full_stack_developer").await;
+    let maint = site
+        .coordinator
+        .begin_maintenance(OperationKind::Reconcile, Duration::from_secs(5))
+        .await
+        .unwrap();
+
+    let bp = json!({
+        "blueprint_version": 1,
+        "schema_version": "1.2",
+        "media": [{ "key": "dry-img", "content_type": "image/png", "data_base64": tiny_png_b64() }],
+        "entries": [{ "content_type": "post", "slug": "maint-dry-post", "title": "Maint Dry Post", "status": "published" }]
+    });
+
+    let admin_dry = site
+        .admin_post("/api/admin/blueprint/apply?dry_run=true", &bp)
+        .await;
+    assert_eq!(admin_dry.status(), StatusCode::OK);
+    assert_eq!(
+        admin_dry.json::<Value>().await.unwrap()["dry_run"],
+        json!(true)
+    );
+    let v1_dry = site
+        .v1_post("/api/v1/blueprint/apply?dry_run=true", &fs_tok, &bp)
+        .await;
+    assert_eq!(v1_dry.status(), StatusCode::OK);
+    assert_eq!(
+        v1_dry.json::<Value>().await.unwrap()["dry_run"],
+        json!(true)
+    );
+    let mcp_dry = site.mcp_bp(&fs_tok, 1, true, &bp).await;
+    assert_ne!(mcp_dry["result"]["isError"], json!(true), "{mcp_dry}");
+
+    let admin_live = site
+        .admin_post("/api/admin/blueprint/apply?dry_run=false", &bp)
+        .await;
+    assert_eq!(admin_live.status(), StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(
+        admin_live
+            .headers()
+            .get(header::RETRY_AFTER)
+            .and_then(|v| v.to_str().ok()),
+        Some("3")
+    );
+    assert_eq!(
+        site.v1_post("/api/v1/blueprint/apply?dry_run=false", &fs_tok, &bp)
+            .await
+            .status(),
+        StatusCode::SERVICE_UNAVAILABLE
+    );
+    let mcp_live = site.mcp_bp(&fs_tok, 2, false, &bp).await;
+    assert_eq!(mcp_live["result"]["isError"], json!(true), "{mcp_live}");
+
+    drop(maint);
+    assert_eq!(
+        site.v1_post("/api/v1/blueprint/apply?dry_run=false", &fs_tok, &bp)
+            .await
+            .status(),
+        StatusCode::OK
+    );
+}

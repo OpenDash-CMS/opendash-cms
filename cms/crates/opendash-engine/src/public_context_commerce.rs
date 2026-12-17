@@ -126,7 +126,12 @@ pub(super) fn parse_commerce_taxonomy_param(
         "sort" => {
             if !matches!(
                 value,
-                "newest" | "price_asc" | "price_desc" | "best_selling"
+                "newest"
+                    | "price_asc"
+                    | "price_desc"
+                    | "best_selling"
+                    | "rating_desc"
+                    | "title_asc"
             ) {
                 return Err("Tham số sắp xếp không hợp lệ.");
             }

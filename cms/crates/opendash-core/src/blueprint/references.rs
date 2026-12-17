@@ -9,7 +9,7 @@ pub enum LogicalKey {
     Menu(String),
 }
 pub fn portable_prefix(s: &str) -> bool {
-    ["$entry:", "$product:", "$term:", "$menu:"]
+    ["$entry:", "$post:", "$product:", "$term:", "$menu:"]
         .iter()
         .any(|p| s.starts_with(p))
 }
@@ -39,6 +39,7 @@ pub fn parse_reference(
         ["$menu", name] if menu && key(name) => {
             return Ok(Some(LogicalKey::Menu(name.to_string())));
         }
+        ["$post", slug] => ("$entry", "post", *slug),
         ["$product", slug] => ("$entry", "product", *slug),
         [kind, ty, slug] => (*kind, *ty, *slug),
         _ => return Err(bad),
@@ -106,6 +107,32 @@ mod tests {
             parse_reference("$entry:post:a", &f, "en", &Value::Null).unwrap(),
             None
         );
+        assert_eq!(
+            parse_reference("$post:a", &f, "en", &Value::Null).unwrap(),
+            None
+        );
+        f.field_type = FieldType::Url;
+        assert_eq!(
+            parse_reference("$post:a", &f, "en", &Value::Null).unwrap(),
+            None
+        );
+        let mut post_ref = FieldSpec::new(FieldType::EntryRef, "related_post", "Post");
+        post_ref.target_types = vec!["post".into()];
+        assert_eq!(
+            parse_reference("$post:hello-world", &post_ref, "vi", &Value::Null).unwrap(),
+            Some(LogicalKey::Entry(
+                "post".into(),
+                "vi".into(),
+                "hello-world".into()
+            ))
+        );
+        assert_eq!(
+            parse_reference("$post:hello-world", &post_ref, "vi", &Value::Null),
+            parse_reference("$entry:post:hello-world", &post_ref, "vi", &Value::Null)
+        );
+        let mut prod_only = FieldSpec::new(FieldType::EntryRef, "rel_prod", "Prod");
+        prod_only.target_types = vec!["product".into()];
+        assert!(parse_reference("$post:hello-world", &prod_only, "vi", &Value::Null).is_err());
         f.field_type = FieldType::TermRef;
         f.taxonomy_from_field = Some("taxonomy".into());
         let row = serde_json::json!({"taxonomy":"category"});

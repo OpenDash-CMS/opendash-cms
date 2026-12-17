@@ -498,7 +498,8 @@ mod tests {
 
     #[test]
     fn storefront_breadcrumbs_cover_all_routes_and_account_hierarchy() {
-        let vi_shop = build_storefront_breadcrumbs(StorefrontRoute::Shop, "vi", "/", "/shop", "/account");
+        let vi_shop =
+            build_storefront_breadcrumbs(StorefrontRoute::Shop, "vi", "/", "/shop", "/account");
         assert_eq!(vi_shop.len(), 2);
         assert_eq!(vi_shop[0].name, "Trang chủ");
         assert_eq!(vi_shop[0].url.as_deref(), Some("/"));

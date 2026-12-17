@@ -124,7 +124,9 @@ fn deterministic_head_cascade_orders_tokens_tailwind_commerce_theme_and_strips_m
     let seo = crate::seo::SeoView::for_noindex_page("vi", "Cascade Test");
     let assets = ResolvedEnqueuedAssets {
         include_core_tailwind: true,
-        tokens_style: Some("<style id=\"od-theme-tokens\">:root{--od-color-primary:#0f766e}</style>".to_owned()),
+        tokens_style: Some(
+            "<style id=\"od-theme-tokens\">:root{--od-color-primary:#0f766e}</style>".to_owned(),
+        ),
         head_styles: vec!["<link rel=\"stylesheet\" href=\"/theme/d/assets/app.css\">".to_owned()],
         head_scripts: vec!["<script src=\"/theme/d/assets/app.js\" defer></script>".to_owned()],
         ..ResolvedEnqueuedAssets::default()
@@ -150,18 +152,32 @@ fn deterministic_head_cascade_orders_tokens_tailwind_commerce_theme_and_strips_m
     let with_commerce = finalize_document_commerce_shell(dup.clone(), Some(&cfg)).unwrap();
     assert!(!with_commerce.contains(HEAD_END_MARKER));
     assert!(!with_commerce.contains(COMMERCE_CSS_MARKER));
-    assert_eq!(with_commerce.matches("/assets/opendash-commerce.css").count(), 1);
+    assert_eq!(
+        with_commerce
+            .matches("/assets/opendash-commerce.css")
+            .count(),
+        1
+    );
     let i_tok = with_commerce.find("id=\"od-theme-tokens\"").unwrap();
     let i_tw = with_commerce.find("/assets/opendash-tailwind.css").unwrap();
     let i_com = with_commerce.find("/assets/opendash-commerce.css").unwrap();
     let i_theme = with_commerce.find("/theme/d/assets/app.css").unwrap();
     let i_js = with_commerce.find("/theme/d/assets/app.js").unwrap();
-    assert!(i_tok < i_tw && i_tw < i_com && i_com < i_theme && i_theme < i_js, "{with_commerce}");
+    assert!(
+        i_tok < i_tw && i_tw < i_com && i_com < i_theme && i_theme < i_js,
+        "{with_commerce}"
+    );
 
     let preview_on = inject_commerce_css_if_enabled(dup.clone(), true);
     assert!(!preview_on.contains(COMMERCE_CSS_MARKER));
-    assert_eq!(preview_on.matches("/assets/opendash-commerce.css").count(), 1);
-    assert!(preview_on.find("/assets/opendash-commerce.css").unwrap() < preview_on.find("/theme/d/assets/app.css").unwrap());
+    assert_eq!(
+        preview_on.matches("/assets/opendash-commerce.css").count(),
+        1
+    );
+    assert!(
+        preview_on.find("/assets/opendash-commerce.css").unwrap()
+            < preview_on.find("/theme/d/assets/app.css").unwrap()
+    );
 
     let no_commerce = finalize_document_commerce_shell(composed.clone(), None).unwrap();
     assert!(!no_commerce.contains(COMMERCE_CSS_MARKER));

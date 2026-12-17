@@ -88,15 +88,29 @@ async fn zip_theme_omitted_and_partial_assets_activate_and_reject_missing_declar
     let act_txt = act_resp.text().await.unwrap();
     assert_eq!(act_st, StatusCode::OK, "activate failed: {act_txt}");
 
-    let home = site.http.get(format!("{}/", site.base)).send().await.unwrap();
+    let home = site
+        .http
+        .get(format!("{}/", site.base))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(home.status(), StatusCode::OK);
     let html = home.text().await.unwrap();
-    assert!(html.contains("/themes/auto-assets-zip/assets/site.css"), "missing auto-discovered stylesheet in {html}");
-    assert!(html.contains("logo.png"), "missing auto-discovered logo in {html}");
+    assert!(
+        html.contains("/themes/auto-assets-zip/assets/site.css"),
+        "missing auto-discovered stylesheet in {html}"
+    );
+    assert!(
+        html.contains("logo.png"),
+        "missing auto-discovered logo in {html}"
+    );
 
     let css_resp = site
         .http
-        .get(format!("{}/themes/auto-assets-zip/assets/site.css", site.base))
+        .get(format!(
+            "{}/themes/auto-assets-zip/assets/site.css",
+            site.base
+        ))
         .send()
         .await
         .unwrap();
@@ -157,10 +171,18 @@ async fn zip_theme_omitted_and_partial_assets_activate_and_reject_missing_declar
         .await
         .unwrap();
     assert_eq!(act2.status(), StatusCode::OK);
-    let home2 = site.http.get(format!("{}/", site.base)).send().await.unwrap();
+    let home2 = site
+        .http
+        .get(format!("{}/", site.base))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(home2.status(), StatusCode::OK);
     let html2 = home2.text().await.unwrap();
-    assert!(html2.contains("logo.png"), "missing partial-discovery logo in {html2}");
+    assert!(
+        html2.contains("logo.png"),
+        "missing partial-discovery logo in {html2}"
+    );
 
     // Missing declared explicit asset in theme.json must fail cleanly.
     let manifest_missing = serde_json::to_vec(&json!({
@@ -187,5 +209,9 @@ async fn zip_theme_omitted_and_partial_assets_activate_and_reject_missing_declar
         .send()
         .await
         .unwrap();
-    assert!(bad_resp.status().is_client_error(), "expected 4xx, got {}", bad_resp.status());
+    assert!(
+        bad_resp.status().is_client_error(),
+        "expected 4xx, got {}",
+        bad_resp.status()
+    );
 }

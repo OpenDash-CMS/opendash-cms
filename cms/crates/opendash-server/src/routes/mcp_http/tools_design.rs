@@ -26,7 +26,7 @@ use crate::{
     },
     storage::{
         blueprint::{
-            BlueprintApplyError, BlueprintApplyOptions, apply_blueprint_with_options,
+            BlueprintApplyError, BlueprintApplyOptions, apply_blueprint_with_coordinator,
             required_blueprint_scopes,
         },
         cloud_library::CloudImportMode,
@@ -393,9 +393,6 @@ async fn blueprint_apply(
     {
         return err_text(e.1.to_string());
     }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is currently draining for maintenance.".into());
-    };
     let Some(bp) = args
         .get("blueprint")
         .and_then(|v| serde_json::from_value::<SiteBlueprintV1>(v.clone()).ok())
@@ -428,7 +425,18 @@ async fn blueprint_apply(
         uploads_root: Some(state.media_store.uploads_root()),
         forbid_commerce_admin: true,
     };
-    match apply_blueprint_with_options(&state.db, themes_root, &bp, mode, dry_run, &opts).await {
+    match apply_blueprint_with_coordinator(
+        &state.db,
+        themes_root,
+        &bp,
+        mode,
+        dry_run,
+        &opts,
+        None,
+        Some(&state.coordinator),
+    )
+    .await
+    {
         Ok(report) => {
             if !dry_run {
                 crate::routes::operations::blueprint::finalize_blueprint_http_apply(state, &bp)
@@ -444,9 +452,11 @@ async fn blueprint_apply(
         Err(BlueprintApplyError::Validation(errors)) => {
             err_text(json!({"field_errors":errors}).to_string())
         }
-        Err(BlueprintApplyError::Forbidden(msg) | BlueprintApplyError::Conflict(msg)) => {
-            err_text(msg)
-        }
+        Err(
+            BlueprintApplyError::Forbidden(msg)
+            | BlueprintApplyError::Conflict(msg)
+            | BlueprintApplyError::ServiceUnavailable(msg),
+        ) => err_text(msg),
         Err(BlueprintApplyError::Internal(_)) => err_text(
             "Blueprint import failed. Verify theme selection and media before retrying.".into(),
         ),

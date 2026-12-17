@@ -40,6 +40,44 @@ pub async fn render_theme_root_with_template_data_for_locale(
     budget: &mut PublicCompositionBudget,
     cache: &page::BlockTemplateCache,
 ) -> ApiResult<RenderedLayout> {
+    render_theme_root_with_commerce_runtime(
+        db,
+        target_key,
+        source,
+        active,
+        theme_context,
+        route_entry,
+        locale,
+        slot,
+        list_pages,
+        list_base_path,
+        search,
+        template_data,
+        None,
+        budget,
+        cache,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn render_theme_root_with_commerce_runtime(
+    db: &SqlitePool,
+    target_key: &str,
+    source: &str,
+    active: Option<&ActiveTheme>,
+    theme_context: &serde_json::Value,
+    route_entry: Option<(&str, &str)>,
+    locale: Option<&str>,
+    slot: Option<&str>,
+    list_pages: &BTreeMap<String, i64>,
+    list_base_path: &str,
+    search: Option<page::BuilderSearchData<'_>>,
+    template_data: Option<&content_render::TemplateRenderData<'_>>,
+    main_catalog_runtime: Option<&crate::storage::commerce::MainCatalogRuntimeContext>,
+    budget: &mut PublicCompositionBudget,
+    cache: &page::BlockTemplateCache,
+) -> ApiResult<RenderedLayout> {
     let active =
         active.ok_or_else(|| ApiError::internal("A full template requires an active source."))?;
     let target = root_target(active, target_key)?;
@@ -61,6 +99,9 @@ pub async fn render_theme_root_with_template_data_for_locale(
     )
     .await?;
     state.current_entry_id = template_data.and_then(|td| td.entry.map(|e| e.id));
+    if let Some(rt) = main_catalog_runtime {
+        state.commerce.main_catalog_runtime = Some(rt.clone());
+    }
     overlay_preview_theme_blocks_on_state(&mut state, Some(active));
     let catalog = state.unified_block_schemas()?;
     let parsed = crate::theme::parse_optional_layout_region_preserving_inactive(

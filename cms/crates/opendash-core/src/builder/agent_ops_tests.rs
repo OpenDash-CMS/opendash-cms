@@ -103,7 +103,11 @@ fn build_outline_summarizes_universal_core_blocks() {
             ),
             mk("b12", "core/embed", json!({ "title": "Product Tour" })),
             mk("b13", "core/countdown", json!({ "label": "Release Day" })),
-            mk("b14", "core/contact-form", json!({ "form_slug": "support-desk" })),
+            mk(
+                "b14",
+                "core/contact-form",
+                json!({ "form_slug": "support-desk" }),
+            ),
         ],
     };
     let outline = build_outline(&doc);

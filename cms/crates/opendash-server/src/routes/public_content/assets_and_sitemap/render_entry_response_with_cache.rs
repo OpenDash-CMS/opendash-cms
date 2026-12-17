@@ -353,6 +353,7 @@ pub(crate) async fn render_entry_response_with_cache(
             list_pages: Some(&list_pages),
             search: &inactive_search,
             commerce: None,
+            main_catalog_runtime: None,
             current_customer: services.and_then(|s| s.current_customer.as_ref()),
             cart_token_hash: services.and_then(|s| s.cart_token_hash.as_deref()),
             cart_used: services.map(|s| s.cart_used.clone()),

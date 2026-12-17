@@ -482,8 +482,12 @@ pub(crate) async fn resolve_live_manifest_in_conn(
     let manifest = serde_json::from_str::<ThemeManifest>(&manifest_json)
         .ok()
         .and_then(|raw| {
-            super::types::resolve_revision_manifest_from_paths(&raw, &file_paths, rev_dir.as_deref())
-                .ok()
+            super::types::resolve_revision_manifest_from_paths(
+                &raw,
+                &file_paths,
+                rev_dir.as_deref(),
+            )
+            .ok()
         });
     let resolved_manifest_json = manifest
         .as_ref()

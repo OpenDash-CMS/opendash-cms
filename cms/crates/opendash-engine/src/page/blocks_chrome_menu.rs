@@ -431,14 +431,34 @@ mod tests {
             node.props.insert("layout".into(), json!(layout));
 
             let mut pub_budget = RenderBudget::default();
-            let pub_html = render_menu_block(&node, "sc", Some(&td), &l10n, in_popup, false, &mut pub_budget)
-                .unwrap()
-                .unwrap();
+            let pub_html = render_menu_block(
+                &node,
+                "sc",
+                Some(&td),
+                &l10n,
+                in_popup,
+                false,
+                &mut pub_budget,
+            )
+            .unwrap()
+            .unwrap();
             assert!(pub_html.contains("od-menu-sub"));
-            assert!(pub_budget.needs_blocks_js, "layout={layout} in_popup={in_popup} must require blocks JS");
+            assert!(
+                pub_budget.needs_blocks_js,
+                "layout={layout} in_popup={in_popup} must require blocks JS"
+            );
 
             let mut prev_budget = RenderBudget::default();
-            let _ = render_menu_block(&node, "sc", Some(&td), &l10n, in_popup, true, &mut prev_budget).unwrap();
+            let _ = render_menu_block(
+                &node,
+                "sc",
+                Some(&td),
+                &l10n,
+                in_popup,
+                true,
+                &mut prev_budget,
+            )
+            .unwrap();
             assert!(!prev_budget.needs_blocks_js);
         }
     }

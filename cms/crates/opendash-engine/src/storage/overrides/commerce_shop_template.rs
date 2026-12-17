@@ -18,6 +18,50 @@ pub fn is_commerce_shop_target(target: &TemplateCandidate) -> bool {
         && target.term_id.is_none()
 }
 
+pub fn is_commerce_taxonomy_target(target: &TemplateCandidate) -> bool {
+    target.kind == TemplateCandidateKind::Taxonomy
+        && matches!(
+            target.taxonomy.as_deref(),
+            Some("product_cat" | "product_tag")
+        )
+}
+
+pub(in crate::storage::overrides) async fn configure_commerce_taxonomy_preview_state_in_tx(
+    conn: &mut SqliteConnection,
+    target: &TemplateCandidate,
+    resolved_term: Option<&(crate::content_render::PublicTermDetailView, String)>,
+    state: &mut crate::storage::builder::BuilderRenderContext,
+) -> ApiResult<()> {
+    if !is_commerce_taxonomy_target(target) || !settings::is_commerce_enabled_in_conn(conn).await? {
+        return Ok(());
+    }
+    state.commerce.is_shop_template_preview = true;
+    let tax_key = target.taxonomy.as_deref().unwrap_or("product_cat");
+    let rt = if let Some((term, _)) = resolved_term {
+        let base_url = term
+            .url
+            .clone()
+            .unwrap_or_else(|| format!("/{tax_key}/{}", term.slug));
+        crate::storage::commerce::MainCatalogRuntimeContext::default()
+            .with_locked_taxonomy(tax_key, &term.slug, base_url)
+    } else if let Some(slug) = target.selector_slug.as_deref() {
+        crate::storage::commerce::MainCatalogRuntimeContext::default().with_locked_taxonomy(
+            tax_key,
+            slug,
+            format!("/{tax_key}/{slug}"),
+        )
+    } else {
+        crate::storage::commerce::MainCatalogRuntimeContext {
+            locked_taxonomy: Some((tax_key.to_owned(), String::new())),
+            catalog_base_url: Some(format!("/{tax_key}/sample")),
+            page: 1,
+            ..Default::default()
+        }
+    };
+    state.commerce.main_catalog_runtime = Some(rt);
+    Ok(())
+}
+
 pub fn commerce_shop_shell_html() -> &'static str {
     "<!doctype html>\n<html lang=\"{{ locale.language_tag }}\" dir=\"{{ locale.direction }}\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n{{ od_head() }}\n</head>\n<body class=\"bg-od-surface text-od-text\">\n{{ od_part(\"header\") }}\n<main id=\"main-content\" class=\"py-8\">\n{{ od_content() }}\n</main>\n{{ od_part(\"footer\") }}\n{{ od_footer() }}\n</body>\n</html>"
 }

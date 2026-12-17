@@ -113,7 +113,9 @@ async fn storefront_routes_render_localized_breadcrumbs_and_json_ld() {
         .await
         .unwrap();
     assert!(
-        shop_html.contains("<nav data-test=\"bc\">Trang chủ|&#x2f;|False;Cửa hàng|&#x2f;shop|True;</nav>"),
+        shop_html.contains(
+            "<nav data-test=\"bc\">Trang chủ|&#x2f;|False;Cửa hàng|&#x2f;shop|True;</nav>"
+        ),
         "expected Vietnamese Shop breadcrumbs in template context: {shop_html}"
     );
     let shop_ld = extract_json_ld_blocks(&shop_html);
@@ -131,7 +133,9 @@ async fn storefront_routes_render_localized_breadcrumbs_and_json_ld() {
         .await
         .unwrap();
     assert!(
-        cart_html.contains("<nav data-test=\"bc\">Trang chủ|&#x2f;|False;Giỏ hàng|&#x2f;cart|True;</nav>"),
+        cart_html.contains(
+            "<nav data-test=\"bc\">Trang chủ|&#x2f;|False;Giỏ hàng|&#x2f;cart|True;</nav>"
+        ),
         "expected Vietnamese Cart breadcrumbs in template context: {cart_html}"
     );
 
@@ -152,7 +156,10 @@ async fn storefront_routes_render_localized_breadcrumbs_and_json_ld() {
     let orders_bc =
         find_breadcrumb_list(&orders_ld).expect("AccountOrders BreadcrumbList JSON-LD missing");
     assert_eq!(orders_bc["itemListElement"].as_array().unwrap().len(), 3);
-    assert_eq!(orders_bc["itemListElement"][1]["name"], "Tài khoản khách hàng");
+    assert_eq!(
+        orders_bc["itemListElement"][1]["name"],
+        "Tài khoản khách hàng"
+    );
     assert_eq!(orders_bc["itemListElement"][2]["name"], "Đơn hàng của tôi");
 
     // 2. Multilingual secondary locale `en`: /en/shop and /en/account/orders.
@@ -202,7 +209,9 @@ async fn storefront_routes_render_localized_breadcrumbs_and_json_ld() {
         .await
         .unwrap();
     assert!(
-        en_shop_html.contains("<nav data-test=\"bc\">Home|&#x2f;en|False;Shop|&#x2f;en&#x2f;shop|True;</nav>"),
+        en_shop_html.contains(
+            "<nav data-test=\"bc\">Home|&#x2f;en|False;Shop|&#x2f;en&#x2f;shop|True;</nav>"
+        ),
         "expected English Shop breadcrumbs: {en_shop_html}"
     );
     let en_orders_html = site

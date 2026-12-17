@@ -102,6 +102,8 @@ pub(super) struct PublicRouteContext<'a> {
     pub(super) list_pages: Option<&'a BTreeMap<String, i64>>,
     pub(super) search: &'a content_render::SearchView,
     pub(super) commerce: Option<&'a serde_json::Value>,
+    pub(super) main_catalog_runtime:
+        Option<&'a crate::storage::commerce::MainCatalogRuntimeContext>,
     pub(super) current_customer: Option<&'a crate::storage::customers::CustomerView>,
     pub(super) cart_token_hash: Option<&'a str>,
     pub(super) cart_used: Option<Arc<std::sync::atomic::AtomicBool>>,
@@ -347,7 +349,7 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
                         pagination: route_ctx.pagination,
                     });
             let td_ref = owned_td.as_render_data(site_ctx);
-            let rendered = overrides::render_resolved_public_builder_with_template_data_for_locale(
+            let rendered = overrides::render_resolved_public_builder_with_commerce_runtime(
                 db,
                 &record,
                 active,
@@ -359,6 +361,7 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
                 route_ctx.route_path.unwrap_or("/"),
                 search_data,
                 Some(&td_ref),
+                route_ctx.main_catalog_runtime,
                 budget,
                 cache,
             )
@@ -386,7 +389,7 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
                         pagination: route_ctx.pagination,
                     });
             let td_ref = owned_td.as_render_data(site_ctx);
-            let rendered = overrides::render_theme_root_with_template_data_for_locale(
+            let rendered = overrides::render_theme_root_with_commerce_runtime(
                 db,
                 &target_key,
                 &html,
@@ -399,6 +402,7 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
                 route_ctx.route_path.unwrap_or("/"),
                 search_data,
                 Some(&td_ref),
+                route_ctx.main_catalog_runtime,
                 budget,
                 cache,
             )

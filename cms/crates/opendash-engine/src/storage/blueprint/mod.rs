@@ -19,12 +19,15 @@ mod entry_terms;
 mod forms;
 mod media;
 mod ordered_writes;
+mod permalinks;
 mod preflight;
 mod reading;
 mod references;
+mod schema;
 mod site_and_menus;
 
 pub use preflight::required_blueprint_scopes;
+use schema::apply_schema_in_tx;
 
 use std::{
     collections::BTreeMap,
@@ -53,6 +56,7 @@ pub enum BlueprintApplyError {
     Validation(Vec<BlueprintFieldError>),
     Conflict(String),
     Forbidden(String),
+    ServiceUnavailable(String),
     Internal(String),
 }
 
@@ -100,6 +104,21 @@ pub async fn apply_blueprint_for_session(
     opts: &BlueprintApplyOptions,
     actor: Option<&crate::auth::SessionContext>,
 ) -> Result<BlueprintApplyReport, BlueprintApplyError> {
+    apply_blueprint_with_coordinator(db, themes_root, blueprint, mode, dry_run, opts, actor, None)
+        .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn apply_blueprint_with_coordinator(
+    db: &SqlitePool,
+    themes_root: &Path,
+    blueprint: &SiteBlueprintV1,
+    mode: BlueprintApplyMode,
+    dry_run: bool,
+    opts: &BlueprintApplyOptions,
+    actor: Option<&crate::auth::SessionContext>,
+    coordinator: Option<&crate::operations::SiteCoordinator>,
+) -> Result<BlueprintApplyReport, BlueprintApplyError> {
     let allow_initial = actor.is_some_and(crate::storage::builder::policy_guard::admin_session);
     blueprint
         .validate()
@@ -140,12 +159,11 @@ pub async fn apply_blueprint_for_session(
         (locale_plan, existing_forms)
     };
 
-    // Reject HTTP/MCP/remote media[].file and run media decode/ingest only after schema/conflict preflight passes.
+    // Reject HTTP/MCP/remote media[].file and run media decode/preflight outside any MutationLease.
     let snapshot = activation_guard::Snapshot::read(&mut *db.acquire().await?).await?;
     let candidate =
         builder_preflight::candidate(themes_root, folder_slug_to_activate.as_deref()).await?;
-    let ingested =
-        media::preflight_and_ingest_media(db, themes_root, blueprint, opts, true).await?;
+    let prepared = media::prepare_and_decode_media(db, themes_root, blueprint, opts).await?;
 
     let mut preview_forms = existing_forms;
     for (idx, cf) in blueprint.contact_forms.iter().enumerate() {
@@ -154,18 +172,13 @@ pub async fn apply_blueprint_for_session(
             .or_insert_with(|| (idx as i64) + 1);
     }
 
-    let uploads_root = opts.uploads_root.clone().unwrap_or_else(|| {
-        themes_root
-            .parent()
-            .map(|p| p.join("uploads"))
-            .unwrap_or_else(|| PathBuf::from("uploads"))
-    });
+    let uploads_root = prepared.uploads_root.clone();
 
     let bindings = ordered_writes::preview(
         &mut *db.acquire().await?,
         blueprint,
         &locale_plan,
-        &ingested,
+        &prepared.base,
         &preview_forms,
         candidate.as_ref(),
         allow_initial,
@@ -193,13 +206,22 @@ pub async fn apply_blueprint_for_session(
             mode,
             counts,
             warnings: Vec::new(),
-            media_ids: ingested.media_map.clone(),
+            media_ids: prepared.base.media_map,
             form_ids,
         });
     }
 
-    let ingested =
-        media::preflight_and_ingest_media(db, themes_root, blueprint, opts, false).await?;
+    let _lease = match coordinator {
+        Some(coord) => Some(
+            coord
+                .admit_mutation()
+                .map_err(|err| BlueprintApplyError::ServiceUnavailable(err.to_string()))?,
+        ),
+        None => None,
+    };
+    snapshot.verify(&mut *db.acquire().await?).await?;
+
+    let ingested = media::commit_prepared_media(db, prepared).await?;
     let res = apply_with_ingested(
         &snapshot,
         candidate.as_ref(),
@@ -316,6 +338,7 @@ async fn apply_blueprint_tx(
 
     commerce::apply_commerce_setup_in_tx(&mut tx, blueprint).await?;
     apply_schema_in_tx(&mut tx, blueprint, effective_default_locale, starter).await?;
+    permalinks::apply_in_tx(&mut tx, blueprint, starter).await?;
     let resolved = ordered_writes::write(
         &mut tx,
         blueprint,
@@ -441,150 +464,4 @@ async fn apply_blueprint_tx(
 
     tx.commit().await?;
     Ok(form_map)
-}
-
-async fn apply_schema_in_tx(
-    tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
-    blueprint: &SiteBlueprintV1,
-    effective_default_locale: &str,
-    starter: bool,
-) -> Result<(), BlueprintApplyError> {
-    for ct in &blueprint.content_types {
-        let def = json!({
-            "key": ct.key,
-            "label": ct.label,
-            "singular_label": ct.singular_label.as_deref().unwrap_or(&ct.label),
-            "settings": {
-                "public": ct.public.unwrap_or(true),
-                "has_archive": ct.has_archive.unwrap_or(true),
-                "publication": ct.publication.as_deref().unwrap_or("draft_publish"),
-                "supports": ["editor", "featured_image", "excerpt"],
-            },
-        })
-        .to_string();
-        sqlx::query(
-            "INSERT INTO content_types (key, definition_json, owner_kind, provider_status, declaration_state, version)
-             VALUES (?, ?, 'user', 'active', 'declared', 1)
-             ON CONFLICT(key) DO UPDATE SET definition_json = excluded.definition_json, version = content_types.version + 1",
-        )
-        .bind(&ct.key)
-        .bind(&def)
-        .execute(&mut **tx)
-        .await?;
-    }
-    for (fg_idx, fg) in blueprint.field_groups.iter().enumerate() {
-        use opendash_core::content::{
-            FieldGroupDomain, LocationRuleGroups, extract_materialized_targets,
-            validate_location_rules_and_infer_domain,
-        };
-        let group_id = format!("user:{}", fg.key);
-        let fields_json = serde_json::to_string(&fg.fields)
-            .map_err(|e| BlueprintApplyError::Internal(e.to_string()))?;
-        let rules_json = fg
-            .location_rules
-            .as_ref()
-            .map(serde_json::to_string)
-            .transpose()
-            .map_err(|e| BlueprintApplyError::Internal(e.to_string()))?
-            .unwrap_or_else(|| "[]".to_string());
-        let (domain_str, targets): (&'static str, Vec<(String, String)>) =
-            match fg.location_rules.as_ref() {
-                Some(Value::Array(arr)) if !arr.is_empty() => {
-                    let parsed: LocationRuleGroups =
-                        serde_json::from_value(Value::Array(arr.clone())).map_err(|e| {
-                            BlueprintApplyError::Validation(vec![BlueprintFieldError {
-                                path: format!("field_groups[{fg_idx}].location_rules"),
-                                message: format!("Invalid location_rules: {e}"),
-                            }])
-                        })?;
-                    let dom = validate_location_rules_and_infer_domain(&parsed).map_err(|e| {
-                        BlueprintApplyError::Validation(vec![BlueprintFieldError {
-                            path: format!("field_groups[{fg_idx}].location_rules"),
-                            message: e.message(),
-                        }])
-                    })?;
-                    let tgts = extract_materialized_targets(&parsed).map_err(|e| {
-                        BlueprintApplyError::Validation(vec![BlueprintFieldError {
-                            path: format!("field_groups[{fg_idx}].location_rules"),
-                            message: e.message(),
-                        }])
-                    })?;
-                    let dom_str = match dom {
-                        FieldGroupDomain::Content => "content",
-                        FieldGroupDomain::Term => "term",
-                        FieldGroupDomain::OptionsPage => "options_page",
-                    };
-                    (dom_str, tgts)
-                }
-                _ => ("content", Vec::new()),
-            };
-        sqlx::query(
-            "INSERT INTO content_field_groups
-                (group_id, owner_kind, owner_id, local_key, title, description, fields_json, domain, location_rules_json, default_region, default_order, collapsible, status, version)
-             VALUES (?, 'user', NULL, ?, ?, ?, ?, ?, ?, 'main_bottom', 0, 1, 'active', 1)
-             ON CONFLICT(group_id) DO UPDATE SET
-                title = excluded.title,
-                description = excluded.description,
-                fields_json = excluded.fields_json,
-                domain = excluded.domain,
-                location_rules_json = excluded.location_rules_json,
-                version = content_field_groups.version + 1",
-        )
-        .bind(&group_id)
-        .bind(&fg.key)
-        .bind(&fg.title)
-        .bind(fg.description.as_deref().unwrap_or(""))
-        .bind(&fields_json)
-        .bind(domain_str)
-        .bind(&rules_json)
-        .execute(&mut **tx)
-        .await?;
-        sqlx::query("DELETE FROM content_field_group_targets WHERE group_id = ?")
-            .bind(&group_id)
-            .execute(&mut **tx)
-            .await?;
-        for (t_kind, t_key) in targets {
-            sqlx::query(
-                "INSERT INTO content_field_group_targets
-                    (group_id, target_kind, target_key, association_state)
-                 VALUES (?, ?, ?, 'declared')",
-            )
-            .bind(&group_id)
-            .bind(&t_kind)
-            .bind(&t_key)
-            .execute(&mut **tx)
-            .await?;
-        }
-    }
-    for tax in &blueprint.taxonomies {
-        sqlx::query(
-            "INSERT INTO taxonomy_definitions (key, label, hierarchical, public, settings_json, rewrite_base, owner_kind)
-             VALUES (?, ?, ?, ?, '{}', ?, 'user')
-             ON CONFLICT(key) DO UPDATE SET label = excluded.label, hierarchical = excluded.hierarchical, public = excluded.public",
-        )
-        .bind(&tax.key)
-        .bind(&tax.label)
-        .bind(i64::from(tax.hierarchical.unwrap_or(false)))
-        .bind(i64::from(tax.public.unwrap_or(true)))
-        .bind(&tax.key)
-        .execute(&mut **tx)
-        .await?;
-    }
-    for term in &blueprint.terms {
-        let loc = term.locale.as_deref().unwrap_or(effective_default_locale);
-        let tg = format!("bp-{}-{}", term.taxonomy, term.slug);
-        sqlx::query(if starter{"INSERT INTO taxonomy_terms (kind,locale,translation_group_id,name,slug) VALUES (?,?,?,?,?)"}else{
-            "INSERT INTO taxonomy_terms (kind, locale, translation_group_id, name, slug)
-             VALUES (?, ?, ?, ?, ?)
-             ON CONFLICT(kind, locale, slug) DO UPDATE SET name = excluded.name"}
-        )
-        .bind(&term.taxonomy)
-        .bind(loc)
-        .bind(&tg)
-        .bind(&term.name)
-        .bind(&term.slug)
-        .execute(&mut **tx)
-        .await?;
-    }
-    Ok(())
 }

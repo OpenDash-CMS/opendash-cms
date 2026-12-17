@@ -165,7 +165,10 @@ async fn contact_form_slug_binding_precedence_and_blueprint_preflight() {
 
     // Disable temp-form -> initially active only to save page referencing it later? No, save first while active!
     let page: Value = client
-        .post(format!("{}/api/admin/content-types/page/entries", srv.base_url))
+        .post(format!(
+            "{}/api/admin/content-types/page/entries",
+            srv.base_url
+        ))
         .header(header::COOKIE, &cookie)
         .header("Origin", &srv.base_url)
         .header("X-CSRF-Token", &csrf)
@@ -181,12 +184,17 @@ async fn contact_form_slug_binding_precedence_and_blueprint_preflight() {
 
     // Save with `form_slug` only (`quote-form`) -> 200 OK & publishes live form.
     let save_slug = client
-        .put(format!("{}/api/admin/entries/page/{page_id}/builder", srv.base_url))
+        .put(format!(
+            "{}/api/admin/entries/page/{page_id}/builder",
+            srv.base_url
+        ))
         .header(header::COOKIE, &cookie)
         .header("Origin", &srv.base_url)
         .header("X-CSRF-Token", &csrf)
         .header("If-Match", format!("\"v{page_ver}\""))
-        .json(&contact_doc(json!({ "form_slug": "quote-form", "submit_label": "Send Quote" })))
+        .json(&contact_doc(
+            json!({ "form_slug": "quote-form", "submit_label": "Send Quote" }),
+        ))
         .send()
         .await
         .unwrap();
@@ -198,7 +206,10 @@ async fn contact_form_slug_binding_precedence_and_blueprint_preflight() {
         .unwrap();
 
     let pub_resp = client
-        .post(format!("{}/api/admin/content-types/page/entries/{page_id}/publication", srv.base_url))
+        .post(format!(
+            "{}/api/admin/content-types/page/entries/{page_id}/publication",
+            srv.base_url
+        ))
         .header(header::COOKIE, &cookie)
         .header("Origin", &srv.base_url)
         .header("X-CSRF-Token", &csrf)
@@ -208,7 +219,9 @@ async fn contact_form_slug_binding_precedence_and_blueprint_preflight() {
         .await
         .unwrap();
     assert_eq!(pub_resp.status().as_u16(), 200);
-    let pub_ver = pub_resp.json::<Value>().await.unwrap()["version"].as_i64().unwrap();
+    let pub_ver = pub_resp.json::<Value>().await.unwrap()["version"]
+        .as_i64()
+        .unwrap();
 
     let live_slug_html = client
         .get(format!("{}/contact-slug-page", srv.base_url))
@@ -218,17 +231,28 @@ async fn contact_form_slug_binding_precedence_and_blueprint_preflight() {
         .text()
         .await
         .unwrap();
-    assert!(live_slug_html.contains(&format!("action=\"/api/public/contact/{quote_id}\"")), "{live_slug_html}");
-    assert!(live_slug_html.contains("name=\"quote_name\""), "{live_slug_html}");
+    assert!(
+        live_slug_html.contains(&format!("action=\"/api/public/contact/{quote_id}\"")),
+        "{live_slug_html}"
+    );
+    assert!(
+        live_slug_html.contains("name=\"quote_name\""),
+        "{live_slug_html}"
+    );
 
     // 2. Bind both `form_id` (temp_id) AND `form_slug` ("quote-form"), disable temp_id -> must render unavailable (no fallback!).
     let save_both = client
-        .put(format!("{}/api/admin/entries/page/{page_id}/builder", srv.base_url))
+        .put(format!(
+            "{}/api/admin/entries/page/{page_id}/builder",
+            srv.base_url
+        ))
         .header(header::COOKIE, &cookie)
         .header("Origin", &srv.base_url)
         .header("X-CSRF-Token", &csrf)
         .header("If-Match", format!("\"v{pub_ver}\""))
-        .json(&contact_doc(json!({ "form_id": temp_id.to_string(), "form_slug": "quote-form" })))
+        .json(&contact_doc(
+            json!({ "form_id": temp_id.to_string(), "form_slug": "quote-form" }),
+        ))
         .send()
         .await
         .unwrap();
@@ -245,7 +269,9 @@ async fn contact_form_slug_binding_precedence_and_blueprint_preflight() {
         .await
         .unwrap();
     assert_eq!(dis_resp.status().as_u16(), 200);
-    let temp_dis_ver = dis_resp.json::<Value>().await.unwrap()["version"].as_i64().unwrap();
+    let temp_dis_ver = dis_resp.json::<Value>().await.unwrap()["version"]
+        .as_i64()
+        .unwrap();
 
     let disabled_html = client
         .get(format!("{}/contact-slug-page", srv.base_url))
@@ -255,12 +281,18 @@ async fn contact_form_slug_binding_precedence_and_blueprint_preflight() {
         .text()
         .await
         .unwrap();
-    assert!(disabled_html.contains("builder-contact-unavailable"), "disabled numeric form_id must not fall back to slug: {disabled_html}");
+    assert!(
+        disabled_html.contains("builder-contact-unavailable"),
+        "disabled numeric form_id must not fall back to slug: {disabled_html}"
+    );
     assert!(!disabled_html.contains("name=\"quote_name\""));
 
     // 3. Delete temp_id -> missing numeric form_id falls back cleanly to active `form_slug` ("quote-form").
     let del_resp = client
-        .delete(format!("{}/api/admin/contact/forms/{temp_id}", srv.base_url))
+        .delete(format!(
+            "{}/api/admin/contact/forms/{temp_id}",
+            srv.base_url
+        ))
         .header(header::COOKIE, &cookie)
         .header("Origin", &srv.base_url)
         .header("X-CSRF-Token", &csrf)
@@ -278,7 +310,10 @@ async fn contact_form_slug_binding_precedence_and_blueprint_preflight() {
         .text()
         .await
         .unwrap();
-    assert!(fallback_html.contains("name=\"quote_name\""), "deleted form_id should fall back to quote-form: {fallback_html}");
+    assert!(
+        fallback_html.contains("name=\"quote_name\""),
+        "deleted form_id should fall back to quote-form: {fallback_html}"
+    );
 
     // 4. Blueprint dry-run & apply with contact_forms + entry referencing `form_slug`.
     let bp = json!({
@@ -313,7 +348,10 @@ async fn contact_form_slug_binding_precedence_and_blueprint_preflight() {
         }]
     });
     let dry_resp = client
-        .post(format!("{}/api/admin/blueprint/apply?dry_run=true", srv.base_url))
+        .post(format!(
+            "{}/api/admin/blueprint/apply?dry_run=true",
+            srv.base_url
+        ))
         .header(header::COOKIE, &cookie)
         .header("Origin", &srv.base_url)
         .header("X-CSRF-Token", &csrf)
@@ -336,7 +374,11 @@ async fn contact_form_slug_binding_precedence_and_blueprint_preflight() {
         .unwrap();
     let apply_st = apply_resp.status();
     let apply_txt = apply_resp.text().await.unwrap();
-    assert_eq!(apply_st.as_u16(), 200, "blueprint apply failed: {apply_txt}");
+    assert_eq!(
+        apply_st.as_u16(),
+        200,
+        "blueprint apply failed: {apply_txt}"
+    );
 
     let bp_html = client
         .get(format!("{}/bp-form-page", srv.base_url))
@@ -346,5 +388,8 @@ async fn contact_form_slug_binding_precedence_and_blueprint_preflight() {
         .text()
         .await
         .unwrap();
-    assert!(bp_html.contains("name=\"bp_company\""), "blueprint page must render bp-slug-form: {bp_html}");
+    assert!(
+        bp_html.contains("name=\"bp_company\""),
+        "blueprint page must render bp-slug-form: {bp_html}"
+    );
 }

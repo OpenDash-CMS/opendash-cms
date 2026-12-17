@@ -18,6 +18,8 @@ mod blueprint_apply;
 mod blueprint_offline_seeding_v2;
 #[path = "ops/blueprint_reading.rs"]
 mod blueprint_reading;
+#[path = "ops/blueprint_v1_2.rs"]
+mod blueprint_v1_2;
 #[path = "ops/blueprint_zip_import.rs"]
 mod blueprint_zip_import;
 #[path = "ops/cli_dev_test.rs"]

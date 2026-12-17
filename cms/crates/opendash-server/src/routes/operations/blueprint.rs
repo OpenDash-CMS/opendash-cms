@@ -2,7 +2,7 @@ use crate::l10n::host_extractors::{HostJson, HostQuery};
 use axum::{
     Extension, Json, Router,
     extract::{DefaultBodyLimit, State},
-    http::{HeaderMap, StatusCode},
+    http::{HeaderMap, StatusCode, header},
     response::{IntoResponse, Response},
     routing::post,
 };
@@ -14,9 +14,10 @@ use crate::{
     app::AppState,
     auth::{AuthMethod, require_admin_with_csrf},
     cache::SiteCacheEpoch,
-    operations::AdmittedMutation,
     routes::themes::ThemeStoreRoot,
-    storage::blueprint::{BlueprintApplyError, BlueprintApplyOptions, apply_blueprint_for_session},
+    storage::blueprint::{
+        BlueprintApplyError, BlueprintApplyOptions, apply_blueprint_with_coordinator,
+    },
 };
 
 #[derive(Debug, Deserialize)]
@@ -51,6 +52,7 @@ pub(crate) async fn finalize_blueprint_http_apply(state: &AppState, blueprint: &
     }) || !blueprint.content_types.is_empty()
         || !blueprint.field_groups.is_empty()
         || !blueprint.taxonomies.is_empty()
+        || blueprint.permalinks.is_some()
         || blueprint
             .site
             .as_ref()
@@ -66,7 +68,6 @@ pub(crate) async fn finalize_blueprint_http_apply(state: &AppState, blueprint: &
 }
 
 pub async fn blueprint_apply_handler(
-    AdmittedMutation(_lease): AdmittedMutation,
     State(state): State<AppState>,
     themes_root: Option<Extension<ThemeStoreRoot>>,
     headers: HeaderMap,
@@ -86,7 +87,7 @@ pub async fn blueprint_apply_handler(
         forbid_commerce_admin: actor.auth_method == AuthMethod::BearerToken,
     };
 
-    let response = match apply_blueprint_for_session(
+    let response = match apply_blueprint_with_coordinator(
         &state.db,
         &root,
         &blueprint,
@@ -94,6 +95,7 @@ pub async fn blueprint_apply_handler(
         query.dry_run,
         &opts,
         Some(&actor),
+        Some(&state.coordinator),
     )
     .await
     {
@@ -136,6 +138,18 @@ pub(super) fn blueprint_apply_error_response(err: BlueprintApplyError) -> Respon
             StatusCode::CONFLICT,
             Json(json!({
                 "code": "blueprint_conflict",
+                "error": msg,
+            })),
+        )
+            .into_response(),
+        BlueprintApplyError::ServiceUnavailable(msg) => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            [(
+                header::RETRY_AFTER,
+                crate::operations::MAINTENANCE_RETRY_AFTER_SECS,
+            )],
+            Json(json!({
+                "code": "service_unavailable",
                 "error": msg,
             })),
         )

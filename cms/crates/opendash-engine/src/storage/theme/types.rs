@@ -341,8 +341,7 @@ pub(in crate::storage) async fn capture_active_theme_in_conn(
         &revision.revision_digest,
         &revision.provenance_json,
     );
-    let paths: std::collections::BTreeSet<String> =
-        revision.file_digests.keys().cloned().collect();
+    let paths: std::collections::BTreeSet<String> = revision.file_digests.keys().cloned().collect();
     let Ok(manifest) = resolve_revision_manifest_from_paths(&raw_manifest, &paths, Some(&rev_dir))
     else {
         return Ok(None);

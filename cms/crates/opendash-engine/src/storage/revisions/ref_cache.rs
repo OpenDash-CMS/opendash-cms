@@ -179,10 +179,11 @@ impl InspectionCaches {
         if let Some(&ok) = self.contact_form_slugs_any.get(slug) {
             return Ok(ok);
         }
-        let ok: i64 = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM contact_forms WHERE slug = ?)")
-            .bind(slug)
-            .fetch_one(&mut *conn)
-            .await?;
+        let ok: i64 =
+            sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM contact_forms WHERE slug = ?)")
+                .bind(slug)
+                .fetch_one(&mut *conn)
+                .await?;
         let valid = ok != 0;
         self.contact_form_slugs_any.insert(slug.to_owned(), valid);
         Ok(valid)

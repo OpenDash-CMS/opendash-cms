@@ -102,8 +102,7 @@ pub(super) async fn sync_registered_package_metadata_in_tx(
             serde_json::from_str(&draft.manifest_json)?;
         let file_digests: BTreeMap<String, String> =
             serde_json::from_str(&draft.file_digests_json)?;
-        let file_paths: std::collections::BTreeSet<String> =
-            file_digests.keys().cloned().collect();
+        let file_paths: std::collections::BTreeSet<String> = file_digests.keys().cloned().collect();
         let manifest = crate::storage::theme::resolve_revision_manifest_from_paths(
             &raw_manifest,
             &file_paths,

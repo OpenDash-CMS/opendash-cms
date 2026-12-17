@@ -87,8 +87,7 @@ pub(in crate::storage) async fn activate_verified_revision(
             if expected_files.is_some_and(|expected| expected != &files_digests) {
                 return Ok(RevisionActivationOutcome::Stale);
             }
-            let folder_paths: std::collections::BTreeSet<String> =
-                files.keys().cloned().collect();
+            let folder_paths: std::collections::BTreeSet<String> = files.keys().cloned().collect();
             if revision.revision_id.starts_with("current:")
                 && files_content_digest == revision.revision_digest
                 && let Ok(raw_manifest) =

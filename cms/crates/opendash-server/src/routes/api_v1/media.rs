@@ -24,7 +24,8 @@ pub const MAX_API_V1_MEDIA_JSON_BYTES: usize = 12 * 1024 * 1024;
 pub fn router() -> Router<AppState> {
     Router::new().route(
         "/api/v1/media",
-        get(media_list).post(media_upload.layer(DefaultBodyLimit::max(MAX_API_V1_MEDIA_JSON_BYTES))),
+        get(media_list)
+            .post(media_upload.layer(DefaultBodyLimit::max(MAX_API_V1_MEDIA_JSON_BYTES))),
     )
 }
 
