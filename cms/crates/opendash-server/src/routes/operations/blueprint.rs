@@ -60,6 +60,15 @@ pub(crate) async fn finalize_blueprint_http_apply(state: &AppState, blueprint: &
     if should_refresh_runtime {
         crate::routes::themes::file_editor::refresh_active_theme_runtime(state, true).await;
     }
+    if (!blueprint.content_types.is_empty()
+        || blueprint
+            .reading
+            .as_ref()
+            .is_some_and(|r| r.posts_per_page.is_some()))
+        && let Ok(catalog) = crate::storage::content::load_content_type_catalog(&state.db).await
+    {
+        *state.content_registry.write().await = catalog;
+    }
     if let Ok(cms_locale) = crate::storage::settings::get_cms_locale(&state.db).await
         && let Ok(mut guard) = state.ui_locale.write()
     {

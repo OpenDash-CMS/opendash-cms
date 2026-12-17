@@ -2,6 +2,8 @@ mod commerce;
 pub mod demo;
 pub mod references;
 mod validate;
+#[path = "validate_menus.rs"]
+mod validate_menus;
 
 use std::collections::BTreeMap;
 
@@ -177,6 +179,8 @@ pub struct BlueprintEntrySpec {
     pub page_layout_key: Option<String>,
     #[serde(default)]
     pub terms: Vec<BlueprintEntryTermRef>,
+    #[serde(flatten, default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub unknown_fields: BTreeMap<String, Value>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -214,6 +218,12 @@ pub struct BlueprintReadingSpec {
     pub home_page_slug: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub posts_page_slug: Option<String>,
+    #[serde(
+        default,
+        alias = "archive_per_page",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub posts_per_page: Option<u16>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -454,5 +464,50 @@ mod spec_b_tests {
         let mut too_deep = v1_1.clone();
         too_deep.menus[0].items = vec![deep_leaf];
         assert!(too_deep.validate().is_err());
+
+        let unknown_entry: SiteBlueprintV1 = serde_json::from_value(serde_json::json!({
+            "blueprint_version": 1,
+            "entries": [{
+                "content_type": "post",
+                "slug": "hello",
+                "title": "Hello",
+                "featured_image": "$media:hero",
+                "content": "<p>Hi</p>",
+                "categories": ["news"],
+                "extra_badge": "new"
+            }]
+        }))
+        .unwrap();
+        let errs = unknown_entry.validate().unwrap_err();
+        assert!(errs.iter().any(|e| e.path == "entries[0].featured_image"
+            && e.message.contains("fields.featured_image")));
+        assert!(
+            errs.iter()
+                .any(|e| e.path == "entries[0].content" && e.message.contains("fields.body"))
+        );
+        assert!(errs.iter().any(|e| e.path == "entries[0].categories" && e.message.contains("entries[].terms")));
+        assert!(errs.iter().any(|e| e.path == "entries[0].extra_badge"
+            && e.message.contains("entries[0].fields.extra_badge")));
+
+        let ok_reading: SiteBlueprintV1 = serde_json::from_value(serde_json::json!({
+            "blueprint_version": 1,
+            "reading": { "archive_per_page": 24 }
+        }))
+        .unwrap();
+        assert_eq!(
+            ok_reading.reading.as_ref().unwrap().posts_per_page,
+            Some(24)
+        );
+        assert!(ok_reading.validate().is_ok());
+
+        for bad in [0, 101] {
+            let mut invalid = ok_reading.clone();
+            invalid.reading.as_mut().unwrap().posts_per_page = Some(bad);
+            let errs = invalid.validate().unwrap_err();
+            assert!(
+                errs.iter().any(|e| e.path == "reading.posts_per_page"),
+                "{errs:?}"
+            );
+        }
     }
 }

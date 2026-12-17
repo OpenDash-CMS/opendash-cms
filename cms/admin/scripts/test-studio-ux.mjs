@@ -1187,3 +1187,53 @@ test('BX09 recentBlocks enforces Q06 6-item cap, dedup, scope isolation, permiss
   clearRecentBlocks(scopeUser1SiteA);
   assert.deepEqual(getRecentBlocks(scopeUser1SiteA), []);
 });
+
+test('TokenColorField normalizeHexColor parses hex, rgb, and rgba tokens', async () => {
+  const bundled = await build({
+    entryPoints: [fileURLToPath(new URL('../src/studio/tokenColorUtils.ts', import.meta.url))],
+    bundle: true, write: false, platform: 'node', format: 'esm', target: 'es2022',
+  });
+  const { normalizeHexColor } = await import(
+    `data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString('base64')}`
+  );
+  assert.equal(normalizeHexColor('#abc'), '#AABBCC');
+  assert.equal(normalizeHexColor(' #0f172a '), '#0F172A');
+  assert.equal(normalizeHexColor('#11223380'), '#112233');
+  assert.equal(normalizeHexColor('rgb(15, 23, 42)'), '#0F172A');
+  assert.equal(normalizeHexColor('rgba(255, 0, 128, 0.5)'), '#FF0080');
+  assert.equal(normalizeHexColor('var(--od-token-primary)'), null);
+  assert.equal(normalizeHexColor('not-a-color'), null);
+});
+
+test('readingSettingsDraft validates posts_per_page and tracks dirty state', async () => {
+  const bundled = await build({
+    entryPoints: [fileURLToPath(new URL('../src/features/settings/readingSettingsDraft.ts', import.meta.url))],
+    bundle: true, write: false, platform: 'node', format: 'esm', target: 'es2022',
+  });
+  const {
+    DEFAULT_POSTS_PER_PAGE,
+    isValidPostsPerPage,
+    parsePostsPerPageInput,
+    readingSettingsSnapshot,
+    sameReadingSettingsDraft,
+  } = await import(
+    `data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString('base64')}`
+  );
+  assert.equal(DEFAULT_POSTS_PER_PAGE, 20);
+  assert.equal(isValidPostsPerPage(1), true);
+  assert.equal(isValidPostsPerPage(100), true);
+  assert.equal(isValidPostsPerPage(0), false);
+  assert.equal(isValidPostsPerPage(101), false);
+  assert.equal(parsePostsPerPageInput(' 12 '), 12);
+  assert.equal(parsePostsPerPageInput(''), 0);
+  const snap = readingSettingsSnapshot({
+    homepage_page_id: 2,
+    posts_page_id: 5,
+    homepage_status: 'published',
+    posts_page_status: 'published',
+    posts_per_page: 12,
+    version: 3,
+  });
+  assert.equal(sameReadingSettingsDraft(snap, { homepage_page_id: 2, posts_page_id: 5, posts_per_page: 12 }), true);
+  assert.equal(sameReadingSettingsDraft(snap, { homepage_page_id: 2, posts_page_id: 5, posts_per_page: 20 }), false);
+});

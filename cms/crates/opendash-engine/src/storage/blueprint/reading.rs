@@ -13,8 +13,21 @@ type Pair = (Option<i64>, Option<i64>);
 const HOME: &str = "reading.home_page_slug";
 const POSTS: &str = "reading.posts_page_slug";
 
+fn has_page_slugs(r: &BlueprintReadingSpec) -> bool {
+    r.home_page_slug.is_some() || r.posts_page_slug.is_some()
+}
+
 fn requested(spec: Option<&BlueprintReadingSpec>) -> Option<&BlueprintReadingSpec> {
-    spec.filter(|r| r.home_page_slug.is_some() || r.posts_page_slug.is_some())
+    spec.filter(|r| has_page_slugs(r) || r.posts_per_page.is_some())
+}
+
+fn map_settings_err(err: crate::error::ApiError) -> BlueprintApplyError {
+    let msg = err.1.to_string();
+    if err.0 == axum::http::StatusCode::BAD_REQUEST {
+        invalid("reading.posts_per_page", &msg)
+    } else {
+        BlueprintApplyError::Internal(msg)
+    }
 }
 
 async fn current(conn: &mut SqliteConnection, locale: &str) -> Result<Pair> {
@@ -33,11 +46,22 @@ pub(super) async fn check_starter(
     locale: &str,
 ) -> Result<()> {
     if let Some(r) = requested(spec) {
-        let (home, posts) = current(conn, locale).await?;
-        if (r.home_page_slug.is_some() && home.is_some())
-            || (r.posts_page_slug.is_some() && posts.is_some())
-        {
-            return Err(BlueprintApplyError::Conflict("starter_conflict".into()));
+        if has_page_slugs(r) {
+            let (home, posts) = current(conn, locale).await?;
+            if (r.home_page_slug.is_some() && home.is_some())
+                || (r.posts_page_slug.is_some() && posts.is_some())
+            {
+                return Err(BlueprintApplyError::Conflict("starter_conflict".into()));
+            }
+        }
+        if r.posts_per_page.is_some() {
+            let current_per_page =
+                crate::storage::settings::read_post_archive_per_page_in_conn(conn)
+                    .await
+                    .map_err(map_settings_err)?;
+            if current_per_page != crate::storage::settings::DEFAULT_POST_ARCHIVE_PER_PAGE {
+                return Err(BlueprintApplyError::Conflict("starter_conflict".into()));
+            }
         }
     }
     Ok(())
@@ -144,14 +168,20 @@ pub(super) async fn preflight(
     plan: &PreflightLocalePlan,
 ) -> Result<()> {
     if let Some(r) = requested(bp.reading.as_ref()) {
-        let locale = &plan.effective_default_locale;
-        Lookup {
-            locale,
-            db_locale: db_lookup_locale(plan, locale),
-            plan: Some(bp),
+        if let Some(per_page) = r.posts_per_page {
+            crate::storage::settings::validate_posts_per_page(per_page)
+                .map_err(map_settings_err)?;
         }
-        .resolve(conn, r)
-        .await?;
+        if has_page_slugs(r) {
+            let locale = &plan.effective_default_locale;
+            Lookup {
+                locale,
+                db_locale: db_lookup_locale(plan, locale),
+                plan: Some(bp),
+            }
+            .resolve(conn, r)
+            .await?;
+        }
     }
     Ok(())
 }
@@ -165,34 +195,49 @@ pub(super) async fn apply_reading_settings_in_tx(
     let Some(r) = requested(reading) else {
         return Ok(());
     };
-    let (home, posts) = Lookup {
-        locale,
-        db_locale: locale,
-        plan: None,
+    if starter && r.posts_per_page.is_some() {
+        let current_per_page = crate::storage::settings::read_post_archive_per_page_in_conn(conn)
+            .await
+            .map_err(map_settings_err)?;
+        if current_per_page != crate::storage::settings::DEFAULT_POST_ARCHIVE_PER_PAGE {
+            return Err(BlueprintApplyError::Conflict("starter_conflict".into()));
+        }
     }
-    .resolve(conn, r)
-    .await?;
-    // GET exposes version 1 for an absent row. Invalidate that ETag on first write.
-    let write = sqlx::query(
-        "INSERT INTO site_reading_settings (locale, homepage_page_id, posts_page_id, version, updated_at)
-         VALUES (?1, ?2, ?3, 2, datetime('now'))
-         ON CONFLICT(locale) DO UPDATE SET
-             homepage_page_id = excluded.homepage_page_id,
-             posts_page_id = excluded.posts_page_id,
-             version = site_reading_settings.version + 1,
-             updated_at = excluded.updated_at
-         WHERE (?4 = 0 OR site_reading_settings.homepage_page_id IS NULL)
-           AND (?5 = 0 OR site_reading_settings.posts_page_id IS NULL)",
-    )
-    .bind(locale)
-    .bind(home)
-    .bind(posts)
-    .bind(starter && r.home_page_slug.is_some())
-    .bind(starter && r.posts_page_slug.is_some())
-    .execute(conn)
-    .await?;
-    if write.rows_affected() != 1 {
-        return Err(BlueprintApplyError::Conflict("starter_conflict".into()));
+    if has_page_slugs(r) {
+        let (home, posts) = Lookup {
+            locale,
+            db_locale: locale,
+            plan: None,
+        }
+        .resolve(conn, r)
+        .await?;
+        // GET exposes version 1 for an absent row. Invalidate that ETag on first write.
+        let write = sqlx::query(
+            "INSERT INTO site_reading_settings (locale, homepage_page_id, posts_page_id, version, updated_at)
+             VALUES (?1, ?2, ?3, 2, datetime('now'))
+             ON CONFLICT(locale) DO UPDATE SET
+                 homepage_page_id = excluded.homepage_page_id,
+                 posts_page_id = excluded.posts_page_id,
+                 version = site_reading_settings.version + 1,
+                 updated_at = excluded.updated_at
+             WHERE (?4 = 0 OR site_reading_settings.homepage_page_id IS NULL)
+               AND (?5 = 0 OR site_reading_settings.posts_page_id IS NULL)",
+        )
+        .bind(locale)
+        .bind(home)
+        .bind(posts)
+        .bind(starter && r.home_page_slug.is_some())
+        .bind(starter && r.posts_page_slug.is_some())
+        .execute(&mut *conn)
+        .await?;
+        if write.rows_affected() != 1 {
+            return Err(BlueprintApplyError::Conflict("starter_conflict".into()));
+        }
+    }
+    if let Some(per_page) = r.posts_per_page {
+        crate::storage::settings::update_post_archive_per_page_in_conn(conn, per_page)
+            .await
+            .map_err(map_settings_err)?;
     }
     Ok(())
 }

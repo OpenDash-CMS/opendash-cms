@@ -508,3 +508,92 @@ async fn blueprint_v1_2_dry_run_zero_lease_and_maintenance_503() {
         StatusCode::OK
     );
 }
+
+#[tokio::test]
+async fn blueprint_rejects_unknown_entry_keys_and_allows_benign_ampersand_in_builder() {
+    let site = BlueprintSite::start("entry-amp").await;
+    let fs_tok = site.create_token("fs", "full_stack_developer").await;
+
+    let bad_entry = json!({
+        "blueprint_version": 1,
+        "entries": [{
+            "content_type": "post",
+            "slug": "bad-entry-keys",
+            "title": "Bad Entry",
+            "featured_image": "$media:hero",
+            "content": "<p>Text</p>"
+        }]
+    });
+    let bad_res = site
+        .v1_post("/api/v1/blueprint/apply?dry_run=true", &fs_tok, &bad_entry)
+        .await;
+    assert_eq!(bad_res.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    let bad_body = bad_res.text().await.unwrap();
+    assert!(bad_body.contains("entries[0].featured_image"), "{bad_body}");
+    assert!(bad_body.contains("fields.featured_image"), "{bad_body}");
+    assert!(bad_body.contains("entries[0].content"), "{bad_body}");
+
+    let wrap_text = |html: &str| {
+        json!({
+            "blueprint_version": 1,
+            "entries": [{
+                "content_type": "post",
+                "slug": "amp-post",
+                "title": "Amp Post",
+                "status": "published",
+                "builder_blocks": [{
+                    "id": "sec-1",
+                    "block_id": "core/section",
+                    "children": [{
+                        "id": "row-1",
+                        "block_id": "core/row",
+                        "children": [{
+                            "id": "col-1",
+                            "block_id": "core/column",
+                            "children": [{
+                                "id": "txt-1",
+                                "block_id": "core/text",
+                                "props": { "content": html }
+                            }]
+                        }]
+                    }]
+                }]
+            }]
+        })
+    };
+
+    let ok_res = site
+        .v1_post(
+            "/api/v1/blueprint/apply?dry_run=false",
+            &fs_tok,
+            &wrap_text("<p>Vitamin C & E &amp; D <a href=\"https://example.com\">Docs</a></p>"),
+        )
+        .await;
+    let ok_status = ok_res.status();
+    let ok_body = ok_res.text().await.unwrap();
+    assert_eq!(ok_status, StatusCode::OK, "{ok_body}");
+
+    for dangerous in [
+        "<p><script>alert(1)</script> & E</p>",
+        "<p style=\"color:red\">Vitamin C & E</p>",
+        "<p>&copy</p>",
+    ] {
+        let rej = site
+            .v1_post(
+                "/api/v1/blueprint/apply?dry_run=true",
+                &fs_tok,
+                &wrap_text(dangerous),
+            )
+            .await;
+        assert_eq!(
+            rej.status(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{dangerous}"
+        );
+        let rej_body = rej.text().await.unwrap();
+        assert!(
+            rej_body.contains("Builder HTML requires elevated permissions"),
+            "{dangerous}: {rej_body}"
+        );
+    }
+}
