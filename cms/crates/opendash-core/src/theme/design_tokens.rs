@@ -270,8 +270,6 @@ impl ResolvedEnqueuedAssets {
         }
         self.head_styles
             .retain(|s| !s.starts_with("<style id=\"od-theme-tokens\">"));
-        if let Some(tag) = merged.to_style_tag() {
-            self.head_styles.push(tag);
-        }
+        self.tokens_style = merged.to_style_tag();
     }
 }

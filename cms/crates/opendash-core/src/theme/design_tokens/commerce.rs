@@ -184,7 +184,8 @@ fn combined_budget_retains_original_and_recovers() {
     let mut assets = ResolvedEnqueuedAssets {
         include_core_tailwind: false,
         tailwind_mode: ThemeTailwindMode::None,
-        head_styles: vec![original.clone()],
+        tokens_style: Some(original.clone()),
+        head_styles: vec![],
         head_style_urls: vec![],
         head_scripts: vec![],
         footer_scripts: vec![],
@@ -199,13 +200,15 @@ fn combined_budget_retains_original_and_recovers() {
         );
     };
     apply(&mut assets, &site);
-    assert_eq!(assets.head_styles, vec![original]);
+    assert_eq!(assets.tokens_style.as_deref(), Some(original.as_str()));
+    assert!(assets.head_styles.is_empty());
     site.colors.remove("text");
     site.colors.insert("custom-1".into(), "#333333".into());
     apply(&mut assets, &site);
-    assert_eq!(assets.head_styles.len(), 1);
-    assert!(assets.head_styles[0].contains("--od-color-ink:#111111"));
-    assert!(assets.head_styles[0].contains("--od-color-custom-1:#333333"));
+    assert!(assets.head_styles.is_empty());
+    let tok = assets.tokens_style.as_deref().unwrap();
+    assert!(tok.contains("--od-color-ink:#111111"));
+    assert!(tok.contains("--od-color-custom-1:#333333"));
     let mut alias = ThemeDesignTokens::default();
     alias.colors.insert("text".into(), "#222222".into());
     for merged in [alias.merge(&site), site.merge(&alias)] {

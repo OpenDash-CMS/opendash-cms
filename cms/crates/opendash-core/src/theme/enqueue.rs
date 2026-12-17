@@ -433,6 +433,7 @@ impl EnqueueGraph {
 pub struct ResolvedEnqueuedAssets {
     pub include_core_tailwind: bool,
     pub tailwind_mode: ThemeTailwindMode,
+    pub tokens_style: Option<String>,
     pub head_styles: Vec<String>,
     pub head_style_urls: Vec<String>,
     pub head_scripts: Vec<String>,
@@ -444,6 +445,7 @@ impl Default for ResolvedEnqueuedAssets {
         Self {
             include_core_tailwind: true,
             tailwind_mode: ThemeTailwindMode::Core,
+            tokens_style: None,
             head_styles: Vec::new(),
             head_style_urls: Vec::new(),
             head_scripts: Vec::new(),
@@ -581,7 +583,7 @@ pub fn resolve_enqueued_assets_with_url(
     if let Some(tokens) = &manifest.design_tokens
         && let Some(style_tag) = tokens.to_style_tag()
     {
-        result.head_styles.push(style_tag);
+        result.tokens_style = Some(style_tag);
     }
     result
 }

@@ -259,6 +259,7 @@ pub(crate) fn contains_forbidden_internal_marker(src: &str) -> bool {
         || src.contains(super::HOOK_NONCE_PREFIX)
         || src.contains(super::PREVIEW_PART_NONCE_PREFIX)
         || src.contains(super::HEAD_END_MARKER)
+        || src.contains(super::COMMERCE_CSS_MARKER)
 }
 
 /// Rejects all internal markers including full-document markers in declarative block templates.
@@ -434,4 +435,13 @@ fn validate_safe_css_for_path_and_trust(
         idx = end_abs + 1;
     }
     Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn commerce_css_marker_is_forbidden_internal_marker() {
+    assert!(contains_forbidden_internal_marker(
+        "<head><!--OD_COMMERCE_CSS_SLOT--></head>"
+    ));
+    assert!(contains_forbidden_block_marker("<!--OD_COMMERCE_CSS_SLOT-->"));
 }

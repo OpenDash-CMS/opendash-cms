@@ -266,6 +266,8 @@ pub const MAX_RENDER_HOOK_DOCUMENT_BYTES: usize = 16 * 1024 * 1024;
 
 pub const HEAD_END_MARKER: &str = "<!-- opendash-head-end -->";
 
+pub const COMMERCE_CSS_MARKER: &str = "<!--OD_COMMERCE_CSS_SLOT-->";
+
 pub fn serialize_json_ld_safe(val: &Value) -> String {
     let raw = serde_json::to_string(val).unwrap_or_else(|_| "{}".to_owned());
     let mut out = String::with_capacity(raw.len());

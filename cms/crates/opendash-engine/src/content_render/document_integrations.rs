@@ -56,6 +56,9 @@ pub(super) fn full_document_head(
         head.push_str(&serialize_json_ld_safe(block));
         head.push_str("</script>");
     }
+    if let Some(tokens_style) = &enqueued.tokens_style {
+        head.push_str(tokens_style);
+    }
     let mut seen_urls: BTreeSet<String> = enqueued.head_style_urls.iter().cloned().collect();
     if enqueued.include_core_tailwind {
         head.push_str("<link rel=\"stylesheet\" href=\"/assets/opendash-tailwind.css\">");
@@ -67,6 +70,7 @@ pub(super) fn full_document_head(
         );
         head.push_str(&format!("<script src=\"{rt_url}\"></script>"));
     }
+    head.push_str(COMMERCE_CSS_MARKER);
     for style in &enqueued.head_styles {
         head.push_str(style);
     }
