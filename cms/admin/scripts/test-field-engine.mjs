@@ -41,6 +41,7 @@ fs.writeFileSync(
 );
 transpileTsFile(path.resolve(__dirname, '../src/i18n/markers.ts'), 'i18n/markers');
 const typesUrl = transpileTsFile(path.join(SRC_FIELDS_DIR, 'types.ts'), 'fields/types');
+const colorFormatUrl = transpileTsFile(path.join(SRC_FIELDS_DIR, 'colorFormat.ts'), 'fields/colorFormat');
 const iconsUrl = transpileTsFile(path.join(SRC_FIELDS_DIR, 'icons.ts'), 'fields/icons');
 const helpersUrl = transpileTsFile(path.join(SRC_FIELDS_DIR, 'helpers.ts'), 'fields/helpers');
 const spacingEdgesUrl = transpileTsFile(path.join(SRC_FIELDS_DIR, 'spacingEdges.ts'), 'fields/spacingEdges');
@@ -54,6 +55,7 @@ const menuMovesUrl = transpileTsFile(path.resolve(__dirname, '../src/studio/Stud
 const draftStoreUrl = transpileTsFile(path.resolve(__dirname, '../src/features/editor/EditorDraftStore.ts'), 'draft-store');
 
 await import(typesUrl);
+const colorFormat = await import(colorFormatUrl);
 const icons = await import(iconsUrl);
 const helpers = await import(helpersUrl);
 const spacingEdges = await import(spacingEdgesUrl);
@@ -563,5 +565,35 @@ describe('BX04 spacingEdges.ts partial-side & collapsed Spacing group', () => {
       ),
       'Padding 16px · Margin',
     );
+  });
+});
+
+describe('colorFormat.ts rgb/rgba & token helpers', () => {
+  it('parses hex, rgb, and rgba into normalized rgbHex and integer alpha', () => {
+    assert.deepEqual(colorFormat.parseColorHexAlpha('#abc'), { rgbHex: '#aabbcc', alpha: 255 });
+    assert.deepEqual(colorFormat.parseColorHexAlpha('#1f1f1f40'), { rgbHex: '#1f1f1f', alpha: 64 });
+    assert.deepEqual(colorFormat.parseColorHexAlpha('rgb(15, 23, 42)'), { rgbHex: '#0f172a', alpha: 255 });
+    assert.deepEqual(colorFormat.parseColorHexAlpha('rgba(31, 31, 31, 0.25)'), { rgbHex: '#1f1f1f', alpha: 64 });
+    assert.deepEqual(colorFormat.parseColorHexAlpha('RGBA(0,0,0,.5)'), { rgbHex: '#000000', alpha: 128 });
+    assert.equal(colorFormat.parseColorHexAlpha('rgb (0, 0, 0)'), null);
+    assert.equal(colorFormat.parseColorHexAlpha('var(--od-token-primary)'), null);
+  });
+
+  it('validates all 9 tokens, rgb/rgba bounds, and allowAlpha gating', () => {
+    for (const tok of colorFormat.ALLOWED_COLOR_TOKENS) {
+      assert.equal(colorFormat.isValidColorInput(tok, false), true, tok);
+    }
+    assert.equal(colorFormat.ALLOWED_COLOR_TOKENS.length, 9);
+    assert.equal(colorFormat.isValidColorInput('transparent', false), true);
+    assert.equal(colorFormat.isValidColorInput('currentColor', false), true);
+    assert.equal(colorFormat.isValidColorInput('rgb(1, 2, 3)', false), true);
+    assert.equal(colorFormat.isValidColorInput('rgba(31, 31, 31, 0.25)', true), true);
+    assert.equal(colorFormat.isValidColorInput('rgba(31, 31, 31, 0.25)', false), false);
+    assert.equal(colorFormat.isValidColorInput('#123456aa', true), true);
+    assert.equal(colorFormat.isValidColorInput('#123456aa', false), false);
+    assert.equal(colorFormat.isValidColorInput('var(--od-token-unknown)', true), false);
+    assert.equal(colorFormat.isValidColorInput('rgb (1, 2, 3)', true), false);
+    assert.equal(colorFormat.isValidColorInput(' rgba(1, 2, 3, 0.5)', true), false);
+    assert.equal(colorFormat.isValidColorInput('rgba(1, 2, 3, 1.2)', true), false);
   });
 });

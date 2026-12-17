@@ -12,6 +12,7 @@ import { useI18n } from '../../i18n/index.tsx';
 import { useContext, useEffect, useId, useState, type ReactNode } from 'react';
 import { mediaThumbnailUrl } from '../../api/media.ts';
 import type { MediaFieldKind } from '../types.ts';
+import { isValidColorInput, parseColorHexAlpha } from '../colorFormat.ts';
 import { RESET_BTN_CLASS } from './shared.tsx';
 export function ColorSwatchControl({
   id, label, value, disabled = false, variant = 'studio', testId, footer, allowAlpha = true, onChange,
@@ -52,9 +53,14 @@ export function ColorSwatchControl({
   const [typedColor, setTypedColor] = useFieldText(value, 'color', disabled);
   const invalidColor = typedColor !== null;
   const draft = usePendingInput(invalidColor, () => setTypedColor(null));
-  const alpha = allowAlpha && /^#[0-9a-f]{8}$/i.test(value) ? value.slice(7) : '';
-  const hexValue = /^#[0-9a-f]{3}$/i.test(value) ? '#' + [...value.slice(1)].map(c => c+c).join('')
-    : /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value) ? value.slice(0,7) : (themeColors.find(color => /^#[0-9a-fA-F]{6}$/.test(color.value))?.value ?? '#000000');
+  const parsed = parseColorHexAlpha(value);
+  const alpha =
+    allowAlpha && parsed && parsed.alpha < 255
+      ? parsed.alpha.toString(16).padStart(2, '0')
+      : '';
+  const hexValue =
+    parsed?.rgbHex ??
+    (themeColors.find(color => /^#[0-9a-fA-F]{6}$/.test(color.value))?.value ?? '#000000');
   const [showTokens, setShowTokens] = useState(value.startsWith('var(--od-token-'));
   const isAdmin = variant === 'admin';
   const actionBtnClass = isAdmin
@@ -128,7 +134,7 @@ export function ColorSwatchControl({
           placeholder={__("#hex or var(--od-token-...)")}
           onChange={e => {
             const next = e.target.value;
-            const valid = (allowAlpha || !/^#[0-9a-f]{8}$/i.test(next)) && /^(?:|transparent|#[0-9a-f]{3}|#[0-9a-f]{6}|#[0-9a-f]{8}|var\(--od-token-[a-z0-9-]+\))$/i.test(next);
+            const valid = isValidColorInput(next, allowAlpha);
             setTypedColor(valid ? null : next);
             if (valid) onChange(next);
           }}

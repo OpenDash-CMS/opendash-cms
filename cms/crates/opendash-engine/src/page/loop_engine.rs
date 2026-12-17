@@ -321,7 +321,7 @@ pub(super) fn render_loop_item_iterations(
             cls.push("relative".to_owned());
             cls.push("od-loop-card-linked".to_owned());
             stretched = format!(
-                "<a class=\"od-loop-stretched-link after:absolute after:inset-0 after:z-10\" href=\"{}\" aria-hidden=\"true\" tabindex=\"-1\"></a>",
+                "<a class=\"od-loop-stretched-link absolute inset-0 z-10\" href=\"{}\" aria-hidden=\"true\" tabindex=\"-1\"></a>",
                 escape_html(u)
             );
         }

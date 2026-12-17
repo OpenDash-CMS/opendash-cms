@@ -1,13 +1,19 @@
+#[path = "loop_list_card.rs"]
+mod loop_list_card;
+
 use std::collections::BTreeMap;
 
 use opendash_core::builder::BlockNode;
 use serde_json::Value;
 
+use self::loop_list_card::{
+    default_card_display_config, entry_to_card_item, render_default_card, resolve_list_date_format,
+    summary_to_card_item,
+};
 use super::{
     blocks_archive::grid_cols_classes,
     blocks_archive_filters::render_taxonomy_filter_nav_from_props,
     blocks_chrome::bool_prop,
-    blocks_entry::aspect_ratio_class,
     blocks_layout::{responsive_str_cascade, str_prop},
     blocks_layout_grid::gap_classes_and_fallback_with_var,
     blocks_layout_surface::{block_spacing_wrappers, wrap_margin_if_needed},
@@ -16,9 +22,9 @@ use super::{
     render::escape_html,
 };
 use crate::{
-    content_render::{ArchiveTaxonomyFilterBar, CoreL10n, EntryView, core_l10n},
+    content_render::{ArchiveTaxonomyFilterBar, CoreL10n, core_l10n},
     error::ApiResult,
-    storage::builder::{BuilderRenderContext, ListItem, ListResults},
+    storage::builder::{BuilderRenderContext, ListResults},
     template_sec::RenderBudget,
 };
 
@@ -44,15 +50,6 @@ fn render_list_filter_bar(
     }
     let td = context.and_then(|c| c.template_data);
     render_taxonomy_filter_nav_from_props(&filter_props, bar, td, context, l10n).unwrap_or_default()
-}
-
-fn clamp_lines_class(raw: &str) -> Option<&'static str> {
-    match raw {
-        "2" => Some("line-clamp-2"),
-        "3" => Some("line-clamp-3"),
-        "4" => Some("line-clamp-4"),
-        _ => None,
-    }
 }
 
 fn render_list_pagination(
@@ -122,149 +119,6 @@ fn render_list_pagination(
         "<nav class=\"builder-list-nav flex flex-wrap items-center gap-3 text-sm mt-4\" aria-label=\"Pagination\">{}</nav>",
         parts.join(""),
     )
-}
-
-struct DefaultCardConfig<'a> {
-    show_image: bool,
-    aspect_cls: &'static str,
-    show_taxonomy: bool,
-    show_date: bool,
-    show_author: bool,
-    show_reading_time: bool,
-    show_excerpt: bool,
-    excerpt_lines: Option<&'static str>,
-    readmore: &'a str,
-}
-
-struct DefaultCardItem<'a> {
-    title: &'a str,
-    url: Option<&'a str>,
-    cover_url: Option<&'a str>,
-    published_at: Option<&'a str>,
-    author_name: Option<&'a str>,
-    reading_time_minutes: u32,
-    excerpt: Option<&'a str>,
-    terms: Vec<(&'a str, Option<&'a str>)>,
-}
-
-fn default_card_display_config(props: &BTreeMap<String, Value>) -> DefaultCardConfig<'_> {
-    let excerpt_lines = match props.get("excerpt_lines").and_then(Value::as_str) {
-        Some("none") => None,
-        Some(other) => clamp_lines_class(other),
-        None => Some("line-clamp-2"),
-    };
-    let readmore = props
-        .get("readmore_label")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .unwrap_or("Read more");
-    DefaultCardConfig {
-        show_image: bool_prop(props, "show_image", true),
-        aspect_cls: aspect_ratio_class(str_prop(props, "aspect_ratio", "16_9")),
-        show_taxonomy: bool_prop(props, "show_taxonomy", true),
-        show_date: bool_prop(props, "show_date", true),
-        show_author: bool_prop(props, "show_author", false),
-        show_reading_time: bool_prop(props, "show_reading_time", false),
-        show_excerpt: bool_prop(props, "show_excerpt", true),
-        excerpt_lines,
-        readmore,
-    }
-}
-
-fn render_default_card(
-    item: DefaultCardItem<'_>,
-    cfg: &DefaultCardConfig<'_>,
-    is_preview: bool,
-    l10n: &CoreL10n,
-) -> String {
-    let mut card =
-        String::from("<li class=\"rounded-xl border border-od-border bg-od-surface p-4\">");
-    if cfg.show_image
-        && let Some(url) = item.cover_url
-    {
-        let cover = if is_preview {
-            url.replacen("/media/", "/api/admin/media/", 1)
-        } else {
-            url.to_owned()
-        };
-        card.push_str(&format!(
-            "<img src=\"{}\" alt=\"{}\" loading=\"lazy\" class=\"w-full {} object-cover rounded-lg mb-3\">",
-            escape_html(&cover), escape_html(item.title), cfg.aspect_cls,
-        ));
-    }
-    if cfg.show_taxonomy && !item.terms.is_empty() {
-        card.push_str("<div class=\"flex flex-wrap gap-1.5 mb-2 text-xs text-od-muted\">");
-        for (name, turl) in &item.terms {
-            if let Some(u) = turl {
-                card.push_str(&format!(
-                    "<a class=\"hover:underline\" href=\"{}\">{}</a>",
-                    escape_html(u),
-                    escape_html(name)
-                ));
-            } else {
-                card.push_str(&format!("<span>{}</span>", escape_html(name)));
-            }
-        }
-        card.push_str("</div>");
-    }
-    if let Some(path) = item.url {
-        card.push_str(&format!(
-            "<a class=\"font-semibold text-od-text hover:text-od-primary\" href=\"{}\">{}</a>",
-            escape_html(path),
-            escape_html(item.title),
-        ));
-    } else {
-        card.push_str(&format!(
-            "<span class=\"font-semibold text-od-text\">{}</span>",
-            escape_html(item.title)
-        ));
-    }
-    let mut meta_parts = Vec::new();
-    if cfg.show_date
-        && let Some(dt) = item.published_at
-    {
-        meta_parts.push(format!("<time>{}</time>", escape_html(dt)));
-    }
-    if cfg.show_author
-        && let Some(author) = item.author_name
-    {
-        meta_parts.push(format!("<span>{}</span>", escape_html(author)));
-    }
-    if cfg.show_reading_time && item.reading_time_minutes > 0 {
-        meta_parts.push(format!(
-            "<span>{} {}</span>",
-            item.reading_time_minutes,
-            escape_html(l10n.reading_time_suffix.as_ref())
-        ));
-    }
-    if !meta_parts.is_empty() {
-        card.push_str(&format!(
-            "<div class=\"flex flex-wrap gap-2 text-xs text-od-muted mt-1\">{}</div>",
-            meta_parts.join(" · ")
-        ));
-    }
-    if cfg.show_excerpt
-        && let Some(ex) = item.excerpt.map(str::trim).filter(|s| !s.is_empty())
-    {
-        let clamp = cfg
-            .excerpt_lines
-            .map(|c| format!(" {c}"))
-            .unwrap_or_default();
-        card.push_str(&format!(
-            "<p class=\"text-sm text-od-muted mt-2{clamp}\">{}</p>",
-            escape_html(ex)
-        ));
-    }
-    if !cfg.readmore.is_empty()
-        && let Some(path) = item.url
-    {
-        card.push_str(&format!(
-            "<a class=\"inline-block text-sm font-medium text-od-primary mt-2 hover:underline\" href=\"{}\">{}</a>",
-            escape_html(path), escape_html(cfg.readmore),
-        ));
-    }
-    card.push_str("</li>");
-    card
 }
 
 struct ListShellEnv<'a> {
@@ -352,44 +206,6 @@ fn wrap_list_body(
     Some(wrap_margin_if_needed(&mar_tw, mar_fb, out))
 }
 
-fn entry_to_card_item(e: &EntryView) -> DefaultCardItem<'_> {
-    DefaultCardItem {
-        title: &e.title,
-        url: e.url.as_deref(),
-        cover_url: e
-            .cover
-            .as_ref()
-            .map(|m| m.url.as_str())
-            .or(e.cover_url.as_deref()),
-        published_at: e.published_at.as_deref(),
-        author_name: e.author.as_ref().map(|a| a.username.as_str()),
-        reading_time_minutes: e.reading_time_minutes,
-        excerpt: Some(&e.excerpt),
-        terms: e
-            .all_terms
-            .iter()
-            .map(|t| (t.name.as_str(), t.url.as_deref()))
-            .collect(),
-    }
-}
-
-fn summary_to_card_item(s: &ListItem) -> DefaultCardItem<'_> {
-    DefaultCardItem {
-        title: &s.title,
-        url: s.href.as_deref(),
-        cover_url: s.cover_url.as_deref(),
-        published_at: s.published_at.as_deref(),
-        author_name: None,
-        reading_time_minutes: 0,
-        excerpt: s.excerpt.as_deref(),
-        terms: s
-            .terms
-            .iter()
-            .map(|t| (t.name.as_str(), t.url.as_deref()))
-            .collect(),
-    }
-}
-
 #[allow(clippy::too_many_arguments)]
 pub(super) fn render_list_default(
     state: &BuilderRenderContext,
@@ -441,13 +257,15 @@ pub(super) fn render_list_default(
                 };
                 list_cls.extend(["list-none".to_owned(), "p-0".to_owned()]);
                 list_cls.extend(gap_cls);
-                let cfg = default_card_display_config(props);
+                let cfg = default_card_display_config(props, &budget.locale);
+                let date_fmt = resolve_list_date_format(state, context, &budget.locale);
                 let mut cards = format!("<ul class=\"{}\"{gap_style}>", list_cls.join(" "));
                 if let Some(entries) = hydrated_entries.as_deref() {
                     for e in entries {
                         cards.push_str(&render_default_card(
                             entry_to_card_item(e),
                             &cfg,
+                            &date_fmt,
                             is_preview,
                             &l10n,
                         ));
@@ -457,6 +275,7 @@ pub(super) fn render_list_default(
                         cards.push_str(&render_default_card(
                             summary_to_card_item(s),
                             &cfg,
+                            &date_fmt,
                             is_preview,
                             &l10n,
                         ));

@@ -197,3 +197,64 @@ fn strip_default_props_and_tailwind_spacing_helpers_behave_accurately() {
     assert!(valid_button_url("https://opendash.vn/docs"));
     assert!(!valid_button_url("javascript:alert(1)"));
 }
+
+#[test]
+fn strip_default_props_preserves_explicit_column_span_6_only_when_present() {
+    let mut catalog = active_test_catalog();
+    let col_schema: BlockSchema = serde_json::from_value(json!({
+        "schema_version": 1,
+        "id": "core/column",
+        "title": "Column",
+        "category": "layout",
+        "render": "native",
+        "supports_children": true,
+        "allowed_parents": ["core/row"],
+        "allowed_children": ["*", "!core/section"],
+        "fields": [
+            { "type": "range", "key": "span", "label": "Span", "min": 1, "max": 12, "step": 1, "default": 6, "responsive": true },
+            { "type": "select", "key": "v_align", "label": "Vertical Align", "default": "start", "options": [{"value": "start", "label": "Top"}, {"value": "center", "label": "Center"}] }
+        ]
+    }))
+    .unwrap();
+    catalog.insert_loaded(
+        "core/column",
+        OwnedDescriptor {
+            owner: ResourceOwner::Core,
+            status: ProviderStatus::Active,
+            declaration_state: DeclarationState::Declared,
+            descriptor: RegisteredBlockSchema { schema: col_schema },
+        },
+    );
+
+    let mut doc = BuilderDocument {
+        schema_version: 1,
+        blocks: vec![node(
+            "row-1",
+            "core/row",
+            json!({}),
+            vec![
+                node(
+                    "col-explicit",
+                    "core/column",
+                    json!({ "span": 6, "v_align": "start" }),
+                    vec![],
+                ),
+                node(
+                    "col-equal",
+                    "core/column",
+                    json!({ "v_align": "center" }),
+                    vec![],
+                ),
+            ],
+        )],
+    };
+    doc.strip_default_props(&catalog);
+
+    let explicit_col = &doc.blocks[0].children[0];
+    assert_eq!(explicit_col.props.get("span"), Some(&json!(6)));
+    assert!(!explicit_col.props.contains_key("v_align"));
+
+    let equal_col = &doc.blocks[0].children[1];
+    assert!(!equal_col.props.contains_key("span"));
+    assert_eq!(equal_col.props.get("v_align"), Some(&json!("center")));
+}

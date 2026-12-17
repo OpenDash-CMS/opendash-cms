@@ -396,6 +396,10 @@ fn wave2_slide_background_slider_gallery_video_and_legacy_direct_render() {
     assert!(html.contains("--od-slider-gap:24px"), "{html}");
     assert!(html.contains("--od-slide-min-h:420px"), "{html}");
     assert!(html.contains("--od-slide-bg:#0f172a"), "{html}");
+    assert!(
+        html.contains("--od-slide-overlay:rgba(0,0,0,0.45)"),
+        "{html}"
+    );
     assert!(html.contains("--od-slide-fx:30%"), "{html}");
     assert!(html.contains("--od-slide-fy:70%"), "{html}");
     assert!(html.contains("od-slide-inner"), "{html}");

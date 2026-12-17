@@ -98,6 +98,8 @@ fn showcase_theme_zip() -> Vec<u8> {
   <div class="fs-page" data-total="{{ page_res.total }}">{% for item in page_res.items %}<span>{{ item.title }}</span>{% endfor %}</div>
   <ul class="fs-products">{% for p in prods %}<li>{{ p.title }}|{{ p.price_formatted }}</li>{% endfor %}</ul>
   <ul class="fs-terms">{% for t in terms %}<li>{{ t.name }}</li>{% endfor %}</ul>
+  <ul class="fs-kw-products">{% for p in od_products(limit=2, on_sale_only=true) %}<li>{{ p.title }}</li>{% endfor %}</ul>
+  <ul class="fs-kw-terms">{% for t in od_terms(taxonomy="product_cat", parent_only=true, hide_empty=false) %}<li>{{ t.name }}</li>{% endfor %}</ul>
 </section>"#;
     let pruned_html = r#"<div class="fs-pruned">{% set list = od_query(q) %}{% for e in list %}<span>{{ e.title }}</span>{% endfor %}</div>"#;
     let manifest_s = manifest.to_string();
@@ -505,6 +507,14 @@ async fn hydration_aware_query_helpers_on_sale_variants_and_legacy_compat() {
     assert!(
         omega_html.contains("<li>Outerwear</li>") && !omega_html.contains("Rain Shells"),
         "parent_only failed: {omega_html}"
+    );
+    assert!(
+        omega_html.contains("<ul class=\"fs-kw-products\"><li>Spark Jacket</li></ul>"),
+        "keyword-only od_products failed: {omega_html}"
+    );
+    assert!(
+        omega_html.contains("<ul class=\"fs-kw-terms\"><li>Outerwear</li></ul>"),
+        "keyword-only od_terms failed: {omega_html}"
     );
 
     let leg_doc = json!({

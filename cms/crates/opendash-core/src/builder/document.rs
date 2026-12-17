@@ -211,13 +211,20 @@ impl BuilderDocument {
     }
 
     /// Strips top-level props that strictly equal (`==`) `field.default` for Active+Declared blocks.
+    /// Explicit `core/column` `span` is preserved because omitted `span` dynamically divides `12 / child_count`.
     pub fn strip_default_props(&mut self, catalog: &RegistryCatalog<RegisteredBlockSchema>) {
         self.walk_blocks_mut(|node, _| {
             if let Some(entry) = catalog.get(&node.block_id)
                 && entry.status == ProviderStatus::Active
                 && entry.declaration_state == DeclarationState::Declared
             {
+                let preserved_span = (node.block_id == "core/column")
+                    .then(|| node.props.remove_entry("span"))
+                    .flatten();
                 entry.descriptor.schema.strip_default_props(&mut node.props);
+                if let Some((key, val)) = preserved_span {
+                    node.props.insert(key, val);
+                }
             }
         });
     }

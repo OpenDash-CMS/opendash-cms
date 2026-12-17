@@ -52,7 +52,7 @@ Mỗi `FieldType` có đúng **1 tên `snake_case` chuẩn duy nhất**:
 | | `checkbox` | `string[]` (giá trị duy nhất) | ✅ | ✅ | ✅ | ✅ | `options: SelectOption[]` (`1..=100`), `min_items`, `max_items`, `layout: "vertical" \| "horizontal"` |
 | | `radio_buttons` | `string` | ✅ | ✅ | ✅ | ✅ *(resp, css)* | `options: SelectOption[]` (`1..=12`, hỗ trợ `icon`), `layout: "buttons" \| "radio"` |
 | | `boolean` | `bool` | ✅ | ✅ | ✅ | ✅ | Render `ToggleSwitchControl`, tùy chọn `on_label`, `off_label` |
-| **4. Visual & Date/Time** | `color` | `string` | ✅ | ✅ | ❌ | ✅ *(css)* | `#RGB`/`#RRGGBB`/`#RRGGBBAA`, `transparent`, `currentColor`, hoặc 6 semantic tokens `--od-token-*` |
+| **4. Visual & Date/Time** | `color` | `string` | ✅ | ✅ | ❌ | ✅ *(css)* | `#RGB`/`#RRGGBB`/`#RRGGBBAA`, `rgb(r, g, b)`/`rgba(r, g, b, a)` (`<= 48` bytes ASCII), `transparent`, `currentColor`, hoặc 9 semantic tokens `--od-token-*` (`primary`, `accent`, `surface`, `surface-alt`, `muted`, `text`, `border`, `contrast`, `contrast-text`) |
 | | `icon` | `string` (kebab icon key) | ✅ | ✅ | ❌ | ✅ | Chỉ nhận khóa hợp lệ trong curated registry `opendash_core::icons::CORE_ICONS` |
 | | `date` | `string` (`YYYY-MM-DD`) | ✅ | ✅ | ❌ | ✅ | ISO-8601 date, `min_date`, `max_date` |
 | | `datetime` | `string` (ISO-8601 UTC) | ✅ | ✅ | ❌ | ✅ | Lưu UTC chuẩn (`YYYY-MM-DDTHH:MM:SSZ`), hiển thị theo Site Timezone (`jiff`) |

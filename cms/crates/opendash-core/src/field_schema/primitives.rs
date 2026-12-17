@@ -70,14 +70,64 @@ pub fn valid_email_address(raw: &str) -> bool {
     tld.len() >= 2
 }
 
+const MAX_COLOR_VALUE_BYTES: usize = 48;
+
+fn valid_rgb_channel(raw: &str) -> bool {
+    let s = raw.trim_matches(' ');
+    !s.is_empty()
+        && s.len() <= 3
+        && s.bytes().all(|b| b.is_ascii_digit())
+        && s.parse::<u16>().is_ok_and(|v| v <= 255)
+}
+
+fn valid_rgb_alpha(raw: &str) -> bool {
+    let s = raw.trim_matches(' ');
+    if s == "0" || s == "1" {
+        return true;
+    }
+    if let Some(frac) = s.strip_prefix("0.").or_else(|| s.strip_prefix('.')) {
+        return (1..=4).contains(&frac.len()) && frac.bytes().all(|b| b.is_ascii_digit());
+    }
+    if let Some(frac) = s.strip_prefix("1.") {
+        return (1..=4).contains(&frac.len()) && frac.bytes().all(|b| b == b'0');
+    }
+    false
+}
+
+fn valid_rgb_functional_color(raw: &str) -> bool {
+    if raw.len() > MAX_COLOR_VALUE_BYTES || !raw.ends_with(')') {
+        return false;
+    }
+    let bytes = raw.as_bytes();
+    let (has_alpha, body) = if bytes.len() >= 5 && bytes[..4].eq_ignore_ascii_case(b"rgb(") {
+        (false, &raw[4..raw.len() - 1])
+    } else if bytes.len() >= 6 && bytes[..5].eq_ignore_ascii_case(b"rgba(") {
+        (true, &raw[5..raw.len() - 1])
+    } else {
+        return false;
+    };
+    let mut parts = body.split(',');
+    let (Some(r), Some(g), Some(b)) = (parts.next(), parts.next(), parts.next()) else {
+        return false;
+    };
+    if !valid_rgb_channel(r) || !valid_rgb_channel(g) || !valid_rgb_channel(b) {
+        return false;
+    }
+    match (has_alpha, parts.next(), parts.next()) {
+        (false, None, None) => true,
+        (true, Some(alpha), None) => valid_rgb_alpha(alpha),
+        _ => false,
+    }
+}
+
 pub fn valid_color_value(raw: &str) -> bool {
     if raw == "transparent" || raw == "currentColor" || ALLOWED_COLOR_TOKENS.contains(&raw) {
         return true;
     }
-    let Some(hex) = raw.strip_prefix('#') else {
-        return false;
-    };
-    matches!(hex.len(), 3 | 6 | 8) && hex.bytes().all(|b| b.is_ascii_hexdigit())
+    if let Some(hex) = raw.strip_prefix('#') {
+        return matches!(hex.len(), 3 | 6 | 8) && hex.bytes().all(|b| b.is_ascii_hexdigit());
+    }
+    valid_rgb_functional_color(raw)
 }
 
 pub fn valid_css_var_name(raw: &str) -> bool {

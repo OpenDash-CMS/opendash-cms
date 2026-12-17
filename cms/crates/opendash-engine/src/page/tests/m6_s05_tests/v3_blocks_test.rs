@@ -347,3 +347,173 @@ fn v3_countdown_unit_labels_contact_select_placeholder_and_l10n() {
     assert_eq!(vi.archive_filter_all.as_ref(), "Tất cả");
     assert_eq!(vi.archive_filter_nav.as_ref(), "Lọc theo phân loại");
 }
+
+#[test]
+fn core_list_formats_dates_localizes_default_cta_and_positions_stretched_link() {
+    use crate::storage::builder::{ListItem, ListResults, ResolvedList};
+    use crate::template_sec::RenderFormattingConfig;
+
+    let state = BuilderRenderContext {
+        declared_blocks: crate::storage::page::embedded_core_block_defs().clone(),
+        date_format: "dmy_slash".into(),
+        timezone: "UTC".into(),
+        ..Default::default()
+    };
+    let render = |doc: &BuilderDocument,
+                  ctx: Option<&BuilderTemplateContext<'_>>,
+                  lists: &ListResults,
+                  locale: &str,
+                  is_preview: bool|
+     -> String {
+        let mut budget = RenderBudget::new();
+        budget.locale = locale.into();
+        render_builder_with_budget(
+            &state,
+            doc,
+            is_preview,
+            lists,
+            &BTreeMap::new(),
+            ctx,
+            &BTreeMap::new(),
+            false,
+            RenderAnnotationScope::None,
+            "page",
+            &mut budget,
+            BlockTemplateCache::global(),
+        )
+        .unwrap()
+        .html
+    };
+
+    let doc_default = doc_in_section(
+        "s-list",
+        "r-list",
+        "c-list",
+        vec![node(
+            "l-def",
+            "core/list",
+            json!({ "type_key": "post" }),
+            vec![],
+        )],
+    );
+    let mut lists = ListResults::new();
+    lists.insert(
+        "l-def".into(),
+        ResolvedList::Page {
+            page: 1,
+            items: vec![
+                ListItem {
+                    entry_id: 1,
+                    title: "Published Item".into(),
+                    slug: "published-item".into(),
+                    href: Some("/posts/published-item".into()),
+                    published_at: Some("2026-12-16T18:00:00Z".into()),
+                    ..Default::default()
+                },
+                ListItem {
+                    entry_id: 2,
+                    title: "Undated Item".into(),
+                    slug: "undated-item".into(),
+                    href: Some("/posts/undated-item".into()),
+                    published_at: Some(String::new()),
+                    ..Default::default()
+                },
+            ],
+            has_next: false,
+            out_of_range: false,
+            hydrated_entries: None,
+            entry_schema: None,
+            filter_bar: None,
+        },
+    );
+
+    let out_vi = render(&doc_default, None, &lists, "vi", false);
+    assert!(
+        out_vi.contains("<time datetime=\"2026-12-16T18:00:00Z\">16/12/2026</time>"),
+        "{out_vi}"
+    );
+    assert_eq!(out_vi.matches("<time").count(), 1, "{out_vi}");
+    assert_eq!(out_vi.matches("Đọc thêm").count(), 2, "{out_vi}");
+
+    let (site, loc) = (v3_site(), v3_locale());
+    let (empty_menus, empty_parts) = (BTreeMap::new(), BTreeMap::new());
+    let td_cfg = v3_td(&site, &loc, &empty_menus, &[], &[], None);
+    let fmt_cfg = RenderFormattingConfig {
+        timezone: "Asia/Ho_Chi_Minh".into(),
+        date_format: "mdy_long".into(),
+        ..Default::default()
+    };
+    let mut ctx_cfg = v3_tpl_ctx(&empty_parts, &td_cfg);
+    ctx_cfg.fmt_cfg = Some(&fmt_cfg);
+    let out_vi_cfg = render(&doc_default, Some(&ctx_cfg), &lists, "vi", false);
+    assert!(
+        out_vi_cfg.contains("<time datetime=\"2026-12-16T18:00:00Z\">17 tháng 12, 2026</time>"),
+        "{out_vi_cfg}"
+    );
+
+    let out_en = render(&doc_default, None, &lists, "en", false);
+    assert!(out_en.contains(">Read more</a>"), "{out_en}");
+    assert!(!out_en.contains("Đọc thêm"), "{out_en}");
+
+    let mut doc_hidden_cta = doc_default.clone();
+    doc_hidden_cta.blocks[0].children[0].children[0].children[0]
+        .props
+        .insert("readmore_label".into(), json!(""));
+    let out_hidden = render(&doc_hidden_cta, None, &lists, "vi", false);
+    assert!(!out_hidden.contains("Đọc thêm"), "{out_hidden}");
+    assert!(!out_hidden.contains("Read more"), "{out_hidden}");
+
+    let mut doc_custom_cta = doc_default.clone();
+    doc_custom_cta.blocks[0].children[0].children[0].children[0]
+        .props
+        .insert("readmore_label".into(), json!("Xem chi tiết"));
+    let out_custom = render(&doc_custom_cta, None, &lists, "en", false);
+    assert!(out_custom.contains(">Xem chi tiết</a>"), "{out_custom}");
+
+    let loop_doc = doc_in_section(
+        "s-loop",
+        "r-loop",
+        "c-loop",
+        vec![node(
+            "l-loop",
+            "core/list",
+            json!({ "type_key": "post" }),
+            vec![node(
+                "li-link",
+                "core/loop-item",
+                json!({ "card_link_to_entry": true }),
+                vec![node("et-link", "core/entry-title", json!({}), vec![])],
+            )],
+        )],
+    );
+    let mut loop_lists = ListResults::new();
+    loop_lists.insert(
+        "l-loop".into(),
+        ResolvedList::Page {
+            page: 1,
+            items: vec![],
+            has_next: false,
+            out_of_range: false,
+            hydrated_entries: Some(vec![EntryView {
+                id: 9,
+                title: "Linked Story".into(),
+                slug: "linked-story".into(),
+                url: Some("/posts/linked-story".into()),
+                ..Default::default()
+            }]),
+            entry_schema: None,
+            filter_bar: None,
+        },
+    );
+    let out_pub = render(&loop_doc, None, &loop_lists, "en", false);
+    assert!(
+        out_pub.contains(
+            "<a class=\"od-loop-stretched-link absolute inset-0 z-10\" href=\"/posts/linked-story\""
+        ),
+        "{out_pub}"
+    );
+    assert!(!out_pub.contains("after:absolute"), "{out_pub}");
+
+    let out_prev = render(&loop_doc, None, &loop_lists, "en", true);
+    assert!(!out_prev.contains("od-loop-stretched-link"), "{out_prev}");
+}
