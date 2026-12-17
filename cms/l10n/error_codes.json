@@ -23337,6 +23337,26 @@
       "commerce.flash_sale_reload_after_update",
       "Không thể đọc lại chiến dịch Flash Sale vừa cập nhật.",
       "Could not reload the updated flash sale campaign."
+    ],
+    [
+      "commerce.checkout_expected_total_invalid",
+      "invalid_expected_total: expected_total_minor không được âm.",
+      "invalid_expected_total: expected_total_minor cannot be negative."
+    ],
+    [
+      "commerce.checkout_price_changed",
+      "price_changed: Giá hoặc ưu đãi Flash Sale trong giỏ hàng vừa thay đổi; vui lòng xem lại tổng tiền mới trước khi đặt hàng.",
+      "price_changed: Item price or flash sale offer in your cart has changed; please review the updated total before placing your order."
+    ],
+    [
+      "commerce.flash_sale_quota_exhausted",
+      "flash_sale_quota_exhausted: Sản phẩm Flash Sale không đủ suất hoặc đang được giữ cho đơn khác.",
+      "flash_sale_quota_exhausted: Flash sale quota is exhausted or held by another shopper."
+    ],
+    [
+      "commerce.flash_sale_customer_limit_exceeded",
+      "flash_sale_customer_limit_exceeded: Bạn đã vượt giới hạn mua tối đa cho sản phẩm Flash Sale này.",
+      "flash_sale_customer_limit_exceeded: You have exceeded the purchase limit for this flash sale product."
     ]
   ],
   "templates": [

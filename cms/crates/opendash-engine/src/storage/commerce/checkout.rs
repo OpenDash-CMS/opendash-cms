@@ -10,12 +10,12 @@ use sqlx::{Row, SqlitePool};
 use crate::{
     auth::{current_time_secs, generate_random_token, hash_token},
     error::{ApiError, ApiResult},
-    smtp::CommerceOrderEmailJob,
 };
 
 use super::{
-    CheckoutExecutionOutcome, CheckoutInput, QuotedShippingRate, load_cart_snapshot_in_conn,
-    recompute_product_meta_stock_in_conn, try_render_order_vietqr_svg, valid_client_token,
+    CheckoutExecutionOutcome, CheckoutInput, QuotedShippingRate, build_checkout_email_job,
+    load_cart_snapshot_in_conn, recompute_product_meta_stock_in_conn,
+    try_render_order_vietqr_svg, valid_client_token,
 };
 
 struct ValidatedCheckoutArgs {
@@ -32,6 +32,7 @@ struct ValidatedCheckoutArgs {
     payment_method: String,
     customer_note: Option<String>,
     checkout_token: Option<String>,
+    expected_total_minor: Option<i64>,
 }
 
 fn prepare_checkout_args(
@@ -116,6 +117,11 @@ fn prepare_checkout_args(
     });
     let checkout_payload_hash = hash_token(&serde_json::to_string(&payload_canon)?);
 
+    if input.expected_total_minor.is_some_and(|v| v < 0) {
+        return Err(ApiError::unprocessable(
+            "invalid_expected_total: expected_total_minor không được âm.",
+        ));
+    }
     let country_code = input.shipping_address.country_code.clone();
     Ok(ValidatedCheckoutArgs {
         idempotency_scope_hash,
@@ -131,6 +137,7 @@ fn prepare_checkout_args(
         payment_method,
         customer_note,
         checkout_token,
+        expected_total_minor: input.expected_total_minor,
     })
 }
 
@@ -227,16 +234,13 @@ pub async fn execute_checkout(
         let th = cart_token_hash
             .ok_or_else(|| ApiError::bad_request("empty_cart: Không tìm thấy giỏ hàng để thanh toán."))?;
 
-        sqlx::query("DELETE FROM commerce_inventory_reservations WHERE order_id IS NULL AND expires_at <= ?")
-            .bind(now)
-            .execute(&mut *conn)
-            .await?;
-        if let Some(ref tok) = args.checkout_token {
-            sqlx::query("DELETE FROM commerce_inventory_reservations WHERE checkout_token = ? AND order_id IS NULL")
-                .bind(tok)
-                .execute(&mut *conn)
-                .await?;
-        }
+        super::cleanup_caller_checkout_reservations_in_tx(
+            &mut conn,
+            now,
+            th,
+            args.checkout_token.as_deref(),
+        )
+        .await?;
 
         let state = load_cart_snapshot_in_conn(&mut conn, th, now, None)
             .await?
@@ -270,18 +274,6 @@ pub async fn execute_checkout(
         } else {
             None
         };
-        if let Some((disc_id, _)) = coupon_resolved {
-            let upd = sqlx::query(
-                "UPDATE commerce_discounts SET used_count = used_count + 1
-                  WHERE id = ? AND (max_uses IS NULL OR used_count < max_uses)",
-            )
-            .bind(disc_id)
-            .execute(&mut *conn)
-            .await?;
-            if upd.rows_affected() != 1 {
-                return Err(ApiError::unprocessable("invalid_coupon: Mã giảm giá vừa hết lượt sử dụng."));
-            }
-        }
 
         let pre_calc = calculate_cart_totals(&line_inputs, coupon_resolved.as_ref().map(|(_, s)| s), None, &settings.tax)
             .map_err(ApiError::unprocessable)?;
@@ -356,6 +348,54 @@ pub async fn execute_checkout(
         )
         .map_err(ApiError::unprocessable)?;
 
+        if let Some(expected_total_minor) = args.expected_total_minor
+            && expected_total_minor != calc.total_minor
+        {
+            let cart = super::cart::build_cart_view_in_conn(
+                &mut conn,
+                Some(th),
+                args.shipping_rate_id,
+                Some(&args.country_code),
+            )
+            .await?;
+            return Ok(CheckoutExecutionOutcome::PriceChanged {
+                expected_total_minor,
+                updated_total_minor: calc.total_minor,
+                updated_total_formatted: format_money(calc.total_minor, &settings.currency),
+                message: "price_changed: Giá hoặc ưu đãi Flash Sale trong giỏ hàng vừa thay đổi; vui lòng xem lại tổng tiền mới trước khi đặt hàng.".to_owned(),
+                cart,
+            });
+        }
+
+        let coupon_used = coupon_resolved
+            .as_ref()
+            .filter(|(_, s)| calc.discount_minor > 0 || s.kind == DiscountKind::FreeShipping);
+        if let Some((disc_id, _)) = coupon_used {
+            let upd = sqlx::query(
+                "UPDATE commerce_discounts SET used_count = used_count + 1
+                  WHERE id = ? AND (max_uses IS NULL OR used_count < max_uses)",
+            )
+            .bind(*disc_id)
+            .execute(&mut *conn)
+            .await?;
+            if upd.rows_affected() != 1 {
+                return Err(ApiError::unprocessable("invalid_coupon: Mã giảm giá vừa hết lượt sử dụng."));
+            }
+        }
+
+        let effective_customer_id = customer_id.or(state.customer_id);
+        super::lock_flash_sale_quota_in_tx(
+            &mut conn,
+            th,
+            args.checkout_token.as_deref(),
+            effective_customer_id,
+            &args.customer_phone,
+            args.customer_email.as_deref(),
+            &state.rows,
+            now,
+        )
+        .await?;
+
         let mut affected_entries = HashSet::new();
         for row in &state.rows {
             affected_entries.insert(row.entry_id);
@@ -382,8 +422,7 @@ pub async fn execute_checkout(
         let order_number = crate::storage::settings::next_commerce_order_number_in_tx(&mut conn, &settings.checkout.order_prefix).await?;
         let lookup_token = generate_random_token();
         let payment_status = if calc.total_minor == 0 { "paid" } else if args.payment_method == "bank_vietqr" { "pending" } else { "unpaid" };
-        let effective_customer_id = customer_id.or(state.customer_id);
-        let coupon_applied = coupon_resolved.as_ref().map(|(_, d)| d.code.as_str());
+        let coupon_applied = coupon_used.map(|(_, d)| d.code.as_str());
 
         let order_id = sqlx::query(
             "INSERT INTO commerce_orders (
@@ -420,58 +459,18 @@ pub async fn execute_checkout(
         .await?
         .last_insert_rowid();
 
-        let mut hook_items = Vec::with_capacity(state.rows.len());
-        let mut item_text_lines = Vec::with_capacity(state.rows.len());
-        for (row, cl) in state.rows.iter().zip(calc.lines.iter()) {
-            sqlx::query(
-                "INSERT INTO commerce_order_items (
-                    order_id, entry_id, variant_id, product_title_snapshot, variant_title_snapshot,
-                    sku_snapshot, image_media_id_snapshot, qty, unit_price_minor,
-                    line_discount_minor, line_tax_minor, line_total_minor, requires_shipping_snapshot
-                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            )
-            .bind(order_id)
-            .bind(row.entry_id)
-            .bind(row.variant_id)
-            .bind(&row.product_title)
-            .bind(&row.variant_title)
-            .bind(&row.sku)
-            .bind(&row.image_media_id)
-            .bind(row.qty)
-            .bind(row.unit_price_minor)
-            .bind(cl.line_discount_minor)
-            .bind(cl.line_tax_minor)
-            .bind(cl.line_total_minor)
-            .bind(i64::from(row.requires_shipping))
-            .execute(&mut *conn)
-            .await?;
-            if row.track_inventory {
-                sqlx::query(
-                    "INSERT INTO commerce_inventory_ledger (variant_id, order_id, delta_qty, reason, actor_label)
-                     VALUES (?, ?, ?, 'checkout', ?)",
-                )
-                .bind(row.variant_id)
-                .bind(order_id)
-                .bind(-row.qty)
-                .bind(&order_number)
-                .execute(&mut *conn)
-                .await?;
-            }
-            hook_items.push(json!({
-                "entry_id": row.entry_id,
-                "variant_id": row.variant_id,
-                "sku": row.sku,
-                "product_title": row.product_title,
-                "variant_title": row.variant_title,
-                "qty": row.qty,
-                "unit_price_minor": row.unit_price_minor,
-                "line_total_minor": cl.line_total_minor,
-            }));
-            item_text_lines.push(format!(
-                "- {} ({}) x{} = {}",
-                row.product_title, row.variant_title, row.qty, format_money(cl.line_total_minor, &settings.currency)
-            ));
-        }
+        let (hook_items, item_text_lines) = super::write_checkout_order_items_in_tx(
+            &mut conn,
+            order_id,
+            &order_number,
+            effective_customer_id,
+            &args.customer_phone,
+            args.customer_email.as_deref(),
+            &state.rows,
+            &calc.lines,
+            &settings.currency,
+        )
+        .await?;
 
         super::sync_order_sales_count_in_tx(&mut conn, order_id).await?;
 
@@ -522,29 +521,19 @@ pub async fn execute_checkout(
         } else {
             String::new()
         };
-        let origin_base = public_origin.trim_end_matches('/');
-        let email_job = args.customer_email.as_ref().map(|to_email| {
-            let mut body = format!(
-                "Cảm ơn {} đã đặt đơn hàng {order_number}.\n\nChi tiết sản phẩm:\n{}\n\nTổng thanh toán: {}\nPhương thức: {}",
-                args.customer_name,
-                item_text_lines.join("\n"),
-                format_money(calc.total_minor, &settings.currency),
-                args.payment_method
-            );
-            if !issued_grants.is_empty() {
-                body.push_str("\n\nLiên kết tải sản phẩm số:");
-                for (gid, title, tok) in &issued_grants {
-                    body.push_str(&format!("\n- {title}: {origin_base}{downloads_claim_url}?grant={gid}&token={tok}"));
-                }
-            }
-            CommerceOrderEmailJob {
-                order_id,
-                to_email: to_email.clone(),
-                subject: format!("Xác nhận đơn hàng {order_number}"),
-                text_body: body,
-                html_body: None,
-            }
-        });
+        let total_formatted = format_money(calc.total_minor, &settings.currency);
+        let email_job = build_checkout_email_job(
+            order_id,
+            &order_number,
+            &args.customer_name,
+            args.customer_email.as_ref(),
+            &args.payment_method,
+            &total_formatted,
+            &item_text_lines,
+            &issued_grants,
+            &downloads_claim_url,
+            public_origin,
+        );
 
         Ok(CheckoutExecutionOutcome::Created {
             order_id,
@@ -580,7 +569,11 @@ pub async fn execute_checkout(
 
     match outcome {
         Ok(res) => {
-            sqlx::query("COMMIT").execute(&mut *conn).await?;
+            if matches!(res, CheckoutExecutionOutcome::PriceChanged { .. }) {
+                let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
+            } else {
+                sqlx::query("COMMIT").execute(&mut *conn).await?;
+            }
             Ok(res)
         }
         Err(err) => {

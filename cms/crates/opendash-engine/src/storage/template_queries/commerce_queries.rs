@@ -180,6 +180,7 @@ impl TemplateQueryBridge {
             tag_ids,
             exclude_ids,
             on_sale,
+            flash_sale_only: None,
             offset: kw_offset
                 .or_else(|| (!manual_mode).then(|| map_i64(pos_map, "offset")).flatten()),
         };

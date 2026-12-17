@@ -1,4 +1,4 @@
-use opendash_core::commerce::{CartLineInput, DiscountKind, calculate_cart_totals};
+use opendash_core::commerce::{CartLineInput, DiscountKind, calculate_cart_totals, format_money};
 use sqlx::{Row, SqliteConnection, SqlitePool};
 
 use crate::{
@@ -83,6 +83,17 @@ pub(super) async fn load_cart_snapshot_in_conn(
     }
     let active_media =
         super::product_media::filter_active_media_ids_in_conn(conn, &media_candidates).await?;
+    let (settings, _) = crate::storage::settings::get_commerce_settings_in_conn(conn).await?;
+    let variant_ids: Vec<i64> = rows
+        .iter()
+        .filter_map(|r| r.try_get::<i64, _>("variant_id").ok())
+        .collect();
+    let flash_map = super::flash_sale_hydrate::load_active_flash_sales_by_variant_ids(
+        conn,
+        &variant_ids,
+        &settings.currency,
+    )
+    .await?;
 
     let mut out_rows = Vec::with_capacity(rows.len());
     for r in rows {
@@ -103,8 +114,15 @@ pub(super) async fn load_cart_snapshot_in_conn(
         )
         .into_iter()
         .next();
+        let vid: i64 = r.try_get("variant_id")?;
+        let reg_price: i64 = r.try_get("price_minor")?;
+        let fs_dto = flash_map.get(&vid).cloned();
+        let eff_price = fs_dto
+            .as_ref()
+            .map_or(reg_price, |fs| reg_price.min(fs.sale_price_minor));
+        let fs_item_id = fs_dto.as_ref().map(|fs| fs.flash_sale_item_id);
         out_rows.push(CartSnapshotRow {
-            variant_id: r.try_get("variant_id")?,
+            variant_id: vid,
             entry_id: r.try_get("entry_id")?,
             product_title: r.try_get("product_title")?,
             product_slug: r.try_get("product_slug")?,
@@ -112,7 +130,10 @@ pub(super) async fn load_cart_snapshot_in_conn(
             sku: r.try_get("sku")?,
             image_media_id: active_var_img.or(fallback_img),
             qty: r.try_get("qty")?,
-            unit_price_minor: r.try_get("price_minor")?,
+            unit_price_minor: eff_price,
+            unit_regular_price_minor: reg_price,
+            flash_sale_item_id: fs_item_id,
+            active_flash_sale: fs_dto,
             weight_grams: if var_weight > 0 {
                 var_weight
             } else {
@@ -256,6 +277,12 @@ pub(super) async fn build_cart_view_in_conn(
             999
         };
         let product_url = url_map.get(&row.entry_id).cloned();
+        let regular_price_minor = row
+            .active_flash_sale
+            .as_ref()
+            .map(|_| row.unit_regular_price_minor);
+        let regular_price_formatted = regular_price_minor
+            .map(|p| format_money(p, &settings.currency));
         items.push(CartItemView {
             variant_id: row.variant_id,
             entry_id: row.entry_id,
@@ -268,11 +295,14 @@ pub(super) async fn build_cart_view_in_conn(
             image_media_id: row.image_media_id,
             qty: row.qty,
             unit_price_minor: row.unit_price_minor,
+            regular_price_minor,
+            regular_price_formatted,
             line_discount_minor: calc_line.line_discount_minor,
             line_tax_minor: calc_line.line_tax_minor,
             line_total_minor: calc_line.line_total_minor,
             in_stock: !row.track_inventory || available_qty > 0,
             available_qty,
+            active_flash_sale: row.active_flash_sale,
         });
     }
 
@@ -447,6 +477,11 @@ pub async fn upsert_cart_item(
     .execute(&mut *tx)
     .await?;
 
+    sqlx::query("DELETE FROM commerce_flash_sale_reservations WHERE cart_token_hash = ?")
+        .bind(&token_hash)
+        .execute(&mut *tx)
+        .await?;
+
     let view = build_cart_view_in_conn(&mut tx, Some(&token_hash), None, None).await?;
     tx.commit().await?;
     Ok((issued_raw, view))
@@ -480,6 +515,11 @@ pub async fn remove_cart_item(
         .execute(&mut *tx)
         .await?;
     }
+    sqlx::query("DELETE FROM commerce_flash_sale_reservations WHERE cart_token_hash = ?")
+        .bind(token_hash)
+        .execute(&mut *tx)
+        .await?;
+
     let view = build_cart_view_in_conn(&mut tx, Some(token_hash), None, None).await?;
     tx.commit().await?;
     Ok(view)

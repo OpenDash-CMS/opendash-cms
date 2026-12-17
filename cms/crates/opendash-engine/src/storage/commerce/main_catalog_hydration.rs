@@ -467,6 +467,8 @@ pub(super) fn populate_shop_preview_stubs_if_empty(
                 price_min_minor: price_minor,
                 price_max_minor: price_minor,
                 price_formatted: price_fmt.clone(),
+                regular_price_min_minor: None,
+                regular_price_min_formatted: None,
                 compare_at_min_minor: compare_minor,
                 compare_at_formatted: cmp_fmt.clone(),
                 discount_percent: discount,
@@ -479,6 +481,7 @@ pub(super) fn populate_shop_preview_stubs_if_empty(
                 thumbnail_url: None,
                 default_variant_id: Some(eid * 10),
                 variant_count: 1,
+                active_flash_sale: None,
             });
             let pv_json = json!({
                 "entry_id": eid,

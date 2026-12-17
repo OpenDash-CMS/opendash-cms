@@ -102,6 +102,7 @@ pub async fn transition_order_fulfillment(
         FulfillmentStatus::Cancelled | FulfillmentStatus::Returned
     ) {
         revoke_order_download_grants_in_tx(&mut tx, order_id).await?;
+        super::release_order_flash_sale_allocations_in_tx(&mut tx, order_id).await?;
     }
 
     sqlx::query(
@@ -336,6 +337,7 @@ pub async fn transition_order_payment(
         issued_grants = grants;
     } else if to == PaymentStatus::Refunded {
         revoke_order_download_grants_in_tx(&mut tx, order_id).await?;
+        super::release_order_flash_sale_allocations_in_tx(&mut tx, order_id).await?;
     }
 
     super::sync_order_sales_count_in_tx(&mut tx, order_id).await?;

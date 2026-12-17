@@ -93,9 +93,13 @@ pub async fn reserve_checkout_handler(
     let raw_cart = extract_cookie_value(&headers, CART_COOKIE_NAME).ok_or_else(|| {
         ApiError::bad_request("empty_cart: Giỏ hàng trống hoặc chưa được khởi tạo.")
     })?;
+    let customer_id = resolve_customer_session_from_headers(&state.db, &headers)
+        .await
+        .map(|s| s.customer.id);
     let dto = commerce_storage::reserve_checkout_stock(
         &state.db,
         &hash_token(&raw_cart),
+        customer_id,
         input.checkout_token.as_deref(),
     )
     .await?;
@@ -365,6 +369,25 @@ pub async fn submit_checkout_handler(
             )
                 .into_response())
         }
+        CheckoutExecutionOutcome::PriceChanged {
+            expected_total_minor,
+            updated_total_minor,
+            updated_total_formatted,
+            message,
+            cart,
+        } => Ok((
+            StatusCode::CONFLICT,
+            resp_headers,
+            Json(json!({
+                "code": "price_changed",
+                "message": message,
+                "expected_total_minor": expected_total_minor,
+                "updated_total_minor": updated_total_minor,
+                "updated_total_formatted": updated_total_formatted,
+                "cart": cart,
+            })),
+        )
+            .into_response()),
     }
 }
 

@@ -39,6 +39,8 @@ pub struct CheckoutInput {
     pub customer_note: Option<String>,
     #[serde(default)]
     pub locale: Option<String>,
+    #[serde(default)]
+    pub expected_total_minor: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -79,6 +81,47 @@ pub enum CheckoutExecutionOutcome {
         total_minor: i64,
         currency_code: String,
     },
+    PriceChanged {
+        expected_total_minor: i64,
+        updated_total_minor: i64,
+        updated_total_formatted: String,
+        message: String,
+        cart: super::CartView,
+    },
+}
+
+pub(super) fn build_checkout_email_job(
+    order_id: i64,
+    order_number: &str,
+    customer_name: &str,
+    customer_email: Option<&String>,
+    payment_method: &str,
+    total_formatted: &str,
+    item_text_lines: &[String],
+    issued_grants: &[(i64, String, String)],
+    downloads_claim_url: &str,
+    public_origin: &str,
+) -> Option<CommerceOrderEmailJob> {
+    let origin_base = public_origin.trim_end_matches('/');
+    customer_email.map(|to_email| {
+        let mut body = format!(
+            "Cảm ơn {customer_name} đã đặt đơn hàng {order_number}.\n\nChi tiết sản phẩm:\n{}\n\nTổng thanh toán: {total_formatted}\nPhương thức: {payment_method}",
+            item_text_lines.join("\n"),
+        );
+        if !issued_grants.is_empty() {
+            body.push_str("\n\nLiên kết tải sản phẩm số:");
+            for (gid, title, tok) in issued_grants {
+                body.push_str(&format!("\n- {title}: {origin_base}{downloads_claim_url}?grant={gid}&token={tok}"));
+            }
+        }
+        CommerceOrderEmailJob {
+            order_id,
+            to_email: to_email.clone(),
+            subject: format!("Xác nhận đơn hàng {order_number}"),
+            text_body: body,
+            html_body: None,
+        }
+    })
 }
 
 pub(super) fn valid_client_token(raw: &str) -> Option<String> {
@@ -240,6 +283,7 @@ pub async fn preview_checkout_filter_context(
 pub async fn reserve_checkout_stock(
     db: &SqlitePool,
     cart_token_hash: &str,
+    customer_id: Option<i64>,
     existing_checkout_token: Option<&str>,
 ) -> ApiResult<CheckoutReservationDto> {
     let mut conn = db.acquire().await?;
@@ -277,6 +321,18 @@ pub async fn reserve_checkout_stock(
                 )));
             }
         }
+
+        let eff_customer_id = customer_id.or(state.customer_id);
+        super::flash_sale_checkout::reserve_flash_sale_in_tx(
+            &mut conn,
+            cart_token_hash,
+            &token,
+            eff_customer_id,
+            &state.rows,
+            now,
+            settings.checkout.reservation_ttl_secs,
+        )
+        .await?;
 
         let expires_at = now + settings.checkout.reservation_ttl_secs.max(60);
         for row in &state.rows {

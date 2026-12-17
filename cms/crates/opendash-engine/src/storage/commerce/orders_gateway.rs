@@ -368,6 +368,9 @@ pub async fn update_fulfillment_from_gateway(
         revoke_order_download_grants_in_tx(&mut tx, target_id)
             .await
             .map_err(|e| format!("db_error: {}", e.1))?;
+        super::release_order_flash_sale_allocations_in_tx(&mut tx, target_id)
+            .await
+            .map_err(|e| format!("db_error: {}", e.1))?;
     }
 
     sqlx::query(
