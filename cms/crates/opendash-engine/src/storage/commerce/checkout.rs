@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 
 use opendash_core::commerce::{
     CartLineInput, DiscountKind, ShippingRateKind, ShippingRateSpec, calculate_cart_totals,
@@ -357,10 +357,8 @@ pub async fn execute_checkout(
         .map_err(ApiError::unprocessable)?;
 
         let mut affected_entries = HashSet::new();
-        let mut sales_deltas = BTreeMap::new();
         for row in &state.rows {
             affected_entries.insert(row.entry_id);
-            *sales_deltas.entry(row.entry_id).or_insert(0) += row.qty;
             if row.track_inventory {
                 if (row.stock_qty - row.active_holds) < row.qty {
                     return Err(ApiError::conflict(format!(
@@ -379,7 +377,7 @@ pub async fn execute_checkout(
                 }
             }
         }
-        recompute_product_meta_stock_in_conn(&mut conn, &affected_entries, &sales_deltas).await?;
+        recompute_product_meta_stock_in_conn(&mut conn, &affected_entries).await?;
 
         let order_number = crate::storage::settings::next_commerce_order_number_in_tx(&mut conn, &settings.checkout.order_prefix).await?;
         let lookup_token = generate_random_token();
@@ -474,6 +472,8 @@ pub async fn execute_checkout(
                 row.product_title, row.variant_title, row.qty, format_money(cl.line_total_minor, &settings.currency)
             ));
         }
+
+        super::sync_order_sales_count_in_tx(&mut conn, order_id).await?;
 
         let pay_rec = if payment_status == "paid" { "succeeded" } else { "pending" };
         sqlx::query("INSERT INTO commerce_payments (order_id, gateway_id, external_tx_id, amount_minor, status, raw_meta_json) VALUES (?, ?, NULL, ?, ?, NULL)")

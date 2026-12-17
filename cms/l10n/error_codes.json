@@ -23177,6 +23177,166 @@
       "fields.invalid_contact_form_slug",
       "Slug form liên hệ không hợp lệ.",
       "Referenced contact form slug is invalid."
+    ],
+    [
+      "commerce.variant_in_active_flash_sale",
+      "variant_in_active_flash_sale: Không thể xóa biến thể đang nằm trong chiến dịch Flash Sale nháp hoặc đang chạy.",
+      "variant_in_active_flash_sale: Cannot delete a variant belonging to a draft or active flash sale campaign."
+    ],
+    [
+      "commerce.flash_sale_status_invalid",
+      "invalid_flash_sale_status: Trạng thái Flash Sale không hợp lệ.",
+      "invalid_flash_sale_status: Invalid flash sale status."
+    ],
+    [
+      "commerce.flash_sale_name_invalid",
+      "invalid_flash_sale_name: Tên chiến dịch Flash Sale phải từ 1..=120 ký tự.",
+      "invalid_flash_sale_name: Flash sale campaign name must be between 1 and 120 characters."
+    ],
+    [
+      "commerce.flash_sale_slug_invalid",
+      "invalid_flash_sale_slug: Slug Flash Sale chỉ gồm a-z, 0-9, '-' đơn và tối đa 80 ký tự.",
+      "invalid_flash_sale_slug: Flash sale slug must use a-z, 0-9, single '-' and at most 80 characters."
+    ],
+    [
+      "commerce.flash_sale_priority_invalid",
+      "invalid_flash_sale_priority: Độ ưu tiên Flash Sale phải nằm trong -1000..=1000.",
+      "invalid_flash_sale_priority: Flash sale priority must be between -1000 and 1000."
+    ],
+    [
+      "commerce.flash_sale_items_invalid",
+      "invalid_flash_sale_items: Chiến dịch cần từ 1..=200 biến thể sản phẩm.",
+      "invalid_flash_sale_items: A flash sale campaign requires between 1 and 200 product variants."
+    ],
+    [
+      "commerce.flash_sale_variant_invalid",
+      "invalid_flash_sale_variant: variant_id không hợp lệ.",
+      "invalid_flash_sale_variant: Invalid variant_id."
+    ],
+    [
+      "commerce.flash_sale_variant_missing",
+      "invalid_flash_sale_variant: Biến thể không tồn tại hoặc thuộc sản phẩm đã bị xóa.",
+      "invalid_flash_sale_variant: Variant does not exist or belongs to a deleted product."
+    ],
+    [
+      "commerce.flash_sale_variant_duplicate",
+      "duplicate_flash_sale_variant: Biến thể không được lặp lại trong cùng chiến dịch.",
+      "duplicate_flash_sale_variant: Duplicate variants are not allowed in the same flash sale campaign."
+    ],
+    [
+      "commerce.flash_sale_price_invalid",
+      "invalid_flash_sale_price: Giá Flash Sale phải lớn hơn 0.",
+      "invalid_flash_sale_price: Flash sale price must be greater than 0."
+    ],
+    [
+      "commerce.flash_sale_quota_invalid",
+      "invalid_flash_sale_quota: Số lượng suất Flash Sale phải từ 1..=1000000.",
+      "invalid_flash_sale_quota: Flash sale quota must be between 1 and 1,000,000."
+    ],
+    [
+      "commerce.flash_sale_quota_below_sold",
+      "invalid_flash_sale_quota: Số lượng suất Flash Sale không được nhỏ hơn số suất đã bán.",
+      "invalid_flash_sale_quota: Flash sale quota cannot be lower than sold count."
+    ],
+    [
+      "commerce.flash_sale_customer_limit_invalid",
+      "invalid_flash_sale_customer_limit: Giới hạn mỗi khách phải nằm trong 1..=quota_total.",
+      "invalid_flash_sale_customer_limit: Per-customer limit must be between 1 and quota_total."
+    ],
+    [
+      "commerce.flash_sale_position_invalid",
+      "invalid_flash_sale_position: Thứ tự hiển thị không được âm.",
+      "invalid_flash_sale_position: Display position cannot be negative."
+    ],
+    [
+      "commerce.batch_ids_empty",
+      "invalid_batch_ids: Danh sách ids không được để trống.",
+      "invalid_batch_ids: Parameter ids cannot be empty."
+    ],
+    [
+      "commerce.batch_ids_segments",
+      "invalid_batch_ids: Vượt quá 64 phân đoạn trong tham số ids.",
+      "invalid_batch_ids: Parameter ids exceeds 64 segments."
+    ],
+    [
+      "commerce.batch_ids_empty_elem",
+      "invalid_batch_ids: Tham số ids chứa phần tử rỗng.",
+      "invalid_batch_ids: Parameter ids contains an empty element."
+    ],
+    [
+      "commerce.batch_ids_nan",
+      "invalid_batch_ids: Tham số ids chứa giá trị không phải số nguyên.",
+      "invalid_batch_ids: Parameter ids contains a non-integer value."
+    ],
+    [
+      "commerce.batch_ids_nonpos",
+      "invalid_batch_ids: Mỗi ID sản phẩm phải lớn hơn 0.",
+      "invalid_batch_ids: Each product ID must be greater than 0."
+    ],
+    [
+      "commerce.batch_ids_limit",
+      "invalid_batch_ids: Tối đa 24 ID sản phẩm duy nhất cho mỗi lượt batch.",
+      "invalid_batch_ids: Maximum 24 unique product IDs per batch request."
+    ],
+    [
+      "commerce.flash_sale_window_ts",
+      "invalid_flash_sale_window: Mốc thời gian Flash Sale không hợp lệ.",
+      "invalid_flash_sale_window: Invalid flash sale timestamp."
+    ],
+    [
+      "commerce.flash_sale_time_format_error",
+      "Không thể định dạng thời gian Flash Sale.",
+      "Could not format flash sale timestamp."
+    ],
+    [
+      "commerce.flash_sale_window_required",
+      "invalid_flash_sale_window: Thời gian bắt đầu và kết thúc Flash Sale là bắt buộc.",
+      "invalid_flash_sale_window: Flash sale start and end timestamps are required."
+    ],
+    [
+      "commerce.flash_sale_window_format",
+      "invalid_flash_sale_window: Thời gian Flash Sale phải đúng định dạng ISO-8601 UTC.",
+      "invalid_flash_sale_window: Flash sale time must be a valid ISO-8601 UTC timestamp."
+    ],
+    [
+      "commerce.flash_sale_slug_duplicate",
+      "duplicate_flash_sale_slug: Slug chiến dịch Flash Sale đã tồn tại.",
+      "duplicate_flash_sale_slug: Flash sale campaign slug already exists."
+    ],
+    [
+      "commerce.flash_sale_window_order",
+      "invalid_flash_sale_window: Thời điểm kết thúc Flash Sale phải sau thời điểm bắt đầu.",
+      "invalid_flash_sale_window: Flash sale end time must be after start time."
+    ],
+    [
+      "commerce.flash_sale_not_found",
+      "flash_sale_not_found: Không tìm thấy chiến dịch Flash Sale.",
+      "flash_sale_not_found: Flash sale campaign not found."
+    ],
+    [
+      "commerce.flash_sale_version_conflict",
+      "flash_sale_version_conflict: Phiên bản chiến dịch Flash Sale đã thay đổi. Vui lòng tải lại.",
+      "flash_sale_version_conflict: Flash sale campaign version has changed. Please reload."
+    ],
+    [
+      "commerce.flash_sale_has_allocations_item",
+      "flash_sale_has_allocations: Không thể xóa biến thể Flash Sale đã phát sinh giữ chỗ hoặc đơn hàng.",
+      "flash_sale_has_allocations: Cannot remove a flash sale variant with active holds or order allocations."
+    ],
+    [
+      "commerce.flash_sale_has_allocations_campaign",
+      "flash_sale_has_allocations: Không thể xóa chiến dịch Flash Sale đã phát sinh giữ chỗ hoặc đơn hàng.",
+      "flash_sale_has_allocations: Cannot delete a flash sale campaign with active holds or order allocations."
+    ],
+    [
+      "commerce.flash_sale_reload_after_create",
+      "Không thể đọc lại chiến dịch Flash Sale vừa tạo.",
+      "Could not reload the newly created flash sale campaign."
+    ],
+    [
+      "commerce.flash_sale_reload_after_update",
+      "Không thể đọc lại chiến dịch Flash Sale vừa cập nhật.",
+      "Could not reload the updated flash sale campaign."
     ]
   ],
   "templates": [

@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 
 use opendash_core::commerce::{ShippingAddressInput, calculate_cart_totals, render_vietqr_svg};
 use serde::{Deserialize, Serialize};
@@ -93,10 +93,8 @@ pub(super) fn valid_client_token(raw: &str) -> Option<String> {
 pub(super) async fn recompute_product_meta_stock_in_conn(
     conn: &mut SqliteConnection,
     entry_ids: &HashSet<i64>,
-    sales_deltas: &BTreeMap<i64, i64>,
 ) -> ApiResult<()> {
     for &entry_id in entry_ids {
-        let sold = sales_deltas.get(&entry_id).copied().unwrap_or(0);
         sqlx::query(
             "UPDATE commerce_product_meta
                 SET total_stock = COALESCE((
@@ -110,13 +108,11 @@ pub(super) async fn recompute_product_meta_stock_in_conn(
                              WHERE v.entry_id = ? AND (v.track_inventory = 0 OR v.stock_qty > 0)
                         ) THEN 1 ELSE 0
                     END,
-                    sales_count = sales_count + ?,
                     updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
               WHERE entry_id = ?",
         )
         .bind(entry_id)
         .bind(entry_id)
-        .bind(sold)
         .bind(entry_id)
         .execute(&mut *conn)
         .await?;

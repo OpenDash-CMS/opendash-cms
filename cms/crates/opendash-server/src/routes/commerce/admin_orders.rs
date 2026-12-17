@@ -26,7 +26,7 @@ pub struct ReplaceShippingZonesRequest {
     pub zones: Vec<ShippingZoneInput>,
 }
 
-fn resolve_cas_version(headers: &HeaderMap, body_expected: Option<i64>) -> ApiResult<i64> {
+pub(super) fn resolve_cas_version(headers: &HeaderMap, body_expected: Option<i64>) -> ApiResult<i64> {
     if headers.contains_key(axum::http::header::IF_MATCH) {
         let hdr_ver = parse_if_match(headers)?;
         if let Some(body_ver) = body_expected
@@ -43,7 +43,7 @@ fn resolve_cas_version(headers: &HeaderMap, body_expected: Option<i64>) -> ApiRe
     })
 }
 
-fn ensure_not_safe_mode(state: &AppState) -> ApiResult<()> {
+pub(super) fn ensure_not_safe_mode(state: &AppState) -> ApiResult<()> {
     if state.recovery.is_safe_mode() {
         return Err(ApiError::service_unavailable(
             "safe_mode_active: Hệ thống đang ở chế độ an toàn; thao tác ghi bị tạm khóa.",

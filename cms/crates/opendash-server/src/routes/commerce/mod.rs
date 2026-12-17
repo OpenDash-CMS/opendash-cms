@@ -1,6 +1,7 @@
 pub mod admin_analytics;
 pub mod admin_csv;
 pub mod admin_downloads;
+pub mod admin_flash_sales;
 pub mod admin_inventory;
 pub mod admin_orders;
 pub mod admin_permalinks;
@@ -111,6 +112,17 @@ pub fn mount_commerce_routes(router: Router<AppState>) -> Router<AppState> {
             "/api/admin/commerce/discounts/{id}",
             put(crate::routes::commerce::admin_orders::update_discount_handler)
                 .delete(crate::routes::commerce::admin_orders::delete_discount_handler),
+        )
+        .route(
+            "/api/admin/commerce/flash-sales",
+            get(crate::routes::commerce::admin_flash_sales::list_flash_sales_handler)
+                .post(crate::routes::commerce::admin_flash_sales::create_flash_sale_handler),
+        )
+        .route(
+            "/api/admin/commerce/flash-sales/{id}",
+            get(crate::routes::commerce::admin_flash_sales::get_flash_sale_handler)
+                .put(crate::routes::commerce::admin_flash_sales::update_flash_sale_handler)
+                .delete(crate::routes::commerce::admin_flash_sales::delete_flash_sale_handler),
         )
         .route(
             "/api/admin/commerce/shipping-zones",
