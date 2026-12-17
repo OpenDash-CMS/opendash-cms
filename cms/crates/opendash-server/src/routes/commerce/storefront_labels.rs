@@ -8,6 +8,45 @@ pub(crate) use opendash_core::commerce::{
     format_tax_heading, fulfillment_status_label, is_vi_locale, payment_status_label,
 };
 
+pub(crate) fn build_storefront_breadcrumbs(
+    route: StorefrontRoute,
+    locale: &str,
+    home_url: &str,
+    canonical_path: &str,
+    account_url: &str,
+) -> Vec<crate::content_render::BreadcrumbItem> {
+    use crate::content_render::{BreadcrumbItem, core_l10n};
+
+    let home = BreadcrumbItem {
+        name: core_l10n(locale).home_label.into_owned(),
+        url: Some(home_url.to_owned()),
+        is_current: false,
+    };
+    match route {
+        StorefrontRoute::AccountOrders => vec![
+            home,
+            BreadcrumbItem {
+                name: route_title(StorefrontRoute::Account, locale).to_owned(),
+                url: Some(account_url.to_owned()),
+                is_current: false,
+            },
+            BreadcrumbItem {
+                name: route_title(StorefrontRoute::AccountOrders, locale).to_owned(),
+                url: Some(canonical_path.to_owned()),
+                is_current: true,
+            },
+        ],
+        other => vec![
+            home,
+            BreadcrumbItem {
+                name: route_title(other, locale).to_owned(),
+                url: Some(canonical_path.to_owned()),
+                is_current: true,
+            },
+        ],
+    }
+}
+
 pub(crate) fn route_title(route: StorefrontRoute, locale: &str) -> &'static str {
     let vi = is_vi_locale(locale);
     match route {
@@ -456,6 +495,50 @@ pub(crate) fn build_storefront_country_options(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn storefront_breadcrumbs_cover_all_routes_and_account_hierarchy() {
+        let vi_shop = build_storefront_breadcrumbs(StorefrontRoute::Shop, "vi", "/", "/shop", "/account");
+        assert_eq!(vi_shop.len(), 2);
+        assert_eq!(vi_shop[0].name, "Trang chủ");
+        assert_eq!(vi_shop[0].url.as_deref(), Some("/"));
+        assert!(!vi_shop[0].is_current);
+        assert_eq!(vi_shop[1].name, "Cửa hàng");
+        assert_eq!(vi_shop[1].url.as_deref(), Some("/shop"));
+        assert!(vi_shop[1].is_current);
+
+        let en_orders = build_storefront_breadcrumbs(
+            StorefrontRoute::AccountOrders,
+            "en",
+            "/en",
+            "/en/account/orders",
+            "/en/account",
+        );
+        assert_eq!(en_orders.len(), 3);
+        assert_eq!(en_orders[0].name, "Home");
+        assert_eq!(en_orders[0].url.as_deref(), Some("/en"));
+        assert_eq!(en_orders[1].name, "Customer Account");
+        assert_eq!(en_orders[1].url.as_deref(), Some("/en/account"));
+        assert!(!en_orders[1].is_current);
+        assert_eq!(en_orders[2].name, "My Orders");
+        assert_eq!(en_orders[2].url.as_deref(), Some("/en/account/orders"));
+        assert!(en_orders[2].is_current);
+
+        for route in [
+            StorefrontRoute::Cart,
+            StorefrontRoute::Checkout,
+            StorefrontRoute::OrderReceived,
+            StorefrontRoute::OrderLookup,
+            StorefrontRoute::Account,
+            StorefrontRoute::DownloadClaim,
+        ] {
+            let vi_bc = build_storefront_breadcrumbs(route, "vi", "/", "/r", "/account");
+            assert_eq!(vi_bc.len(), 2);
+            assert_eq!(vi_bc[0].name, "Trang chủ");
+            assert_eq!(vi_bc[1].name, route_title(route, "vi"));
+        }
+    }
+
     use crate::storage::commerce::ShippingRateDto;
 
     #[test]

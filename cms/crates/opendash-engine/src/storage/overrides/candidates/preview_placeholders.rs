@@ -44,18 +44,17 @@ pub(in crate::storage) fn build_placeholder_preview_theme_context(
         target.kind,
         K::Page | K::PageLayout | K::Single | K::SingleCustom | K::Singular | K::Index
     ) {
-        let ct_key = target.content_type.as_deref().unwrap_or(
-            if matches!(target.kind, K::Page | K::PageLayout) {
-                "page"
-            } else {
-                "post"
-            },
+        let is_page = matches!(target.kind, K::Page | K::PageLayout);
+        let ct_key = target
+            .content_type
+            .as_deref()
+            .unwrap_or(if is_page { "page" } else { "post" });
+        let raw_label = if is_page { "Pages" } else { "Posts" };
+        let label = content_render::localized_core_content_type_label(
+            ct_key,
+            raw_label,
+            preview_locale,
         );
-        let label = if matches!(target.kind, K::Page | K::PageLayout) {
-            "Trang"
-        } else {
-            "Posts"
-        };
         Some(serde_json::json!({ "key": ct_key, "label": label }))
     } else if target.kind == K::Archive {
         let ct_key = target.content_type.as_deref().unwrap_or("post");
@@ -89,34 +88,45 @@ pub(in crate::storage) fn build_placeholder_preview_theme_context(
             fields: BTreeMap::new(),
         });
 
+    let home_label = content_render::core_l10n(preview_locale).home_label;
     let breadcrumbs = match target.kind {
         K::Index => content_render::home_breadcrumbs(
-            content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
+            home_label.as_ref(),
             Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
         ),
         K::Archive => {
             let ct_key = target.content_type.as_deref().unwrap_or("post");
-            content_render::archive_breadcrumbs(
-                content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
-                Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
+            let raw_ct_label = match ct_key {
+                "page" => "Pages",
+                "post" => "Posts",
+                other => other,
+            };
+            let ct_label = content_render::localized_core_content_type_label(
                 ct_key,
+                raw_ct_label,
+                preview_locale,
+            );
+            content_render::archive_breadcrumbs(
+                home_label.as_ref(),
+                Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
+                ct_label,
                 archive_url.map(str::to_owned),
             )
         }
         K::Taxonomy => content_render::taxonomy_breadcrumbs(
-            content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
+            home_label.as_ref(),
             Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
             Vec::new(),
             "Sample Category",
             None,
         ),
         K::NotFound => content_render::not_found_breadcrumbs(
-            content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
+            home_label.as_ref(),
             Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
             content_render::DEFAULT_BREADCRUMB_NOT_FOUND_LABEL,
         ),
         K::Search => content_render::search_breadcrumbs(
-            content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
+            home_label.as_ref(),
             Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
             content_render::core_l10n(preview_locale)
                 .search_title
@@ -125,15 +135,21 @@ pub(in crate::storage) fn build_placeholder_preview_theme_context(
         K::Part => Vec::new(),
         _ => {
             let ct_key = target.content_type.as_deref().unwrap_or("page");
+            let raw_ct_label = if matches!(target.kind, K::Page | K::PageLayout) {
+                "Pages"
+            } else {
+                "Posts"
+            };
+            let ct_label = content_render::localized_core_content_type_label(
+                ct_key,
+                raw_ct_label,
+                preview_locale,
+            );
             content_render::single_breadcrumbs(
-                content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
+                home_label.as_ref(),
                 Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
                 ct_key,
-                if matches!(target.kind, K::Page | K::PageLayout) {
-                    "Trang"
-                } else {
-                    "Posts"
-                },
+                ct_label,
                 archive_url.is_some(),
                 archive_url.map(str::to_owned),
                 None,

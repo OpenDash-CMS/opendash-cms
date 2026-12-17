@@ -147,7 +147,7 @@ pub(crate) async fn render_canonical_taxonomy(
         public_content::load_term_ancestor_chain_in_conn(&mut conn, term_id, &kind_key).await?
     };
     let breadcrumbs = content_render::taxonomy_breadcrumbs(
-        content_render::DEFAULT_BREADCRUMB_HOME_LABEL,
+        content_render::core_l10n(&locale).home_label.as_ref(),
         Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
         ancestors,
         &term.name,
@@ -273,7 +273,7 @@ pub(crate) async fn render_canonical_taxonomy(
             Some(&locale),
         )
         .await?;
-        let seo_view = seo::build_term_seo_view_for_locale(
+        let mut seo_view = seo::build_term_seo_view_for_locale(
             db,
             term_id,
             &locale,
@@ -282,6 +282,9 @@ pub(crate) async fn render_canonical_taxonomy(
             &query,
         )
         .await?;
+        if let Some(ld) = content_render::build_breadcrumb_json_ld(&breadcrumbs, site_ctx.origin) {
+            seo_view.json_ld.push(ld);
+        }
         return crate::routes::commerce::storefront_taxonomy::render_commerce_taxonomy_shell_response(
             db,
             active_theme.as_ref(),
@@ -352,7 +355,7 @@ pub(crate) async fn render_canonical_taxonomy(
     .await?;
     let (header, footer, shell_has_form): (Option<String>, Option<String>, bool) =
         (None, None, false);
-    let seo_view = seo::build_term_seo_view_for_locale(
+    let mut seo_view = seo::build_term_seo_view_for_locale(
         db,
         term_id,
         &locale,
@@ -361,6 +364,9 @@ pub(crate) async fn render_canonical_taxonomy(
         &query,
     )
     .await?;
+    if let Some(ld) = content_render::build_breadcrumb_json_ld(&breadcrumbs, site_ctx.origin) {
+        seo_view.json_ld.push(ld);
+    }
     let tax_class = format!("od-tax-{}", schema.key);
     let mut enqueued = enqueued_for_route(active_theme.as_ref(), EnqueueCondition::Taxonomy);
     crate::routes::public_content::apply_design_tokens_override(
