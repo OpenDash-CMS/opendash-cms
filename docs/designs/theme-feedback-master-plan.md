@@ -1,11 +1,13 @@
 # Theme Authoring Ergonomics, Storefront Polish & Commerce Capabilities Master Plan
 
-**Document ID:** theme-feedback-master-plan  
-**Date:** 2026-12-17  
-**Author:** Nova  
-**Status:** Draft  
-**Scope:** Core, Engine, Server, Admin, Commerce, Public JS/CSS, Contracts, L10n  
-**Goldfish Review:** Round 1 complete (`egm-structural`, `egm-codebase-details`, `egm-design`, `egm-implementation-readiness`); Wave 2 public JS/CSS ownership, Wave 3 Flash Sale concurrency & Wishlist CSRF/dedup safeguards, migration-profile gate, and Wave 1 architectural resolutions incorporated; awaiting Owner Step 4 approval.
+- **Document ID:** theme-feedback-master-plan
+- **Date:** 2026-12-17
+- **Author:** Nova
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner approval in session chat (2026-12-17)
+- **Scope:** Core, Engine, Server, Admin, Commerce, Public JS/CSS, Contracts, L10n
+- **Goldfish Review:** Round 1 (`egm-structural`, `egm-codebase-details`, `egm-design`, `egm-implementation-readiness`) · 2026-12-17 · baseline `31812ecc` · resolved Wave 2 public JS/CSS ownership, Wave 3 Flash Sale concurrency & Wishlist CSRF/dedup safeguards, migration-profile gate, and Wave 1 architecture.
 
 ---
 
@@ -93,39 +95,42 @@ Wave 3 (Hybrid Wishlist, Client Compare, Quick View, Flash Sale & sold_count)
 
 ---
 
-## 6. Detailed Implementation Plan
+## Detailed Implementation Plan
 
 ### Slice W1: Wave 1 — Platform Foundation, CSS Cascade, Blueprint V1.2 & Core DX
 
 - **Goal:** Ship S01–S06 in [`theme-feedback-wave1.md`](theme-feedback-wave1.md) with zero DB migrations, eliminating upload/cascade/menu/contact/taxonomy/blueprint blockers across `opendash-core`, `opendash-engine`, `opendash-server`, `opendash-template-sec`, public JS/CSS bundles, and contracts/l10n.
-- **Depends On:** None (first wave from clean `main`).
-- **File Ownership:** Full exact file list defined per slice (`S01`–`S06`) and in `Target Files to Create/Modify` of [`theme-feedback-wave1.md`](theme-feedback-wave1.md).
+- **Dependencies:** None (first wave from clean `main`).
+- **File Ownership:** Full exact file list defined per slice (`S01`–`S06`) and in `Target Files to Create / Modify` of [`theme-feedback-wave1.md`](theme-feedback-wave1.md).
 - **Acceptance Criteria:**
   - `cargo test --workspace` and `node cms/admin/scripts/test-public-blocks-js.mjs` pass after rebuilding `opendash-blocks.js` and `opendash-tailwind.css`.
   - Every item in S01–S06 meets its automated unit, integration, and security invariants without touching existing SQLite schema migrations.
+- **Rollback:** Revert the single Wave 1 feature merge commit on `main`; zero SQLite schema migrations exist in Wave 1.
 
 ### Slice W2: Wave 2 — Interactive Core Blocks & `core/product-categories` Grid/Slider
 
 - **Goal:** Eliminate repeated custom theme blocks by adding term thumbnails + `grid`/`slider`/`pills` modes to `core/product-categories` (matching `core/product-list`) alongside `core/slider`, `core/tabs`, `core/accordion`, `core/marquee`, `core/countdown`, and `core/modal`. Will be detailed in a dedicated Wave 2 design document (`docs/designs/theme-feedback-wave2.md`) prior to implementation.
-- **Depends On:** `Slice W1` (reuses Wave 1 CSS cascade determinism, `opendash-blocks.js` runtime modularity, `assets/` discovery, and conditional `budget.needs_blocks_js` gating).
+- **Dependencies:** `Slice W1` (reuses Wave 1 CSS cascade determinism, `opendash-blocks.js` runtime modularity, `assets/` discovery, and conditional `budget.needs_blocks_js` gating).
 - **File Ownership:** `cms/crates/opendash-server/src/builtin_blocks/`, `cms/crates/opendash-engine/src/page/`, `cms/admin/src/builder/`, `cms/admin/src/public-blocks/`, `cms/admin/src/tailwind-public.css`, `cms/crates/opendash-server/src/builtin_themes/opendash-blocks.js`, `cms/crates/opendash-server/src/builtin_themes/opendash-tailwind.css`, `cms/contracts/core-catalog.json`, `cms/l10n/`.
 - **Acceptance Criteria:**
   - `core/product-categories` supports `grid`, `slider`, and `pills` with term thumbnail rendering, responsive columns, and carousel controls parity-matched with `core/product-list`.
   - All new interactive blocks load public JS/CSS only when rendered on a page, pass keyboard/a11y navigation checks, and work cleanly inside Studio Inspector and SSR preview.
+- **Rollback:** Revert the Wave 2 feature commit and rebuilt public bundles; zero DB migrations exist in Wave 2.
 
 ### Slice W3: Wave 3 — Hybrid Wishlist, Client Compare, Quick View, Flash Sale & Order-Driven `sold_count`
 
 - **Goal:** Add full-stack retail conversion mechanics (hybrid SQLite + `localStorage` Wishlist, client-side Compare, `<dialog>` Quick View, Flash Sale campaign windows/quotas, and transactional `sold_count`). Will be detailed in a dedicated Wave 3 design document (`docs/designs/theme-feedback-wave3.md`) prior to implementation.
-- **Depends On:** `Slice W2` (uses Wave 2 slider/modal/card primitives and conditional runtime bundle loader).
+- **Dependencies:** `Slice W2` (uses Wave 2 slider/modal/card primitives and conditional runtime bundle loader).
 - **File Ownership:** `cms/crates/opendash-engine/src/storage/migrations/`, `cms/crates/opendash-engine/src/storage/commerce/`, `cms/crates/opendash-engine/src/page/blocks_commerce/`, `cms/crates/opendash-server/src/routes/commerce/`, `cms/admin/src/public-blocks/`, `cms/admin/src/tailwind-public.css`, `cms/crates/opendash-server/src/builtin_themes/`, `cms/contracts/core-catalog.json`, `cms/l10n/`.
 - **Acceptance Criteria:**
   - **Flash Sale concurrency & caps:** Checkout uses `BEGIN IMMEDIATE` atomic reservation against campaign quota + stock, rolls back cleanly on expired/cancelled/failed payments, and enforces per-customer quantity caps under concurrent test load.
   - **Wishlist security & idempotency:** `/account` sync merges guest `localStorage` items via CSRF-protected `POST` inside `AdmittedMutation`, deduplicates `(customer_id, product_id, variant_id)`, and enforces a 100-item per-account ceiling.
   - **Migration verification:** Passes `python cms/scripts/check-v1-migration-profiles.py`, `cargo test --workspace`, and end-to-end storefront integration tests.
+- **Rollback:** Feature-flag or revert Wave 3 application code while preserving backward-compatible additive SQLite tables; restore pre-migration DB snapshot if downgrading schema.
 
 ---
 
-## 7. Verification Plan
+### Verification Plan
 
 | Wave | Verification Commands | Required Pass Criteria |
 | --- | --- | --- |

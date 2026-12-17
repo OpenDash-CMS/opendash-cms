@@ -1,12 +1,14 @@
 # Wave 1 — Platform Foundation, CSS Cascade, Blueprint Portability & Core DX
 
-**Document ID:** theme-feedback-wave1  
-**Parent Plan:** [Theme Authoring Ergonomics, Storefront Polish & Commerce Capabilities Master Plan](theme-feedback-master-plan.md)  
-**Date:** 2026-12-17  
-**Author:** Nova  
-**Status:** Draft  
-**Scope:** Core, Engine, Server, Template Sec, Public JS/CSS, Admin Builder Validation, Contracts, L10n  
-**Goldfish Review:** Round 1 complete (`egm-structural`, `egm-codebase-details`, `egm-design`, `egm-implementation-readiness`); all blocker/major architectural resolutions applied (`app.rs` limit precedence, `resolve_effective_manifest` DB/policy sync while keeping `manifest_json` raw, both `render_commerce_root_template` call sites & all 8 `StorefrontRoute` trails, capture-phase `<dialog>` `Escape`, complete `form_slug` lookup/validation surface, `tokens_style` + `COMMERCE_CSS_MARKER` slot, `taxonomy-product_cat` runtime & Studio preview hydration, Blueprint V1.2 `SchemaWrite` permalinks, 2-stage cycle upsert & narrowed `MutationLease`); awaiting Owner Step 4 approval.
+- **Document ID:** theme-feedback-wave1
+- **Parent Plan:** [Theme Authoring Ergonomics, Storefront Polish & Commerce Capabilities Master Plan](theme-feedback-master-plan.md)
+- **Date:** 2026-12-17
+- **Author:** Nova
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner approval in session chat (2026-12-17)
+- **Scope:** Core, Engine, Server, Template Sec, Public JS/CSS, Admin Builder Validation, Contracts, L10n
+- **Goldfish Review:** Round 1 (`egm-structural`, `egm-codebase-details`, `egm-design`, `egm-implementation-readiness`) · 2026-12-17 · baseline `31812ecc` · resolved `app.rs` limit precedence, `resolve_effective_manifest` DB/policy sync keeping `manifest_json` raw, both `render_commerce_root_template` call sites & all 8 `StorefrontRoute` trails, capture-phase `<dialog>` `Escape`, `form_slug` precedence/validation, `tokens_style` + `COMMERCE_CSS_MARKER`, `taxonomy-product_cat` runtime & Studio preview hydration, Blueprint V1.2 `SchemaWrite` permalinks, 2-stage cycle upsert & narrowed `MutationLease`.
 
 ---
 
@@ -42,22 +44,24 @@ Real-world theme builds across diverse storefronts surfaced six systemic Wave 1 
 1. **HTTP & MCP Body Limit Scoping:**
    - Define `pub const MAX_API_V1_MEDIA_JSON_BYTES: usize = 12 * 1024 * 1024;` (`12 MiB`) and `pub const MAX_MCP_STANDARD_BODY_BYTES: usize = 4 * 1024 * 1024;` (`4 MiB`).
    - In [`media.rs`](../../cms/crates/opendash-server/src/routes/api_v1/media.rs), split `/api/v1/media` so `.route("/api/v1/media", get(media_list))` retains standard JSON limits while `post(media_upload).layer(DefaultBodyLimit::max(MAX_API_V1_MEDIA_JSON_BYTES))` sits **inside** `.merge(api_v1::router())` inside `router_without_telemetry` in [`app.rs`](../../cms/crates/opendash-server/src/app.rs), guaranteeing route-level Axum `DefaultBodyLimit` precedence over the outer `DefaultBodyLimit::max(MAX_ZIP_BYTES)` (`64 KiB`) layer (with an explicit HTTP integration test uploading `> 64 KiB` and `< 12 MiB` JSON payloads plus rejecting `> 12 MiB`).
-   - In [`mcp_http/mod.rs`](../../cms/crates/opendash-server/src/routes/mcp_http/mod.rs), set the outer `/mcp` body limit to `12 MiB` (`MAX_MCP_MEDIA_BODY_BYTES`) and enforce an early JSON-RPC dispatcher guard capping any method other than `media_upload` and `blueprint_import` at `<= MAX_MCP_STANDARD_BODY_BYTES` (`4 MiB`) before heavy handler allocation.
+   - In [`mcp_http/mod.rs`](../../cms/crates/opendash-server/src/routes/mcp_http/mod.rs), set the outer `/mcp` body limit to `12 MiB` (`MAX_MCP_MEDIA_BODY_BYTES`) and enforce an early JSON-RPC dispatcher guard capping any `tools/call` method other than `upload_media` and `blueprint_apply` at `<= MAX_MCP_STANDARD_BODY_BYTES` (`4 MiB`) before heavy handler allocation.
 2. **Unified `assets/` Auto-Discovery Without Raw Manifest Mutation:**
    - Extend `resolve_effective_manifest` in [`auto_discover.rs`](../../cms/crates/opendash-core/src/theme/auto_discover.rs) as the single canonical resolver for theme files on disk + raw `manifest`:
      1. Run `manifest.validate_structural()?` BEFORE mutating assets so any non-empty explicitly declared `assets.styles`/`assets.scripts` entry that points to a missing file still fails loudly with `missing_declared_asset`.
      2. Discover files under `assets/` (deterministic lexicographical sort: `.css` into `assets.styles`, `.js` into `assets.scripts`), plus templates, template parts, page layouts, and patterns, deduplicating normalized relative paths against already-declared entries.
      3. Run `resolved.validate_resolved()?` on the merged result.
-   - Keep stored `manifest_json` in SQLite strictly equal to raw `theme.json` on disk so `captured_theme` hash/byte checks in [`storage/theme/types.rs`](../../cms/crates/opendash-engine/src/storage/theme/types.rs#L377-L383) remain green.
-   - Introduce shared Engine helper `resolve_theme_manifest_from_folder(raw_manifest: &ThemeManifest, theme_dir: &Path) -> Result<ThemeManifest, EngineError>` (or `resolve_manifest_with_slug_paths`) and wire it into **all** DB-manifest readers and policy builders:
+   - Keep stored `manifest_json` in SQLite strictly equal to raw `theme.json` on disk so `captured_theme` hash/byte checks in [`storage/theme/types.rs`](../../cms/crates/opendash-engine/src/storage/theme/types.rs#L377-L383) remain green, and resolve files with `resolve_effective_manifest` even when `raw_manifest.validate().is_ok()` (so partial `assets` declarations still discover sibling `assets/*`).
+   - Introduce a shared Engine helper resolving an effective `ThemeManifest` from `(raw_manifest, file_paths, rev_dir)` and wire it into **all** DB-manifest readers and `build_theme_block_url_policy` callers:
      - [`lifecycle.rs`](../../cms/crates/opendash-engine/src/storage/package_installations/lifecycle.rs) (`sync_registered_package_metadata_in_tx`: pass **resolved** `&effective_manifest.assets` into `build_theme_block_url_policy`, validate effective manifest),
      - [`activate_revision.rs`](../../cms/crates/opendash-engine/src/storage/theme/read/activate_revision.rs),
      - [`folder.rs`](../../cms/crates/opendash-engine/src/storage/theme/read/folder.rs),
      - [`list.rs`](../../cms/crates/opendash-engine/src/storage/theme/read/list.rs),
      - [`editor_sync.rs`](../../cms/crates/opendash-engine/src/storage/theme/editor_sync.rs),
-     - [`preview_theme.rs`](../../cms/crates/opendash-engine/src/storage/overrides/preview_theme.rs),
+     - [`live_bundle_builder.rs`](../../cms/crates/opendash-engine/src/storage/theme/live_bundle_builder.rs), [`write.rs`](../../cms/crates/opendash-engine/src/storage/theme/write.rs),
+     - [`preview_theme.rs`](../../cms/crates/opendash-engine/src/storage/overrides/preview_theme.rs), [`theme_policy.rs`](../../cms/crates/opendash-engine/src/storage/overrides/theme_policy.rs),
      - [`validate_filter_in_tx.rs`](../../cms/crates/opendash-engine/src/storage/entries/mutations_and_status/validate_filter_in_tx.rs),
-     - [`live_cache.rs`](../../cms/crates/opendash-engine/src/storage/theme/live_cache.rs), and
+     - [`live_cache.rs`](../../cms/crates/opendash-engine/src/storage/theme/live_cache.rs),
+     - [`builder_preflight.rs`](../../cms/crates/opendash-engine/src/storage/blueprint/builder_preflight.rs), and
      - [`menu/resolve_and_write.rs`](../../cms/crates/opendash-engine/src/storage/menu/resolve_and_write.rs).
 
 ### 3.2 S02 — Localized Breadcrumbs & Complete Storefront Route Trails
@@ -107,8 +111,8 @@ Real-world theme builds across diverse storefronts surfaced six systemic Wave 1 
 
 ### 3.5 S05 — Deterministic CSS Cascade & `.od-prose` Cleanup
 
-1. **Split `#od-theme-tokens` Out of `head_styles` (`enqueue.rs`):**
-   - Add `pub tokens_style: Option<String>` to `ResolvedEnqueuedAssets` in [`enqueue.rs`](../../cms/crates/opendash-core/src/theme/enqueue.rs) (updating `apply_design_tokens_override` and enqueue assembly so `#od-theme-tokens` populates `tokens_style` instead of being appended at the tail of `head_styles`).
+1. **Split `#od-theme-tokens` Out of `head_styles` (`enqueue.rs` & `design_tokens.rs`):**
+   - Add `pub tokens_style: Option<String>` to `ResolvedEnqueuedAssets` in [`enqueue.rs`](../../cms/crates/opendash-core/src/theme/enqueue.rs) and update `ResolvedEnqueuedAssets::apply_design_tokens_override` in [`design_tokens.rs`](../../cms/crates/opendash-core/src/theme/design_tokens.rs) so `#od-theme-tokens` populates `tokens_style` instead of being appended at the tail of `head_styles`.
    - Also keep [`public_content/types.rs`](../../cms/crates/opendash-server/src/routes/public_content/types.rs) and [`enqueued_for_route.rs`](../../cms/crates/opendash-server/src/routes/public_content/assets_and_sitemap/enqueued_for_route.rs) propagating `tokens_style`.
 2. **Explicit `COMMERCE_CSS_MARKER` Slot & Document Head Order:**
    - Define `pub const COMMERCE_CSS_MARKER: &str = "<!--OD_COMMERCE_CSS_SLOT-->";` next to `HEAD_END_MARKER` in [`page_render.rs`](../../cms/crates/opendash-engine/src/content_render/page_render.rs#L267) and re-export it from [`content_render/mod.rs`](../../cms/crates/opendash-engine/src/content_render/mod.rs).
@@ -120,9 +124,9 @@ Real-world theme builds across diverse storefronts surfaced six systemic Wave 1 
      5. Theme `styles[]` (`head_styles` in manifest/auto-discovery order)
      6. `head_scripts`
      7. `HEAD_END_MARKER`
-   - Update `finalize_document_commerce_shell` ([`storefront_document.rs`](../../cms/crates/opendash-server/src/routes/commerce/storefront_document.rs)) and `inject_commerce_css_if_enabled` ([`storefront_context.rs`](../../cms/crates/opendash-server/src/routes/commerce/storefront_context.rs) / [`public_storefront.rs`](../../cms/crates/opendash-server/src/routes/commerce/public_storefront.rs)):
-     - Replace **only** the first `COMMERCE_CSS_MARKER` via `.replacen(COMMERCE_CSS_MARKER, commerce_css_tag, 1)` and strip any duplicate/remaining occurrences across **every** branch (including early returns when commerce is disabled or Commerce CSS was already injected, falling back to `HEAD_END_MARKER` only if the marker is absent).
-   - Add `COMMERCE_CSS_MARKER` to `contains_forbidden_internal_marker` in [`css_trust.rs`](../../cms/crates/opendash-template-sec/src/template_sec/css_trust.rs#L252-L262) so untrusted templates/partials cannot spoof the injection slot, and strip `COMMERCE_CSS_MARKER` alongside `HEAD_END_MARKER` / `BODY_END_MARKER` inside [`routes/content.rs`](../../cms/crates/opendash-server/src/routes/content.rs#L237) and [`routes/extensions/theme_layout.rs`](../../cms/crates/opendash-server/src/routes/extensions/theme_layout.rs#L73) via a shared internal-marker cleanup helper.
+   - Update `finalize_document_commerce_shell` & `inject_commerce_css_if_enabled` in [`document_compose.rs`](../../cms/crates/opendash-engine/src/content_render/document_compose.rs) (invoked from [`storefront_document.rs`](../../cms/crates/opendash-server/src/routes/commerce/storefront_document.rs), [`storefront_context.rs`](../../cms/crates/opendash-server/src/routes/commerce/storefront_context.rs), and [`public_storefront.rs`](../../cms/crates/opendash-server/src/routes/commerce/public_storefront.rs)):
+     - Replace **only** the first `COMMERCE_CSS_MARKER` via `.replacen(COMMERCE_CSS_MARKER, commerce_css_tag, 1)` and strip any duplicate/remaining occurrences across **every** branch (including early returns when commerce is disabled or Commerce CSS was already injected, falling back to `</head>` or fragment prepend only if the marker is absent). Do NOT strip `COMMERCE_CSS_MARKER` in earlier passes (`finalize_document_icons` / `images` / `richtext` / `blocks_js`) that execute before `finalize_document_commerce_shell`.
+   - Add `COMMERCE_CSS_MARKER` to `contains_forbidden_internal_marker` in [`css_trust.rs`](../../cms/crates/opendash-template-sec/src/template_sec/css_trust.rs#L252-L262) so untrusted templates/partials cannot spoof the injection slot, and strip `COMMERCE_CSS_MARKER` alongside `HEAD_END_MARKER` via a shared internal-marker cleanup helper inside [`routes/content.rs`](../../cms/crates/opendash-server/src/routes/content.rs#L237), [`routes/extensions/theme_layout.rs`](../../cms/crates/opendash-server/src/routes/extensions/theme_layout.rs#L73), and non-commerce finalizers.
 3. **`.od-prose` Editorial Defaults:**
    - Refine `.od-prose` in [`tailwind-public.css`](../../cms/admin/src/tailwind-public.css#L130-L190) and rebuild [`opendash-tailwind.css`](../../cms/crates/opendash-server/src/builtin_themes/opendash-tailwind.css) to restore clean vertical margins between headings, paragraphs, blockquotes, lists, tables, and embedded images (`:where(.od-prose) > * + *`) with low specificity (`:where(...)`) so theme utilities still win cleanly.
 
@@ -171,12 +175,12 @@ Real-world theme builds across diverse storefronts surfaced six systemic Wave 1 
 
 ---
 
-## 4. Detailed Implementation Plan
+## Detailed Implementation Plan
 
 ### Slice S01: Media Upload Body Limits & Unified `assets/` Auto-Discovery
 
 - **Goal:** Raise `POST /api/v1/media` (`12 MiB`) and `/mcp` (`12 MiB` with `<= 4 MiB` guard for non-media/non-blueprint MCP tools) body limits cleanly while unifying `assets/*` discovery across validation, DB registration, activation, and block URL policy without mutating raw `theme.json`.
-- **Depends On:** None.
+- **Dependencies:** None.
 - **File Ownership:**
   - `cms/crates/opendash-core/src/theme/auto_discover.rs`
   - `cms/crates/opendash-core/src/theme/enqueue.rs`
@@ -187,8 +191,12 @@ Real-world theme builds across diverse storefronts surfaced six systemic Wave 1 
   - `cms/crates/opendash-engine/src/storage/theme/read/list.rs`
   - `cms/crates/opendash-engine/src/storage/theme/editor_sync.rs`
   - `cms/crates/opendash-engine/src/storage/theme/live_cache.rs`
+  - `cms/crates/opendash-engine/src/storage/theme/live_bundle_builder.rs`
+  - `cms/crates/opendash-engine/src/storage/theme/write.rs`
   - `cms/crates/opendash-engine/src/storage/theme/types.rs`
   - `cms/crates/opendash-engine/src/storage/overrides/preview_theme.rs`
+  - `cms/crates/opendash-engine/src/storage/overrides/theme_policy.rs`
+  - `cms/crates/opendash-engine/src/storage/blueprint/builder_preflight.rs`
   - `cms/crates/opendash-engine/src/storage/entries/mutations_and_status/validate_filter_in_tx.rs`
   - `cms/crates/opendash-engine/src/storage/menu/resolve_and_write.rs`
   - `cms/crates/opendash-server/src/app.rs`
@@ -199,21 +207,24 @@ Real-world theme builds across diverse storefronts surfaced six systemic Wave 1 
   - `cms/crates/opendash-server/tests/theme.rs`
   - `cms/crates/opendash-server/tests/site_media_seo.rs`
 - **Acceptance Criteria:**
-  - `POST /api/v1/media` accepts `> 64 KiB` up to `12 MiB` JSON payloads (proving inner route `DefaultBodyLimit` overrides outer `64 KiB` limit in `app.rs`) and rejects `> 12 MiB` with `413`; non-media REST routes remain capped at `64 KiB`.
-  - `/mcp` accepts `media_upload` and `blueprint_import` up to `12 MiB` while rejecting non-media/non-blueprint MCP methods `> 4 MiB` before heavy decoding.
-  - Themes with `.css`/`.js` under `assets/` and omitted `"assets"` in `theme.json` pass validation, activate, pass `sync-check` / `captured_theme` raw byte equality, and allow referenced asset URLs in block policy; missing explicitly declared files in raw `manifest.assets` fail validation (`missing_declared_asset`).
+  - `POST /api/v1/media` accepts `> 64 KiB` up to `12 MiB` JSON payloads (while non-media REST routes remain capped at `64 KiB`) and rejects `> 12 MiB` with `413`.
+  - `/mcp` accepts `upload_media` and `blueprint_apply` up to `12 MiB` while rejecting other MCP tools `> 4 MiB` before heavy decoding.
+  - Themes with `.css`/`.js` under `assets/` and omitted or partial `"assets"` in `theme.json` pass validation, activate, pass `sync-check` / `captured_theme` raw byte equality, and allow referenced asset URLs in block policy; missing explicitly declared files in raw `manifest.assets` fail validation (`missing_declared_asset`).
+- **Rollback:** Revert S01 commit; zero DB migrations involved.
 
 ### Slice S02: Localized Breadcrumbs & All-Route Commerce Trails
 
 - **Goal:** Eliminate hardcoded `"Home"` breadcrumbs across public routes and Studio placeholders, and generate accurate multi-level `.od-breadcrumbs` & `BreadcrumbList` JSON-LD across all 8 `StorefrontRoute` variants.
-- **Depends On:** None.
+- **Dependencies:** None.
 - **File Ownership:**
   - `cms/crates/opendash-engine/src/content_render/l10n.rs`
   - `cms/crates/opendash-engine/src/storage/overrides/candidates/preview_placeholders.rs`
+  - `cms/crates/opendash-engine/src/storage/overrides/preview_context.rs`
   - `cms/crates/opendash-server/src/routes/public_content/types.rs`
   - `cms/crates/opendash-server/src/routes/public_content/taxonomy_render.rs`
   - `cms/crates/opendash-server/src/routes/public_content/assets_and_sitemap/render_entry_response_with_cache.rs`
   - `cms/crates/opendash-server/src/routes/public_content/assets_and_sitemap/enqueued_for_route.rs`
+  - `cms/crates/opendash-server/src/routes/entries/lifecycle_and_translations/entry_metadata_patch.rs`
   - `cms/crates/opendash-server/src/routes/commerce/storefront_labels.rs`
   - `cms/crates/opendash-server/src/routes/commerce/public_storefront.rs`
   - `cms/crates/opendash-server/src/routes/commerce/storefront_render.rs`
@@ -224,11 +235,12 @@ Real-world theme builds across diverse storefronts surfaced six systemic Wave 1 
 - **Acceptance Criteria:**
   - Vietnamese (`vi`) and English (`en`) sites emit localized `home_label` (`"Trang chủ"` / `"Home"`) in HTML breadcrumbs, Studio preview placeholders, and `BreadcrumbList` JSON-LD.
   - Both `render_commerce_root_template` call sites (`public_storefront.rs`) populate deterministic trails for all 8 `StorefrontRoute` values (`Shop`, `Cart`, `Checkout`, `OrderReceived`, `OrderLookup`, `Account`, `AccountOrders`, `DownloadClaim`).
+- **Rollback:** Revert S02 commit cleanly with zero schema changes.
 
 ### Slice S03: `core/menu` Submenu Runtime & `core/search-form` in Chrome Parts
 
 - **Goal:** Load `opendash-blocks.js` reliably for vertical & popup-hosted submenus, handle `Escape` cleanly in capture phase without prematurely blocking parent `<dialog>` close events when no inner submenu is open, and allow `core/search-form` in shared header/footer parts.
-- **Depends On:** None.
+- **Dependencies:** None.
 - **File Ownership:**
   - `cms/crates/opendash-engine/src/page/blocks_chrome_menu.rs`
   - `cms/crates/opendash-engine/src/page/blocks_chrome.rs`
@@ -245,11 +257,12 @@ Real-world theme builds across diverse storefronts surfaced six systemic Wave 1 
   - Rendering a vertical or popup-hosted `core/menu` containing `.od-menu-sub` on public frontend (`!is_preview`) sets `budget.needs_blocks_js = true` and injects `opendash-blocks.js`.
   - Capture-phase `Escape` closes inner `details.od-menu-sub[open]` first inside `<dialog open>` without intercepting `Escape` when no inner submenu is open; `node cms/admin/scripts/test-public-blocks-js.mjs` passes all submenu & dialog assertions.
   - `core/search-form` validates and renders inside header/footer `template-part` chrome without builder errors.
+- **Rollback:** Revert S03 commit and rebuild `opendash-blocks.js`.
 
 ### Slice S04: `core/contact-form` Portable `form_slug` Binding
 
 - **Goal:** Allow `core/contact-form` to bind contact forms portably by `form_slug` alongside existing `form_id`, preserving numeric priority and disabled-form semantics across SSR, Studio validation, revisions, audits, and blueprints.
-- **Depends On:** None.
+- **Dependencies:** None.
 - **File Ownership:**
   - `cms/crates/opendash-server/src/builtin_blocks/contact-form/block.json`
   - `cms/contracts/core-catalog.json`
@@ -271,13 +284,17 @@ Real-world theme builds across diverse storefronts surfaced six systemic Wave 1 
 - **Acceptance Criteria:**
   - `core/contact-form` with valid `form_slug` (no `form_id`) passes Studio client validation (`pluginValuesReadyForFreshNode`), Core builder validation, theme audit checks, blueprint preflight, and renders live form HTML.
   - When `form_id` resolves to a disabled `ContactFormRecord`, `.builder-contact-unavailable` renders instead of falling back to `form_slug`; `form_slug` fallback runs only when `form_id` is unset/`<= 0` or not found.
+- **Rollback:** Revert S04 commit; existing `form_id` forms continue working untouched.
 
 ### Slice S05: Deterministic CSS Cascade, `COMMERCE_CSS_MARKER` Slot & `.od-prose` Cleanup
 
 - **Goal:** Guarantee exact head stylesheet layering (`#od-theme-tokens` -> `opendash-tailwind.css` -> Commerce CSS -> theme `styles[]`), sanitize `COMMERCE_CSS_MARKER` against template spoofing, and polish `.od-prose` defaults.
-- **Depends On:** None.
+- **Dependencies:** None.
 - **File Ownership:**
   - `cms/crates/opendash-core/src/theme/enqueue.rs`
+  - `cms/crates/opendash-core/src/theme/design_tokens.rs`
+  - `cms/crates/opendash-core/src/theme/design_tokens/commerce.rs`
+  - `cms/crates/opendash-core/src/theme/tests/tests/suite_01.rs`
   - `cms/crates/opendash-engine/src/content_render/mod.rs`
   - `cms/crates/opendash-engine/src/content_render/page_render.rs`
   - `cms/crates/opendash-engine/src/content_render/document_compose.rs`
@@ -298,11 +315,12 @@ Real-world theme builds across diverse storefronts surfaced six systemic Wave 1 
   - Rendered HTML `<head>` places `<style id="od-theme-tokens">` strictly before `opendash-tailwind.css`, Commerce CSS, and theme `styles[]`.
   - `.replacen(COMMERCE_CSS_MARKER, ..., 1)` plus duplicate/early-return stripping leaves zero leftover `<!--OD_COMMERCE_CSS_SLOT-->` markers across commerce-enabled, commerce-disabled, content preview, and theme layout routes; injected markers inside untrusted templates are rejected by `css_trust.rs`.
   - `.od-prose` renders clean vertical spacing without breaking theme typography overrides.
+- **Rollback:** Revert S05 commit and regenerate `opendash-tailwind.css`.
 
 ### Slice S06: Commerce `taxonomy-product_cat` Runtime/Studio Parity & Blueprint V1.2 Portability
 
 - **Goal:** Give custom `taxonomy-product_cat`/`product_tag` templates complete main-catalog hydration & Studio preview parity (`S06A`), and upgrade `blueprint_import` with `SchemaWrite`-gated `permalinks`, schema-typed 2-stage cyclic reference resolution, and non-blocking `dry_run`/media-decode `MutationLease` boundaries (`S06B`).
-- **Depends On:** `Slice S01`, `Slice S02`, `Slice S04`, `Slice S05` (shares route hydration, Commerce CSS shell, and blueprint preflight/media paths).
+- **Dependencies:** `Slice S01`, `Slice S02`, `Slice S04`, `Slice S05` (shares route hydration, Commerce CSS shell, and blueprint preflight/media paths).
 - **File Ownership:**
   - `cms/crates/opendash-core/src/api_auth.rs`
   - `cms/crates/opendash-core/src/blueprint/mod.rs`
@@ -348,11 +366,12 @@ Real-world theme builds across diverse storefronts surfaced six systemic Wave 1 
   - `taxonomy-product_cat` custom builder routes hydrate filtered products, paginate on `catalog_base_url` (e.g., `/product-category/<slug>?page=2&sort=...`), hide redundant `<select name="category">`, keep `locked_taxonomy` excluded from `active_chip_links()`, keep `core/product-search` aimed at `/shop`, and hydrate cleanly inside Studio Preview when commerce is enabled (while hidden in Studio targets when `!commerce_enabled`).
   - `blueprint.permalinks` requires `SchemaWrite` + Admin role (not `forbid_commerce_admin`), rejects `starter == true`, checks `CreateOnly` vs non-default settings during preflight, and writes `site_permalink_settings` transactionally before `entries`/`sync_claims_in_tx`.
   - Schema-typed `$entry:` / `$post:` / `$term:` / `$menu:` references resolve mutually cyclic entries and products via 2-stage stub/materialize upsert without mutating `Text`/`Url` fields, reusing existing IDs on `Upsert` and failing cleanly on `CreateOnly` conflicts.
-  - `blueprint_import` with `dry_run == true` takes zero `MutationLease`, and `dry_run == false` decodes base64 media before acquiring `AdmittedMutation`.
+  - Blueprint apply with `dry_run == true` takes zero `MutationLease`, and `dry_run == false` decodes base64 media before acquiring `AdmittedMutation`.
+- **Rollback:** Revert S06 commit cleanly; no database schema migrations are modified.
 
 ---
 
-## 5. Target Files to Create / Modify
+### Target Files to Create / Modify
 
 ### 5.1 New Files
 - `cms/admin/src/public-blocks/menu.js` — Standalone ES module handling hover/click/focus/capture-phase `<dialog>`-aware `Escape` interactions for horizontal, vertical drawer, and popup-hosted `core/menu` `.od-menu-sub` items; bundled into `opendash-blocks.js`.
@@ -360,7 +379,7 @@ Real-world theme builds across diverse storefronts surfaced six systemic Wave 1 
 ### 5.2 Modified Core, Template Security & Contract Files
 - [`api_auth.rs`](../../cms/crates/opendash-core/src/api_auth.rs) — Require `ApiScope::SchemaWrite` + baseline `DesignWrite` when `blueprint.permalinks` is present (`required_blueprint_scopes()`).
 - [`auto_discover.rs`](../../cms/crates/opendash-core/src/theme/auto_discover.rs) — Run `validate_structural()?` before auto-discovery merge (`assets/` CSS/JS, parts, templates, layouts, patterns) then `validate_resolved()?`.
-- [`enqueue.rs`](../../cms/crates/opendash-core/src/theme/enqueue.rs) — Split `pub tokens_style: Option<String>` out of `head_styles` on `ResolvedEnqueuedAssets` and update `apply_design_tokens_override`.
+- [`enqueue.rs`](../../cms/crates/opendash-core/src/theme/enqueue.rs), [`design_tokens.rs`](../../cms/crates/opendash-core/src/theme/design_tokens.rs), [`commerce.rs`](../../cms/crates/opendash-core/src/theme/design_tokens/commerce.rs), [`suite_01.rs`](../../cms/crates/opendash-core/src/theme/tests/tests/suite_01.rs) — Split `pub tokens_style: Option<String>` out of `head_styles` on `ResolvedEnqueuedAssets` and update `apply_design_tokens_override` + unit tests.
 - [`checks.rs`](../../cms/crates/opendash-core/src/builder/validation/checks.rs), [`agent_ops.rs`](../../cms/crates/opendash-core/src/builder/agent_ops.rs), [`tests/mod.rs`](../../cms/crates/opendash-core/src/builder/tests/tests/mod.rs) — Accept `form_slug` alongside `form_id` on `core/contact-form` and extend unit test coverage.
 - [`blueprint/mod.rs`](../../cms/crates/opendash-core/src/blueprint/mod.rs), [`validate.rs`](../../cms/crates/opendash-core/src/blueprint/validate.rs), [`references.rs`](../../cms/crates/opendash-core/src/blueprint/references.rs), [`demo.rs`](../../cms/crates/opendash-core/src/blueprint/demo.rs) — Add V1.2 `permalinks: Option<BlueprintPermalinksConfig>`, `$post:<slug>` typed reference alias, cyclic validation support, and starter/demo schema parity.
 - [`css_trust.rs`](../../cms/crates/opendash-template-sec/src/template_sec/css_trust.rs) — Register `COMMERCE_CSS_MARKER` inside `contains_forbidden_internal_marker`.
@@ -370,8 +389,8 @@ Real-world theme builds across diverse storefronts surfaced six systemic Wave 1 
 
 ### 5.3 Modified Engine Files
 - [`theme/types.rs`](../../cms/crates/opendash-engine/src/theme/types.rs) — Keep validation consistent with `resolve_effective_manifest` on raw vs discovered files.
-- [`lifecycle.rs`](../../cms/crates/opendash-engine/src/storage/package_installations/lifecycle.rs), [`activate_revision.rs`](../../cms/crates/opendash-engine/src/storage/theme/read/activate_revision.rs), [`folder.rs`](../../cms/crates/opendash-engine/src/storage/theme/read/folder.rs), [`list.rs`](../../cms/crates/opendash-engine/src/storage/theme/read/list.rs), [`editor_sync.rs`](../../cms/crates/opendash-engine/src/storage/theme/editor_sync.rs), [`live_cache.rs`](../../cms/crates/opendash-engine/src/storage/theme/live_cache.rs), [`storage/theme/types.rs`](../../cms/crates/opendash-engine/src/storage/theme/types.rs), [`preview_theme.rs`](../../cms/crates/opendash-engine/src/storage/overrides/preview_theme.rs), [`validate_filter_in_tx.rs`](../../cms/crates/opendash-engine/src/storage/entries/mutations_and_status/validate_filter_in_tx.rs), [`resolve_and_write.rs`](../../cms/crates/opendash-engine/src/storage/menu/resolve_and_write.rs) — Resolve effective manifest dynamically from theme folder while keeping DB `manifest_json` raw; feed resolved `assets` to `build_theme_block_url_policy`.
-- [`l10n.rs`](../../cms/crates/opendash-engine/src/content_render/l10n.rs), [`preview_placeholders.rs`](../../cms/crates/opendash-engine/src/storage/overrides/candidates/preview_placeholders.rs) — Provide locale-aware `home_label` across public routes and Studio previews.
+- [`lifecycle.rs`](../../cms/crates/opendash-engine/src/storage/package_installations/lifecycle.rs), [`activate_revision.rs`](../../cms/crates/opendash-engine/src/storage/theme/read/activate_revision.rs), [`folder.rs`](../../cms/crates/opendash-engine/src/storage/theme/read/folder.rs), [`list.rs`](../../cms/crates/opendash-engine/src/storage/theme/read/list.rs), [`editor_sync.rs`](../../cms/crates/opendash-engine/src/storage/theme/editor_sync.rs), [`live_cache.rs`](../../cms/crates/opendash-engine/src/storage/theme/live_cache.rs), [`live_bundle_builder.rs`](../../cms/crates/opendash-engine/src/storage/theme/live_bundle_builder.rs), [`write.rs`](../../cms/crates/opendash-engine/src/storage/theme/write.rs), [`storage/theme/types.rs`](../../cms/crates/opendash-engine/src/storage/theme/types.rs), [`preview_theme.rs`](../../cms/crates/opendash-engine/src/storage/overrides/preview_theme.rs), [`theme_policy.rs`](../../cms/crates/opendash-engine/src/storage/overrides/theme_policy.rs), [`validate_filter_in_tx.rs`](../../cms/crates/opendash-engine/src/storage/entries/mutations_and_status/validate_filter_in_tx.rs), [`resolve_and_write.rs`](../../cms/crates/opendash-engine/src/storage/menu/resolve_and_write.rs) — Resolve effective manifest dynamically from theme folder/files while keeping DB `manifest_json` raw; feed resolved `assets` to `build_theme_block_url_policy`.
+- [`l10n.rs`](../../cms/crates/opendash-engine/src/content_render/l10n.rs), [`preview_placeholders.rs`](../../cms/crates/opendash-engine/src/storage/overrides/candidates/preview_placeholders.rs), [`preview_context.rs`](../../cms/crates/opendash-engine/src/storage/overrides/preview_context.rs) — Provide locale-aware `home_label` across public routes and Studio previews.
 - [`blocks_chrome_menu.rs`](../../cms/crates/opendash-engine/src/page/blocks_chrome_menu.rs), [`blocks_chrome.rs`](../../cms/crates/opendash-engine/src/page/blocks_chrome.rs), [`blocks_runtime.rs`](../../cms/crates/opendash-engine/src/page/blocks_runtime.rs) — Move `od-menu-sub` runtime flag detection ahead of `is_vertical` early return and support `core/search-form` in parts.
 - [`contact.rs`](../../cms/crates/opendash-engine/src/storage/contact.rs), [`fields/types.rs`](../../cms/crates/opendash-engine/src/storage/fields/types.rs), [`builderrendercontext.rs`](../../cms/crates/opendash-engine/src/storage/builder/context_and_lists/builderrendercontext.rs), [`builder_refs.rs`](../../cms/crates/opendash-engine/src/storage/revisions/builder_refs.rs), [`sanitize.rs`](../../cms/crates/opendash-engine/src/storage/revisions/sanitize.rs), [`audit_checks.rs`](../../cms/crates/opendash-engine/src/storage/theme/audit_checks.rs) — Implement `get_form_by_slug_in_conn`, `form_id`-first lookup precedence, and full reference/sanitization/audit awareness for `form_slug`.
 - [`content_render/mod.rs`](../../cms/crates/opendash-engine/src/content_render/mod.rs), [`page_render.rs`](../../cms/crates/opendash-engine/src/content_render/page_render.rs), [`document_compose.rs`](../../cms/crates/opendash-engine/src/content_render/document_compose.rs), [`document_integrations.rs`](../../cms/crates/opendash-engine/src/content_render/document_integrations.rs) — Export `COMMERCE_CSS_MARKER`, render `tokens_style` first, place Commerce slot before theme `styles[]`, and expose shared internal marker cleanup helper.
@@ -388,7 +407,7 @@ Real-world theme builds across diverse storefronts surfaced six systemic Wave 1 
 
 ---
 
-## 6. Verification Plan & Risks
+### Verification Plan
 
 | Verification Check | Coverage | When Run |
 | --- | --- | --- |
