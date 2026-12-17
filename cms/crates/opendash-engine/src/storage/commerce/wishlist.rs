@@ -87,7 +87,10 @@ async fn list_customer_wishlist_in_conn(
 
     let mut indices_by_locale: BTreeMap<String, Vec<usize>> = BTreeMap::new();
     for (idx, s) in summaries.iter().enumerate() {
-        indices_by_locale.entry(s.locale.clone()).or_default().push(idx);
+        indices_by_locale
+            .entry(s.locale.clone())
+            .or_default()
+            .push(idx);
     }
     for (loc, idxs) in indices_by_locale {
         let mut sub: Vec<ProductSummaryView> = idxs.iter().map(|&i| summaries[i].clone()).collect();
@@ -229,12 +232,11 @@ pub async fn add_customer_wishlist_item(
     let added = if exists {
         false
     } else {
-        let count: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM commerce_wishlists WHERE customer_id = ?",
-        )
-        .bind(customer_id)
-        .fetch_one(&mut *tx)
-        .await?;
+        let count: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM commerce_wishlists WHERE customer_id = ?")
+                .bind(customer_id)
+                .fetch_one(&mut *tx)
+                .await?;
         if count >= MAX_WISHLIST_ITEMS as i64 {
             return Err(ApiError::unprocessable(
                 "wishlist_limit_exceeded: Danh sách yêu thích tối đa 100 sản phẩm.",
@@ -307,12 +309,11 @@ pub async fn merge_customer_wishlist(
     let resolved_locale = resolve_wishlist_locale_in_conn(&mut tx, locale_opt).await?;
     prune_hidden_wishlist_items_in_tx(&mut tx, customer_id).await?;
 
-    let mut active_count: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM commerce_wishlists WHERE customer_id = ?",
-    )
-    .bind(customer_id)
-    .fetch_one(&mut *tx)
-    .await?;
+    let mut active_count: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM commerce_wishlists WHERE customer_id = ?")
+            .bind(customer_id)
+            .fetch_one(&mut *tx)
+            .await?;
 
     let mut merged_count: usize = 0;
     let mut skipped_count: usize = 0;

@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 
-use opendash_core::commerce::{ActiveFlashSaleVariantDto, CurrencyConfig, ProductKind, format_money};
+use opendash_core::commerce::{
+    ActiveFlashSaleVariantDto, CurrencyConfig, ProductKind, format_money,
+};
 use serde::{Deserialize, Serialize};
 use sqlx::{QueryBuilder, Row, Sqlite, SqliteConnection, SqlitePool};
 
@@ -23,9 +25,7 @@ use super::storefront_enrich::{
     plain_excerpt_from_values, resolve_product_urls_in_conn,
 };
 pub use super::storefront_filters::ProductCatalogQuery;
-use super::storefront_filters::{
-    prepare_product_filters, push_product_order, push_product_where,
-};
+use super::storefront_filters::{prepare_product_filters, push_product_order, push_product_where};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProductVariantView {

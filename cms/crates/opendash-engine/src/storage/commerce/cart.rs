@@ -281,8 +281,8 @@ pub(super) async fn build_cart_view_in_conn(
             .active_flash_sale
             .as_ref()
             .map(|_| row.unit_regular_price_minor);
-        let regular_price_formatted = regular_price_minor
-            .map(|p| format_money(p, &settings.currency));
+        let regular_price_formatted =
+            regular_price_minor.map(|p| format_money(p, &settings.currency));
         items.push(CartItemView {
             variant_id: row.variant_id,
             entry_id: row.entry_id,

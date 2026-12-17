@@ -93,7 +93,8 @@ pub async fn load_product_attributes_for_entries_in_conn(
 
         let attr_name =
             pick_attribute_label(&attr_labels, resolved_locale, default_locale, &attr_code);
-        let val_name = pick_attribute_label(&val_labels, resolved_locale, default_locale, &val_code);
+        let val_name =
+            pick_attribute_label(&val_labels, resolved_locale, default_locale, &val_code);
 
         let rows = per_entry.entry(eid).or_default();
         if let Some(&idx) = index_map.get(&(eid, attr_code.clone())) {
@@ -128,9 +129,12 @@ pub async fn load_public_product_detail(
             "commerce_disabled: Tính năng thương mại chưa được bật.",
         ));
     }
-    let default_locale = crate::storage::settings::get_default_locale_code_in_conn(&mut conn).await?;
+    let default_locale =
+        crate::storage::settings::get_default_locale_code_in_conn(&mut conn).await?;
     let target_locale = match locale_opt.map(str::trim).filter(|s| !s.is_empty()) {
-        Some(l) => crate::storage::settings::resolve_requested_locale_in_conn(&mut conn, Some(l)).await?,
+        Some(l) => {
+            crate::storage::settings::resolve_requested_locale_in_conn(&mut conn, Some(l)).await?
+        }
         None => {
             let Some(entry_loc) = sqlx::query_scalar::<_, String>(
                 "SELECT e.locale
@@ -144,15 +148,20 @@ pub async fn load_public_product_detail(
             )
             .bind(entry_id)
             .fetch_optional(&mut *conn)
-            .await? else {
+            .await?
+            else {
                 return Ok(None);
             };
             entry_loc
         }
     };
-    let Some(pv) =
-        super::storefront::get_public_product_view_in_conn(&mut conn, entry_id, &target_locale, None)
-            .await?
+    let Some(pv) = super::storefront::get_public_product_view_in_conn(
+        &mut conn,
+        entry_id,
+        &target_locale,
+        None,
+    )
+    .await?
     else {
         return Ok(None);
     };
@@ -181,9 +190,12 @@ pub async fn load_public_products_batch(
     if entry_ids.is_empty() {
         return Ok(Vec::new());
     }
-    let default_locale = crate::storage::settings::get_default_locale_code_in_conn(&mut conn).await?;
+    let default_locale =
+        crate::storage::settings::get_default_locale_code_in_conn(&mut conn).await?;
     let resolved_locale = match locale_opt.map(str::trim).filter(|s| !s.is_empty()) {
-        Some(l) => crate::storage::settings::resolve_requested_locale_in_conn(&mut conn, Some(l)).await?,
+        Some(l) => {
+            crate::storage::settings::resolve_requested_locale_in_conn(&mut conn, Some(l)).await?
+        }
         None => default_locale.clone(),
     };
     let (settings, _) = crate::storage::settings::get_commerce_settings_in_conn(&mut conn).await?;

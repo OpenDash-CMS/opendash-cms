@@ -4,7 +4,7 @@
 - **Parent Plan:** [Theme Authoring Ergonomics, Storefront Polish & Commerce Capabilities Master Plan](theme-feedback-master-plan.md)
 - **Date:** 2026-12-18
 - **Author:** Nova
-- **Status:** Approved
+- **Status:** Implemented
 - **Approved By:** Owner
 - **Approval Evidence:** Owner approval in session chat (2026-12-18)
 - **Scope:** Core, Migrations, Engine, Server, Admin, Public JS/CSS, Contracts, L10n

@@ -176,9 +176,7 @@ pub fn canonical_phone_key(raw: &str) -> String {
         digits.as_str()
     };
     let bytes = stripped.as_bytes();
-    if bytes.len() == 10
-        && bytes[0] == b'0'
-        && matches!(bytes[1], b'3' | b'5' | b'7' | b'8' | b'9')
+    if bytes.len() == 10 && bytes[0] == b'0' && matches!(bytes[1], b'3' | b'5' | b'7' | b'8' | b'9')
     {
         return format!("84{}", &stripped[1..]);
     }

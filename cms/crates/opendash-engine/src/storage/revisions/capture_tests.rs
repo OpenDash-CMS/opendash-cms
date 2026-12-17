@@ -151,7 +151,11 @@ async fn migration_0059_schema_count_and_restore_rebase_preserves_revisions_clea
     let copy_path = guard.path.join("restore-copy.db");
     fs::copy(&db_path, &copy_path).unwrap();
 
-    let latest_ver = crate::storage::migrator().migrations.last().unwrap().version;
+    let latest_ver = crate::storage::migrator()
+        .migrations
+        .last()
+        .unwrap()
+        .version;
     let ro_ver = crate::storage::restore::validate_restored_db_read_only(&copy_path)
         .await
         .expect("read-only restore validation");

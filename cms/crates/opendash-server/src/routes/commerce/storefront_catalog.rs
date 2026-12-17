@@ -103,6 +103,9 @@ pub(crate) async fn populate_catalog_context(
             .as_deref()
             .and_then(|s| parse_major_money_filter(s, comm_settings.currency.decimal_digits)),
         in_stock: query_param(raw_query, "in_stock").map(|v| matches!(v.as_str(), "1" | "true")),
+        on_sale: query_param(raw_query, "on_sale").map(|v| matches!(v.as_str(), "1" | "true")),
+        flash_sale_only: query_param(raw_query, "flash_sale_only")
+            .map(|v| matches!(v.as_str(), "1" | "true")),
         sort: query_param(raw_query, "sort"),
         page: Some(query_i64_param(raw_query, "page").unwrap_or(1).max(1)),
         limit: Some(12),
@@ -124,6 +127,8 @@ pub(crate) async fn populate_catalog_context(
         || raw_min.is_some()
         || raw_max.is_some()
         || q.in_stock == Some(true)
+        || q.on_sale == Some(true)
+        || q.flash_sale_only == Some(true)
         || q.sort
             .as_deref()
             .is_some_and(|s| !s.is_empty() && s != "newest");

@@ -14,8 +14,8 @@ use crate::{
 
 use super::{
     CheckoutExecutionOutcome, CheckoutInput, QuotedShippingRate, build_checkout_email_job,
-    load_cart_snapshot_in_conn, recompute_product_meta_stock_in_conn,
-    try_render_order_vietqr_svg, valid_client_token,
+    load_cart_snapshot_in_conn, recompute_product_meta_stock_in_conn, try_render_order_vietqr_svg,
+    valid_client_token,
 };
 
 struct ValidatedCheckoutArgs {

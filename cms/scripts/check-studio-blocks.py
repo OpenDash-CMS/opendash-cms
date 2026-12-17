@@ -367,8 +367,8 @@ def generate_markdown_table() -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Verify all 99 Core blocks and consumer mappings")
-    parser.add_argument("--generate-table", action="store_true", help="Print Markdown 99-row audit table")
+    parser.add_argument("--check", action="store_true", help="Verify all 100 Core blocks and consumer mappings")
+    parser.add_argument("--generate-table", action="store_true", help="Print Markdown 100-row audit table")
     parser.add_argument("--live-url", help="Optional live server base URL to compare /api/admin/builder/blocks")
     parser.add_argument("--cookie", help="Optional Cookie header for --live-url")
     args = parser.parse_args()

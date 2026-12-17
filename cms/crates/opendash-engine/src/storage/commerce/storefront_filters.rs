@@ -375,7 +375,9 @@ pub(super) fn push_product_where(qb: &mut QueryBuilder<Sqlite>, f: &PreparedProd
     }
     super::attribute_filters::apply(qb, f);
     if f.flash_sale_only == Some(true) {
-        qb.push(" AND EXISTS (SELECT 1 FROM commerce_variants cv_fs WHERE cv_fs.entry_id = e.id AND ");
+        qb.push(
+            " AND EXISTS (SELECT 1 FROM commerce_variants cv_fs WHERE cv_fs.entry_id = e.id AND ",
+        );
         push_active_flash_sale_exists_for_variant(qb, "cv_fs", &f.now_iso);
         qb.push(")");
     }
@@ -453,18 +455,16 @@ pub(super) fn push_effective_variant_price(
         .push_bind(now_iso.to_owned())
         .push(" AND fs.ends_at > ")
         .push_bind(now_iso.to_owned())
-        .push(" AND fsi.quota_sold < fsi.quota_total
+        .push(
+            " AND fsi.quota_sold < fsi.quota_total
                  ORDER BY fs.priority DESC, fsi.sale_price_minor ASC, fs.id ASC
-                 LIMIT 1), ")
+                 LIMIT 1), ",
+        )
         .push(variant_alias)
         .push(".price_minor))");
 }
 
-pub(super) fn push_product_order(
-    qb: &mut QueryBuilder<Sqlite>,
-    sort: Option<&str>,
-    now_iso: &str,
-) {
+pub(super) fn push_product_order(qb: &mut QueryBuilder<Sqlite>, sort: Option<&str>, now_iso: &str) {
     match sort {
         Some("price_asc") => {
             qb.push(" ORDER BY (SELECT MIN(");

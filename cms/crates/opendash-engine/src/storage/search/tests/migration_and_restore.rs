@@ -13,7 +13,11 @@ async fn migration_0060_fresh_and_baseline_upgrade_and_restore_validation() {
     let fresh_db = tmp.path().join("fresh.sqlite");
     let pool = crate::storage::init_db(&fresh_db).await.unwrap();
 
-    let latest_ver = crate::storage::migrator().migrations.last().unwrap().version;
+    let latest_ver = crate::storage::migrator()
+        .migrations
+        .last()
+        .unwrap()
+        .version;
     let max_ver: i64 =
         sqlx::query_scalar("SELECT MAX(version) FROM _sqlx_migrations WHERE success = 1")
             .fetch_one(&pool)

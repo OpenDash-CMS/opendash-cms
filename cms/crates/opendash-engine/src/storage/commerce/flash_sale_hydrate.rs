@@ -12,9 +12,7 @@ use super::{
         extract_featured_image_id, filter_active_media_ids_in_conn, merge_product_media_ids,
         parse_gallery_media_ids,
     },
-    storefront_enrich::{
-        ProductOptionView, compute_discount_percent, format_price_range,
-    },
+    storefront_enrich::{ProductOptionView, compute_discount_percent, format_price_range},
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -134,8 +132,18 @@ pub(super) fn roll_up_product_flash_sale(pv: &mut ProductView) {
     if pv.variants.is_empty() || !pv.variants.iter().any(|v| v.active_flash_sale.is_some()) {
         return;
     }
-    let eff_min = pv.variants.iter().map(|v| v.price_minor).min().unwrap_or(pv.price_min_minor);
-    let eff_max = pv.variants.iter().map(|v| v.price_minor).max().unwrap_or(pv.price_max_minor);
+    let eff_min = pv
+        .variants
+        .iter()
+        .map(|v| v.price_minor)
+        .min()
+        .unwrap_or(pv.price_min_minor);
+    let eff_max = pv
+        .variants
+        .iter()
+        .map(|v| v.price_minor)
+        .max()
+        .unwrap_or(pv.price_max_minor);
     let reg_min = pv
         .variants
         .iter()
@@ -151,7 +159,11 @@ pub(super) fn roll_up_product_flash_sale(pv: &mut ProductView) {
             pv.variants
                 .iter()
                 .filter(|v| v.active_flash_sale.is_some())
-                .min_by_key(|v| v.active_flash_sale.as_ref().map_or(i64::MAX, |f| f.sale_price_minor))
+                .min_by_key(|v| {
+                    v.active_flash_sale
+                        .as_ref()
+                        .map_or(i64::MAX, |f| f.sale_price_minor)
+                })
         })
         .and_then(|v| v.active_flash_sale.clone());
 
@@ -255,7 +267,10 @@ pub(super) async fn apply_flash_sales_to_summaries_in_conn(
         let Some(entry_vars) = variants_by_entry.get(&summary.entry_id) else {
             continue;
         };
-        if !entry_vars.iter().any(|(vid, _, _, _)| flash_by_var.contains_key(vid)) {
+        if !entry_vars
+            .iter()
+            .any(|(vid, _, _, _)| flash_by_var.contains_key(vid))
+        {
             continue;
         }
         let mut eff_min = i64::MAX;
@@ -394,7 +409,8 @@ pub(super) async fn load_card_products_in_conn(
         .next()
         .map(|s| s.currency.clone())
         .unwrap_or_default();
-    let flash_by_var = load_active_flash_sales_by_variant_ids(conn, &all_vids, &first_currency).await?;
+    let flash_by_var =
+        load_active_flash_sales_by_variant_ids(conn, &all_vids, &first_currency).await?;
 
     let mut products = std::collections::BTreeMap::new();
     for row in rows {

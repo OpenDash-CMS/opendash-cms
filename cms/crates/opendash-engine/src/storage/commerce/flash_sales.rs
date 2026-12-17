@@ -1,4 +1,7 @@
-use std::{collections::{BTreeMap, BTreeSet}, str::FromStr};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    str::FromStr,
+};
 
 use opendash_core::commerce::{
     FlashSaleDetailDto, FlashSaleInput, FlashSaleItemDto, FlashSaleStatus, FlashSaleSummaryDto,
@@ -14,12 +17,12 @@ use crate::{
 /// Formats a timestamp strictly as fixed 20-char UTC `%Y-%m-%dT%H:%M:%SZ` (zero fractional seconds)
 /// so SQLite lexicographical window comparisons never invert around `.5Z < Z`.
 pub(crate) fn format_timestamp_utc_fixed(ts: jiff::Timestamp) -> ApiResult<String> {
-    let whole = jiff::Timestamp::from_second(ts.as_second())
-        .map_err(|_| ApiError::unprocessable("invalid_flash_sale_window: Mốc thời gian Flash Sale không hợp lệ."))?;
+    let whole = jiff::Timestamp::from_second(ts.as_second()).map_err(|_| {
+        ApiError::unprocessable("invalid_flash_sale_window: Mốc thời gian Flash Sale không hợp lệ.")
+    })?;
     let zdt = whole.to_zoned_datetime(jiff::tz::TimeZone::UTC);
-    jiff::fmt::strtime::format("%Y-%m-%dT%H:%M:%SZ", &zdt).map_err(|_| {
-        ApiError::internal("Không thể định dạng thời gian Flash Sale.")
-    })
+    jiff::fmt::strtime::format("%Y-%m-%dT%H:%M:%SZ", &zdt)
+        .map_err(|_| ApiError::internal("Không thể định dạng thời gian Flash Sale."))
 }
 
 /// Returns current wall-clock time truncated to fixed 20-char UTC `%Y-%m-%dT%H:%M:%SZ`.
@@ -58,7 +61,9 @@ fn map_flash_sale_db_err(err: sqlx::Error) -> ApiError {
     if let sqlx::Error::Database(ref db_err) = err
         && db_err.is_unique_violation()
     {
-        return ApiError::conflict("duplicate_flash_sale_slug: Slug chiến dịch Flash Sale đã tồn tại.");
+        return ApiError::conflict(
+            "duplicate_flash_sale_slug: Slug chiến dịch Flash Sale đã tồn tại.",
+        );
     }
     ApiError::from(err)
 }
@@ -316,10 +321,10 @@ pub async fn update_flash_sale(
             "flash_sale_version_conflict: Phiên bản chiến dịch Flash Sale đã thay đổi. Vui lòng tải lại.",
         ));
     }
-    let campaign_window_changed =
-        existing_campaign.try_get::<String, _>("starts_at")? != clean.starts_at
-            || existing_campaign.try_get::<String, _>("ends_at")? != clean.ends_at
-            || existing_campaign.try_get::<String, _>("status")? != clean.status.as_str();
+    let campaign_window_changed = existing_campaign.try_get::<String, _>("starts_at")?
+        != clean.starts_at
+        || existing_campaign.try_get::<String, _>("ends_at")? != clean.ends_at
+        || existing_campaign.try_get::<String, _>("status")? != clean.status.as_str();
 
     let entry_map = resolve_variant_entry_map(&mut tx, &clean.items).await?;
     let existing_rows = sqlx::query(
@@ -450,16 +455,14 @@ pub async fn update_flash_sale(
 
     let detail = load_flash_sale_detail_in_conn(&mut tx, id)
         .await?
-        .ok_or_else(|| ApiError::internal("Không thể đọc lại chiến dịch Flash Sale vừa cập nhật."))?;
+        .ok_or_else(|| {
+            ApiError::internal("Không thể đọc lại chiến dịch Flash Sale vừa cập nhật.")
+        })?;
     tx.commit().await?;
     Ok(detail)
 }
 
-pub async fn delete_flash_sale(
-    db: &SqlitePool,
-    actor: &SessionContext,
-    id: i64,
-) -> ApiResult<()> {
+pub async fn delete_flash_sale(db: &SqlitePool, actor: &SessionContext, id: i64) -> ApiResult<()> {
     let mut tx = crate::storage::taxonomy::begin_admin_write(db, actor, false).await?;
     let exists: i64 =
         sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM commerce_flash_sales WHERE id = ?)")

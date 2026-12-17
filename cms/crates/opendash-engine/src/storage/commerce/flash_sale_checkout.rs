@@ -133,7 +133,11 @@ pub(super) async fn reserve_flash_sale_in_tx(
         .fetch_one(&mut *conn)
         .await?;
 
-        if quota_sold.saturating_add(held_by_others).saturating_add(qty) > quota_total {
+        if quota_sold
+            .saturating_add(held_by_others)
+            .saturating_add(qty)
+            > quota_total
+        {
             return Err(ApiError::conflict(
                 "flash_sale_quota_exhausted: Sản phẩm Flash Sale không đủ suất hoặc đang được giữ cho đơn khác.",
             ));
@@ -269,7 +273,11 @@ pub(super) async fn lock_flash_sale_quota_in_tx(
         .fetch_one(&mut *conn)
         .await?;
 
-        if quota_sold.saturating_add(held_by_others).saturating_add(qty) > quota_total {
+        if quota_sold
+            .saturating_add(held_by_others)
+            .saturating_add(qty)
+            > quota_total
+        {
             return Err(ApiError::conflict(
                 "flash_sale_quota_exhausted: Sản phẩm Flash Sale không đủ suất hoặc đang được giữ cho đơn khác.",
             ));
@@ -412,7 +420,10 @@ pub(super) async fn write_checkout_order_items_in_tx(
         }));
         item_text_lines.push(format!(
             "- {} ({}) x{} = {}",
-            row.product_title, row.variant_title, row.qty, format_money(cl.line_total_minor, currency)
+            row.product_title,
+            row.variant_title,
+            row.qty,
+            format_money(cl.line_total_minor, currency)
         ));
     }
     commit_flash_sale_allocations_in_tx(

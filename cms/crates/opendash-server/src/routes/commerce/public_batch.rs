@@ -66,12 +66,9 @@ pub async fn get_public_product_detail_handler(
         ));
     }
     check_public_catalog_rate(&rate_limiter, connect_info.as_ref())?;
-    let Some((product, attributes)) = commerce_storage::load_public_product_detail(
-        &state.db,
-        entry_id,
-        query.locale.as_deref(),
-    )
-    .await?
+    let Some((product, attributes)) =
+        commerce_storage::load_public_product_detail(&state.db, entry_id, query.locale.as_deref())
+            .await?
     else {
         return Err(ApiError::not_found(
             "product_not_found: Không tìm thấy sản phẩm đang xuất bản.",
@@ -100,14 +97,11 @@ pub async fn get_public_products_batch_handler(
         ));
     }
     check_public_catalog_rate(&rate_limiter, connect_info.as_ref())?;
-    let ids =
-        opendash_core::commerce::parse_batch_product_ids(&query.ids).map_err(ApiError::bad_request)?;
-    let items = commerce_storage::load_public_products_batch(
-        &state.db,
-        &ids,
-        query.locale.as_deref(),
-    )
-    .await?;
+    let ids = opendash_core::commerce::parse_batch_product_ids(&query.ids)
+        .map_err(ApiError::bad_request)?;
+    let items =
+        commerce_storage::load_public_products_batch(&state.db, &ids, query.locale.as_deref())
+            .await?;
     Ok((
         StatusCode::OK,
         no_store_headers(None),

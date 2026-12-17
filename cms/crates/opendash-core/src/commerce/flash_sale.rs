@@ -176,7 +176,9 @@ pub fn validate_flash_sale_metadata(
         );
     }
     if !(FLASH_SALE_PRIORITY_MIN..=FLASH_SALE_PRIORITY_MAX).contains(&priority) {
-        return Err("invalid_flash_sale_priority: Độ ưu tiên Flash Sale phải nằm trong -1000..=1000.");
+        return Err(
+            "invalid_flash_sale_priority: Độ ưu tiên Flash Sale phải nằm trong -1000..=1000.",
+        );
     }
     Ok((clean_name, clean_slug))
 }
@@ -192,7 +194,9 @@ pub fn validate_flash_sale_items(items: &[FlashSaleItemInput]) -> Result<(), &'s
             return Err("invalid_flash_sale_variant: variant_id không hợp lệ.");
         }
         if !seen.insert(item.variant_id) {
-            return Err("duplicate_flash_sale_variant: Biến thể không được lặp lại trong cùng chiến dịch.");
+            return Err(
+                "duplicate_flash_sale_variant: Biến thể không được lặp lại trong cùng chiến dịch.",
+            );
         }
         if item.sale_price_minor <= 0 {
             return Err("invalid_flash_sale_price: Giá Flash Sale phải lớn hơn 0.");
@@ -240,7 +244,9 @@ pub fn parse_batch_product_ids(raw: &str) -> Result<Vec<i64>, &'static str> {
         if seen.insert(id) {
             out.push(id);
             if out.len() > MAX_BATCH_PRODUCT_IDS {
-                return Err("invalid_batch_ids: Tối đa 24 ID sản phẩm duy nhất cho mỗi lượt batch.");
+                return Err(
+                    "invalid_batch_ids: Tối đa 24 ID sản phẩm duy nhất cho mỗi lượt batch.",
+                );
             }
         }
     }
@@ -259,11 +265,17 @@ mod tests {
         assert!(validate_flash_sale_metadata("Sale", "bad--slug", 0).is_err());
         assert!(validate_flash_sale_metadata("Sale", "ok-slug", 1001).is_err());
 
-        assert_eq!(parse_batch_product_ids("12, 5, 12, 9").unwrap(), vec![12, 5, 9]);
+        assert_eq!(
+            parse_batch_product_ids("12, 5, 12, 9").unwrap(),
+            vec![12, 5, 9]
+        );
         assert!(parse_batch_product_ids("").is_err());
         assert!(parse_batch_product_ids("1,,2").is_err());
         assert!(parse_batch_product_ids("0,2").is_err());
-        let too_many_unique = (1..=25).map(|n| n.to_string()).collect::<Vec<_>>().join(",");
+        let too_many_unique = (1..=25)
+            .map(|n| n.to_string())
+            .collect::<Vec<_>>()
+            .join(",");
         assert!(parse_batch_product_ids(&too_many_unique).is_err());
         let too_many_segs = vec!["1"; 65].join(",");
         assert!(parse_batch_product_ids(&too_many_segs).is_err());

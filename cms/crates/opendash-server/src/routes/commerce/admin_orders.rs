@@ -26,7 +26,10 @@ pub struct ReplaceShippingZonesRequest {
     pub zones: Vec<ShippingZoneInput>,
 }
 
-pub(super) fn resolve_cas_version(headers: &HeaderMap, body_expected: Option<i64>) -> ApiResult<i64> {
+pub(super) fn resolve_cas_version(
+    headers: &HeaderMap,
+    body_expected: Option<i64>,
+) -> ApiResult<i64> {
     if headers.contains_key(axum::http::header::IF_MATCH) {
         let hdr_ver = parse_if_match(headers)?;
         if let Some(body_ver) = body_expected

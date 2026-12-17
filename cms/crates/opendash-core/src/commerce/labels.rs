@@ -199,9 +199,17 @@ pub fn commerce_shell_labels_json(locale: &str) -> serde_json::Value {
             "No saved wishlist items yet.",
         ),
         ("wishlist_add", "Thêm vào yêu thích", "Add to wishlist"),
-        ("wishlist_remove", "Bỏ khỏi yêu thích", "Remove from wishlist"),
+        (
+            "wishlist_remove",
+            "Bỏ khỏi yêu thích",
+            "Remove from wishlist",
+        ),
         ("wishlist_drawer_title", "Danh sách yêu thích", "Wishlist"),
-        ("wishlist_view_account", "Xem trong tài khoản", "Manage in account"),
+        (
+            "wishlist_view_account",
+            "Xem trong tài khoản",
+            "Manage in account",
+        ),
         (
             "wishlist_limit_reached",
             "Danh sách yêu thích đã đạt tối đa 100 sản phẩm.",
@@ -213,14 +221,22 @@ pub fn commerce_shell_labels_json(locale: &str) -> serde_json::Value {
         ("compare_open", "So sánh ({count})", "Compare ({count})"),
         ("compare_clear", "Xóa tất cả", "Clear all"),
         ("compare_title", "So sánh sản phẩm", "Compare products"),
-        ("compare_empty", "Chưa chọn sản phẩm để so sánh.", "No products selected to compare."),
+        (
+            "compare_empty",
+            "Chưa chọn sản phẩm để so sánh.",
+            "No products selected to compare.",
+        ),
         (
             "compare_limit_reached",
             "Chỉ có thể so sánh tối đa 4 sản phẩm cùng lúc.",
             "You can compare up to 4 products at a time.",
         ),
         ("quick_view", "Xem nhanh", "Quick view"),
-        ("quick_view_full", "Xem chi tiết sản phẩm", "View full product"),
+        (
+            "quick_view_full",
+            "Xem chi tiết sản phẩm",
+            "View full product",
+        ),
         (
             "quick_view_error",
             "Không thể tải thông tin nhanh sản phẩm.",
