@@ -1,5 +1,5 @@
 use axum::http::HeaderMap;
-use opendash_core::commerce::CurrencyConfig;
+use opendash_core::commerce::{ActiveFlashSaleVariantDto, CurrencyConfig};
 use serde::Serialize;
 
 pub const CART_COOKIE_NAME: &str = "od_cart";
@@ -21,11 +21,17 @@ pub struct CartItemView {
     pub image_url: Option<String>,
     pub qty: i64,
     pub unit_price_minor: i64,
+    #[serde(default)]
+    pub regular_price_minor: Option<i64>,
+    #[serde(default)]
+    pub regular_price_formatted: Option<String>,
     pub line_discount_minor: i64,
     pub line_tax_minor: i64,
     pub line_total_minor: i64,
     pub in_stock: bool,
     pub available_qty: i64,
+    #[serde(default)]
+    pub active_flash_sale: Option<ActiveFlashSaleVariantDto>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -54,6 +60,9 @@ pub(in crate::storage::commerce) struct CartSnapshotRow {
     pub image_media_id: Option<String>,
     pub qty: i64,
     pub unit_price_minor: i64,
+    pub unit_regular_price_minor: i64,
+    pub flash_sale_item_id: Option<i64>,
+    pub active_flash_sale: Option<ActiveFlashSaleVariantDto>,
     pub weight_grams: i64,
     pub track_inventory: bool,
     pub stock_qty: i64,

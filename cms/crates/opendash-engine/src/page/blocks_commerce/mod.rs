@@ -6,6 +6,7 @@ mod gallery;
 mod product_card;
 mod product_context;
 mod product_list;
+mod wishlist_widgets;
 
 use std::collections::BTreeMap;
 
@@ -67,6 +68,7 @@ pub fn is_commerce_block_id(block_id: &str) -> bool {
             | "core/product-gallery"
             | "core/product-buy-box"
             | "core/cart-badge"
+            | "core/wishlist-badge"
             | "core/mini-cart"
             | "core/related-products"
             | "core/product-reviews"
@@ -272,6 +274,10 @@ pub fn render_default_single_product_section(
                 show_badges: true,
                 show_rating: true,
                 show_category: false,
+                show_wishlist: false,
+                show_compare: false,
+                show_quick_view: false,
+                show_sold_count: false,
                 vi,
                 slide_item: false,
             },
@@ -329,6 +335,9 @@ pub(super) fn render_commerce_block(
         "core/cart-badge" => Some(cart_widgets::render_cart_badge_node(
             state, node, context, vi,
         )),
+        "core/wishlist-badge" => Some(wishlist_widgets::render_wishlist_badge_node(
+            state, node, vi,
+        )),
         "core/mini-cart" => Some(cart_widgets::render_mini_cart_node(
             scope, state, node, context, vi,
         )),
@@ -371,6 +380,10 @@ mod tests {
             show_badges: true,
             show_rating: true,
             show_category: false,
+            show_wishlist: false,
+            show_compare: false,
+            show_quick_view: false,
+            show_sold_count: false,
             vi: false,
             slide_item: false,
         };

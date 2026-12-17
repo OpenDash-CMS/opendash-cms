@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
 use sqlx::{QueryBuilder, Row, Sqlite, SqliteConnection, SqlitePool};
@@ -286,7 +286,7 @@ pub async fn adjust_variant_stock(
     .await?;
 
     let affected = HashSet::from([entry_id]);
-    recompute_product_meta_stock_in_conn(&mut tx, &affected, &BTreeMap::new()).await?;
+    recompute_product_meta_stock_in_conn(&mut tx, &affected).await?;
     tx.commit().await?;
     Ok(AdjustInventoryResponse {
         variant_id: input.variant_id,

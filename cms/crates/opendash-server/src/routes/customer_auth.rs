@@ -214,12 +214,21 @@ async fn issue_customer_session_response(
         return Err(ApiError::unauthorized("Customer account is disabled."));
     }
     let cookie = customer_session_cookie_header_with_secure(&token, secure);
+    let hint_cookie = customers::customer_logged_in_hint_cookie_header_with_secure(secure);
+    let mut resp_headers = HeaderMap::new();
+    if let Ok(v) = header::HeaderValue::from_str(&cookie) {
+        resp_headers.append(header::SET_COOKIE, v);
+    }
+    if let Ok(v) = header::HeaderValue::from_str(&hint_cookie) {
+        resp_headers.append(header::SET_COOKIE, v);
+    }
+    resp_headers.insert(
+        header::CACHE_CONTROL,
+        header::HeaderValue::from_static("no-store"),
+    );
     Ok((
         status,
-        [
-            (header::SET_COOKIE, cookie),
-            (header::CACHE_CONTROL, "no-store".to_owned()),
-        ],
+        resp_headers,
         Json(CustomerAuthResponse {
             customer,
             csrf_token,
@@ -395,9 +404,13 @@ pub async fn customer_logout(
     customers::delete_customer_session_by_token_hash(&state.db, &session.token_hash).await?;
     let secure = runtime_cfg.is_some_and(|Extension(cfg)| cfg.trusted_origin_is_https());
     let clear = clear_customer_session_cookie_header_with_secure(secure);
+    let clear_hint = customers::clear_customer_logged_in_hint_cookie_header_with_secure(secure);
     let clear_receipt = crate::storage::commerce::clear_receipt_cookie_header(secure);
     let mut resp_headers = HeaderMap::new();
     if let Ok(v) = header::HeaderValue::from_str(&clear) {
+        resp_headers.append(header::SET_COOKIE, v);
+    }
+    if let Ok(v) = header::HeaderValue::from_str(&clear_hint) {
         resp_headers.append(header::SET_COOKIE, v);
     }
     if let Ok(v) = header::HeaderValue::from_str(&clear_receipt) {

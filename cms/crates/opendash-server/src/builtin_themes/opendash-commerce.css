@@ -592,3 +592,206 @@ dialog.od-cart-drawer[open] {
   [data-od-transaction] :is(.od-commerce-steps, [data-od-commerce-subnav]) { flex-wrap: wrap; gap: .5rem; }
   [data-od-transaction] [data-od-auth-tab] { flex: 1; }
 }
+
+/* Wave 3: Wishlist, Compare, Quick View & Flash Sale */
+.od-card-actions {
+  position: absolute;
+  top: 0.625rem;
+  right: 0.625rem;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.od-wishlist-btn,
+.od-compare-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0.4rem;
+  border-radius: 9999px;
+  border: 1px solid var(--od-token-color-border);
+  background: var(--od-token-color-surface);
+  color: var(--od-token-color-text);
+  cursor: pointer;
+}
+
+.od-quick-view-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 0.65rem;
+  border-radius: 9999px;
+  border: 1px solid var(--od-token-color-border);
+  background: var(--od-token-color-surface);
+  color: var(--od-token-color-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.od-wishlist-btn[aria-pressed="true"],
+.od-wishlist-btn.is-active,
+.od-compare-btn[aria-pressed="true"],
+.od-compare-btn.is-active {
+  border-color: var(--od-token-color-primary);
+  background: var(--od-token-color-surface-alt);
+  color: var(--od-token-color-primary);
+}
+
+.od-badge-flash {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.od-flash-sale-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--od-token-radius-card);
+  border: 1px solid var(--od-token-color-border);
+  background: var(--od-token-color-surface-alt);
+}
+
+.od-flash-sale-strip[hidden],
+.od-compare-tray[hidden] {
+  display: none;
+}
+
+.od-flash-countdown,
+.od-sold-count {
+  font-variant-numeric: tabular-nums;
+}
+
+dialog.od-wishlist-drawer:not([open]),
+dialog.od-compare-dialog:not([open]),
+dialog.od-quick-view-dialog:not([open]) {
+  display: none;
+}
+
+dialog.od-wishlist-drawer::backdrop,
+dialog.od-compare-dialog::backdrop,
+dialog.od-quick-view-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.55);
+}
+
+dialog.od-wishlist-drawer[open] {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0 0 0 auto;
+  width: min(100vw, 26rem);
+  max-width: min(100vw, 26rem);
+  height: 100dvh;
+  max-height: 100dvh;
+  border: 0;
+  border-left: 1px solid var(--od-token-color-border);
+  background: var(--od-token-color-surface);
+  color: var(--od-token-color-text);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -8px 0 32px rgba(15, 23, 42, 0.16);
+}
+
+dialog.od-compare-dialog[open],
+dialog.od-quick-view-dialog[open] {
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--od-token-color-border);
+  border-radius: var(--od-token-radius-card);
+  width: min(94vw, 60rem);
+  max-width: min(94vw, 60rem);
+  max-height: 90dvh;
+  background: var(--od-token-color-surface);
+  color: var(--od-token-color-text);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.od-compare-tray {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 44;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--od-token-radius-card);
+  border: 1px solid var(--od-token-color-border);
+  background: var(--od-token-color-surface);
+  color: var(--od-token-color-text);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
+}
+
+.od-compare-tray-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.od-compare-open-btn {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0.45rem 0.85rem;
+  border-radius: 9999px;
+  border: 0;
+  background: var(--od-token-color-primary);
+  color: var(--od-token-color-primary-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.od-compare-clear-btn,
+[data-od-dialog-close],
+.od-wishlist-remove {
+  min-width: 40px;
+  min-height: 40px;
+  cursor: pointer;
+}
+
+.od-compare-clear-btn {
+  padding: 0.45rem 0.75rem;
+  border-radius: 9999px;
+  border: 1px solid var(--od-token-color-border);
+  background: var(--od-token-color-surface);
+  color: var(--od-token-color-text);
+  font-size: 0.8125rem;
+}
+
+.od-wishlist-btn:focus-visible,
+.od-compare-btn:focus-visible,
+.od-quick-view-btn:focus-visible,
+.od-compare-open-btn:focus-visible,
+.od-compare-clear-btn:focus-visible,
+.od-wishlist-remove:focus-visible,
+[data-od-dialog-close]:focus-visible {
+  outline: 2px solid var(--od-token-color-primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .od-compare-tray {
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 5.25rem;
+    max-width: calc(100vw - 1.5rem);
+  }
+  .od-compare-tray-actions {
+    flex-wrap: wrap;
+  }
+  .od-compare-tray-actions > button {
+    flex: 1 1 auto;
+  }
+}

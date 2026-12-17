@@ -17,11 +17,17 @@ pub(super) struct BuyBoxOptions<'a> {
     pub show_buy_now: bool,
     pub buy_now_label: &'a str,
     pub sticky_mobile: bool,
+    pub show_wishlist: bool,
+    pub show_compare: bool,
+    pub show_sold_count: bool,
     pub extra_cls: &'a [String],
     pub has_bg: bool,
     pub pad_fb: bool,
     pub vi: bool,
 }
+
+const BUY_HEART_SVG: &str = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" class=\"w-4 h-4\" aria-hidden=\"true\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z\"/></svg>";
+const BUY_COMPARE_SVG: &str = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" class=\"w-4 h-4\" aria-hidden=\"true\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5\"/></svg>";
 
 pub fn render_product_buy_box_html(
     product: &ProductView,
@@ -39,6 +45,9 @@ pub fn render_product_buy_box_html(
             show_buy_now: true,
             buy_now_label: if vi { "Mua ngay" } else { "Buy now" },
             sticky_mobile: true,
+            show_wishlist: false,
+            show_compare: false,
+            show_sold_count: false,
             extra_cls: &[],
             has_bg: false,
             pad_fb: false,
@@ -162,6 +171,65 @@ pub(super) fn render_product_buy_box_with_opts(
 
     let in_st = def_var.map_or(product.in_stock, |v| v.in_stock);
     let disabled = if in_st { "" } else { " disabled" };
+    let sold_html = if opts.show_sold_count && product.sales_count > 0 {
+        let sold_txt = if opts.vi {
+            format!("Đã bán {}", product.sales_count)
+        } else {
+            format!("Sold {}", product.sales_count)
+        };
+        format!(
+            "<span class=\"od-sold-count text-xs text-od-muted tabular-nums\" data-od-sold-count=\"{}\">{sold_txt}</span>",
+            product.sales_count
+        )
+    } else {
+        String::new()
+    };
+
+    let def_fs = def_var
+        .and_then(|v| v.active_flash_sale.as_ref())
+        .or(product.active_flash_sale.as_ref());
+    let fs_strip_html = if let Some(fs) = def_fs {
+        let ends = escape_html(&fs.ends_at);
+        let reg = escape_html(&fs.regular_price_formatted);
+        format!(
+            "<div class=\"od-flash-sale-strip\" data-od-flash-sale-strip>\
+                <span class=\"od-status-badge od-badge-flash\" data-od-flash-sale-name>{}</span>\
+                <time class=\"od-flash-countdown text-xs font-medium tabular-nums\" datetime=\"{ends}\" data-od-countdown-end=\"{ends}\" data-regular-price=\"{reg}\"></time>\
+                <span class=\"text-xs text-od-muted tabular-nums\" data-od-flash-sale-quota>{}/{}</span>\
+            </div>",
+            escape_html(&fs.campaign_name),
+            fs.quota_remaining,
+            fs.quota_total,
+        )
+    } else {
+        "<div class=\"od-flash-sale-strip\" data-od-flash-sale-strip hidden><span class=\"od-status-badge od-badge-flash\" data-od-flash-sale-name></span><time class=\"od-flash-countdown text-xs font-medium tabular-nums\" data-od-countdown-end=\"\"></time><span class=\"text-xs text-od-muted tabular-nums\" data-od-flash-sale-quota></span></div>".to_owned()
+    };
+
+    let (wl_aria, cmp_aria) = if opts.vi {
+        ("Thêm vào yêu thích", "So sánh sản phẩm")
+    } else {
+        ("Add to wishlist", "Compare product")
+    };
+    let wishlist_btn = if opts.show_wishlist {
+        let def_vid_attr = def_var
+            .map(|v| format!(" data-variant-id=\"{}\"", v.id))
+            .unwrap_or_default();
+        format!(
+            "<button type=\"button\" class=\"od-wishlist-btn\" data-od-wishlist-toggle data-entry-id=\"{}\"{def_vid_attr} aria-pressed=\"false\" aria-label=\"{wl_aria}\">{BUY_HEART_SVG}</button>",
+            product.entry_id
+        )
+    } else {
+        String::new()
+    };
+    let compare_btn = if opts.show_compare {
+        format!(
+            "<button type=\"button\" class=\"od-compare-btn\" data-od-compare-toggle data-entry-id=\"{}\" aria-pressed=\"false\" aria-label=\"{cmp_aria}\">{BUY_COMPARE_SVG}</button>",
+            product.entry_id
+        )
+    } else {
+        String::new()
+    };
+
     let buy_now_btn = if opts.show_buy_now {
         format!(
             "<button type=\"button\" class=\"px-5 py-2.5 rounded border border-od-primary text-od-text font-medium hover:bg-od-surface-alt\" data-od-buy-now data-processing-label=\"{proc_lbl}\"{disabled}>{}</button>",
@@ -212,7 +280,7 @@ pub(super) fn render_product_buy_box_with_opts(
     };
     format!(
         "<div class=\"{}\" data-od-buy-box data-entry-id=\"{}\"{pad_attr}{bg_attr}>\
-            {rating_html}\
+            {rating_html}{sold_html}{fs_strip_html}\
             <div class=\"flex flex-wrap items-baseline gap-3\"><span class=\"text-2xl font-bold tabular-nums\" data-od-price>{}</span>{cmp_html}{discount_badge}</div>\
             {sku_html}{stock_html}{opts_html}\
             <div class=\"flex flex-wrap items-center gap-3 pt-2\">\
@@ -222,7 +290,7 @@ pub(super) fn render_product_buy_box_with_opts(
                     <button type=\"button\" class=\"px-3 py-2 text-sm font-medium hover:bg-od-surface-alt\" data-od-qty-step=\"1\" aria-label=\"{inc_lbl}\">+</button>\
                 </div>\
                 <button type=\"button\" class=\"px-5 py-2.5 rounded bg-od-primary text-od-primary-text font-medium hover:opacity-90\" data-od-add-to-cart data-added-text=\"{added_lbl}\"{disabled}>{}</button>\
-                {buy_now_btn}\
+                {buy_now_btn}{wishlist_btn}{compare_btn}\
             </div>\
             <p class=\"text-sm\" data-od-buy-msg role=\"status\"></p>\
             <script type=\"application/json\" class=\"od-product-variants-json\">{payload_json}</script>\
@@ -275,6 +343,9 @@ pub(super) fn render_product_buy_box_node(
                     show_buy_now: bool_map_prop(&props, "show_buy_now", true),
                     buy_now_label,
                     sticky_mobile: bool_map_prop(&props, "sticky_mobile", true),
+                    show_wishlist: bool_map_prop(&props, "show_wishlist", false),
+                    show_compare: bool_map_prop(&props, "show_compare", false),
+                    show_sold_count: bool_map_prop(&props, "show_sold_count", false),
                     extra_cls: &extra_cls,
                     has_bg,
                     pad_fb,

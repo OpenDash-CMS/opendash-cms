@@ -939,6 +939,27 @@ test('Settings IA and compact Site Tools routes (#/seo, #/redirects, #/settings/
   const enabledCommerce = enabledMenu.find(item => item.id === 'commerce');
   assert.equal(enabledSettings.children.some(c => c.hash === '#/settings/commerce'), true);
   assert.equal(enabledCommerce.children.some(c => c.hash === '#/commerce/settings'), true);
+  const flashSalesMenu = enabledCommerce.children.find(c => c.hash === '#/commerce/flash-sales');
+  assert.ok(flashSalesMenu && flashSalesMenu.adminOnly === true);
+
+  const flashSalesRoute = parseAdminRoute('#/commerce/flash-sales');
+  assert.deepEqual(flashSalesRoute, {
+    view: 'commerce',
+    sub: 'flash-sales',
+    rawHash: '#/commerce/flash-sales',
+  });
+  assert.equal(isRouteAllowed(flashSalesRoute, 'admin'), true);
+  assert.equal(isRouteAllowed(flashSalesRoute, 'editor'), false);
+  assert.equal(
+    resolveSelectedNavHash({
+      route: flashSalesRoute,
+      isAdmin: true,
+      activeOptionsPageMeta: null,
+      commerceEnabled: true,
+    }),
+    '#/commerce/flash-sales',
+  );
+  assert.equal(getAdminSubLabel('flash-sales', s => s, s => s), 'Flash sales');
 
   const settingsCommerceRoute = parseAdminRoute('#/settings/commerce');
   assert.equal(

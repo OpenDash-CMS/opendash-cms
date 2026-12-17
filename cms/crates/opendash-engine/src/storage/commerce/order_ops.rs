@@ -202,6 +202,7 @@ pub(super) async fn restock_order_items_in_tx(
     explicit_items: Option<&[RestockItemInput]>,
 ) -> ApiResult<bool> {
     let mut affected_entries = HashSet::new();
+    let mut restocked_by_entry: BTreeMap<i64, i64> = BTreeMap::new();
     let mut restocked = false;
 
     if let Some(req_items) = explicit_items {
@@ -248,10 +249,14 @@ pub(super) async fn restock_order_items_in_tx(
             .execute(&mut *conn)
             .await?;
 
+            let entry_id_opt: Option<i64> = row.try_get("entry_id")?;
+            if let Some(eid) = entry_id_opt {
+                *restocked_by_entry.entry(eid).or_insert(0) += item.qty;
+            }
             if let Some(vid) = row.try_get::<Option<i64>, _>("variant_id")?
                 && row.try_get::<i64, _>("track_inventory")? != 0
             {
-                if let Some(eid) = row.try_get::<Option<i64>, _>("entry_id")? {
+                if let Some(eid) = entry_id_opt {
                     affected_entries.insert(eid);
                 }
                 sqlx::query(
@@ -299,6 +304,7 @@ pub(super) async fn restock_order_items_in_tx(
             let vid: i64 = r.try_get("variant_id")?;
             if let Some(eid) = r.try_get::<Option<i64>, _>("entry_id")? {
                 affected_entries.insert(eid);
+                *restocked_by_entry.entry(eid).or_insert(0) += remaining;
             }
             sqlx::query(
                 "UPDATE commerce_order_items SET restocked_qty = restocked_qty + ? WHERE id = ?",
@@ -330,7 +336,10 @@ pub(super) async fn restock_order_items_in_tx(
     }
 
     if !affected_entries.is_empty() {
-        recompute_product_meta_stock_in_conn(conn, &affected_entries, &BTreeMap::new()).await?;
+        recompute_product_meta_stock_in_conn(conn, &affected_entries).await?;
+    }
+    if !restocked_by_entry.is_empty() {
+        super::adjust_sales_count_for_restock_in_tx(conn, order_id, &restocked_by_entry).await?;
     }
     Ok(restocked)
 }

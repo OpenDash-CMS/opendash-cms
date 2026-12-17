@@ -1,5 +1,6 @@
 pub mod csv;
 pub mod digital;
+pub mod flash_sale;
 pub mod labels;
 pub mod money;
 pub mod order_rules;
@@ -12,6 +13,7 @@ pub mod vietqr;
 
 pub use csv::*;
 pub use digital::*;
+pub use flash_sale::*;
 pub use labels::*;
 pub use money::*;
 pub use order_rules::*;

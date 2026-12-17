@@ -104,6 +104,8 @@ pub(super) fn map_product_summary_row(
         price_min_minor: pmin,
         price_max_minor: pmax,
         price_formatted: format_price_range(pmin, pmax, currency),
+        regular_price_min_minor: None,
+        regular_price_min_formatted: None,
         compare_at_min_minor: cmp,
         compare_at_formatted: cmp.map(|v| format_money(v, currency)),
         discount_percent: compute_discount_percent(pmin, cmp),
@@ -116,6 +118,7 @@ pub(super) fn map_product_summary_row(
         thumbnail_url: thumb,
         default_variant_id: r.try_get("default_variant_id")?,
         variant_count: r.try_get("variant_count")?,
+        active_flash_sale: None,
     })
 }
 
@@ -189,12 +192,13 @@ pub async fn enrich_product_summaries_in_conn(
     locale: &str,
     items: &mut [ProductSummaryView],
 ) -> ApiResult<()> {
+    if items.is_empty() {
+        return Ok(());
+    }
+    super::flash_sale_hydrate::apply_flash_sales_to_summaries_in_conn(conn, items).await?;
     for item in items.iter_mut() {
         item.discount_percent =
             compute_discount_percent(item.price_min_minor, item.compare_at_min_minor);
-    }
-    if items.is_empty() {
-        return Ok(());
     }
     let ids: Vec<i64> = items
         .iter()

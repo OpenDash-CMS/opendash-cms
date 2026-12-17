@@ -32,6 +32,8 @@ pub struct ProductCatalogQuery {
     #[serde(default)]
     pub on_sale: Option<bool>,
     #[serde(default)]
+    pub flash_sale_only: Option<bool>,
+    #[serde(default)]
     pub offset: Option<i64>,
 }
 
@@ -51,8 +53,10 @@ pub(super) struct PreparedProductFilters {
     pub search_pat: Option<String>,
     pub in_stock: Option<bool>,
     pub on_sale: Option<bool>,
+    pub flash_sale_only: Option<bool>,
     pub min_price: Option<i64>,
     pub max_price: Option<i64>,
+    pub now_iso: String,
     pub locale: String,
 }
 
@@ -266,8 +270,10 @@ pub(super) async fn prepare_product_filters(
         search_pat,
         in_stock: q.in_stock,
         on_sale: q.on_sale,
+        flash_sale_only: q.flash_sale_only,
         min_price: q.min_price.filter(|&v| v >= 0),
         max_price: q.max_price.filter(|&v| v >= 0),
+        now_iso: super::flash_sales::now_utc_iso_fixed(),
         locale: locale.to_owned(),
     })
 }
@@ -368,6 +374,13 @@ pub(super) fn push_product_where(qb: &mut QueryBuilder<Sqlite>, f: &PreparedProd
         .push(")))");
     }
     super::attribute_filters::apply(qb, f);
+    if f.flash_sale_only == Some(true) {
+        qb.push(
+            " AND EXISTS (SELECT 1 FROM commerce_variants cv_fs WHERE cv_fs.entry_id = e.id AND ",
+        );
+        push_active_flash_sale_exists_for_variant(qb, "cv_fs", &f.now_iso);
+        qb.push(")");
+    }
     if !f.facet_variant && f.selection.attrs.is_empty() {
         if f.in_stock == Some(true) {
             qb.push(" AND pm.in_stock = 1");
@@ -375,21 +388,23 @@ pub(super) fn push_product_where(qb: &mut QueryBuilder<Sqlite>, f: &PreparedProd
             qb.push(" AND pm.in_stock = 0");
         }
         if f.on_sale == Some(true) {
-            qb.push(
-                " AND EXISTS (
-                SELECT 1 FROM commerce_variants v
-                 WHERE v.entry_id = e.id
-                   AND v.compare_at_minor IS NOT NULL
-                   AND v.price_minor > 0
-                   AND v.compare_at_minor > v.price_minor
-            )",
-            );
+            qb.push(" AND EXISTS (SELECT 1 FROM commerce_variants v WHERE v.entry_id = e.id AND v.price_minor > 0 AND ((v.compare_at_minor IS NOT NULL AND v.compare_at_minor > v.price_minor) OR (");
+            push_effective_variant_price(qb, "v", &f.now_iso);
+            qb.push(" < v.price_minor)))");
         }
-        if let Some(min_p) = f.min_price {
-            qb.push(" AND pm.price_max_minor >= ").push_bind(min_p);
-        }
-        if let Some(max_p) = f.max_price {
-            qb.push(" AND pm.price_min_minor <= ").push_bind(max_p);
+        if f.min_price.is_some() || f.max_price.is_some() {
+            qb.push(" AND EXISTS (SELECT 1 FROM commerce_variants v WHERE v.entry_id = e.id");
+            if let Some(min_p) = f.min_price {
+                qb.push(" AND ");
+                push_effective_variant_price(qb, "v", &f.now_iso);
+                qb.push(" >= ").push_bind(min_p);
+            }
+            if let Some(max_p) = f.max_price {
+                qb.push(" AND ");
+                push_effective_variant_price(qb, "v", &f.now_iso);
+                qb.push(" <= ").push_bind(max_p);
+            }
+            qb.push(")");
         }
     }
     if let Some(ref pat) = f.search_pat {
@@ -401,16 +416,80 @@ pub(super) fn push_product_where(qb: &mut QueryBuilder<Sqlite>, f: &PreparedProd
     }
 }
 
-pub(super) fn product_order_clause(sort: Option<&str>) -> &'static str {
+pub(super) fn push_active_flash_sale_exists_for_variant(
+    qb: &mut QueryBuilder<Sqlite>,
+    variant_alias: &str,
+    now_iso: &str,
+) {
+    qb.push(
+        "EXISTS (
+            SELECT 1
+              FROM commerce_flash_sale_items fsi
+              JOIN commerce_flash_sales fs ON fs.id = fsi.flash_sale_id
+             WHERE fsi.variant_id = ",
+    )
+    .push(variant_alias)
+    .push(".id AND fs.status = 'active' AND fs.starts_at <= ")
+    .push_bind(now_iso.to_owned())
+    .push(" AND fs.ends_at > ")
+    .push_bind(now_iso.to_owned())
+    .push(" AND fsi.quota_sold < fsi.quota_total)");
+}
+
+pub(super) fn push_effective_variant_price(
+    qb: &mut QueryBuilder<Sqlite>,
+    variant_alias: &str,
+    now_iso: &str,
+) {
+    qb.push("MIN(")
+        .push(variant_alias)
+        .push(
+            ".price_minor, COALESCE((
+                SELECT fsi.sale_price_minor
+                  FROM commerce_flash_sale_items fsi
+                  JOIN commerce_flash_sales fs ON fs.id = fsi.flash_sale_id
+                 WHERE fsi.variant_id = ",
+        )
+        .push(variant_alias)
+        .push(".id AND fs.status = 'active' AND fs.starts_at <= ")
+        .push_bind(now_iso.to_owned())
+        .push(" AND fs.ends_at > ")
+        .push_bind(now_iso.to_owned())
+        .push(
+            " AND fsi.quota_sold < fsi.quota_total
+                 ORDER BY fs.priority DESC, fsi.sale_price_minor ASC, fs.id ASC
+                 LIMIT 1), ",
+        )
+        .push(variant_alias)
+        .push(".price_minor))");
+}
+
+pub(super) fn push_product_order(qb: &mut QueryBuilder<Sqlite>, sort: Option<&str>, now_iso: &str) {
     match sort {
-        Some("price_asc") => " ORDER BY pm.price_min_minor ASC, e.id DESC",
-        Some("price_desc") => " ORDER BY pm.price_min_minor DESC, e.id DESC",
-        Some("best_selling") => " ORDER BY pm.sales_count DESC, e.id DESC",
-        Some("rating_desc") => {
-            " ORDER BY COALESCE((SELECT AVG(CAST(r.rating AS REAL)) FROM commerce_product_reviews r WHERE r.entry_id = e.id AND r.status = 'approved'), 0.0) DESC, (SELECT COUNT(*) FROM commerce_product_reviews r WHERE r.entry_id = e.id AND r.status = 'approved') DESC, e.id DESC"
+        Some("price_asc") => {
+            qb.push(" ORDER BY (SELECT MIN(");
+            push_effective_variant_price(qb, "cv_s", now_iso);
+            qb.push(") FROM commerce_variants cv_s WHERE cv_s.entry_id = e.id) ASC, e.id DESC");
         }
-        Some("title_asc") => " ORDER BY e.title ASC, e.id DESC",
-        Some("menu_order_asc") => " ORDER BY e.menu_order ASC, e.id DESC",
-        _ => " ORDER BY COALESCE(e.published_at, e.created_at) DESC, e.id DESC",
+        Some("price_desc") => {
+            qb.push(" ORDER BY (SELECT MIN(");
+            push_effective_variant_price(qb, "cv_s", now_iso);
+            qb.push(") FROM commerce_variants cv_s WHERE cv_s.entry_id = e.id) DESC, e.id DESC");
+        }
+        Some("best_selling") => {
+            qb.push(" ORDER BY pm.sales_count DESC, e.id DESC");
+        }
+        Some("rating_desc") => {
+            qb.push(" ORDER BY COALESCE((SELECT AVG(CAST(r.rating AS REAL)) FROM commerce_product_reviews r WHERE r.entry_id = e.id AND r.status = 'approved'), 0.0) DESC, (SELECT COUNT(*) FROM commerce_product_reviews r WHERE r.entry_id = e.id AND r.status = 'approved') DESC, e.id DESC");
+        }
+        Some("title_asc") => {
+            qb.push(" ORDER BY e.title ASC, e.id DESC");
+        }
+        Some("menu_order_asc") => {
+            qb.push(" ORDER BY e.menu_order ASC, e.id DESC");
+        }
+        _ => {
+            qb.push(" ORDER BY COALESCE(e.published_at, e.created_at) DESC, e.id DESC");
+        }
     }
 }

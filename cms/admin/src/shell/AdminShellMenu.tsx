@@ -185,6 +185,7 @@ export function buildMenuTree(
               { label: __("Orders"), hash: '#/commerce/orders' },
               { label: __("Customers"), hash: '#/commerce/customers', adminOnly: true },
               { label: __("Discounts"), hash: '#/commerce/discounts', adminOnly: true },
+              { label: __("Flash sales"), hash: '#/commerce/flash-sales', adminOnly: true },
               { label: __("Reviews"), hash: '#/commerce/reviews', adminOnly: true },
               { label: __("Store settings"), hash: '#/commerce/settings', adminOnly: true },
             ],
@@ -400,7 +401,7 @@ export function getAdminSubLabel(
     updates: __("Official updates"), 'hub-publisher': __("Hub publisher"), install: __("Install"), profile: __("My profile"),
     overview: __("Overview"), products: __("Products"), attributes: __("Attributes"), inventory: __("Inventory"),
     customers: __("Customers"), orders: __("Orders"), 'order-detail': __("Order details"),
-    discounts: __("Discounts"), reviews: __("Reviews"), settings: __("Store settings"), commerce: __("Commerce"),
+    discounts: __("Discounts"), 'flash-sales': __("Flash sales"), reviews: __("Reviews"), settings: __("Store settings"), commerce: __("Commerce"),
   };
   return map[sub];
 }

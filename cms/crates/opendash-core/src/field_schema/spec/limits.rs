@@ -36,7 +36,7 @@ pub const MAX_SCHEMA_DATA_FIELDS: usize = 64;
 
 pub const MAX_TERM_PANEL_DATA_FIELDS: usize = 16;
 
-pub const MAX_BLOCK_TOP_DATA_FIELDS: usize = 32;
+pub const MAX_BLOCK_TOP_DATA_FIELDS: usize = 40;
 
 pub const MAX_BLOCK_LEAF_DATA_FIELDS: usize = 48;
 

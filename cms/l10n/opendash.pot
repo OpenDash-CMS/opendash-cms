@@ -27759,7 +27759,7 @@ msgstr ""
 msgid "RichText content exceeds the output size limit after sanitization."
 msgstr ""
 
-msgid "StudioBlock supports at most 32 top-level data fields."
+msgid "StudioBlock supports at most 40 top-level data fields."
 msgstr ""
 
 msgid "StudioBlock supports at most 48 leaf data fields."
@@ -42954,4 +42954,256 @@ msgid "1:1 Circle"
 msgstr ""
 
 msgid "Content Alignment"
+msgstr ""
+
+msgid "Could not load flash sale campaigns."
+msgstr ""
+
+msgid "Could not load flash sale campaign."
+msgstr ""
+
+msgid "Could not create flash sale campaign."
+msgstr ""
+
+msgid "Could not update flash sale campaign."
+msgstr ""
+
+msgid "Could not delete flash sale campaign."
+msgstr ""
+
+msgid "Ended"
+msgstr ""
+
+msgid "Could not save flash sale campaign."
+msgstr ""
+
+msgid "Delete flash sale campaign?"
+msgstr ""
+
+msgid "Campaigns with existing reservations or orders cannot be deleted."
+msgstr ""
+
+msgid "Flash sales"
+msgstr ""
+
+msgid "Schedule limited-quota variant promotions with countdown windows and per-customer caps."
+msgstr ""
+
+msgid "Loading flash sales…"
+msgstr ""
+
+msgid "No flash sale campaigns yet."
+msgstr ""
+
+msgid "Campaign"
+msgstr ""
+
+msgid "Window (UTC)"
+msgstr ""
+
+msgid "Items"
+msgstr ""
+
+msgid "Sold / Quota"
+msgstr ""
+
+msgid "Could not search products."
+msgstr ""
+
+msgid "Could not load product variants."
+msgstr ""
+
+msgid "Campaign name"
+msgstr ""
+
+msgid "Weekend Flash Deal"
+msgstr ""
+
+msgid "Campaign slug"
+msgstr ""
+
+msgid "Start time"
+msgstr ""
+
+msgid "End time"
+msgstr ""
+
+msgid "Priority"
+msgstr ""
+
+msgid "Find product variants to add"
+msgstr ""
+
+msgid "Search product title or SKU…"
+msgstr ""
+
+msgid "Variants:"
+msgstr ""
+
+msgid "Regular price"
+msgstr ""
+
+msgid "Flash sale price"
+msgstr ""
+
+msgid "Quota"
+msgstr ""
+
+msgid "Per customer"
+msgstr ""
+
+msgid "Sold:"
+msgstr ""
+
+msgid "Update flash sale"
+msgstr ""
+
+msgid "Create flash sale"
+msgstr ""
+
+msgid "Show Wishlist Button"
+msgstr ""
+
+msgid "Show Compare Button"
+msgstr ""
+
+msgid "Show Sold Count"
+msgstr ""
+
+msgid "Wishlist Badge"
+msgstr ""
+
+msgid "Wishlist URL"
+msgstr ""
+
+msgid "Show Heart Icon"
+msgstr ""
+
+msgid "Open Slide-over Wishlist Drawer"
+msgstr ""
+
+msgid "Show Quick View Button"
+msgstr ""
+
+msgid "Flash Sale Only"
+msgstr ""
+
+msgid "variant_in_active_flash_sale: Cannot delete a variant belonging to a draft or active flash sale campaign."
+msgstr ""
+
+msgid "invalid_flash_sale_status: Invalid flash sale status."
+msgstr ""
+
+msgid "invalid_flash_sale_name: Flash sale campaign name must be between 1 and 120 characters."
+msgstr ""
+
+msgid "invalid_flash_sale_slug: Flash sale slug must use a-z, 0-9, single '-' and at most 80 characters."
+msgstr ""
+
+msgid "invalid_flash_sale_priority: Flash sale priority must be between -1000 and 1000."
+msgstr ""
+
+msgid "invalid_flash_sale_items: A flash sale campaign requires between 1 and 200 product variants."
+msgstr ""
+
+msgid "invalid_flash_sale_variant: Invalid variant_id."
+msgstr ""
+
+msgid "invalid_flash_sale_variant: Variant does not exist or belongs to a deleted product."
+msgstr ""
+
+msgid "duplicate_flash_sale_variant: Duplicate variants are not allowed in the same flash sale campaign."
+msgstr ""
+
+msgid "invalid_flash_sale_price: Flash sale price must be greater than 0."
+msgstr ""
+
+msgid "invalid_flash_sale_quota: Flash sale quota must be between 1 and 1,000,000."
+msgstr ""
+
+msgid "invalid_flash_sale_quota: Flash sale quota cannot be lower than sold count."
+msgstr ""
+
+msgid "invalid_flash_sale_customer_limit: Per-customer limit must be between 1 and quota_total."
+msgstr ""
+
+msgid "invalid_flash_sale_position: Display position cannot be negative."
+msgstr ""
+
+msgid "invalid_batch_ids: Parameter ids cannot be empty."
+msgstr ""
+
+msgid "invalid_batch_ids: Parameter ids exceeds 64 segments."
+msgstr ""
+
+msgid "invalid_batch_ids: Parameter ids contains an empty element."
+msgstr ""
+
+msgid "invalid_batch_ids: Parameter ids contains a non-integer value."
+msgstr ""
+
+msgid "invalid_batch_ids: Each product ID must be greater than 0."
+msgstr ""
+
+msgid "invalid_batch_ids: Maximum 24 unique product IDs per batch request."
+msgstr ""
+
+msgid "invalid_flash_sale_window: Invalid flash sale timestamp."
+msgstr ""
+
+msgid "Could not format flash sale timestamp."
+msgstr ""
+
+msgid "invalid_flash_sale_window: Flash sale start and end timestamps are required."
+msgstr ""
+
+msgid "invalid_flash_sale_window: Flash sale time must be a valid ISO-8601 UTC timestamp."
+msgstr ""
+
+msgid "duplicate_flash_sale_slug: Flash sale campaign slug already exists."
+msgstr ""
+
+msgid "invalid_flash_sale_window: Flash sale end time must be after start time."
+msgstr ""
+
+msgid "flash_sale_not_found: Flash sale campaign not found."
+msgstr ""
+
+msgid "flash_sale_version_conflict: Flash sale campaign version has changed. Please reload."
+msgstr ""
+
+msgid "flash_sale_has_allocations: Cannot remove a flash sale variant with active holds or order allocations."
+msgstr ""
+
+msgid "flash_sale_has_allocations: Cannot delete a flash sale campaign with active holds or order allocations."
+msgstr ""
+
+msgid "Could not reload the newly created flash sale campaign."
+msgstr ""
+
+msgid "Could not reload the updated flash sale campaign."
+msgstr ""
+
+msgid "invalid_expected_total: expected_total_minor cannot be negative."
+msgstr ""
+
+msgid "price_changed: Item price or flash sale offer in your cart has changed; please review the updated total before placing your order."
+msgstr ""
+
+msgid "flash_sale_quota_exhausted: Flash sale quota is exhausted or held by another shopper."
+msgstr ""
+
+msgid "flash_sale_customer_limit_exceeded: You have exceeded the purchase limit for this flash sale product."
+msgstr ""
+
+msgid "invalid_wishlist_item: Invalid product or variant ID."
+msgstr ""
+
+msgid "product_not_found: Published product not found."
+msgstr ""
+
+msgid "wishlist_limit_exceeded: Wishlist supports at most 100 items."
+msgstr ""
+
+msgid "wishlist_merge_too_many: Maximum 100 items per wishlist sync request."
 msgstr ""

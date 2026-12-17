@@ -295,6 +295,23 @@ pub async fn upsert_product_commerce_in_tx(
         .collect();
     for old_id in existing_ids {
         if !keep_ids.contains(&old_id) {
+            let in_live_flash_sale: i64 = sqlx::query_scalar(
+                "SELECT EXISTS(
+                     SELECT 1
+                       FROM commerce_flash_sale_items fsi
+                       JOIN commerce_flash_sales fs ON fs.id = fsi.flash_sale_id
+                      WHERE fsi.variant_id = ?
+                        AND fs.status IN ('draft', 'active')
+                 )",
+            )
+            .bind(old_id)
+            .fetch_one(&mut *conn)
+            .await?;
+            if in_live_flash_sale != 0 {
+                return Err(ApiError::conflict(
+                    "variant_in_active_flash_sale: Không thể xóa biến thể đang nằm trong chiến dịch Flash Sale nháp hoặc đang chạy.",
+                ));
+            }
             sqlx::query("DELETE FROM commerce_variants WHERE id = ? AND entry_id = ?")
                 .bind(old_id)
                 .bind(entry_id)

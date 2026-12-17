@@ -160,6 +160,10 @@ pub async fn mark_order_paid_from_gateway(
     .await
     .map_err(db_err)?;
 
+    super::sync_order_sales_count_in_tx(&mut tx, target_id)
+        .await
+        .map_err(|e| format!("db_error: {}", e.1))?;
+
     let pay_meta = json!({
         "plugin_id": plugin_id,
         "note": note,
@@ -364,6 +368,9 @@ pub async fn update_fulfillment_from_gateway(
         revoke_order_download_grants_in_tx(&mut tx, target_id)
             .await
             .map_err(|e| format!("db_error: {}", e.1))?;
+        super::release_order_flash_sale_allocations_in_tx(&mut tx, target_id)
+            .await
+            .map_err(|e| format!("db_error: {}", e.1))?;
     }
 
     sqlx::query(
@@ -382,6 +389,10 @@ pub async fn update_fulfillment_from_gateway(
     .execute(&mut *tx)
     .await
     .map_err(db_err)?;
+
+    super::sync_order_sales_count_in_tx(&mut tx, target_id)
+        .await
+        .map_err(|e| format!("db_error: {}", e.1))?;
 
     let mut msg = format!(
         "Plugin '{}' cập nhật giao vận từ '{}' sang '{}'",

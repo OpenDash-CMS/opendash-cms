@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 
 use opendash_core::commerce::{ShippingAddressInput, calculate_cart_totals, render_vietqr_svg};
 use serde::{Deserialize, Serialize};
@@ -39,6 +39,8 @@ pub struct CheckoutInput {
     pub customer_note: Option<String>,
     #[serde(default)]
     pub locale: Option<String>,
+    #[serde(default)]
+    pub expected_total_minor: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -79,6 +81,47 @@ pub enum CheckoutExecutionOutcome {
         total_minor: i64,
         currency_code: String,
     },
+    PriceChanged {
+        expected_total_minor: i64,
+        updated_total_minor: i64,
+        updated_total_formatted: String,
+        message: String,
+        cart: super::CartView,
+    },
+}
+
+pub(super) fn build_checkout_email_job(
+    order_id: i64,
+    order_number: &str,
+    customer_name: &str,
+    customer_email: Option<&String>,
+    payment_method: &str,
+    total_formatted: &str,
+    item_text_lines: &[String],
+    issued_grants: &[(i64, String, String)],
+    downloads_claim_url: &str,
+    public_origin: &str,
+) -> Option<CommerceOrderEmailJob> {
+    let origin_base = public_origin.trim_end_matches('/');
+    customer_email.map(|to_email| {
+        let mut body = format!(
+            "Cảm ơn {customer_name} đã đặt đơn hàng {order_number}.\n\nChi tiết sản phẩm:\n{}\n\nTổng thanh toán: {total_formatted}\nPhương thức: {payment_method}",
+            item_text_lines.join("\n"),
+        );
+        if !issued_grants.is_empty() {
+            body.push_str("\n\nLiên kết tải sản phẩm số:");
+            for (gid, title, tok) in issued_grants {
+                body.push_str(&format!("\n- {title}: {origin_base}{downloads_claim_url}?grant={gid}&token={tok}"));
+            }
+        }
+        CommerceOrderEmailJob {
+            order_id,
+            to_email: to_email.clone(),
+            subject: format!("Xác nhận đơn hàng {order_number}"),
+            text_body: body,
+            html_body: None,
+        }
+    })
 }
 
 pub(super) fn valid_client_token(raw: &str) -> Option<String> {
@@ -93,10 +136,8 @@ pub(super) fn valid_client_token(raw: &str) -> Option<String> {
 pub(super) async fn recompute_product_meta_stock_in_conn(
     conn: &mut SqliteConnection,
     entry_ids: &HashSet<i64>,
-    sales_deltas: &BTreeMap<i64, i64>,
 ) -> ApiResult<()> {
     for &entry_id in entry_ids {
-        let sold = sales_deltas.get(&entry_id).copied().unwrap_or(0);
         sqlx::query(
             "UPDATE commerce_product_meta
                 SET total_stock = COALESCE((
@@ -110,13 +151,11 @@ pub(super) async fn recompute_product_meta_stock_in_conn(
                              WHERE v.entry_id = ? AND (v.track_inventory = 0 OR v.stock_qty > 0)
                         ) THEN 1 ELSE 0
                     END,
-                    sales_count = sales_count + ?,
                     updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
               WHERE entry_id = ?",
         )
         .bind(entry_id)
         .bind(entry_id)
-        .bind(sold)
         .bind(entry_id)
         .execute(&mut *conn)
         .await?;
@@ -244,6 +283,7 @@ pub async fn preview_checkout_filter_context(
 pub async fn reserve_checkout_stock(
     db: &SqlitePool,
     cart_token_hash: &str,
+    customer_id: Option<i64>,
     existing_checkout_token: Option<&str>,
 ) -> ApiResult<CheckoutReservationDto> {
     let mut conn = db.acquire().await?;
@@ -281,6 +321,18 @@ pub async fn reserve_checkout_stock(
                 )));
             }
         }
+
+        let eff_customer_id = customer_id.or(state.customer_id);
+        super::flash_sale_checkout::reserve_flash_sale_in_tx(
+            &mut conn,
+            cart_token_hash,
+            &token,
+            eff_customer_id,
+            &state.rows,
+            now,
+            settings.checkout.reservation_ttl_secs,
+        )
+        .await?;
 
         let expires_at = now + settings.checkout.reservation_ttl_secs.max(60);
         for row in &state.rows {

@@ -10,6 +10,7 @@ import { CommerceOrdersPage } from '../features/commerce/CommerceOrdersPage.tsx'
 import { CommerceOrderDetailPage } from '../features/commerce/CommerceOrderDetailPage.tsx';
 import { CommerceCustomersPage } from '../features/commerce/CommerceCustomersPage.tsx';
 import { CommerceDiscountsPage } from '../features/commerce/CommerceDiscountsPage.tsx';
+import { CommerceFlashSalesPage } from '../features/commerce/CommerceFlashSalesPage.tsx';
 import { CommerceReviewsPage } from '../features/commerce/CommerceReviewsPage.tsx';
 import { CommerceAttributesPage } from '../features/commerce/CommerceAttributesPage.tsx';
 import { CommerceSettingsPage } from '../features/commerce/CommerceSettingsPage.tsx';
@@ -86,6 +87,9 @@ export const CommerceOutlet: React.FC<CommerceOutletProps> = ({
   }
   if (route.sub === 'discounts' && isAdmin) {
     return <CommerceDiscountsPage csrfToken={csrfToken} onApiError={onApiError} />;
+  }
+  if (route.sub === 'flash-sales' && isAdmin) {
+    return <CommerceFlashSalesPage csrfToken={csrfToken} onApiError={onApiError} />;
   }
   if (route.sub === 'reviews' && isAdmin) {
     return <CommerceReviewsPage csrfToken={csrfToken} onApiError={onApiError} />;

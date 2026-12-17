@@ -25,8 +25,19 @@ pub struct PublicCatalogQueryParams {
     pub tag: Option<String>,
     pub sort: Option<String>,
     pub in_stock: Option<String>,
+    pub on_sale: Option<String>,
+    pub flash_sale_only: Option<String>,
     pub locale: Option<String>,
     pub limit: Option<i64>,
+}
+
+fn parse_bool_flag(raw: &Option<String>) -> ApiResult<Option<bool>> {
+    match clean_opt(raw).as_deref() {
+        Some("1") | Some("true") => Ok(Some(true)),
+        Some("0") | Some("false") => Ok(Some(false)),
+        Some(_) => Err(ApiError::bad_request("Giá trị query không hợp lệ.")),
+        None => Ok(None),
+    }
 }
 
 fn clean_opt(v: &Option<String>) -> Option<String> {
@@ -75,12 +86,9 @@ pub async fn list_public_catalog_products_handler(
     {
         return Err(ApiError::bad_request("Giá trị query không hợp lệ."));
     }
-    let in_stock = match clean_opt(&params.in_stock).as_deref() {
-        Some("1") | Some("true") => Some(true),
-        Some("0") | Some("false") => Some(false),
-        Some(_) => return Err(ApiError::bad_request("Giá trị query không hợp lệ.")),
-        None => None,
-    };
+    let in_stock = parse_bool_flag(&params.in_stock)?;
+    let on_sale = parse_bool_flag(&params.on_sale)?;
+    let flash_sale_only = parse_bool_flag(&params.flash_sale_only)?;
 
     let default_locale = crate::storage::settings::get_default_locale_code(&state.db).await?;
     let resolved_locale = match clean_opt(&params.locale).as_deref() {
@@ -96,6 +104,8 @@ pub async fn list_public_catalog_products_handler(
         tag: clean_opt(&params.tag),
         q: clean_q,
         in_stock,
+        on_sale,
+        flash_sale_only,
         sort: clean_sort,
         page: Some(1),
         limit: Some(params.limit.unwrap_or(8).clamp(1, 12)),

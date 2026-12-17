@@ -3,6 +3,7 @@
     <h1 class="text-3xl font-bold">{{ commerce.page_title }}</h1>
     <nav class="od-account-nav flex flex-wrap items-center gap-3 text-sm" data-od-commerce-subnav>
       <span aria-current="page" class="px-3 py-1 rounded-full bg-od-primary text-od-primary-text text-xs font-medium" data-od-nav-item="account">{{ commerce.labels.account }}</span>
+      {% if commerce.customer %}<a href="#wishlist" class="underline" data-od-nav-item="wishlist">{{ commerce.labels.wishlist }}</a>{% endif %}
       <a href="{{ commerce.account_orders_url }}" class="underline" data-od-nav-item="orders">{{ commerce.labels.account_orders }}</a>
       <a href="{{ commerce.lookup_url }}" class="underline" data-od-nav-item="lookup">{{ commerce.labels.track_order }}</a>
       <a href="{{ commerce.shop_url }}" class="underline" data-od-nav-item="shop">{{ commerce.labels.continue_shopping }}</a>
@@ -75,6 +76,12 @@
   </form>
     </div>
 {# od:end #}  </div>
+  <section id="wishlist" class="od-account-wishlist space-y-4 rounded-lg border border-od-border bg-od-surface p-5" data-od-account-wishlist>
+    <h2 class="text-lg font-semibold">{{ commerce.labels.wishlist }}</h2>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" data-od-wishlist-list></div>
+    <p class="text-sm text-od-muted" data-od-wishlist-empty hidden>{{ commerce.labels.wishlist_empty }}</p>
+    <p role="status" class="text-sm" data-od-wishlist-msg></p>
+  </section>
   {% else %}
   <div data-od-auth-shell class="space-y-4">
     <div class="od-auth-tabs" role="tablist" hidden>

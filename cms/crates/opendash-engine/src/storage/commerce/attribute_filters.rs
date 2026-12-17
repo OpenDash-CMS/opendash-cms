@@ -1,6 +1,8 @@
 // Intersect all selections on a single variant. Taxonomies and descriptive attributes
 // are entry-wide, so they do not require the selected variant to have an axis.
-use super::storefront_filters::PreparedProductFilters;
+use super::storefront_filters::{
+    PreparedProductFilters, push_active_flash_sale_exists_for_variant, push_effective_variant_price,
+};
 use crate::error::{ApiError, ApiResult};
 use serde::{Deserialize, Serialize};
 use sqlx::{QueryBuilder, Sqlite};
@@ -169,13 +171,23 @@ fn variants(q: &mut QueryBuilder<Sqlite>, f: &PreparedProductFilters, negative: 
         q.push(" AND (cv.track_inventory=0 OR cv.stock_qty>0)");
     }
     if let Some(min) = f.min_price {
-        q.push(" AND cv.price_minor>=").push_bind(min);
+        q.push(" AND ");
+        push_effective_variant_price(q, "cv", &f.now_iso);
+        q.push(">=").push_bind(min);
     }
     if let Some(max) = f.max_price {
-        q.push(" AND cv.price_minor<=").push_bind(max);
+        q.push(" AND ");
+        push_effective_variant_price(q, "cv", &f.now_iso);
+        q.push("<=").push_bind(max);
+    }
+    if f.flash_sale_only == Some(true) {
+        q.push(" AND ");
+        push_active_flash_sale_exists_for_variant(q, "cv", &f.now_iso);
     }
     if f.on_sale == Some(true) {
-        q.push(" AND cv.price_minor>0 AND cv.compare_at_minor>cv.price_minor");
+        q.push(" AND cv.price_minor>0 AND ((cv.compare_at_minor IS NOT NULL AND cv.compare_at_minor>cv.price_minor) OR (");
+        push_effective_variant_price(q, "cv", &f.now_iso);
+        q.push("<cv.price_minor))");
     }
     constrain(q, f, true);
     q.push(")");

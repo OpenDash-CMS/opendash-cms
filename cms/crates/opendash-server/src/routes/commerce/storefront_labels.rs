@@ -388,6 +388,12 @@ pub(crate) fn labels_json_for_locale(locale: &str) -> Value {
             "Khám phá các sản phẩm nổi bật và thêm vào giỏ ngay.",
             "Browse featured products and add items to your cart.",
         ),
+        ("wishlist", "Yêu thích", "Wishlist"),
+        (
+            "wishlist_empty",
+            "Chưa có sản phẩm yêu thích nào.",
+            "No saved wishlist items yet.",
+        ),
     ];
     let mut m = Map::with_capacity(pairs.len());
     for &(k, vi_s, en_s) in pairs {

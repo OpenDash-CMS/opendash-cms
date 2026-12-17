@@ -1,6 +1,6 @@
 {
-  "catalog_sha256": "2a0378f5d1cd16471844b905454d274ae5aa3a84eca38a615a10109fb3309596",
-  "expected_core_count": 99,
+  "catalog_sha256": "115e2dea58258e947f21b892e3ea3b3f4817802f69ae8d4b5b2032d870709757",
+  "expected_core_count": 100,
   "blocks": {
     "core/accordion": {
       "group": "Interactive",
@@ -3099,6 +3099,21 @@
           "symbol": "render_product_buy_box_node",
           "kind": "render"
         },
+        "show_wishlist": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/buy_box.rs",
+          "symbol": "render_product_buy_box_node",
+          "kind": "render"
+        },
+        "show_compare": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/buy_box.rs",
+          "symbol": "render_product_buy_box_node",
+          "kind": "render"
+        },
+        "show_sold_count": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/buy_box.rs",
+          "symbol": "render_product_buy_box_node",
+          "kind": "render"
+        },
         "surface": {
           "file": "cms/crates/opendash-engine/src/page/blocks_commerce/mod.rs",
           "symbol": "PRODUCT_PLACEHOLDER_SVG",
@@ -3486,6 +3501,11 @@
           "symbol": "collect_recursive",
           "kind": "query"
         },
+        "flash_sale_only": {
+          "file": "cms/crates/opendash-engine/src/storage/commerce/storefront_block_collectors.rs",
+          "symbol": "collect_recursive",
+          "kind": "query"
+        },
         "sort": {
           "file": "cms/crates/opendash-engine/src/page/blocks_commerce/mod.rs",
           "symbol": "is_commerce_block_id",
@@ -3604,6 +3624,26 @@
         "show_quick_add": {
           "file": "cms/crates/opendash-engine/src/page/blocks_commerce/mod.rs",
           "symbol": "render_default_single_product_section",
+          "kind": "render"
+        },
+        "show_wishlist": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/product_list.rs",
+          "symbol": "render_product_list_node",
+          "kind": "render"
+        },
+        "show_compare": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/product_list.rs",
+          "symbol": "render_product_list_node",
+          "kind": "render"
+        },
+        "show_quick_view": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/product_list.rs",
+          "symbol": "render_product_list_node",
+          "kind": "render"
+        },
+        "show_sold_count": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/product_list.rs",
+          "symbol": "render_product_list_node",
           "kind": "render"
         },
         "card_surface": {
@@ -3942,6 +3982,26 @@
         "show_quick_add": {
           "file": "cms/crates/opendash-engine/src/page/blocks_commerce/mod.rs",
           "symbol": "render_default_single_product_section",
+          "kind": "render"
+        },
+        "show_wishlist": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/product_list.rs",
+          "symbol": "render_related_products_node",
+          "kind": "render"
+        },
+        "show_compare": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/product_list.rs",
+          "symbol": "render_related_products_node",
+          "kind": "render"
+        },
+        "show_quick_view": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/product_list.rs",
+          "symbol": "render_related_products_node",
+          "kind": "render"
+        },
+        "show_sold_count": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/product_list.rs",
+          "symbol": "render_related_products_node",
           "kind": "render"
         },
         "card_surface": {
@@ -5282,6 +5342,53 @@
           "file": "cms/crates/opendash-engine/src/page/blocks_leaf.rs",
           "symbol": "render_image",
           "kind": "render"
+        }
+      },
+      "audit": {
+        "issues": "None (audit pass)",
+        "action": "Verified expanded schema, defaults, conditions, and consumer mapping",
+        "verification": "automated"
+      }
+    },
+    "core/wishlist-badge": {
+      "group": "Customer Account",
+      "consumers": [
+        {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/mod.rs",
+          "symbol": "is_commerce_block_id",
+          "kind": "render"
+        },
+        {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/wishlist_widgets.rs",
+          "symbol": "render_wishlist_badge_node",
+          "kind": "render"
+        }
+      ],
+      "field_consumers": {
+        "label": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/wishlist_widgets.rs",
+          "symbol": "render_wishlist_badge_node",
+          "kind": "render"
+        },
+        "href": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/wishlist_widgets.rs",
+          "symbol": "render_wishlist_badge_node",
+          "kind": "render"
+        },
+        "show_icon": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/wishlist_widgets.rs",
+          "symbol": "render_wishlist_badge_node",
+          "kind": "render"
+        },
+        "open_drawer": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/wishlist_widgets.rs",
+          "symbol": "render_wishlist_badge_node",
+          "kind": "render"
+        },
+        "margin": {
+          "file": "cms/crates/opendash-engine/src/page/scoped_css.rs",
+          "symbol": "collect_block_css_rec",
+          "kind": "css_var"
         }
       },
       "audit": {

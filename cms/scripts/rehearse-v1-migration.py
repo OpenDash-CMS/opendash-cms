@@ -109,7 +109,8 @@ def rehearse(src, root, version):
     assert receipt.read_bytes() == original
     target = out / "database/opendash.sqlite"
     db = sqlite3.connect(target)
-    assert db.execute("SELECT version FROM _sqlx_migrations").fetchall() == [(1,)]
+    expected_versions = [(int(p.name[:4]),) for p in sorted((profiles["CMS"] / "migrations").glob("*.sql"))]
+    assert db.execute("SELECT version FROM _sqlx_migrations ORDER BY version").fetchall() == expected_versions
     assert db.execute("SELECT seq FROM sqlite_sequence WHERE name='content_entries'").fetchone() == (100,)
     assert db.execute("SELECT publication_status,has_been_published FROM content_entries WHERE id=3").fetchone() == ("draft", 1)
     db.execute("UPDATE content_entries SET title='Corrupted' WHERE id=2")

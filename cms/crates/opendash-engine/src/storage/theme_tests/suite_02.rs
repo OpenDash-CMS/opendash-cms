@@ -412,10 +412,15 @@ async fn migration_0063_clean_slate_and_restore_pre_v1_rejection() {
         "sqlite_schema count {schema_rows} > configured schema cap"
     );
     db.close().await;
+    let latest_ver = crate::storage::migrator()
+        .migrations
+        .last()
+        .unwrap()
+        .version;
     assert_eq!(
         crate::storage::restore::validate_restored_db_read_only(&db_path)
             .await
             .unwrap(),
-        1
+        latest_ver
     );
 }

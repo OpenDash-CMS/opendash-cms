@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 
 use opendash_core::commerce::ProductKind;
 use serde::{Deserialize, Serialize};
@@ -503,7 +503,7 @@ pub async fn quick_update_variant(
     .await?;
 
     let affected = HashSet::from([entry_id]);
-    recompute_product_meta_stock_in_conn(&mut tx, &affected, &BTreeMap::new()).await?;
+    recompute_product_meta_stock_in_conn(&mut tx, &affected).await?;
     tx.commit().await?;
     Ok(VariantQuickUpdateDto {
         variant_id,

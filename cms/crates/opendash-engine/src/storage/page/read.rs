@@ -102,6 +102,7 @@ pub(in crate::storage) const COMMERCE_BLOCKS: &[&str] = &[
     "core/product-gallery",
     "core/product-buy-box",
     "core/cart-badge",
+    "core/wishlist-badge",
     "core/mini-cart",
     "core/related-products",
     "core/product-reviews",

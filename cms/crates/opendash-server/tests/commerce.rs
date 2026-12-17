@@ -30,3 +30,7 @@ mod storefront_breadcrumbs;
 mod storefront_ux_and_media;
 #[path = "commerce/taxonomy_builder_hydration.rs"]
 mod taxonomy_builder_hydration;
+#[path = "commerce/wave3_helpers.rs"]
+mod wave3_helpers;
+#[path = "commerce/wave3_wishlist_flash_sales.rs"]
+mod wave3_wishlist_flash_sales;

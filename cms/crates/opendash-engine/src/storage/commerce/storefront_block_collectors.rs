@@ -142,6 +142,10 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
                             .and_then(Value::as_bool)
                             .or_else(|| props.get("on_sale").and_then(Value::as_bool))
                             .filter(|&flag| flag);
+                        let flash_sale_only = props
+                            .get("flash_sale_only")
+                            .and_then(Value::as_bool)
+                            .filter(|&flag| flag);
                         let limit = parse_int_prop(props, "limit", 8).clamp(1, 48);
                         let offset = parse_int_prop(props, "offset", 0).clamp(0, 200);
                         ProductCatalogQuery {
@@ -150,6 +154,7 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
                             sort: opt_trim_str(props, "sort"),
                             in_stock,
                             on_sale,
+                            flash_sale_only,
                             category_ids: extract_pos_id_vec(props, "category_ids"),
                             tag_ids: extract_pos_id_vec(props, "tag_ids"),
                             exclude_ids: extract_pos_id_vec(props, "exclude_ids"),

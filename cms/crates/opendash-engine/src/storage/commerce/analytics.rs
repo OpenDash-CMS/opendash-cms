@@ -149,11 +149,11 @@ pub async fn get_commerce_overview(
 
     let top_rows = sqlx::query(
         "SELECT oi.entry_id, oi.product_title_snapshot AS title,
-                COALESCE(SUM(oi.qty), 0) AS qty_sold,
+                COALESCE(SUM(MAX(0, oi.qty - oi.restocked_qty)), 0) AS qty_sold,
                 COALESCE(SUM(oi.line_total_minor), 0) AS revenue_minor
            FROM commerce_order_items oi
            JOIN commerce_orders o ON o.id = oi.order_id
-          WHERE o.payment_status IN ('paid', 'partially_refunded')
+          WHERE o.sales_counted = 1
             AND (? IS NULL OR o.created_at >= strftime('%Y-%m-%dT00:00:00Z', ?, 'unixepoch'))
           GROUP BY oi.entry_id, oi.product_title_snapshot
           ORDER BY qty_sold DESC, revenue_minor DESC

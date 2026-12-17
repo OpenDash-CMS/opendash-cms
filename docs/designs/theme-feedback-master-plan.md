@@ -89,9 +89,12 @@ Wave 2 (core/product-categories Media & Carousel Parity & Blueprint Term Portabi
         │
         ▼
 Wave 3 (Hybrid Wishlist, Client Compare, Quick View, Flash Sale & sold_count)
-  ├── W3.1: Hybrid Wishlist (localStorage + SQLite merge on /account) & Client Compare
-  ├── W3.2: Product Quick View Overlay (<dialog>)
-  └── W3.3: Commerce Flash Sale (atomic reservation/rollback/caps) & Order-Driven sold_count
+  ├── S01: Additive Migration (0002), V1 Conversion Alignment, Restore/Purge & Core DTOs
+  ├── S02: Order-Driven sold_count, Analytics Alignment & Admin Flash Sale CRUD + UI
+  ├── S03: Flash Sale Hydration, Facet Filtering, Atomic Checkout Reservation & Rollback
+  ├── S04: Hybrid Wishlist API, Customer Hint Cookie & Quick View / Batch Product JSON
+  ├── S05: Field Sets, core/wishlist-badge (#100), Block Renderers, L10n & Contracts
+  └── S06: Storefront ESM JS, Responsive CSS, Tailwind & End-to-End Verification
 ```
 
 ---
@@ -120,9 +123,9 @@ Wave 3 (Hybrid Wishlist, Client Compare, Quick View, Flash Sale & sold_count)
 
 ### Slice W3: Wave 3 — Hybrid Wishlist, Client Compare, Quick View, Flash Sale & Order-Driven `sold_count`
 
-- **Goal:** Add full-stack retail conversion mechanics (hybrid SQLite + `localStorage` Wishlist, client-side Compare, `<dialog>` Quick View, Flash Sale campaign windows/quotas, and transactional `sold_count`). Will be detailed in a dedicated Wave 3 design document (`docs/designs/theme-feedback-wave3.md`) prior to implementation.
+- **Goal:** Detailed in [`theme-feedback-wave3.md`](theme-feedback-wave3.md): add full-stack retail conversion mechanics (hybrid SQLite + `localStorage` Wishlist, client-side Compare, `<dialog>` Quick View, Flash Sale campaign windows/quotas, and transactional `sold_count`).
 - **Dependencies:** `Slice W2` (uses Wave 2 slider/modal/card primitives and conditional runtime bundle loader).
-- **File Ownership:** `cms/crates/opendash-engine/src/storage/migrations/`, `cms/crates/opendash-engine/src/storage/commerce/`, `cms/crates/opendash-engine/src/page/blocks_commerce/`, `cms/crates/opendash-server/src/routes/commerce/`, `cms/admin/src/public-blocks/`, `cms/admin/src/tailwind-public.css`, `cms/crates/opendash-server/src/builtin_themes/`, `cms/contracts/core-catalog.json`, `cms/l10n/`.
+- **File Ownership:** Full exact file list defined per slice (`S01`–`S06`) and in `Target Files to Create / Modify` of [`theme-feedback-wave3.md`](theme-feedback-wave3.md).
 - **Acceptance Criteria:**
   - **Flash Sale concurrency & caps:** Checkout uses `BEGIN IMMEDIATE` atomic reservation against campaign quota + stock, rolls back cleanly on expired/cancelled/failed payments, and enforces per-customer quantity caps under concurrent test load.
   - **Wishlist security & idempotency:** `/account` sync merges guest `localStorage` items via CSRF-protected `POST` inside `AdmittedMutation`, deduplicates `(customer_id, product_id, variant_id)`, and enforces a 100-item per-account ceiling.
@@ -138,7 +141,7 @@ Wave 3 (Hybrid Wishlist, Client Compare, Quick View, Flash Sale & sold_count)
 | Design Docs (All Waves) | `python cms/scripts/check-plans.py` ; `git diff --check` | Clean markdown links, valid EGM slices, zero whitespace errors, strict public-repo privacy hygiene. |
 | Wave 1 | `cargo test --workspace` ; `node cms/admin/scripts/test-public-blocks-js.mjs` ; `npm --prefix cms/admin run build:public-css` & `build:public-js` | All Rust unit/integration suites + public JS tests pass; regenerated public assets committed cleanly; zero DB migrations. |
 | Wave 2 | `cargo test --locked` (commerce + ops + changed workspace) ; `node cms/admin/scripts/test-public-commerce-js.mjs` ; `python cms/scripts/check-studio-blocks.py` ; `npm --prefix cms/admin run build:public-tailwind` & `typecheck` | Category slider/grid/thumbnails & Blueprint `terms[]` seeding verified; contracts/l10n/Tailwind rebuilt & synced. |
-| Wave 3 | `cargo test --workspace` ; `python cms/scripts/check-v1-migration-profiles.py` ; concurrency & CSRF integration tests | Additive migrations compatible across all V1 profiles; Flash Sale atomic reservation & Wishlist merge invariants hold. |
+| Wave 3 | `cargo test --workspace` ; `python cms/scripts/check-v1-migration-profiles.py` ; `python cms/scripts/check-studio-blocks.py` ; `python cms/scripts/check-standards.py` ; `node cms/scripts/check-i18n.mjs --strict` ; `node --test cms/admin/scripts/test-public-commerce-js.mjs` ; `npm --prefix cms/admin run build:public-tailwind` & `build` | Additive `0002` migration & `100` core blocks (`core/wishlist-badge`) verified across V1 profiles; Flash Sale atomic reservation/rollback, `sold_count`, Wishlist CSRF/merge, Quick View & Compare invariants hold. |
 
 ---
 
@@ -157,5 +160,6 @@ Wave 3 (Hybrid Wishlist, Client Compare, Quick View, Flash Sale & sold_count)
 
 - [Wave 1 Detailed Design Specification (`theme-feedback-wave1`)](theme-feedback-wave1.md)
 - [Wave 2 Detailed Design Specification (`theme-feedback-wave2`)](theme-feedback-wave2.md)
+- [Wave 3 Detailed Design Specification (`theme-feedback-wave3`)](theme-feedback-wave3.md)
 - [EGM Design Document Sitemap](SITEMAP.md)
 - [M8 Writer & Transaction Inventory](../contracts/M8_WRITER_INVENTORY.md)

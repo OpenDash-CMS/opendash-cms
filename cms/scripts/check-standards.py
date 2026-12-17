@@ -93,6 +93,9 @@ PUBLIC_COMMERCE_MUTATIONS = {
     'crate::routes::commerce::public_checkout::lookup_public_order_handler',
     'crate::routes::commerce::public_downloads::claim_download_handler',
     'crate::routes::commerce::public_account::put_account_addresses_handler',
+    'crate::routes::commerce::public_wishlist::add_wishlist_item_handler',
+    'crate::routes::commerce::public_wishlist::remove_wishlist_item_handler',
+    'crate::routes::commerce::public_wishlist::merge_wishlist_handler',
     'crate::routes::commerce::public_reviews::post_product_review_handler',
 }
 PUBLIC_COMMERCE_GUARD_HELPER = (

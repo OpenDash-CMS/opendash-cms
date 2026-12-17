@@ -1,11 +1,16 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
-use opendash_core::commerce::{CurrencyConfig, ProductKind, format_money};
+use opendash_core::commerce::{
+    ActiveFlashSaleVariantDto, CurrencyConfig, ProductKind, format_money,
+};
 use serde::{Deserialize, Serialize};
 use sqlx::{QueryBuilder, Row, Sqlite, SqliteConnection, SqlitePool};
 
 use crate::{auth::current_time_secs, error::ApiResult};
 
+use super::flash_sale_hydrate::{
+    apply_flash_sales_to_product_view_in_conn, build_variant_view, load_card_products_in_conn,
+};
 use super::media_url_for_id;
 use super::product_media::{
     collect_summary_row_media_candidates, extract_featured_image_id,
@@ -20,9 +25,7 @@ use super::storefront_enrich::{
     plain_excerpt_from_values, resolve_product_urls_in_conn,
 };
 pub use super::storefront_filters::ProductCatalogQuery;
-use super::storefront_filters::{
-    prepare_product_filters, product_order_clause, push_product_where,
-};
+use super::storefront_filters::{prepare_product_filters, push_product_order, push_product_where};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProductVariantView {
@@ -34,6 +37,10 @@ pub struct ProductVariantView {
     pub option3: Option<String>,
     pub price_minor: i64,
     pub price_formatted: String,
+    #[serde(default)]
+    pub regular_price_minor: Option<i64>,
+    #[serde(default)]
+    pub regular_price_formatted: Option<String>,
     pub compare_at_minor: Option<i64>,
     pub compare_at_formatted: Option<String>,
     #[serde(default)]
@@ -44,6 +51,8 @@ pub struct ProductVariantView {
     pub image_media_id: Option<String>,
     pub image_url: Option<String>,
     pub is_default: bool,
+    #[serde(default)]
+    pub active_flash_sale: Option<ActiveFlashSaleVariantDto>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -59,6 +68,8 @@ pub struct ProductView {
     pub price_min_minor: i64,
     pub price_max_minor: i64,
     pub price_formatted: String,
+    #[serde(default)]
+    pub regular_price_min_minor: Option<i64>,
     pub compare_at_min_minor: Option<i64>,
     pub compare_at_formatted: Option<String>,
     #[serde(default)]
@@ -69,12 +80,16 @@ pub struct ProductView {
     pub review_count: i64,
     pub in_stock: bool,
     pub total_stock: i64,
+    #[serde(default)]
+    pub sales_count: i64,
     pub gallery_urls: Vec<String>,
     pub thumbnail_url: Option<String>,
     pub options: Vec<ProductOptionView>,
     pub variants: Vec<ProductVariantView>,
     pub categories: Vec<ProductTermChip>,
     pub tags: Vec<ProductTermChip>,
+    #[serde(default)]
+    pub active_flash_sale: Option<ActiveFlashSaleVariantDto>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -90,6 +105,10 @@ pub struct ProductSummaryView {
     pub price_min_minor: i64,
     pub price_max_minor: i64,
     pub price_formatted: String,
+    #[serde(default)]
+    pub regular_price_min_minor: Option<i64>,
+    #[serde(default)]
+    pub regular_price_min_formatted: Option<String>,
     pub compare_at_min_minor: Option<i64>,
     pub compare_at_formatted: Option<String>,
     #[serde(default)]
@@ -106,6 +125,8 @@ pub struct ProductSummaryView {
     pub thumbnail_url: Option<String>,
     pub default_variant_id: Option<i64>,
     pub variant_count: i64,
+    #[serde(default)]
+    pub active_flash_sale: Option<ActiveFlashSaleVariantDto>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -191,7 +212,6 @@ pub async fn query_public_products_in_conn(
         push_product_where(&mut count_qb, &filters);
         let total: i64 = count_qb.build_query_scalar().fetch_one(&mut *conn).await?;
 
-        let order_clause = product_order_clause(q.sort.as_deref());
         let mut list_qb = QueryBuilder::<Sqlite>::new(
             "SELECT e.id, e.locale, e.title, e.slug, e.values_json,
                     pm.product_kind, pm.price_min_minor, pm.price_max_minor, pm.compare_at_min_minor,
@@ -203,8 +223,8 @@ pub async fn query_public_products_in_conn(
                JOIN commerce_product_meta pm ON pm.entry_id = e.id",
         );
         push_product_where(&mut list_qb, &filters);
+        push_product_order(&mut list_qb, q.sort.as_deref(), &filters.now_iso);
         list_qb
-            .push(order_clause)
             .push(" LIMIT ")
             .push_bind(limit)
             .push(" OFFSET ")
@@ -264,7 +284,7 @@ pub async fn get_product_view_for_entry_in_conn(
     let row = sqlx::query(
         "SELECT e.id, e.locale, e.title, e.slug, e.values_json,
                 pm.product_kind, pm.price_min_minor, pm.price_max_minor, pm.compare_at_min_minor,
-                pm.in_stock, pm.total_stock, pm.gallery_json
+                pm.in_stock, pm.total_stock, pm.sales_count, pm.gallery_json
            FROM content_entries e
            JOIN commerce_product_meta pm ON pm.entry_id = e.id
           WHERE e.id = ?
@@ -348,7 +368,7 @@ pub async fn get_product_view_for_entry_in_conn(
 
     let mut variants = Vec::with_capacity(var_rows.len());
     for vr in var_rows {
-        variants.push(variant_view(&vr, &currency, &active_media)?);
+        variants.push(build_variant_view(&vr, &currency, &active_media)?);
     }
 
     let (categories, tags) = load_product_terms_in_conn(conn, entry_id).await?;
@@ -371,6 +391,7 @@ pub async fn get_product_view_for_entry_in_conn(
         excerpt: plain_excerpt_from_values(&vals_json),
         product_kind: ProductKind::from_db(&kind_raw).unwrap_or(ProductKind::Simple),
         price_formatted: format_price_range(pmin, pmax, &currency),
+        regular_price_min_minor: None,
         compare_at_formatted: cmp.map(|v| format_money(v, &currency)),
         discount_percent: compute_discount_percent(pmin, cmp),
         rating_avg: None,
@@ -381,13 +402,16 @@ pub async fn get_product_view_for_entry_in_conn(
         compare_at_min_minor: cmp,
         in_stock: r.try_get::<i64, _>("in_stock")? != 0,
         total_stock: r.try_get("total_stock")?,
+        sales_count: r.try_get("sales_count")?,
         gallery_urls,
         thumbnail_url,
         options,
         variants,
         categories,
         tags,
+        active_flash_sale: None,
     };
+    apply_flash_sales_to_product_view_in_conn(conn, &mut pv).await?;
     enrich_product_view_reviews_in_conn(conn, &mut pv).await?;
     Ok(Some(pv))
 }
@@ -429,152 +453,10 @@ pub async fn get_public_product_by_slug_or_id(
     get_public_product_view_in_conn(conn, eid, locale, None).await
 }
 
-// One batch for the already authorized public summaries. Never accept arbitrary IDs here.
 pub(super) async fn load_card_products(
     conn: &mut SqliteConnection,
     summaries: &std::collections::BTreeMap<i64, &ProductSummaryView>,
     out: &mut std::collections::BTreeMap<i64, ProductView>,
 ) -> ApiResult<()> {
-    if summaries.is_empty() {
-        return Ok(());
-    }
-    let mut sql = QueryBuilder::<Sqlite>::new(
-        "SELECT v.*,pm.gallery_json,e.values_json, COALESCE((SELECT SUM(r.qty) FROM commerce_inventory_reservations r WHERE r.variant_id=v.id AND r.order_id IS NULL AND r.expires_at > ",
-    );
-    sql.push_bind(current_time_secs()).push("),0) AS active_holds FROM commerce_variants v JOIN commerce_product_meta pm ON pm.entry_id=v.entry_id JOIN content_entries e ON e.id=v.entry_id WHERE v.entry_id IN (");
-    let mut list = sql.separated(",");
-    for id in summaries.keys() {
-        list.push_bind(*id);
-    }
-    sql.push(") ORDER BY v.entry_id,v.position,v.id");
-    let rows = sql.build().fetch_all(&mut *conn).await?;
-    let mut media_candidates = Vec::new();
-    for row in &rows {
-        if let Ok(vals) = row.try_get::<String, _>("values_json")
-            && let Some(id) = extract_featured_image_id(&vals)
-        {
-            media_candidates.push(id);
-        }
-        if let Ok(gal) = row.try_get::<String, _>("gallery_json") {
-            media_candidates.extend(parse_gallery_media_ids(&gal));
-        }
-        if let Ok(Some(vid_img)) = row.try_get::<Option<String>, _>("image_media_id") {
-            media_candidates.push(vid_img);
-        }
-    }
-    let active_media = filter_active_media_ids_in_conn(conn, &media_candidates).await?;
-
-    let mut products = std::collections::BTreeMap::new();
-    for row in rows {
-        let id: i64 = row.try_get("entry_id")?;
-        let Some(item) = summaries.get(&id) else {
-            continue;
-        };
-        let v = variant_view(&row, &item.currency, &active_media)?;
-        let initial_media = if !products.contains_key(&id) {
-            let gallery = parse_gallery_media_ids(row.try_get::<&str, _>("gallery_json")?);
-            let featured = extract_featured_image_id(row.try_get::<&str, _>("values_json")?);
-            let gallery_urls: Vec<String> =
-                merge_product_media_ids(featured.as_deref(), &gallery, &active_media)
-                    .into_iter()
-                    .filter_map(|x| media_url_for_id(Some(&x)))
-                    .collect();
-            let thumbnail_url = gallery_urls
-                .first()
-                .cloned()
-                .or_else(|| item.thumbnail_url.clone());
-            Some((gallery_urls, thumbnail_url))
-        } else {
-            None
-        };
-        let product = products.entry(id).or_insert_with(|| {
-            let (gallery_urls, thumbnail_url) = initial_media.expect("initialized");
-            ProductView {
-                entry_id: id,
-                locale: item.locale.clone(),
-                title: item.title.clone(),
-                slug: item.slug.clone(),
-                url: item.url.clone(),
-                excerpt: item.excerpt.clone(),
-                product_kind: item.product_kind.clone(),
-                currency: item.currency.clone(),
-                price_min_minor: item.price_min_minor,
-                price_max_minor: item.price_max_minor,
-                price_formatted: item.price_formatted.clone(),
-                compare_at_min_minor: item.compare_at_min_minor,
-                compare_at_formatted: item.compare_at_formatted.clone(),
-                discount_percent: item.discount_percent,
-                rating_avg: item.rating_avg,
-                review_count: item.review_count,
-                in_stock: item.in_stock,
-                total_stock: item.total_stock,
-                gallery_urls,
-                thumbnail_url,
-                options: vec![],
-                variants: vec![],
-                categories: vec![],
-                tags: vec![],
-            }
-        });
-        product.variants.push(v);
-    }
-    let mut sql = QueryBuilder::<Sqlite>::new(
-        "SELECT entry_id,name,position,values_json FROM commerce_product_options WHERE entry_id IN (",
-    );
-    let mut list = sql.separated(",");
-    for id in summaries.keys() {
-        list.push_bind(*id);
-    }
-    sql.push(") ORDER BY entry_id,position");
-    for row in sql.build().fetch_all(&mut *conn).await? {
-        let id: i64 = row.try_get("entry_id")?;
-        if let Some(p) = products.get_mut(&id) {
-            p.options.push(ProductOptionView {
-                name: row.try_get("name")?,
-                position: row.try_get("position")?,
-                values: serde_json::from_str(row.try_get("values_json")?).unwrap_or_default(),
-            });
-        }
-    }
-    for (id, p) in products {
-        out.entry(id).or_insert(p);
-    }
-    Ok(())
-}
-
-fn variant_view(
-    vr: &sqlx::sqlite::SqliteRow,
-    currency: &CurrencyConfig,
-    active_media: &HashSet<String>,
-) -> ApiResult<ProductVariantView> {
-    let track = vr.try_get::<i64, _>("track_inventory")? != 0;
-    let avail = (vr.try_get::<i64, _>("stock_qty")? - vr.try_get::<i64, _>("active_holds")?).max(0);
-    let p = vr.try_get("price_minor")?;
-    let cmp: Option<i64> = vr.try_get("compare_at_minor")?;
-    let raw_img_id: Option<String> = vr.try_get("image_media_id")?;
-    let img_id = raw_img_id.and_then(|s| {
-        let trimmed = s.trim();
-        (crate::storage::media::valid_media_id(trimmed) && active_media.contains(trimmed))
-            .then(|| trimmed.to_owned())
-    });
-    let img_url = media_url_for_id(img_id.as_deref());
-    Ok(ProductVariantView {
-        id: vr.try_get("id")?,
-        sku: vr.try_get("sku")?,
-        title: vr.try_get("title")?,
-        option1: vr.try_get("option1")?,
-        option2: vr.try_get("option2")?,
-        option3: vr.try_get("option3")?,
-        price_minor: p,
-        price_formatted: format_money(p, currency),
-        compare_at_minor: cmp,
-        compare_at_formatted: cmp.map(|v| format_money(v, currency)),
-        discount_percent: compute_discount_percent(p, cmp),
-        track_inventory: track,
-        in_stock: !track || avail > 0,
-        available_qty: if track { avail } else { 999 },
-        image_media_id: img_id,
-        image_url: img_url,
-        is_default: vr.try_get::<i64, _>("is_default")? != 0,
-    })
+    load_card_products_in_conn(conn, summaries, out).await
 }

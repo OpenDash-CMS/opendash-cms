@@ -102,6 +102,7 @@ pub async fn transition_order_fulfillment(
         FulfillmentStatus::Cancelled | FulfillmentStatus::Returned
     ) {
         revoke_order_download_grants_in_tx(&mut tx, order_id).await?;
+        super::release_order_flash_sale_allocations_in_tx(&mut tx, order_id).await?;
     }
 
     sqlx::query(
@@ -119,6 +120,8 @@ pub async fn transition_order_fulfillment(
     .bind(order_id)
     .execute(&mut *tx)
     .await?;
+
+    super::sync_order_sales_count_in_tx(&mut tx, order_id).await?;
 
     let msg = format!(
         "Trạng thái xử lý đơn chuyển từ '{}' sang '{}'{}",
@@ -200,7 +203,7 @@ pub async fn transition_order_payment(
 ) -> ApiResult<OrderTransitionOutcome> {
     let mut tx = crate::storage::taxonomy::begin_admin_write(db, actor, false).await?;
     let row = sqlx::query(
-        "SELECT payment_status, payment_method, total_minor, version FROM commerce_orders WHERE id = ?",
+        "SELECT payment_status, fulfillment_status, payment_method, total_minor, version FROM commerce_orders WHERE id = ?",
     )
     .bind(order_id)
     .fetch_optional(&mut *tx)
@@ -215,15 +218,26 @@ pub async fn transition_order_payment(
     }
     let from = PaymentStatus::from_db(&row.try_get::<String, _>("payment_status")?)
         .map_err(ApiError::internal)?;
+    let ful_raw: String = row.try_get("fulfillment_status")?;
     let total_minor: i64 = row.try_get("total_minor")?;
     let payment_method: String = row.try_get("payment_method")?;
     let (to, pay_row_status, rec_amount) = match input.action {
         PaymentAction::MarkPaid => {
+            if matches!(ful_raw.as_str(), "cancelled" | "returned") {
+                return Err(ApiError::conflict(
+                    "invalid_payment_transition: Chuyển trạng thái thanh toán không hợp lệ.",
+                ));
+            }
             let amt = input.amount_minor.unwrap_or(total_minor).max(0);
             validate_payment_transition(from, PaymentStatus::Paid).map_err(ApiError::conflict)?;
             (PaymentStatus::Paid, "succeeded", amt)
         }
         PaymentAction::MarkFailed => {
+            if matches!(ful_raw.as_str(), "cancelled" | "returned") {
+                return Err(ApiError::conflict(
+                    "invalid_payment_transition: Chuyển trạng thái thanh toán không hợp lệ.",
+                ));
+            }
             let amt = input.amount_minor.unwrap_or(total_minor).max(0);
             validate_payment_transition(from, PaymentStatus::Failed).map_err(ApiError::conflict)?;
             (PaymentStatus::Failed, "failed", amt)
@@ -323,7 +337,10 @@ pub async fn transition_order_payment(
         issued_grants = grants;
     } else if to == PaymentStatus::Refunded {
         revoke_order_download_grants_in_tx(&mut tx, order_id).await?;
+        super::release_order_flash_sale_allocations_in_tx(&mut tx, order_id).await?;
     }
+
+    super::sync_order_sales_count_in_tx(&mut tx, order_id).await?;
 
     let detail = load_order_detail_in_conn(&mut tx, order_id).await?;
     let downloads_claim_url = if !issued_grants.is_empty() {

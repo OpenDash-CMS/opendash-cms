@@ -7697,6 +7697,38 @@
       "consumer": "cms/crates/opendash-server/src/cli/migrate_v1.rs",
       "kind": "rust-error",
       "source": "Err(\"invalid_invocation\""
+    },
+    {
+      "id": "f3b83709bcf572a31ec3d819",
+      "disposition": "authored",
+      "reason": "User-authored flash sale campaign display name rendered directly in Admin table.",
+      "consumer": "cms/admin/src/features/commerce/CommerceFlashSalesPage.tsx",
+      "kind": "metadata-sink",
+      "source": "c.name"
+    },
+    {
+      "id": "7a71a40d81a9921b8123619a",
+      "disposition": "technical",
+      "reason": "Technical URL slug pattern example.",
+      "consumer": "cms/admin/src/features/commerce/FlashSaleEditorForm.tsx",
+      "kind": "jsx-attribute",
+      "source": "placeholder=\"weekend-flash-deal\""
+    },
+    {
+      "id": "80fa068f00369472459552b2",
+      "disposition": "authored",
+      "reason": "Merchant-authored catalog product title displayed in variant picker.",
+      "consumer": "cms/admin/src/features/commerce/FlashSaleEditorForm.tsx",
+      "kind": "metadata-sink",
+      "source": "p.title"
+    },
+    {
+      "id": "3825f6dec02ef3722101b5a7",
+      "disposition": "authored",
+      "reason": "Merchant-authored variant title displayed in variant picker.",
+      "consumer": "cms/admin/src/features/commerce/FlashSaleEditorForm.tsx",
+      "kind": "metadata-sink",
+      "source": "v.title"
     }
   ]
 }
