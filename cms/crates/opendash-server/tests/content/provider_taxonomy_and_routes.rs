@@ -1999,8 +1999,12 @@ async fn c4_upgrade_0040_to_0041_keeps_published_routes_site_choices_and_history
             .fetch_one(&db)
             .await
             .unwrap();
-    // Verify squashed V1 baseline version = 1 alongside preserved route claims/redirects.
-    assert_eq!(migration_version, 1);
+    let expected_ver = opendash_engine::storage::migrator()
+        .migrations
+        .last()
+        .unwrap()
+        .version;
+    assert_eq!(migration_version, expected_ver);
     let defaults: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM provider_rewrite_defaults")
         .fetch_one(&db)
         .await

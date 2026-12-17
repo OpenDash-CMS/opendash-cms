@@ -246,7 +246,12 @@ async fn upgrade_from_0031_preserves_data_and_startup_marks_inflight_jobs_interr
         .fetch_one(&pre_pool)
         .await
         .expect("max pre version");
-    assert_eq!(max_pre, 1);
+    let expected_ver = opendash_engine::storage::migrator()
+        .migrations
+        .last()
+        .unwrap()
+        .version;
+    assert_eq!(max_pre, expected_ver);
     pre_pool.close().await;
 
     let mut server = RunningServer::start(&site_root, Some(&db_path)).await;

@@ -40,7 +40,7 @@ pub(crate) fn profile(v: i64) -> Result<Profile> {
 }
 pub(crate) fn baseline() -> Result<String> {
     let m = &super::migrator().migrations;
-    require(m.len() == 1 && m[0].version == 1, "baseline_drift")?;
+    require(!m.is_empty() && m[0].version == 1, "baseline_drift")?;
     Ok(m[0].checksum.iter().map(|b| format!("{b:02x}")).collect())
 }
 
@@ -92,7 +92,12 @@ pub(crate) async fn inspect(
     let mut c = readonly(&file).await?;
     let (n,latest,width):(i64,i64,i64)=sqlx::query_as("SELECT count(*),coalesce(max(version),0),coalesce(max(length(checksum)),0) FROM _sqlx_migrations").fetch_one(&mut c).await.map_err(|_|"unknown_ledger")?;
     require(n > 0 && n <= 83 && width == 48, "ledger_limit")?;
-    if latest == 1 {
+    let latest_v1 = super::migrator()
+        .migrations
+        .last()
+        .map(|m| m.version)
+        .unwrap_or(1);
+    if (1..=latest_v1).contains(&latest) {
         integrity(&mut c).await?;
         super::restore::validate_restored_db_read_only(&file)
             .await

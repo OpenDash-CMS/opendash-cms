@@ -13,12 +13,13 @@ async fn migration_0060_fresh_and_baseline_upgrade_and_restore_validation() {
     let fresh_db = tmp.path().join("fresh.sqlite");
     let pool = crate::storage::init_db(&fresh_db).await.unwrap();
 
+    let latest_ver = crate::storage::migrator().migrations.last().unwrap().version;
     let max_ver: i64 =
         sqlx::query_scalar("SELECT MAX(version) FROM _sqlx_migrations WHERE success = 1")
             .fetch_one(&pool)
             .await
             .unwrap();
-    assert_eq!(max_ver, 1);
+    assert_eq!(max_ver, latest_ver);
 
     let obj_count: i64 =
         sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'")
@@ -84,7 +85,7 @@ async fn migration_0060_fresh_and_baseline_upgrade_and_restore_validation() {
             .fetch_one(&up_pool)
             .await
             .unwrap();
-    assert_eq!(up_ver, 1);
+    assert_eq!(up_ver, latest_ver);
     let up_objs: i64 =
         sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'")
             .fetch_one(&up_pool)
@@ -128,12 +129,12 @@ async fn migration_0060_fresh_and_baseline_upgrade_and_restore_validation() {
     let ro_ver = crate::storage::restore::validate_restored_db_read_only(&up_db)
         .await
         .unwrap();
-    assert_eq!(ro_ver, 1);
+    assert_eq!(ro_ver, latest_ver);
 
     let rebased_ver = crate::storage::restore::validate_and_rebase_copy(&up_db)
         .await
         .unwrap();
-    assert_eq!(rebased_ver, 1);
+    assert_eq!(rebased_ver, latest_ver);
 
     let verify_pool = SqlitePool::connect_with(SqliteConnectOptions::new().filename(&up_db))
         .await

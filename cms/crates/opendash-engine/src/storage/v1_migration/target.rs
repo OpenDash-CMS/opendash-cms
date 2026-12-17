@@ -107,8 +107,9 @@ pub(crate) async fn verify(version: i64, source: &Path, root: &Path) -> Result<(
     let file = root.join(DB);
     let mut dst = readonly(&file).await?;
     integrity(&mut dst).await?;
+    let expected_count = storage::migrator().migrations.len() as i64;
     require(
-        number(&mut dst, "SELECT count(*) FROM _sqlx_migrations".into()).await? == 1,
+        number(&mut dst, "SELECT count(*) FROM _sqlx_migrations".into()).await? == expected_count,
         "ledger_count",
     )?;
     storage::restore::validate_restored_db_read_only(&file)

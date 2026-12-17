@@ -128,7 +128,15 @@ async fn upgrade_0081_to_0084_preserves_existing_data_and_adds_commerce_tables()
     .unwrap()
     .try_get("v")
     .unwrap();
-    assert_eq!(max_ver, 1, "expected v1 baseline version 1, got {max_ver}");
+    let expected_ver = opendash_engine::storage::migrator()
+        .migrations
+        .last()
+        .unwrap()
+        .version;
+    assert_eq!(
+        max_ver, expected_ver,
+        "expected latest compiled version {expected_ver}, got {max_ver}"
+    );
 }
 
 #[tokio::test]

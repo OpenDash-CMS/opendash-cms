@@ -158,6 +158,39 @@ pub fn normalize_phone(raw: &str) -> Result<String, &'static str> {
     Ok(clean)
 }
 
+/// Normalizes buyer phone input into a canonical digit key (`84...` for VN mobile prefixes)
+/// so `+8490...`, `008490...`, `8490...`, and `090...` map to the same customer cap key.
+pub fn canonical_phone_key(raw: &str) -> String {
+    let digits: String = raw
+        .trim()
+        .bytes()
+        .filter(u8::is_ascii_digit)
+        .map(char::from)
+        .collect();
+    if digits.is_empty() {
+        return String::new();
+    }
+    let stripped = if digits.starts_with("00") && digits.len() > 8 {
+        &digits[2..]
+    } else {
+        digits.as_str()
+    };
+    let bytes = stripped.as_bytes();
+    if bytes.len() == 10
+        && bytes[0] == b'0'
+        && matches!(bytes[1], b'3' | b'5' | b'7' | b'8' | b'9')
+    {
+        return format!("84{}", &stripped[1..]);
+    }
+    if bytes.len() == 12
+        && stripped.starts_with("840")
+        && matches!(bytes[3], b'3' | b'5' | b'7' | b'8' | b'9')
+    {
+        return format!("84{}", &stripped[3..]);
+    }
+    stripped.to_owned()
+}
+
 pub fn validate_tracking_url(raw: &str) -> Result<String, &'static str> {
     let trimmed = raw.trim();
     let parsed = url::Url::parse(trimmed).map_err(|_| "URL theo dõi vận đơn không hợp lệ.")?;
@@ -305,5 +338,11 @@ mod tests {
         );
         assert!(validate_tracking_url("javascript:alert(1)").is_err());
         assert!(validate_tracking_url("https://track.example.com/123").is_ok());
+        assert_eq!(canonical_phone_key("0901 234 567"), "84901234567");
+        assert_eq!(canonical_phone_key("+84 901-234-567"), "84901234567");
+        assert_eq!(canonical_phone_key("0084901234567"), "84901234567");
+        assert_eq!(canonical_phone_key("+84 0901 234 567"), "84901234567");
+        assert_eq!(canonical_phone_key("+1 (415) 555-0100"), "14155550100");
+        assert_eq!(canonical_phone_key("   "), "");
     }
 }

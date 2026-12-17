@@ -98,5 +98,15 @@ pub async fn sanitize_restored_commerce_in_conn(conn: &mut SqliteConnection) -> 
             .execute(&mut *conn)
             .await?;
     }
+    let has_flash_sale_reservations: i64 = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'commerce_flash_sale_reservations')",
+    )
+    .fetch_one(&mut *conn)
+    .await?;
+    if has_flash_sale_reservations != 0 {
+        sqlx::query("DELETE FROM commerce_flash_sale_reservations")
+            .execute(&mut *conn)
+            .await?;
+    }
     Ok(())
 }

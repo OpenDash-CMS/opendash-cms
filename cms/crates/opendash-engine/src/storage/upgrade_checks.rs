@@ -63,8 +63,8 @@ pub fn verify_db_compat_with_manifest_versions(
             return Err("Database _sqlx_migrations ledger is empty.".to_owned());
         }
 
-        let is_v1_baseline = expected_versions.len() == 1 && expected_versions.contains(&1);
-        let baseline_checksum = is_v1_baseline
+        let has_v1_baseline = expected_versions.contains(&1);
+        let baseline_checksum = has_v1_baseline
             .then(|| super::migrator().migrations.first())
             .flatten()
             .filter(|m| m.version == 1)
@@ -108,7 +108,7 @@ pub fn verify_db_compat_with_manifest_versions(
             ));
         }
         if !incompatible_versions.is_empty() {
-            if is_v1_baseline {
+            if has_v1_baseline && incompatible_versions.iter().any(|&v| v >= 72) {
                 return Err(format!(
                     "Database contains pre-V1 squashed schema versions {:?} incompatible with V1 baseline migration 0001_v1_baseline (re-initialize a clean site root and re-import via Blueprint).",
                     incompatible_versions
@@ -162,10 +162,14 @@ mod tests {
             pool.close().await;
         });
 
-        let expected = BTreeSet::from([1i64]);
+        let expected: BTreeSet<i64> = super::super::migrator()
+            .migrations
+            .iter()
+            .map(|m| m.version)
+            .collect();
         let ok = verify_db_compat_with_manifest_versions(&db_path, &expected).unwrap();
-        assert_eq!(ok.checked_versions, 1);
-        assert_eq!(ok.max_applied_version, 1);
+        assert_eq!(ok.checked_versions, expected.len());
+        assert_eq!(ok.max_applied_version, *expected.last().unwrap());
 
         // Simulated pre-squash v2 migration present -> clean-break error
         rt.block_on(async {

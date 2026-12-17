@@ -414,6 +414,21 @@ pub async fn delete_customer(db: &SqlitePool, id: i64) -> ApiResult<bool> {
         .execute(&mut *tx)
         .await?;
     }
+    let has_flash_allocs: i64 = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'commerce_flash_sale_allocations')",
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    if has_flash_allocs != 0 {
+        sqlx::query(
+            "UPDATE commerce_flash_sale_allocations
+                SET buyer_phone_key = '', buyer_email = NULL
+              WHERE customer_id = ?",
+        )
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
+    }
     let res = sqlx::query("DELETE FROM customers WHERE id = ?")
         .bind(id)
         .execute(&mut *tx)
