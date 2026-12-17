@@ -7,25 +7,8 @@ import { useI18n } from '../../i18n/index.tsx';
 import { FIELD_CONTROL_GRID_CLASS, fieldInputClass, useFieldVariant } from '../fieldControlTheme.ts';
 import { CORE_ICON_MAP } from '../icons.ts';
 import type { FieldSpec } from '../types.ts';
+import { parseColorHexAlpha } from '../colorFormat.ts';
 import { FieldLabelHeader } from './BasicControls.tsx';
-function splitHexAlpha(raw: string): { rgbHex: string; alpha: number } | null {
-  if (/^#[0-9a-fA-F]{6}$/.test(raw)) {
-    return { rgbHex: raw.toLowerCase(), alpha: 255 };
-  }
-  if (/^#[0-9a-fA-F]{8}$/.test(raw)) {
-    return {
-      rgbHex: raw.slice(0, 7).toLowerCase(),
-      alpha: Number.parseInt(raw.slice(7, 9), 16),
-    };
-  }
-  if (/^#[0-9a-fA-F]{3}$/.test(raw)) {
-    const r = raw[1];
-    const g = raw[2];
-    const b = raw[3];
-    return { rgbHex: `#${r}${r}${g}${g}${b}${b}`.toLowerCase(), alpha: 255 };
-  }
-  return null;
-}
 
 export const ColorControl: React.FC<{
   field: FieldSpec;
@@ -37,13 +20,14 @@ export const ColorControl: React.FC<{
   const id = useId();
   const variant = useFieldVariant();
   const strVal = typeof value === 'string' ? value : '';
-  const parsedAlpha = field.allow_alpha ? splitHexAlpha(strVal) : null;
+  const allowAlpha = Boolean(field.allow_alpha);
+  const parsedAlpha = allowAlpha ? parseColorHexAlpha(strVal) : null;
 
   return (
     <ColorSwatchControl
       id={id}
       label={metadataLabel(field, 'label', field.label)}
-      allowAlpha={field.allow_alpha}
+      allowAlpha={allowAlpha}
       value={strVal}
       disabled={disabled}
       variant={variant}

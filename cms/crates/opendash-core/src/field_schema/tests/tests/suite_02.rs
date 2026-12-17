@@ -249,8 +249,29 @@ fn validates_email_url_date_time_color_safely() {
     );
     assert_eq!(parse_time_seconds("01:02"), parse_time_seconds("01:02:00"));
     assert!(valid_color_value("var(--od-token-primary)"));
+    assert!(valid_color_value("var(--od-token-muted)"));
     assert!(valid_color_value("#123456aa"));
-    assert!(!valid_color_value("rgb(1,2,3)"));
+    assert!(valid_color_value("rgb(1,2,3)"));
+    assert!(valid_color_value("RGB(0, 128, 255)"));
+    assert!(valid_color_value("rgba(31, 31, 31, 0.25)"));
+    assert!(valid_color_value("RGBA(0,0,0,.5)"));
+    assert!(valid_color_value("rgba(255, 255, 255, 1.0000)"));
+    assert!(valid_color_value("rgba(0, 0, 0, 0)"));
+    assert!(valid_color_value("rgba(0, 0, 0, 1)"));
+    assert!(!valid_color_value("rgb (0, 0, 0)"));
+    assert!(!valid_color_value(" rgba(0, 0, 0, 0.5)"));
+    assert!(!valid_color_value("rgba(0, 0, 0, 0.5) "));
+    assert!(!valid_color_value("rgba(0,\t0, 0, 0.5)"));
+    assert!(!valid_color_value("rgb(256, 0, 0)"));
+    assert!(!valid_color_value("rgb(-1, 0, 0)"));
+    assert!(!valid_color_value("rgb(0, 0, 0, 0.5)"));
+    assert!(!valid_color_value("rgba(0, 0, 0)"));
+    assert!(!valid_color_value("rgba(0, 0, 0, 1.01)"));
+    assert!(!valid_color_value("rgba(0, 0, 0, 0.12345)"));
+    assert!(!valid_color_value("rgba(0, 0, 0, 0.5);color:red"));
+    assert!(!valid_color_value(
+        "rgba(000000000000000000000000000000000000000000,0,0,0.5)"
+    ));
 }
 
 #[test]
