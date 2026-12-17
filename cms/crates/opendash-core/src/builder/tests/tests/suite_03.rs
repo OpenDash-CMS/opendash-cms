@@ -217,7 +217,7 @@ fn strip_default_props_preserves_explicit_column_span_6_only_when_present() {
     }))
     .unwrap();
     catalog.insert_loaded(
-        "core/column".into(),
+        "core/column",
         OwnedDescriptor {
             owner: ResourceOwner::Core,
             status: ProviderStatus::Active,
