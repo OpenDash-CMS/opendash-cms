@@ -302,12 +302,28 @@ async fn update_reading_settings(
         return err_text("Site is currently draining for maintenance.".into());
     };
     let version = args.get("version").and_then(Value::as_i64).unwrap_or(1);
+    let posts_per_page = match args.get("posts_per_page") {
+        None | Some(Value::Null) => None,
+        Some(value) => match value.as_u64().and_then(|n| u16::try_from(n).ok()) {
+            Some(n) => Some(n),
+            None => return err_text("archive_per_page must be within 1..=100.".into()),
+        },
+    };
     let input = ReadingSettingsInput {
         homepage_page_id: args.get("homepage_page_id").and_then(Value::as_i64),
         posts_page_id: args.get("posts_page_id").and_then(Value::as_i64),
+        posts_per_page,
     };
+    let refresh_registry = input.posts_per_page.is_some();
     match save_reading_for_locale(&state.db, None, input, version).await {
         Ok(saved) => {
+            if refresh_registry {
+                *state.content_registry.write().await =
+                    match crate::storage::content::load_content_type_catalog(&state.db).await {
+                        Ok(catalog) => catalog,
+                        Err(e) => return err_text(e.1.to_string()),
+                    };
+            }
             record_bearer_audit(
                 &state.db,
                 actor,

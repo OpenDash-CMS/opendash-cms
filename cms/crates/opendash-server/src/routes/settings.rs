@@ -458,16 +458,22 @@ pub async fn reading_get(
 
 pub async fn reading_put(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
-    State(db): State<SqlitePool>,
+    State(state): State<AppState>,
     headers: HeaderMap,
     HostQuery(query): HostQuery<LocaleQuery>,
     input: Result<Json<ReadingSettingsInput>, JsonRejection>,
 ) -> ApiResult<Response> {
-    require_admin_with_csrf(&headers, &db).await?;
+    require_admin_with_csrf(&headers, &state.db).await?;
     let expected = parse_if_match(&headers)?;
     let Json(input) = input.map_err(|_| ApiError::bad_request("Reading Settings không hợp lệ."))?;
+    let refresh_registry = input.posts_per_page.is_some();
     let saved =
-        settings::save_reading_for_locale(&db, query.locale.as_deref(), input, expected).await?;
+        settings::save_reading_for_locale(&state.db, query.locale.as_deref(), input, expected)
+            .await?;
+    if refresh_registry {
+        *state.content_registry.write().await =
+            crate::storage::content::load_content_type_catalog(&state.db).await?;
+    }
     Ok(reading_settings_response(saved))
 }
 

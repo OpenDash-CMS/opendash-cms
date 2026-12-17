@@ -279,7 +279,19 @@ async fn home_and_posts_page_use_distinct_templates_and_preserve_deleted_ids() {
     let blog_html = blog_archive.text().await.unwrap();
     assert!(blog_html.contains("Visible Post"), "{blog_html}");
     assert!(!blog_html.contains("Blog Secret Body"));
-    assert!(!blog_html.contains("Blog Not Displayed"));
+    assert!(blog_html.contains("Blog Not Displayed"), "{blog_html}");
+
+    let single_post = client
+        .get(format!("{}/s03-post", site.base))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(single_post.status(), StatusCode::OK);
+    let single_post_html = single_post.text().await.unwrap();
+    assert!(
+        single_post_html.contains("Blog Not Displayed"),
+        "{single_post_html}"
+    );
 
     let blog_admin_view = client
         .get(format!("{}/s03-blog", site.base))
@@ -396,12 +408,42 @@ async fn home_and_posts_page_use_distinct_templates_and_preserve_deleted_ids() {
     assert_eq!((saved_home, saved_blog), (Some(home), Some(blog)));
     assert_eq!(version_unchanged, version_before);
 
+    let per_page_saved = client
+        .put(format!("{}/api/admin/settings/reading", site.base))
+        .header(header::COOKIE, &cookie)
+        .header("X-CSRF-Token", &csrf)
+        .header(header::IF_MATCH, format!("\"v{version_before}\""))
+        .json(&json!({"homepage_page_id":home,"posts_page_id":blog,"posts_per_page":12}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(per_page_saved.status(), StatusCode::OK);
+    let per_page_etag = per_page_saved
+        .headers()
+        .get(header::ETAG)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_owned();
+    let per_page_json: Value = per_page_saved.json().await.unwrap();
+    assert_eq!(per_page_json["posts_per_page"], 12);
+
+    let reading_after = client
+        .get(format!("{}/api/admin/settings/reading", site.base))
+        .header(header::COOKIE, &cookie)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(reading_after.status(), StatusCode::OK);
+    let reading_after_json: Value = reading_after.json().await.unwrap();
+    assert_eq!(reading_after_json["posts_per_page"], 12);
+
     // Reassign Reading Settings to clear posts_page_id, then trash and purge the Page cleanly.
     let reassigned = client
         .put(format!("{}/api/admin/settings/reading", site.base))
         .header(header::COOKIE, &cookie)
         .header("X-CSRF-Token", &csrf)
-        .header(header::IF_MATCH, format!("\"v{version_before}\""))
+        .header(header::IF_MATCH, &per_page_etag)
         .json(&json!({"homepage_page_id":null,"posts_page_id":null}))
         .send()
         .await

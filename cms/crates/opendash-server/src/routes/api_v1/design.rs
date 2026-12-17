@@ -330,7 +330,12 @@ async fn reading_put(
         require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
             .await?;
     let version = parse_if_match_version(&headers)?;
+    let refresh_registry = input.posts_per_page.is_some();
     let saved = save_reading_for_locale(&state.db, None, input, version).await?;
+    if refresh_registry {
+        *state.content_registry.write().await =
+            crate::storage::content::load_content_type_catalog(&state.db).await?;
+    }
     record_bearer_audit(
         &state.db,
         &actor,
