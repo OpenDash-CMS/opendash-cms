@@ -179,6 +179,36 @@ pub struct ProductCategoryCardView {
     pub description: String,
     pub product_count: i64,
     pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub featured_image_media_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thumbnail_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thumbnail_alt: Option<String>,
+}
+
+struct CategoryCardRow {
+    id: i64,
+    name: String,
+    slug: String,
+    description: String,
+    product_count: i64,
+    active_media_id: Option<String>,
+    active_media_alt: String,
+}
+
+fn map_category_row(r: &sqlx::sqlite::SqliteRow, count: i64) -> ApiResult<CategoryCardRow> {
+    Ok(CategoryCardRow {
+        id: r.try_get("id")?,
+        name: r.try_get("name")?,
+        slug: r.try_get("slug")?,
+        description: r.try_get("description")?,
+        product_count: count,
+        active_media_id: r
+            .try_get::<Option<String>, _>("active_media_id")?
+            .filter(|s| !s.is_empty()),
+        active_media_alt: r.try_get("active_media_alt")?,
+    })
 }
 
 pub async fn query_public_product_categories_filtered_in_conn(
@@ -190,89 +220,83 @@ pub async fn query_public_product_categories_filtered_in_conn(
     limit: i64,
     hide_empty: bool,
 ) -> ApiResult<Vec<ProductCategoryCardView>> {
-    let lim = limit.clamp(1, 24) as usize;
+    let lim = limit.clamp(1, 48) as usize;
     let manual_mode = query_mode == "manual";
-    let (filtered, pinned_order): (Vec<(i64, String, String, String, i64)>, Option<Vec<i64>>) =
-        if manual_mode {
-            if include_ids.is_empty() {
-                return Ok(Vec::new());
+    let (filtered, pinned_order): (Vec<CategoryCardRow>, Option<Vec<i64>>) = if manual_mode {
+        if include_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let resolved_ids =
+            resolve_commerce_term_ids_for_locale_in_conn(conn, include_ids, "product_cat", locale)
+                .await?;
+        if resolved_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let ids_json = serde_json::to_string(&resolved_ids)?;
+        let rows = sqlx::query(
+            "SELECT tt.id, tt.name, tt.slug, COALESCE(tt.description, '') AS description,
+                    m.id AS active_media_id, COALESCE(m.alt_text, '') AS active_media_alt,
+                    (SELECT COUNT(*) FROM entry_terms ett JOIN content_entries e ON e.id = ett.entry_id
+                      WHERE ett.term_id = tt.id AND e.content_type_key = 'product'
+                        AND e.publication_status = 'published' AND e.trashed_at IS NULL
+                        AND e.locale = tt.locale) AS product_count
+               FROM taxonomy_terms tt
+               LEFT JOIN media_assets m
+                 ON m.id = tt.featured_image_media_id
+                AND m.kind = 'image'
+                AND m.lifecycle_state = 'active'
+              WHERE tt.kind = 'product_cat' AND tt.locale = ?
+                AND tt.id IN (SELECT value FROM json_each(?))",
+        )
+        .bind(locale)
+        .bind(&ids_json)
+        .fetch_all(&mut *conn)
+        .await?;
+        let mut items = Vec::with_capacity(rows.len());
+        for r in rows {
+            let count: i64 = r.try_get("product_count")?;
+            items.push(map_category_row(&r, count)?);
+        }
+        (items, Some(resolved_ids))
+    } else {
+        let rows = sqlx::query(
+            "SELECT tt.id, tt.name, tt.slug, COALESCE(tt.description, '') AS description,
+                    m.id AS active_media_id, COALESCE(m.alt_text, '') AS active_media_alt,
+                    (SELECT COUNT(*) FROM entry_terms ett JOIN content_entries e ON e.id = ett.entry_id
+                      WHERE ett.term_id = tt.id AND e.content_type_key = 'product'
+                        AND e.publication_status = 'published' AND e.trashed_at IS NULL
+                        AND e.locale = tt.locale) AS product_count
+               FROM taxonomy_terms tt
+               LEFT JOIN media_assets m
+                 ON m.id = tt.featured_image_media_id
+                AND m.kind = 'image'
+                AND m.lifecycle_state = 'active'
+              WHERE tt.kind = 'product_cat' AND tt.locale = ?
+                AND (? = 0 OR tt.parent_id IS NULL)
+              ORDER BY product_count DESC, tt.name ASC, tt.id ASC",
+        )
+        .bind(locale)
+        .bind(i64::from(parent_only))
+        .fetch_all(&mut *conn)
+        .await?;
+        let mut items = Vec::with_capacity(lim.min(rows.len()));
+        for r in rows {
+            let count: i64 = r.try_get("product_count")?;
+            if hide_empty && count <= 0 {
+                continue;
             }
-            let resolved_ids = resolve_commerce_term_ids_for_locale_in_conn(
-                conn,
-                include_ids,
-                "product_cat",
-                locale,
-            )
-            .await?;
-            if resolved_ids.is_empty() {
-                return Ok(Vec::new());
+            items.push(map_category_row(&r, count)?);
+            if items.len() >= lim {
+                break;
             }
-            let ids_json = serde_json::to_string(&resolved_ids)?;
-            let rows = sqlx::query(
-                "SELECT tt.id, tt.name, tt.slug, COALESCE(tt.description, '') AS description,
-                        (SELECT COUNT(*) FROM entry_terms ett JOIN content_entries e ON e.id = ett.entry_id
-                          WHERE ett.term_id = tt.id AND e.content_type_key = 'product'
-                            AND e.publication_status = 'published' AND e.trashed_at IS NULL
-                            AND e.locale = tt.locale) AS product_count
-                   FROM taxonomy_terms tt
-                  WHERE tt.kind = 'product_cat' AND tt.locale = ?
-                    AND tt.id IN (SELECT value FROM json_each(?))",
-            )
-            .bind(locale)
-            .bind(&ids_json)
-            .fetch_all(&mut *conn)
-            .await?;
-            let mut items = Vec::with_capacity(rows.len());
-            for r in rows {
-                items.push((
-                    r.try_get::<i64, _>("id")?,
-                    r.try_get::<String, _>("name")?,
-                    r.try_get::<String, _>("slug")?,
-                    r.try_get::<String, _>("description")?,
-                    r.try_get::<i64, _>("product_count")?,
-                ));
-            }
-            (items, Some(resolved_ids))
-        } else {
-            let rows = sqlx::query(
-                "SELECT tt.id, tt.name, tt.slug, COALESCE(tt.description, '') AS description,
-                        (SELECT COUNT(*) FROM entry_terms ett JOIN content_entries e ON e.id = ett.entry_id
-                          WHERE ett.term_id = tt.id AND e.content_type_key = 'product'
-                            AND e.publication_status = 'published' AND e.trashed_at IS NULL
-                            AND e.locale = tt.locale) AS product_count
-                   FROM taxonomy_terms tt
-                  WHERE tt.kind = 'product_cat' AND tt.locale = ?
-                    AND (? = 0 OR tt.parent_id IS NULL)
-                  ORDER BY product_count DESC, tt.name ASC, tt.id ASC",
-            )
-            .bind(locale)
-            .bind(i64::from(parent_only))
-            .fetch_all(&mut *conn)
-            .await?;
-            let mut items = Vec::with_capacity(lim.min(rows.len()));
-            for r in rows {
-                let count: i64 = r.try_get("product_count")?;
-                if hide_empty && count <= 0 {
-                    continue;
-                }
-                items.push((
-                    r.try_get::<i64, _>("id")?,
-                    r.try_get::<String, _>("name")?,
-                    r.try_get::<String, _>("slug")?,
-                    r.try_get::<String, _>("description")?,
-                    count,
-                ));
-                if items.len() >= lim {
-                    break;
-                }
-            }
-            (items, None)
-        };
+        }
+        (items, None)
+    };
 
     if filtered.is_empty() {
         return Ok(Vec::new());
     }
-    let term_ids: Vec<i64> = filtered.iter().map(|(id, ..)| *id).collect();
+    let term_ids: Vec<i64> = filtered.iter().map(|c| c.id).collect();
     let url_map = crate::storage::permalinks::batch_canonical_term_paths_for_locale_in_tx(
         conn,
         &term_ids,
@@ -282,21 +306,29 @@ pub async fn query_public_product_categories_filtered_in_conn(
     let default_locale = crate::storage::settings::get_default_locale_code_in_conn(conn).await?;
     let mut cards: Vec<ProductCategoryCardView> = filtered
         .into_iter()
-        .map(|(id, name, slug, description, product_count)| {
-            let url = url_map.get(&id).cloned().unwrap_or_else(|| {
+        .map(|row| {
+            let url = url_map.get(&row.id).cloned().unwrap_or_else(|| {
                 super::storefront_enrich::fallback_product_category_url(
-                    &slug,
+                    &row.slug,
                     locale,
                     &default_locale,
                 )
             });
+            let thumbnail_url = super::media_url_for_id(row.active_media_id.as_deref());
+            let thumbnail_alt = row.active_media_id.as_ref().and_then(|_| {
+                let trimmed = row.active_media_alt.trim();
+                (!trimmed.is_empty()).then(|| trimmed.to_owned())
+            });
             ProductCategoryCardView {
-                id,
-                name,
-                slug,
-                description,
-                product_count,
+                id: row.id,
+                name: row.name,
+                slug: row.slug,
+                description: row.description,
+                product_count: row.product_count,
                 url,
+                featured_image_media_id: row.active_media_id,
+                thumbnail_url,
+                thumbnail_alt,
             }
         })
         .collect();

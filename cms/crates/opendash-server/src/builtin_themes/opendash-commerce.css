@@ -102,7 +102,7 @@
 }
 
 /* One set of track dimensions drives layout and the slide width. */
-.od-cols-grid, .od-product-slider, .od-product-row {
+.od-cols-grid, .od-product-slider, .od-product-row, .od-cat-pills {
   --od-track-cols: var(--od-cols-m, 1);
   --od-track-gap: var(--od-grid-gap-m, var(--od-grid-gap, 1rem));
   gap: var(--od-track-gap);
@@ -134,7 +134,9 @@
 .od-product-row::-webkit-scrollbar { display: none; }
 
 .od-product-slider > .od-product-card,
-.od-product-row > .od-product-card {
+.od-product-row > .od-product-card,
+.od-product-slider > .od-cat-card,
+.od-product-row > .od-cat-card {
   flex: 0 0 calc((100% - (var(--od-slider-cols) - 1) * var(--od-track-gap)) / var(--od-slider-cols));
   min-width: 0;
   scroll-snap-align: start;
@@ -148,7 +150,7 @@
   }
 }
 @media (768px <= width < 1024px) {
-  .od-cols-grid, .od-product-slider, .od-product-row {
+  .od-cols-grid, .od-product-slider, .od-product-row, .od-cat-pills {
     --od-track-cols: var(--od-cols-t, 2);
     --od-track-gap: var(--od-grid-gap-t, var(--od-grid-gap, 1rem));
   }
@@ -160,7 +162,7 @@
   .od-product-row[data-cols-tablet="6"] > :nth-child(n + 7) { display: none; }
 }
 @media (min-width: 1024px) {
-  .od-cols-grid, .od-product-slider, .od-product-row {
+  .od-cols-grid, .od-product-slider, .od-product-row, .od-cat-pills {
     --od-track-cols: var(--od-cols-d, 3);
     --od-track-gap: var(--od-grid-gap-d, var(--od-grid-gap, 1rem));
   }
@@ -173,19 +175,29 @@
 }
 
 .od-slider-dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 9999px;
-  background: var(--od-token-color-border);
+  width: 24px;
+  height: 24px;
+  padding: 6px;
+  background: transparent;
   border: 0;
-  padding: 0;
   cursor: pointer;
-  transition: background-color 140ms ease, transform 140ms ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.od-slider-dot[aria-current="true"] {
+.od-slider-dot::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--od-token-color-border);
+  transition: background-color 140ms ease, width 140ms ease;
+}
+
+.od-slider-dot[aria-current="true"]::before {
   background: var(--od-token-color-primary);
-  transform: scale(1.25);
+  width: 18px;
 }
 
 .od-slider-btn {

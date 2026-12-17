@@ -76,6 +76,19 @@ fn extract_pos_id_vec(props: &BTreeMap<String, Value>, key: &str) -> Option<Vec<
     Some(ids)
 }
 
+fn parse_int_prop(props: &BTreeMap<String, Value>, key: &str, default: i64) -> i64 {
+    props
+        .get(key)
+        .and_then(|v| {
+            v.as_i64().or_else(|| {
+                v.as_f64()
+                    .filter(|f| f.is_finite())
+                    .map(|f| f.round() as i64)
+            })
+        })
+        .unwrap_or(default)
+}
+
 fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTargets<'a>) {
     for node in blocks {
         let props = &node.props;
@@ -96,25 +109,13 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
             }
             "core/product-list" => {
                 let query_mode = opt_trim_str(props, "query_mode");
-                let num_prop = |key: &str, default: i64| -> i64 {
-                    props
-                        .get(key)
-                        .and_then(|v| {
-                            v.as_i64().or_else(|| {
-                                v.as_f64()
-                                    .filter(|f| f.is_finite())
-                                    .map(|f| f.round() as i64)
-                            })
-                        })
-                        .unwrap_or(default)
-                };
                 if query_mode.as_deref() == Some("main_catalog") {
                     out.needs_facets = true;
                     out.main_catalog_nodes.push((
                         node.id.as_str(),
                         MainCatalogNodeSpec {
                             default_sort: opt_trim_str(props, "sort"),
-                            limit: num_prop("limit", 12).clamp(1, 48),
+                            limit: parse_int_prop(props, "limit", 12).clamp(1, 48),
                         },
                     ));
                 } else {
@@ -141,8 +142,8 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
                             .and_then(Value::as_bool)
                             .or_else(|| props.get("on_sale").and_then(Value::as_bool))
                             .filter(|&flag| flag);
-                        let limit = num_prop("limit", 8).clamp(1, 48);
-                        let offset = num_prop("offset", 0).clamp(0, 200);
+                        let limit = parse_int_prop(props, "limit", 8).clamp(1, 48);
+                        let offset = parse_int_prop(props, "offset", 0).clamp(0, 200);
                         ProductCatalogQuery {
                             category: opt_trim_str(props, "category"),
                             tag: opt_trim_str(props, "tag"),
@@ -248,11 +249,7 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
                     .get("parent_only")
                     .and_then(Value::as_bool)
                     .unwrap_or(false);
-                let limit = props
-                    .get("limit")
-                    .and_then(Value::as_i64)
-                    .unwrap_or(6)
-                    .clamp(1, 24);
+                let limit = parse_int_prop(props, "limit", 6).clamp(1, 48);
                 let hide_empty = props
                     .get("hide_empty")
                     .and_then(Value::as_bool)
