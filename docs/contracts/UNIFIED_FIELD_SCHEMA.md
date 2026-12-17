@@ -131,7 +131,7 @@ Mọi bề mặt đều tuân thủ các giới hạn an toàn bắt buộc củ
    - `repeater`: hỗ trợ độ sâu **1 cấp** (bên trong `repeater` được chứa các kiểu dữ liệu nguyên thủy và tối đa 1 `group` phẳng; **cấm** lồng `repeater` trong `repeater` ở V1).
    - `group`: độ sâu tối đa **2 cấp** (`group` trong `group` hoặc `group` trong `repeater`).
    - Giới hạn phần tử: `repeater` có `max_items <= 50` trên `Content`/`Term`/`Options` và `<= 32` trên `StudioBlock` (tổng `max_items` của các `repeater` trên 1 block `<= 64`).
-   - Giới hạn trường: tối đa `64` field dữ liệu mỗi Field Group / Options schema; mỗi `StudioBlock` tối đa `32` top-level data fields và `48` leaf fields (kể cả bên trong `group`/`repeater`), dung lượng `props.values` tối đa `64 KiB`.
+   - Giới hạn trường: tối đa `64` field dữ liệu mỗi Field Group / Options schema; mỗi `StudioBlock` tối đa `40` top-level data fields và `48` leaf fields (kể cả bên trong `group`/`repeater`), dung lượng `props.values` tối đa `64 KiB`.
 2. **Bảo vệ Media & ACL (`media_refs`):**
    - Mọi `media_id` nằm trong `media` và `gallery` ở bất kỳ độ sâu nào (`group`, `repeater`) trên `content_entries.values_json`, `taxonomy_terms.values_json`, `theme_option_values`, `site_global_option_values`, `custom_option_values`, `template_overrides` và `entry_builder_documents` đều được pin chống xóa trong `storage/media_refs.rs`.
    - Public Media ACL **chỉ** cấp quyền tải công khai cho `media_id` thuộc field có `public_exposure == public` (hoặc option `public == true`) của bản ghi đã `published` thuộc CPT/Taxonomy `public == true` và `locale` đang bật.

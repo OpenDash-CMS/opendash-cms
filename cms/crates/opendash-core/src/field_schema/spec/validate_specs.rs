@@ -23,7 +23,7 @@ pub fn validate_field_specs(specs: &[FieldSpec], ctx: FieldContext) -> Result<()
             return Err("StudioBlock supports at most 64 top-level elements.");
         }
         if top_data_count > MAX_BLOCK_TOP_DATA_FIELDS {
-            return Err("StudioBlock supports at most 32 top-level data fields.");
+            return Err("StudioBlock supports at most 40 top-level data fields.");
         }
         if leaf_data_count > MAX_BLOCK_LEAF_DATA_FIELDS {
             return Err("StudioBlock supports at most 48 leaf data fields.");

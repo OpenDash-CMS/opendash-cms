@@ -27802,8 +27802,8 @@ msgstr "Nội dung RichText vượt quá giới hạn dung lượng đầu vào 
 msgid "RichText content exceeds the output size limit after sanitization."
 msgstr "Nội dung RichText vượt quá giới hạn dung lượng đầu ra sau làm sạch."
 
-msgid "StudioBlock supports at most 32 top-level data fields."
-msgstr "StudioBlock tối đa 32 trường dữ liệu top-level."
+msgid "StudioBlock supports at most 40 top-level data fields."
+msgstr "StudioBlock tối đa 40 trường dữ liệu top-level."
 
 msgid "StudioBlock supports at most 48 leaf data fields."
 msgstr "StudioBlock tối đa 48 trường dữ liệu lá."
@@ -42996,3 +42996,255 @@ msgstr "Tròn 1:1"
 
 msgid "Content Alignment"
 msgstr "Căn lề nội dung"
+
+msgid "Could not load flash sale campaigns."
+msgstr "Không thể tải danh sách chiến dịch Flash Sale."
+
+msgid "Could not load flash sale campaign."
+msgstr "Không thể tải chiến dịch Flash Sale."
+
+msgid "Could not create flash sale campaign."
+msgstr "Không thể tạo chiến dịch Flash Sale."
+
+msgid "Could not update flash sale campaign."
+msgstr "Không thể cập nhật chiến dịch Flash Sale."
+
+msgid "Could not delete flash sale campaign."
+msgstr "Không thể xóa chiến dịch Flash Sale."
+
+msgid "Ended"
+msgstr "Đã kết thúc"
+
+msgid "Could not save flash sale campaign."
+msgstr "Không thể lưu chiến dịch Flash Sale."
+
+msgid "Delete flash sale campaign?"
+msgstr "Xóa chiến dịch Flash Sale?"
+
+msgid "Campaigns with existing reservations or orders cannot be deleted."
+msgstr "Không thể xóa chiến dịch đã phát sinh giữ chỗ hoặc đơn hàng."
+
+msgid "Flash sales"
+msgstr "Flash Sale"
+
+msgid "Schedule limited-quota variant promotions with countdown windows and per-customer caps."
+msgstr "Lên lịch khuyến mãi giới hạn suất theo biến thể với đồng hồ đếm ngược và giới hạn mỗi khách."
+
+msgid "Loading flash sales…"
+msgstr "Đang tải danh sách Flash Sale…"
+
+msgid "No flash sale campaigns yet."
+msgstr "Chưa có chiến dịch Flash Sale nào."
+
+msgid "Campaign"
+msgstr "Chiến dịch"
+
+msgid "Window (UTC)"
+msgstr "Khung giờ (UTC)"
+
+msgid "Items"
+msgstr "Sản phẩm"
+
+msgid "Sold / Quota"
+msgstr "Đã bán / Suất"
+
+msgid "Could not search products."
+msgstr "Không thể tìm kiếm sản phẩm."
+
+msgid "Could not load product variants."
+msgstr "Không thể tải danh sách biến thể sản phẩm."
+
+msgid "Campaign name"
+msgstr "Tên chiến dịch"
+
+msgid "Weekend Flash Deal"
+msgstr "Flash Deal cuối tuần"
+
+msgid "Campaign slug"
+msgstr "Slug chiến dịch"
+
+msgid "Start time"
+msgstr "Thời gian bắt đầu"
+
+msgid "End time"
+msgstr "Thời gian kết thúc"
+
+msgid "Priority"
+msgstr "Độ ưu tiên"
+
+msgid "Find product variants to add"
+msgstr "Tìm biến thể sản phẩm để thêm"
+
+msgid "Search product title or SKU…"
+msgstr "Tìm theo tên sản phẩm hoặc SKU…"
+
+msgid "Variants:"
+msgstr "Biến thể:"
+
+msgid "Regular price"
+msgstr "Giá gốc"
+
+msgid "Flash sale price"
+msgstr "Giá Flash Sale"
+
+msgid "Quota"
+msgstr "Tổng suất"
+
+msgid "Per customer"
+msgstr "Mỗi khách"
+
+msgid "Sold:"
+msgstr "Đã bán:"
+
+msgid "Update flash sale"
+msgstr "Cập nhật Flash Sale"
+
+msgid "Create flash sale"
+msgstr "Tạo Flash Sale"
+
+msgid "Show Wishlist Button"
+msgstr "Hiện nút Yêu thích"
+
+msgid "Show Compare Button"
+msgstr "Hiện nút So sánh"
+
+msgid "Show Sold Count"
+msgstr "Hiện số lượng đã bán"
+
+msgid "Wishlist Badge"
+msgstr "Huy hiệu Yêu thích"
+
+msgid "Wishlist URL"
+msgstr "URL danh sách yêu thích"
+
+msgid "Show Heart Icon"
+msgstr "Hiện biểu tượng trái tim"
+
+msgid "Open Slide-over Wishlist Drawer"
+msgstr "Mở ngăn kéo Yêu thích dạng trượt"
+
+msgid "Show Quick View Button"
+msgstr "Hiện nút Xem nhanh"
+
+msgid "Flash Sale Only"
+msgstr "Chỉ sản phẩm Flash Sale"
+
+msgid "variant_in_active_flash_sale: Cannot delete a variant belonging to a draft or active flash sale campaign."
+msgstr "variant_in_active_flash_sale: Không thể xóa biến thể đang nằm trong chiến dịch Flash Sale nháp hoặc đang chạy."
+
+msgid "invalid_flash_sale_status: Invalid flash sale status."
+msgstr "invalid_flash_sale_status: Trạng thái Flash Sale không hợp lệ."
+
+msgid "invalid_flash_sale_name: Flash sale campaign name must be between 1 and 120 characters."
+msgstr "invalid_flash_sale_name: Tên chiến dịch Flash Sale phải từ 1..=120 ký tự."
+
+msgid "invalid_flash_sale_slug: Flash sale slug must use a-z, 0-9, single '-' and at most 80 characters."
+msgstr "invalid_flash_sale_slug: Slug Flash Sale chỉ gồm a-z, 0-9, '-' đơn và tối đa 80 ký tự."
+
+msgid "invalid_flash_sale_priority: Flash sale priority must be between -1000 and 1000."
+msgstr "invalid_flash_sale_priority: Độ ưu tiên Flash Sale phải nằm trong -1000..=1000."
+
+msgid "invalid_flash_sale_items: A flash sale campaign requires between 1 and 200 product variants."
+msgstr "invalid_flash_sale_items: Chiến dịch cần từ 1..=200 biến thể sản phẩm."
+
+msgid "invalid_flash_sale_variant: Invalid variant_id."
+msgstr "invalid_flash_sale_variant: variant_id không hợp lệ."
+
+msgid "invalid_flash_sale_variant: Variant does not exist or belongs to a deleted product."
+msgstr "invalid_flash_sale_variant: Biến thể không tồn tại hoặc thuộc sản phẩm đã xóa."
+
+msgid "duplicate_flash_sale_variant: Duplicate variants are not allowed in the same flash sale campaign."
+msgstr "duplicate_flash_sale_variant: Biến thể không được lặp lại trong cùng chiến dịch."
+
+msgid "invalid_flash_sale_price: Flash sale price must be greater than 0."
+msgstr "invalid_flash_sale_price: Giá Flash Sale phải lớn hơn 0."
+
+msgid "invalid_flash_sale_quota: Flash sale quota must be between 1 and 1,000,000."
+msgstr "invalid_flash_sale_quota: Số lượng suất Flash Sale phải từ 1..=1000000."
+
+msgid "invalid_flash_sale_quota: Flash sale quota cannot be lower than sold count."
+msgstr "invalid_flash_sale_quota: Số lượng suất Flash Sale không được nhỏ hơn số suất đã bán."
+
+msgid "invalid_flash_sale_customer_limit: Per-customer limit must be between 1 and quota_total."
+msgstr "invalid_flash_sale_customer_limit: Giới hạn mỗi khách phải nằm trong 1..=quota_total."
+
+msgid "invalid_flash_sale_position: Display position cannot be negative."
+msgstr "invalid_flash_sale_position: Thứ tự hiển thị không được âm."
+
+msgid "invalid_batch_ids: Parameter ids cannot be empty."
+msgstr "invalid_batch_ids: Danh sách ids không được để trống."
+
+msgid "invalid_batch_ids: Parameter ids exceeds 64 segments."
+msgstr "invalid_batch_ids: Vượt quá 64 phân đoạn trong tham số ids."
+
+msgid "invalid_batch_ids: Parameter ids contains an empty element."
+msgstr "invalid_batch_ids: Tham số ids chứa phần tử rỗng."
+
+msgid "invalid_batch_ids: Parameter ids contains a non-integer value."
+msgstr "invalid_batch_ids: Tham số ids chứa giá trị không phải số nguyên."
+
+msgid "invalid_batch_ids: Each product ID must be greater than 0."
+msgstr "invalid_batch_ids: Mỗi ID sản phẩm phải lớn hơn 0."
+
+msgid "invalid_batch_ids: Maximum 24 unique product IDs per batch request."
+msgstr "invalid_batch_ids: Tối đa 24 ID sản phẩm duy nhất cho mỗi lượt batch."
+
+msgid "invalid_flash_sale_window: Invalid flash sale timestamp."
+msgstr "invalid_flash_sale_window: Mốc thời gian Flash Sale không hợp lệ."
+
+msgid "Could not format flash sale timestamp."
+msgstr "Không thể định dạng thời gian Flash Sale."
+
+msgid "invalid_flash_sale_window: Flash sale start and end timestamps are required."
+msgstr "invalid_flash_sale_window: Thời gian bắt đầu và kết thúc Flash Sale là bắt buộc."
+
+msgid "invalid_flash_sale_window: Flash sale time must be a valid ISO-8601 UTC timestamp."
+msgstr "invalid_flash_sale_window: Thời gian Flash Sale phải đúng định dạng ISO-8601 UTC."
+
+msgid "duplicate_flash_sale_slug: Flash sale campaign slug already exists."
+msgstr "duplicate_flash_sale_slug: Slug chiến dịch Flash Sale đã tồn tại."
+
+msgid "invalid_flash_sale_window: Flash sale end time must be after start time."
+msgstr "invalid_flash_sale_window: Thời điểm kết thúc Flash Sale phải sau thời điểm bắt đầu."
+
+msgid "flash_sale_not_found: Flash sale campaign not found."
+msgstr "flash_sale_not_found: Không tìm thấy chiến dịch Flash Sale."
+
+msgid "flash_sale_version_conflict: Flash sale campaign version has changed. Please reload."
+msgstr "flash_sale_version_conflict: Phiên bản chiến dịch Flash Sale đã thay đổi. Vui lòng tải lại."
+
+msgid "flash_sale_has_allocations: Cannot remove a flash sale variant with active holds or order allocations."
+msgstr "flash_sale_has_allocations: Không thể xóa biến thể Flash Sale đã phát sinh giữ chỗ hoặc đơn hàng."
+
+msgid "flash_sale_has_allocations: Cannot delete a flash sale campaign with active holds or order allocations."
+msgstr "flash_sale_has_allocations: Không thể xóa chiến dịch Flash Sale đã phát sinh giữ chỗ hoặc đơn hàng."
+
+msgid "Could not reload the newly created flash sale campaign."
+msgstr "Không thể đọc lại chiến dịch Flash Sale vừa tạo."
+
+msgid "Could not reload the updated flash sale campaign."
+msgstr "Không thể đọc lại chiến dịch Flash Sale vừa cập nhật."
+
+msgid "invalid_expected_total: expected_total_minor cannot be negative."
+msgstr "invalid_expected_total: expected_total_minor không được âm."
+
+msgid "price_changed: Item price or flash sale offer in your cart has changed; please review the updated total before placing your order."
+msgstr "price_changed: Giá hoặc ưu đãi Flash Sale trong giỏ hàng vừa thay đổi; vui lòng xem lại tổng tiền mới trước khi đặt hàng."
+
+msgid "flash_sale_quota_exhausted: Flash sale quota is exhausted or held by another shopper."
+msgstr "flash_sale_quota_exhausted: Sản phẩm Flash Sale không đủ suất hoặc đang được giữ cho đơn khác."
+
+msgid "flash_sale_customer_limit_exceeded: You have exceeded the purchase limit for this flash sale product."
+msgstr "flash_sale_customer_limit_exceeded: Bạn đã vượt giới hạn mua tối đa cho sản phẩm Flash Sale này."
+
+msgid "invalid_wishlist_item: Invalid product or variant ID."
+msgstr "invalid_wishlist_item: ID sản phẩm hoặc biến thể không hợp lệ."
+
+msgid "product_not_found: Published product not found."
+msgstr "product_not_found: Không tìm thấy sản phẩm đang xuất bản."
+
+msgid "wishlist_limit_exceeded: Wishlist supports at most 100 items."
+msgstr "wishlist_limit_exceeded: Danh sách yêu thích tối đa 100 sản phẩm."
+
+msgid "wishlist_merge_too_many: Maximum 100 items per wishlist sync request."
+msgstr "wishlist_merge_too_many: Tối đa 100 sản phẩm mỗi lần đồng bộ danh sách yêu thích."

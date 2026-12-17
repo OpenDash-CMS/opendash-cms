@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "id": "core/wishlist-badge",
+  "title": "Wishlist Badge",
+  "category": "interactive",
+  "icon": "heart",
+  "render": "native",
+  "supports_children": false,
+  "fields": [
+    {
+      "type": "text",
+      "key": "label",
+      "label": "Label",
+      "max_chars": 64,
+      "default": "Wishlist"
+    },
+    {
+      "type": "text",
+      "key": "href",
+      "label": "Wishlist URL",
+      "max_chars": 160,
+      "default": ""
+    },
+    {
+      "type": "boolean",
+      "key": "show_icon",
+      "label": "Show Heart Icon",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "open_drawer",
+      "label": "Open Slide-over Wishlist Drawer",
+      "default": true
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["padding"]
+    }
+  ]
+}

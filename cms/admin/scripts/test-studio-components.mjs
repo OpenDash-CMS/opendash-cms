@@ -260,7 +260,7 @@ test('BX05 organizeLayoutBlockFields standardizes all 6 Core layout blocks and k
   assert.deepEqual(synthOrg.map(f => f.key), ['title', 'devices', 'padding', 'color', 'style_tab', 'scale']);
 });
 
-test('BX06 blockCatalogGroups covers all 99 Core blocks uniquely across 13 groups with Q05 prioritization', async () => {
+test('BX06 blockCatalogGroups covers all 100 Core blocks uniquely across 13 groups with Q05 prioritization', async () => {
   const { readFileSync } = await import('node:fs');
   const catalogJson = JSON.parse(readFileSync(fileURLToPath(new URL('../../contracts/core-catalog.json', import.meta.url)), 'utf8'));
   const bundle = await build({
@@ -272,9 +272,9 @@ test('BX06 blockCatalogGroups covers all 99 Core blocks uniquely across 13 group
   });
   const groups = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 
-  // Exact 99 Core block coverage with zero duplicates in explicit short-ID table.
+  // Exact 100 Core block coverage with zero duplicates in explicit short-ID table.
   const coreEntries = Object.entries(catalogJson.blocks);
-  assert.equal(coreEntries.length, 99);
+  assert.equal(coreEntries.length, 100);
   const shortSeen = new Set();
   for (const [gid, ids] of Object.entries(groups.CORE_GROUP_IDS_BY_SHORT_NAME)) {
     for (const id of ids) {
@@ -282,7 +282,7 @@ test('BX06 blockCatalogGroups covers all 99 Core blocks uniquely across 13 group
       shortSeen.add(id);
     }
   }
-  assert.equal(shortSeen.size, 99);
+  assert.equal(shortSeen.size, 100);
 
   for (const [blockId, entry] of coreEntries) {
     const shortId = blockId.slice('core/'.length);
@@ -502,8 +502,8 @@ test('BX10 negative catalog/group fallback and malformed schema field resilience
 
   // Zero duplicate short IDs across all CORE_GROUP_IDS_BY_SHORT_NAME groups.
   const allShort = Object.values(CORE_GROUP_IDS_BY_SHORT_NAME).flat();
-  assert.equal(allShort.length, 99);
-  assert.equal(new Set(allShort).size, 99);
+  assert.equal(allShort.length, 100);
+  assert.equal(new Set(allShort).size, 100);
 
   // Unknown Core ID falls back to category, then basic_content.
   assert.equal(resolveBlockGroup({ block_id: 'core/future-widget', owner_kind: 'core', schema: { category: 'marketing' } }), 'marketing');

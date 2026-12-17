@@ -49,6 +49,24 @@
       "conditions": [[{"field": "show_buy_now", "op": "eq", "value": true}]]
     },
     {
+      "type": "boolean",
+      "key": "show_wishlist",
+      "label": "Show Wishlist Button",
+      "default": false
+    },
+    {
+      "type": "boolean",
+      "key": "show_compare",
+      "label": "Show Compare Button",
+      "default": false
+    },
+    {
+      "type": "boolean",
+      "key": "show_sold_count",
+      "label": "Show Sold Count",
+      "default": false
+    },
+    {
       "type": "tab",
       "key": "tab_style",
       "label": "Style"

@@ -184,7 +184,7 @@ fn responsive_value_validation_checks_desktop_tablet_mobile() {
 
 #[test]
 fn studio_block_field_count_and_repeater_budget_caps() {
-    let too_many_top: Vec<FieldSpec> = (0..33)
+    let too_many_top: Vec<FieldSpec> = (0..41)
         .map(|i| FieldSpec::new(FieldType::Text, format!("f_{i}"), format!("F{i}")))
         .collect();
     assert!(validate_field_specs(&too_many_top, FieldContext::StudioBlock).is_err());

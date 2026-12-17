@@ -36,7 +36,7 @@ export const CORE_GROUP_IDS_BY_SHORT_NAME: Readonly<Record<CatalogGroupId, reado
     'commerce-condition', 'mini-cart', 'order-confirmation', 'order-tracking',
     'payment-methods', 'shipping-methods',
   ],
-  customer_account: ['customer-account', 'customer-addresses', 'customer-downloads', 'customer-orders'],
+  customer_account: ['customer-account', 'customer-addresses', 'customer-downloads', 'customer-orders', 'wishlist-badge'],
   template: [
     'archive-description', 'archive-featured-image', 'archive-loop', 'archive-pagination',
     'archive-title', 'entry-content', 'entry-excerpt', 'entry-featured-image',

@@ -252,6 +252,34 @@ fn product_card_display_fields() -> Vec<FieldSpec> {
     );
     show_quick_add.default = Some(json!(true));
 
+    let mut show_wishlist = FieldSpec::new(
+        FieldType::Boolean,
+        "show_wishlist",
+        mark_msgid("Show Wishlist Button"),
+    );
+    show_wishlist.default = Some(json!(false));
+
+    let mut show_compare = FieldSpec::new(
+        FieldType::Boolean,
+        "show_compare",
+        mark_msgid("Show Compare Button"),
+    );
+    show_compare.default = Some(json!(false));
+
+    let mut show_quick_view = FieldSpec::new(
+        FieldType::Boolean,
+        "show_quick_view",
+        mark_msgid("Show Quick View Button"),
+    );
+    show_quick_view.default = Some(json!(false));
+
+    let mut show_sold_count = FieldSpec::new(
+        FieldType::Boolean,
+        "show_sold_count",
+        mark_msgid("Show Sold Count"),
+    );
+    show_sold_count.default = Some(json!(false));
+
     let mut card_surface = FieldSpec::new(
         FieldType::Select,
         "card_surface",
@@ -270,6 +298,10 @@ fn product_card_display_fields() -> Vec<FieldSpec> {
         show_rating,
         show_badges,
         show_quick_add,
+        show_wishlist,
+        show_compare,
+        show_quick_view,
+        show_sold_count,
         card_surface,
     ]
 }

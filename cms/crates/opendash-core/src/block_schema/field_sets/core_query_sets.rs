@@ -234,6 +234,14 @@ fn product_query_fields() -> Vec<FieldSpec> {
     in_stock_only.default = Some(json!(false));
     in_stock_only.conditions = Some(is_dynamic.clone());
 
+    let mut flash_sale_only = FieldSpec::new(
+        FieldType::Boolean,
+        "flash_sale_only",
+        mark_msgid("Flash Sale Only"),
+    );
+    flash_sale_only.default = Some(json!(false));
+    flash_sale_only.conditions = Some(is_dynamic.clone());
+
     let mut sort = FieldSpec::new(FieldType::Select, "sort", mark_msgid("Sort By"));
     sort.options = vec![
         opt("newest", mark_msgid("Newest")),
@@ -268,6 +276,7 @@ fn product_query_fields() -> Vec<FieldSpec> {
         exclude_ids,
         on_sale_only,
         in_stock_only,
+        flash_sale_only,
         sort,
         limit,
         offset,

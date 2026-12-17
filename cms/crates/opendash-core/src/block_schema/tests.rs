@@ -131,7 +131,7 @@ fn validates_unified_v1_block_shapes_and_rejects_legacy_syntax() {
     assert!(serde_json::from_value::<BlockSchema>(legacy_show_if).is_err());
 
     let mut too_many = minimal_block("core/big", "render.html");
-    too_many.fields = (0..33)
+    too_many.fields = (0..41)
         .map(|i| {
             FieldSpec::new(
                 crate::field_schema::FieldType::Text,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify all 99 OpenDash Core blocks against expanded schemas, UI groups, and code consumers."""
+"""Verify all 100 OpenDash Core blocks against expanded schemas, UI groups, and code consumers."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ CATALOG_PATH = ROOT / "cms/contracts/core-catalog.json"
 CONSUMERS_PATH = ROOT / "cms/scripts/fixtures/studio-block-consumers.json"
 GROUPS_TS_PATH = ROOT / "cms/admin/src/studio/blockCatalogGroups.ts"
 
-EXPECTED_CORE_COUNT = 99
+EXPECTED_CORE_COUNT = 100
 MARKER_TYPES = {"tab", "accordion", "heading"}
 
 GROUP_LABELS = {

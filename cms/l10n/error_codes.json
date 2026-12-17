@@ -15120,8 +15120,8 @@
     ],
     [
       "cms.message.5633d6217466351b",
-      "StudioBlock tối đa 32 trường dữ liệu top-level.",
-      "StudioBlock supports at most 32 top-level data fields."
+      "StudioBlock tối đa 40 trường dữ liệu top-level.",
+      "StudioBlock supports at most 40 top-level data fields."
     ],
     [
       "cms.message.840080d601418f26",
