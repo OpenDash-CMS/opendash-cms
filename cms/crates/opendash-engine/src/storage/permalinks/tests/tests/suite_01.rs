@@ -13,6 +13,7 @@ async fn reading_settings_reclaims_home_and_posts_page_paths_without_collision()
         ReadingSettingsInput {
             homepage_page_id: Some(front),
             posts_page_id: Some(blog),
+            posts_per_page: None,
         },
         1,
     )
@@ -67,6 +68,7 @@ async fn reading_settings_reclaims_home_and_posts_page_paths_without_collision()
         ReadingSettingsInput {
             homepage_page_id: Some(front),
             posts_page_id: Some(updates),
+            posts_per_page: None,
         },
         first.version,
     )
@@ -95,6 +97,7 @@ async fn reading_settings_reclaims_home_and_posts_page_paths_without_collision()
         ReadingSettingsInput {
             homepage_page_id: None,
             posts_page_id: None,
+            posts_per_page: None,
         },
         moved.version,
     )
@@ -134,6 +137,7 @@ async fn reading_settings_reclaims_home_and_posts_page_paths_without_collision()
         ReadingSettingsInput {
             homepage_page_id: Some(front),
             posts_page_id: Some(blog),
+            posts_per_page: None,
         },
         unset.version,
     )
@@ -172,6 +176,7 @@ async fn reading_settings_reject_invalid_ids_and_stale_cas_without_writes() {
             ReadingSettingsInput {
                 homepage_page_id: home,
                 posts_page_id: posts,
+                posts_per_page: None,
             },
             1,
         )
@@ -185,6 +190,7 @@ async fn reading_settings_reject_invalid_ids_and_stale_cas_without_writes() {
         ReadingSettingsInput {
             homepage_page_id: Some(published),
             posts_page_id: None,
+            posts_per_page: None,
         },
         1,
     )
@@ -196,6 +202,7 @@ async fn reading_settings_reject_invalid_ids_and_stale_cas_without_writes() {
         ReadingSettingsInput {
             homepage_page_id: None,
             posts_page_id: None,
+            posts_per_page: None,
         },
         1,
     )
@@ -227,6 +234,7 @@ async fn reading_settings_custom_blog_path_reclaims_page_alias_on_unset() {
         ReadingSettingsInput {
             homepage_page_id: None,
             posts_page_id: Some(blog),
+            posts_per_page: None,
         },
         1,
     )
@@ -249,6 +257,7 @@ async fn reading_settings_custom_blog_path_reclaims_page_alias_on_unset() {
         ReadingSettingsInput {
             homepage_page_id: None,
             posts_page_id: None,
+            posts_per_page: None,
         },
         selected.version,
     )
@@ -271,6 +280,7 @@ async fn reading_settings_custom_blog_path_reclaims_page_alias_on_unset() {
         ReadingSettingsInput {
             homepage_page_id: None,
             posts_page_id: Some(blog),
+            posts_per_page: None,
         },
         unselected.version,
     )
@@ -300,6 +310,7 @@ async fn assigned_draft_and_deleted_pages_stay_dead_and_advance_delete_etag() {
         ReadingSettingsInput {
             homepage_page_id: Some(front),
             posts_page_id: Some(blog),
+            posts_per_page: None,
         },
         1,
     )

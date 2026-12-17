@@ -380,7 +380,7 @@ pub fn render_single_with_context_and_nonces_for_locale(
     }
 }
 
-/// Resolve canonical display labels for built-in Core CPTs (`post`, `page`) by active locale
+/// Resolve canonical display labels for built-in Core CPTs (`post`, `page`, `product`) by active locale
 /// when the stored descriptor still carries one of the built-in Core seed labels.
 pub fn localized_core_content_type_label<'a>(
     type_key: &str,
@@ -401,6 +401,13 @@ pub fn localized_core_content_type_label<'a>(
                 "Trang"
             } else {
                 "Pages"
+            }
+        }
+        "product" if matches!(raw_label, "Sản phẩm" | "Products") => {
+            if is_vi {
+                "Sản phẩm"
+            } else {
+                "Products"
             }
         }
         _ => raw_label,
@@ -444,6 +451,26 @@ mod localized_core_label_tests {
         assert_eq!(
             localized_core_content_type_label("post", "Custom Journal", "en"),
             "Custom Journal"
+        );
+        assert_eq!(
+            localized_core_content_type_label("product", "Products", "vi"),
+            "Sản phẩm"
+        );
+        assert_eq!(
+            localized_core_content_type_label("product", "Sản phẩm", "en"),
+            "Products"
+        );
+        assert_eq!(
+            localized_core_content_type_label("product", "Products", "en-US"),
+            "Products"
+        );
+        assert_eq!(
+            localized_core_content_type_label("product", "Sản phẩm", "vi-VN"),
+            "Sản phẩm"
+        );
+        assert_eq!(
+            localized_core_content_type_label("product", "Catalog", "vi"),
+            "Catalog"
         );
     }
 }

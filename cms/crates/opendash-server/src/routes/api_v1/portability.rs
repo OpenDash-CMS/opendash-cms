@@ -53,6 +53,10 @@ pub(crate) async fn execute(
     .await
     .map_err(map_error)?;
     if result["applied"] == true {
+        crate::cache::SiteCacheEpoch::global().bump();
+        if let Ok(catalog) = crate::storage::content::load_content_type_catalog(&state.db).await {
+            *state.content_registry.write().await = catalog;
+        }
         super::record_bearer_audit(
             &state.db,
             &actor,

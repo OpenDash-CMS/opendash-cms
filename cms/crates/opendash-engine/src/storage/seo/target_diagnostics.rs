@@ -51,7 +51,11 @@ pub async fn explain_public_sitemap_target(
             )
         }
         PublicRouteTarget::Archive { type_key, locale } => {
-            let (title,total):(String,i64)=sqlx::query_as("SELECT COALESCE(json_extract(t.definition_json,'$.label'),t.key),(SELECT COUNT(*) FROM content_entries e WHERE e.content_type_key=t.key AND e.locale=? AND e.publication_status='published' AND e.trashed_at IS NULL) FROM content_types t WHERE t.key=?").bind(locale).bind(type_key).fetch_one(db).await?;
+            let (raw_title, total): (String, i64) = sqlx::query_as("SELECT COALESCE(json_extract(t.definition_json,'$.label'),t.key),(SELECT COUNT(*) FROM content_entries e WHERE e.content_type_key=t.key AND e.locale=? AND e.publication_status='published' AND e.trashed_at IS NULL) FROM content_types t WHERE t.key=?").bind(locale).bind(type_key).fetch_one(db).await?;
+            let title = crate::storage::settings::resolve_archive_display_label(
+                db, type_key, &raw_title, locale,
+            )
+            .await?;
             let view = super::build_archive_seo_view_for_locale(
                 db,
                 type_key,

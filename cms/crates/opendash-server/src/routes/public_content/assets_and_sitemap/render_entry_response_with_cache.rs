@@ -146,6 +146,9 @@ pub(crate) async fn render_entry_response_with_cache(
     let home_label = content_render::core_l10n(&entry_locale).home_label;
     let display_type_label =
         content_render::localized_core_content_type_label(&type_key, &schema.label, &entry_locale);
+    let archive_breadcrumb_label =
+        settings::resolve_archive_display_label(&db, &type_key, &schema.label, &entry_locale)
+            .await?;
     let breadcrumbs = if is_home {
         content_render::home_breadcrumbs(
             home_label.as_ref(),
@@ -156,7 +159,7 @@ pub(crate) async fn render_entry_response_with_cache(
             home_label.as_ref(),
             Some(content_render::DEFAULT_BREADCRUMB_HOME_URL),
             &type_key,
-            display_type_label,
+            &archive_breadcrumb_label,
             schema.settings.has_archive,
             archive_path.clone(),
             view.primary_category.as_ref(),

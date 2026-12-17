@@ -191,8 +191,8 @@ pub fn list_http_tools_json(hub_mode: bool) -> Value {
         ),
         tool(
             "update_reading_settings",
-            "Update homepage and posts page reading settings.",
-            json!({ "version": { "type": "integer" }, "homepage_page_id": { "type": "integer" }, "posts_page_id": { "type": "integer" } }),
+            "Update homepage, posts page (active locale), and optional global posts_per_page.",
+            json!({ "version": { "type": "integer" }, "homepage_page_id": { "type": "integer" }, "posts_page_id": { "type": "integer" }, "posts_per_page": { "type": "integer" } }),
             vec!["version"],
         ),
         tool(

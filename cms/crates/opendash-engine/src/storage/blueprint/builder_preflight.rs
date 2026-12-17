@@ -136,15 +136,16 @@ fn inspect(
                     MAX_RICHTEXT_INPUT_BYTES, MAX_RICHTEXT_OUTPUT_BYTES,
                     sanitize_richtext_with_limits,
                 };
-                // The sanitizer always adds rel to ordinary links. Permit that
-                // additive change only, never removed attributes or elements.
+                // The sanitizer always adds rel to ordinary links and encodes bare `&`.
+                // Permit those additive normalizations only, never stripped markup.
                 let allowed = sanitize_richtext_with_limits(
                     raw,
                     MAX_RICHTEXT_INPUT_BYTES,
                     MAX_RICHTEXT_OUTPUT_BYTES,
                 )
                 .is_ok_and(|clean| {
-                    clean == raw || clean.replace(" rel=\"noopener noreferrer\"", "") == raw
+                    let stripped = clean.replace(" rel=\"noopener noreferrer\"", "");
+                    clean == raw || stripped == raw || stripped == escape_bare_ampersands(raw)
                 });
                 if !allowed {
                     return Some(Issue::new(
@@ -539,4 +540,60 @@ pub(super) fn option_media(specs: &[FieldSpec], key: &str, v: &Value) -> Collect
         std::slice::from_ref(spec),
         &BTreeMap::from([(key.to_owned(), v.clone())]),
     )
+}
+
+fn html_entity_end(bytes: &[u8], start: usize) -> Option<usize> {
+    let (body_start, pred): (usize, fn(&u8) -> bool) = if bytes.get(start + 1) == Some(&b'#') {
+        if matches!(bytes.get(start + 2), Some(b'x' | b'X')) {
+            (start + 3, u8::is_ascii_hexdigit)
+        } else {
+            (start + 2, u8::is_ascii_digit)
+        }
+    } else {
+        (start + 1, u8::is_ascii_alphanumeric)
+    };
+    let len = bytes
+        .get(body_start..)?
+        .iter()
+        .take_while(|b| pred(b))
+        .count();
+    (len > 0 && bytes.get(body_start + len) == Some(&b';')).then_some(body_start + len + 1)
+}
+
+fn escape_bare_ampersands(raw: &str) -> String {
+    let bytes = raw.as_bytes();
+    let mut out = String::with_capacity(raw.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'&' {
+            if let Some(end) = html_entity_end(bytes, i) {
+                out.push_str(&raw[i..end]);
+                i = end;
+            } else {
+                out.push_str("&amp;");
+                i += 1;
+            }
+        } else if let Some(rel) = raw[i..].find('&') {
+            out.push_str(&raw[i..i + rel]);
+            i += rel;
+        } else {
+            out.push_str(&raw[i..]);
+            break;
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod ampersand_preflight_tests {
+    use super::escape_bare_ampersands;
+
+    #[test]
+    fn escapes_only_bare_and_unterminated_ampersands() {
+        assert_eq!(escape_bare_ampersands("C & E"), "C &amp; E");
+        assert_eq!(
+            escape_bare_ampersands("C & E &amp; &#38; &#x26; &#X2A; &copy"),
+            "C &amp; E &amp; &#38; &#x26; &#X2A; &amp;copy"
+        );
+    }
 }

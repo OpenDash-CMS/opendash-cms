@@ -82,7 +82,11 @@ fn strict(bp: &Value) -> Result<SiteBlueprintV1> {
         }
     }
     if let Some(v) = bp.get("reading") {
-        only(v, "home_page_slug posts_page_slug", "reading")?;
+        only(
+            v,
+            "home_page_slug posts_page_slug posts_per_page archive_per_page",
+            "reading",
+        )?;
     }
     if let Some(c) = bp.get("commerce") {
         only(c, "products", "commerce")?;
@@ -146,6 +150,9 @@ fn creations(bp: &SiteBlueprintV1) -> Vec<String> {
         }
         if r.posts_page_slug.is_some() {
             out.push("reading.posts_page_slug".into());
+        }
+        if r.posts_per_page.is_some() {
+            out.push("reading.posts_per_page".into());
         }
     }
     out

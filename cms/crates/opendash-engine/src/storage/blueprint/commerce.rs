@@ -336,6 +336,7 @@ pub(super) async fn apply_product_in_tx(
             excerpt: prod.excerpt.clone(),
             page_layout_key: None,
             terms,
+            unknown_fields: BTreeMap::new(),
         });
     }
 

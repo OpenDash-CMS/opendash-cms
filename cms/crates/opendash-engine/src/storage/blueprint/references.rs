@@ -33,6 +33,7 @@ pub(super) fn products(bp: &SiteBlueprintV1) -> Vec<BlueprintEntrySpec> {
             excerpt: p.excerpt.clone(),
             page_layout_key: None,
             terms: vec![],
+            unknown_fields: BTreeMap::new(),
         })
         .collect()
 }

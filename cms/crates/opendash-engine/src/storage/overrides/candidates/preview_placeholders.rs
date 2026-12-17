@@ -50,13 +50,16 @@ pub(in crate::storage) fn build_placeholder_preview_theme_context(
                 .content_type
                 .as_deref()
                 .unwrap_or(if is_page { "page" } else { "post" });
-        let raw_label = if is_page { "Pages" } else { "Posts" };
+        let raw_label = default_core_type_label(ct_key);
         let label =
             content_render::localized_core_content_type_label(ct_key, raw_label, preview_locale);
         Some(serde_json::json!({ "key": ct_key, "label": label }))
     } else if target.kind == K::Archive {
         let ct_key = target.content_type.as_deref().unwrap_or("post");
-        Some(serde_json::json!({ "key": ct_key, "label": ct_key }))
+        let raw_label = default_core_type_label(ct_key);
+        let label =
+            content_render::localized_core_content_type_label(ct_key, raw_label, preview_locale);
+        Some(serde_json::json!({ "key": ct_key, "label": label }))
     } else {
         None
     };
@@ -94,11 +97,7 @@ pub(in crate::storage) fn build_placeholder_preview_theme_context(
         ),
         K::Archive => {
             let ct_key = target.content_type.as_deref().unwrap_or("post");
-            let raw_ct_label = match ct_key {
-                "page" => "Pages",
-                "post" => "Posts",
-                other => other,
-            };
+            let raw_ct_label = default_core_type_label(ct_key);
             let ct_label = content_render::localized_core_content_type_label(
                 ct_key,
                 raw_ct_label,
@@ -132,12 +131,13 @@ pub(in crate::storage) fn build_placeholder_preview_theme_context(
         ),
         K::Part => Vec::new(),
         _ => {
-            let ct_key = target.content_type.as_deref().unwrap_or("page");
-            let raw_ct_label = if matches!(target.kind, K::Page | K::PageLayout) {
-                "Pages"
-            } else {
-                "Posts"
-            };
+            let is_page = matches!(target.kind, K::Page | K::PageLayout);
+            let ct_key =
+                target
+                    .content_type
+                    .as_deref()
+                    .unwrap_or(if is_page { "page" } else { "post" });
+            let raw_ct_label = default_core_type_label(ct_key);
             let ct_label = content_render::localized_core_content_type_label(
                 ct_key,
                 raw_ct_label,
@@ -398,5 +398,40 @@ pub(in crate::storage) fn entry_content_rule_for_target(
         }
         K::Index => EntryContentRule::Forbidden,
         K::Archive | K::Taxonomy | K::NotFound | K::Search | K::Part => EntryContentRule::Forbidden,
+    }
+}
+
+fn default_core_type_label(type_key: &str) -> &str {
+    match type_key {
+        "page" => "Pages",
+        "post" => "Posts",
+        "product" => "Products",
+        other => other,
+    }
+}
+
+#[cfg(test)]
+mod placeholder_label_tests {
+    use super::default_core_type_label;
+    use crate::content_render::localized_core_content_type_label;
+
+    #[test]
+    fn placeholder_labels_localize_product_alongside_post_and_page() {
+        assert_eq!(
+            localized_core_content_type_label("product", default_core_type_label("product"), "vi"),
+            "Sản phẩm"
+        );
+        assert_eq!(
+            localized_core_content_type_label("product", default_core_type_label("product"), "en"),
+            "Products"
+        );
+        assert_eq!(
+            localized_core_content_type_label("post", default_core_type_label("post"), "vi"),
+            "Bài viết"
+        );
+        assert_eq!(
+            localized_core_content_type_label("page", default_core_type_label("page"), "vi"),
+            "Trang"
+        );
     }
 }

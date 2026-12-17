@@ -78,6 +78,7 @@ async fn reading_page_guard_bidirectional_and_immediate_restore_schema_and_local
         crate::storage::settings::ReadingSettingsInput {
             homepage_page_id: Some(en_page),
             posts_page_id: None,
+            posts_per_page: None,
         },
         1,
     )

@@ -2,6 +2,9 @@ import { useMemo } from 'react';
 import { __ } from '../i18n/index.tsx';
 import type { DesignTokenGroup, ThemeDesignTokens } from '../api/designTokens.ts';
 import { ADMIN_CONTROL_CLASS, AdminButton } from '../components/AdminPrimitives.tsx';
+import { normalizeHexColor } from './tokenColorUtils.ts';
+
+export { normalizeHexColor };
 
 export interface ColorPalettePreset {
   id: string;
@@ -153,17 +156,6 @@ export function humanizeTokenKey(key: string): string {
     'card-gap': __('Product grid gap'),
   };
   return labels[key] ?? key.replace(/[-_]+/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase());
-}
-
-export function normalizeHexColor(value: string | undefined): string | null {
-  if (!value) return null;
-  const trimmed = value.trim();
-  if (/^#[0-9a-f]{6}$/i.test(trimmed)) return trimmed.toUpperCase();
-  if (/^#[0-9a-f]{3}$/i.test(trimmed)) {
-    const [r, g, b] = trimmed.slice(1).split('');
-    return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
-  }
-  return null;
 }
 
 export function TokenColorField({

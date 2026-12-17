@@ -362,3 +362,80 @@ async fn starter_and_stale_rest_editor_on_unseeded_reading() {
         409
     );
 }
+
+#[tokio::test]
+async fn reading_posts_per_page_applies_alone_and_conflicts_on_customized_starter() {
+    let schema = schema_json_for_kind("blueprint").unwrap();
+    assert_eq!(
+        schema["properties"]["reading"]["properties"]["posts_per_page"]["type"],
+        json!(["integer", "null"])
+    );
+
+    let (srv, c, _, _, token) = super::blueprint_apply::authenticated().await;
+    let get = || {
+        c.get(format!("{}/api/v1/settings/reading", srv.origin))
+            .bearer_auth(&token)
+    };
+    let post = |url: &str, v: Value| {
+        c.post(format!("{}/api/v1/{url}", srv.origin))
+            .bearer_auth(&token)
+            .json(&v)
+    };
+
+    post(
+        "blueprint/apply",
+        json!({"blueprint_version":1,"theme":{"activate":"folder:bp-theme"}}),
+    )
+    .send()
+    .await
+    .unwrap()
+    .error_for_status()
+    .unwrap();
+
+    let starter = "themes/bp-theme/starter";
+    let mut starter_req =
+        json!({"blueprint":{"blueprint_version":1,"reading":{"posts_per_page":12}}});
+    let preview: Value = post(starter, starter_req.clone())
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(preview["creates"], json!(["reading.posts_per_page"]));
+
+    starter_req["preview_token"] = preview["preview_token"].clone();
+    starter_req["apply"] = json!(true);
+    post(starter, starter_req)
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap();
+
+    let after_starter: Value = get().send().await.unwrap().json().await.unwrap();
+    assert_eq!(after_starter["posts_per_page"], 12);
+
+    let conflict = post(
+        starter,
+        json!({"blueprint":{"blueprint_version":1,"reading":{"posts_per_page":24}}}),
+    )
+    .send()
+    .await
+    .unwrap();
+    assert_eq!(conflict.status(), 409);
+
+    post(
+        "blueprint/apply",
+        json!({"blueprint_version":1,"reading":{"posts_per_page":18}}),
+    )
+    .send()
+    .await
+    .unwrap()
+    .error_for_status()
+    .unwrap();
+    let after_bp: Value = get().send().await.unwrap().json().await.unwrap();
+    assert_eq!(after_bp["posts_per_page"], 18);
+}

@@ -154,11 +154,14 @@ export interface ReadingSettings {
   posts_page_id: number | null;
   homepage_status: ReadingPageStatus;
   posts_page_status: ReadingPageStatus;
+  posts_per_page: number;
   version: number;
   locale?: string;
 }
 
-export type ReadingSettingsDraft = Pick<ReadingSettings, 'homepage_page_id' | 'posts_page_id'>;
+export type ReadingSettingsDraft = Pick<ReadingSettings, 'homepage_page_id' | 'posts_page_id'> & {
+  posts_per_page?: number;
+};
 
 export function getReadingSettings(
   signal?: AbortSignal,

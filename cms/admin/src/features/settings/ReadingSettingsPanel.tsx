@@ -20,6 +20,13 @@ import { LocaleTabs } from '../../components/LocaleTabs.tsx';
 import { useAdminSaveShortcut } from '../../components/useAdminSaveShortcut.ts';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import type { AuthUser } from '../../types.ts';
+import {
+  DEFAULT_POSTS_PER_PAGE,
+  isValidPostsPerPage,
+  parsePostsPerPageInput,
+  readingSettingsSnapshot,
+  sameReadingSettingsDraft,
+} from './readingSettingsDraft.ts';
 
 interface Props {
   user: AuthUser | null;
@@ -50,14 +57,6 @@ export function discardReadingDraft(siteId: string, userId: number, locale?: str
 
 export function clearReadingDrafts(): void {
   pendingDrafts.clear();
-}
-
-function snapshot(settings: ReadingSettings): ReadingSettingsDraft {
-  return { homepage_page_id: settings.homepage_page_id, posts_page_id: settings.posts_page_id };
-}
-
-function sameDraft(a: ReadingSettingsDraft, b: ReadingSettingsDraft): boolean {
-  return a.homepage_page_id === b.homepage_page_id && a.posts_page_id === b.posts_page_id;
 }
 
 function statusLabel(status: ReadingPageStatus): string {
@@ -173,6 +172,7 @@ export function ReadingSettingsPanel({
   const draftKey = actorId === null ? null : `${siteInstanceId}:${actorId}:${effectiveLocale ?? 'default'}`;
   const [saved, setSaved] = useState<ReadingSettings | null>(null);
   const [draft, setDraft] = useState<ReadingSettingsDraft | null>(null);
+  const [postsPerPageInput, setPostsPerPageInput] = useState(String(DEFAULT_POSTS_PER_PAGE));
   const [baseVersion, setBaseVersion] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -193,7 +193,7 @@ export function ReadingSettingsPanel({
   const homePicker = usePageChoicesSearch(effectiveLocale, loading, reportPickerError);
   const postsPicker = usePageChoicesSearch(effectiveLocale, loading, reportPickerError);
 
-  const dirty = Boolean(saved && draft && !sameDraft(draft, snapshot(saved)));
+  const dirty = Boolean(saved && draft && !sameReadingSettingsDraft(draft, readingSettingsSnapshot(saved)));
   const dirtyByLocale = useMemo(() => {
     const map: Record<string, boolean> = {};
     if (actorId !== null) {
@@ -235,8 +235,10 @@ export function ReadingSettingsPanel({
       ]);
       if (signal?.aborted || serial !== loadSequence.current) return;
       const pending = pendingDrafts.get(draftKey);
+      const nextDraft = pending ? { ...pending.values } : readingSettingsSnapshot(settings);
       setSaved(settings);
-      setDraft(pending ? { ...pending.values } : snapshot(settings));
+      setDraft(nextDraft);
+      setPostsPerPageInput(String(nextDraft.posts_per_page ?? settings.posts_per_page ?? DEFAULT_POSTS_PER_PAGE));
       setBaseVersion(pending?.baseVersion ?? settings.version);
       setStale(Boolean(pending && pending.baseVersion !== settings.version));
       const items = firstPage.items.map(({ id, title }) => ({ id, title }));
@@ -261,7 +263,7 @@ export function ReadingSettingsPanel({
   function updateDraft(next: ReadingSettingsDraft) {
     setDraft(next); setError(null); setNotice(null);
     if (draftKey && baseVersion !== null) {
-      if (saved && sameDraft(next, snapshot(saved))) pendingDrafts.delete(draftKey);
+      if (saved && sameReadingSettingsDraft(next, readingSettingsSnapshot(saved))) pendingDrafts.delete(draftKey);
       else pendingDrafts.set(draftKey, { baseVersion, values: { ...next } });
     }
   }
@@ -272,11 +274,20 @@ export function ReadingSettingsPanel({
       setError(__('The homepage and posts page must be two different pages.'));
       return;
     }
+    if (!isValidPostsPerPage(draft.posts_per_page)) {
+      setError(__('Items per archive page must be between 1 and 100.'));
+      return;
+    }
     setSaving(true); setError(null); setNotice(null);
     try {
       const settings = await saveReadingSettings(draft, baseVersion, csrfToken, effectiveLocale);
+      const syncedDraft = readingSettingsSnapshot(settings);
       pendingDrafts.delete(draftKey ?? '');
-      setSaved(settings); setDraft(snapshot(settings)); setBaseVersion(settings.version); setStale(false);
+      setSaved(settings);
+      setDraft(syncedDraft);
+      setPostsPerPageInput(String(settings.posts_per_page));
+      setBaseVersion(settings.version);
+      setStale(false);
       setNotice(__('Homepage and posts page saved in a single update.'));
     } catch (reason) {
       if (reason instanceof ApiClientError && reason.status === 412) {
@@ -297,13 +308,14 @@ export function ReadingSettingsPanel({
   }
 
   const samePageConflict = Boolean(draft && draft.homepage_page_id !== null && draft.homepage_page_id === draft.posts_page_id);
+  const postsPerPageValid = Boolean(draft && isValidPostsPerPage(draft.posts_per_page));
   useAdminSaveShortcut(
-    Boolean(dirty && !saving && !stale && csrfToken && !samePageConflict && saved),
+    Boolean(dirty && !saving && !stale && csrfToken && !samePageConflict && postsPerPageValid && saved),
     () => { void submitSave(); },
   );
 
   function renderPicker(
-    field: keyof ReadingSettingsDraft,
+    field: 'homepage_page_id' | 'posts_page_id',
     label: string,
     status: ReadingPageStatus,
     explanation: string,
@@ -393,6 +405,29 @@ export function ReadingSettingsPanel({
         <form className="max-w-3xl space-y-5" onSubmit={handleSave}>
           {renderPicker('homepage_page_id', __('Homepage'), saved.homepage_status, __('The page is displayed at /; its previous URL redirects to /.'), homePicker, 'reading-page-search', __('Search published pages for homepage'))}
           {renderPicker('posts_page_id', _x('Posts page', 'reading.posts_page'), saved.posts_page_status, __('The page keeps its own URL for the post archive; its content remains stored in the database.'), postsPicker, 'reading-posts-page-search', __('Search published pages for posts page'))}
+          <div className="max-w-3xl space-y-2 border-t border-zinc-200 pt-5">
+            <label htmlFor="reading-posts-per-page" className="block text-sm font-medium text-zinc-900">
+              {__('Items per archive page')}
+            </label>
+            <input
+              id="reading-posts-per-page"
+              type="number"
+              min={1}
+              max={100}
+              step={1}
+              className={`${ADMIN_CONTROL_CLASS} max-w-xs`}
+              value={postsPerPageInput}
+              disabled={saving || loading}
+              onChange={(event) => {
+                const raw = event.target.value;
+                setPostsPerPageInput(raw);
+                updateDraft({ ...draft, posts_per_page: parsePostsPerPageInput(raw) });
+              }}
+            />
+            {!postsPerPageValid && (
+              <p className="text-xs text-red-700" role="alert">{__('Items per archive page must be between 1 and 100.')}</p>
+            )}
+          </div>
           {stale && (
             <AdminAlert tone="warning" className="max-w-3xl space-y-2">
               <p>{__('The server version has changed. Your draft is retained.')}</p>
@@ -425,7 +460,7 @@ export function ReadingSettingsPanel({
           )}
           {samePageConflict && <AdminAlert tone="error" className="max-w-3xl">{__('The two selections must not refer to the same page.')}</AdminAlert>}
           <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <AdminButton type="submit" variant="primary" loading={saving} disabled={!dirty || !csrfToken || stale || samePageConflict}>
+            <AdminButton type="submit" variant="primary" loading={saving} disabled={!dirty || !csrfToken || stale || samePageConflict || !postsPerPageValid}>
               {saving ? __('Saving…') : __('Save reading settings')}
             </AdminButton>
             <AdminButton variant="secondary" loading={loading} disabled={saving} onClick={() => void load()}>{__('Refresh status (keep draft)')}</AdminButton>
@@ -437,7 +472,10 @@ export function ReadingSettingsPanel({
                 onClick={async () => {
                   if (!(await confirmActionMessage(__('Discard unsaved selections and restore the server settings currently displayed?')))) return;
                   if (draftKey) pendingDrafts.delete(draftKey);
-                  setDraft(snapshot(saved)); setBaseVersion(saved.version); setStale(false); setError(null);
+                  const restored = readingSettingsSnapshot(saved);
+                  setDraft(restored);
+                  setPostsPerPageInput(String(saved.posts_per_page));
+                  setBaseVersion(saved.version); setStale(false); setError(null);
                 }}
               >
                 {__('Discard draft')}
