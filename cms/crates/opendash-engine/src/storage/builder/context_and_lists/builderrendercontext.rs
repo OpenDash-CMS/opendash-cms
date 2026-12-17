@@ -84,20 +84,43 @@ pub async fn resolve_contact_forms_in_tx(
     tx: &mut Transaction<'_, Sqlite>,
     document: &BuilderDocument,
 ) -> ApiResult<crate::page::ContactFormResults> {
-    let mut nodes: Vec<(String, Option<i64>)> = Vec::new();
+    let mut nodes: Vec<(String, Option<i64>, Option<String>)> = Vec::new();
     document.walk_blocks(|node, _| {
         if node.block_id == "core/contact-form" {
+            let slug = node
+                .props
+                .get("form_slug")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned);
             nodes.push((
                 node.id.clone(),
                 parse_positive_i64_prop(node.props.get("form_id")),
+                slug,
             ));
         }
     });
     let mut results = crate::page::ContactFormResults::new();
-    for (node_id, fid_opt) in nodes {
+    for (node_id, fid_opt, slug_opt) in nodes {
         let rec = match fid_opt {
-            Some(form_id) => crate::storage::contact::get_form_in_conn(&mut *tx, form_id).await?,
-            None => None,
+            Some(form_id) => {
+                match crate::storage::contact::get_form_in_conn(&mut *tx, form_id).await? {
+                    Some(found) => Some(found),
+                    None => match slug_opt.as_deref() {
+                        Some(slug) => {
+                            crate::storage::contact::get_form_by_slug_in_conn(&mut *tx, slug).await?
+                        }
+                        None => None,
+                    },
+                }
+            }
+            None => match slug_opt.as_deref() {
+                Some(slug) => {
+                    crate::storage::contact::get_form_by_slug_in_conn(&mut *tx, slug).await?
+                }
+                None => None,
+            },
         };
         results.insert(node_id, rec);
     }

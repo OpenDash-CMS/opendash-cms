@@ -12,6 +12,10 @@ use crate::{
     error::{ApiError, ApiResult},
 };
 
+#[path = "contact_lookup.rs"]
+mod lookup;
+pub use lookup::{get_form, get_form_by_slug_in_conn, get_form_in_conn, list_forms};
+
 pub const MAX_ACTIVE_RATE_BUCKETS: i64 = 10_000;
 pub const RATE_LIMIT_PER_MIN: i64 = 5;
 pub const RATE_LIMIT_PER_HOUR: i64 = 20;
@@ -28,36 +32,6 @@ pub struct ContactFormRecord {
     pub version: i64,
     pub created_at: String,
     pub updated_at: String,
-}
-
-#[derive(Debug, sqlx::FromRow)]
-struct ContactFormRow {
-    id: i64,
-    slug: String,
-    title: String,
-    status: String,
-    schema_json: String,
-    version: i64,
-    created_at: String,
-    updated_at: String,
-}
-
-impl TryFrom<ContactFormRow> for ContactFormRecord {
-    type Error = ApiError;
-    fn try_from(row: ContactFormRow) -> Result<Self, Self::Error> {
-        let schema: FormSchema = serde_json::from_str(&row.schema_json)
-            .map_err(|e| ApiError::internal(format!("Schema form lỗi trong DB: {e}")))?;
-        Ok(Self {
-            id: row.id,
-            slug: row.slug,
-            title: row.title,
-            status: row.status,
-            schema,
-            version: row.version,
-            created_at: row.created_at,
-            updated_at: row.updated_at,
-        })
-    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -148,39 +122,6 @@ pub(crate) fn validate_form_meta(
     }
     validate_form_schema(schema).map_err(ApiError::unprocessable)?;
     Ok(())
-}
-
-pub async fn list_forms(db: &SqlitePool) -> ApiResult<Vec<ContactFormRecord>> {
-    let rows: Vec<ContactFormRow> = sqlx::query_as(
-        "SELECT id, slug, title, status, schema_json, version, created_at, updated_at
-           FROM contact_forms
-          ORDER BY id ASC",
-    )
-    .fetch_all(db)
-    .await?;
-    rows.into_iter().map(ContactFormRecord::try_from).collect()
-}
-
-pub async fn get_form_in_conn(
-    conn: &mut SqliteConnection,
-    id: i64,
-) -> ApiResult<Option<ContactFormRecord>> {
-    let row: Option<ContactFormRow> = sqlx::query_as(
-        "SELECT id, slug, title, status, schema_json, version, created_at, updated_at
-           FROM contact_forms
-          WHERE id = ?1",
-    )
-    .bind(id)
-    .fetch_optional(&mut *conn)
-    .await?;
-    row.map(ContactFormRecord::try_from).transpose()
-}
-
-pub async fn get_form(db: &SqlitePool, id: i64) -> ApiResult<ContactFormRecord> {
-    let mut conn = db.acquire().await?;
-    get_form_in_conn(&mut conn, id)
-        .await?
-        .ok_or_else(|| ApiError::not_found("Không tìm thấy form liên hệ."))
 }
 
 pub async fn create_form(

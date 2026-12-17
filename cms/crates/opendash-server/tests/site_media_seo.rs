@@ -1,3 +1,5 @@
+#[path = "site_media_seo/contact_form_slug.rs"]
+mod contact_form_slug;
 #[path = "site_media_seo/contact_form_ui.rs"]
 mod contact_form_ui;
 #[path = "site_media_seo/contact_forms.rs"]

@@ -341,6 +341,36 @@ pub async fn validate_document_block_refs_in_conn(
                 effective_allowed,
             )
             .await?;
+            if node.block_id == "core/contact-form"
+                && let Some(slug) = node
+                    .props
+                    .get("form_slug")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+            {
+                let prev_same = prev_vals
+                    .and_then(|pv| pv.get("form_slug"))
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    == Some(slug);
+                if !prev_same {
+                    if !opendash_core::id::valid_kebab_segment_with_limit(slug, 64) {
+                        return Err(ApiError::bad_request("Slug form liên hệ không hợp lệ."));
+                    }
+                    let exists: i64 = sqlx::query_scalar(
+                        "SELECT EXISTS(SELECT 1 FROM contact_forms WHERE slug = ? AND status = 'active')",
+                    )
+                    .bind(slug)
+                    .fetch_one(&mut *conn)
+                    .await?;
+                    if exists == 0 {
+                        return Err(ApiError::bad_request(
+                            "Form liên hệ tham chiếu không tồn tại hoặc chưa kích hoạt.",
+                        ));
+                    }
+                }
+            }
         }
     }
     Ok(())

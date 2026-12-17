@@ -118,11 +118,35 @@ pub(super) async fn inspect_builder_doc_refs(
             stack.push((child, child_list_types.clone()));
         }
 
-        if node.block_id == "core/contact-form"
-            && let Some(fid) = parse_positive_i64(node.props.get("form_id"))
-            && !cache.form_ok(&mut *conn, fid, false).await?
-        {
-            report.missing_contact_form_ids.push(fid);
+        if node.block_id == "core/contact-form" {
+            let fid_opt = parse_positive_i64(node.props.get("form_id"));
+            let fslug_opt = node
+                .props
+                .get("form_slug")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty());
+            if let Some(fid) = fid_opt {
+                if !cache.form_ok(&mut *conn, fid, false).await? {
+                    let has_slug = match fslug_opt {
+                        Some(slug) => cache.form_slug_ok(&mut *conn, slug).await?,
+                        None => false,
+                    };
+                    if !has_slug {
+                        report.missing_contact_form_ids.push(fid);
+                    }
+                }
+            } else if let Some(slug) = fslug_opt
+                && !cache.form_slug_ok(&mut *conn, slug).await?
+            {
+                report
+                    .missing_dynamic_options
+                    .push(MissingDynamicOptionRef {
+                        source: "contact_form_slugs".to_owned(),
+                        value: slug.to_owned(),
+                        field_path: node.id.clone(),
+                    });
+            }
         }
 
         if canonical == "core/list" && !is_manual_list {

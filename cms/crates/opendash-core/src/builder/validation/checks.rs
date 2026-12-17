@@ -343,10 +343,26 @@ impl<'a> ValidationWalk<'a> {
                 && parse_positive_i64_prop(node.props.get("pattern_id")).is_none()
             {
                 return Err(BuilderError::Invalid("Invalid Pattern reference ID"));
-            } else if node.block_id == "core/contact-form"
-                && parse_positive_i64_prop(node.props.get("form_id")).is_none()
-            {
-                return Err(BuilderError::Invalid("Invalid Contact Form reference ID"));
+            } else if node.block_id == "core/contact-form" {
+                let fid = node.props.get("form_id");
+                let fslug = node.props.get("form_slug");
+                let has_fid = fid.is_some_and(|v| {
+                    !v.is_null() && !v.as_str().is_some_and(|s| s.trim().is_empty())
+                });
+                let has_slug = fslug.is_some_and(|v| {
+                    !v.is_null() && !v.as_str().is_some_and(|s| s.trim().is_empty())
+                });
+                let valid_fid = parse_positive_i64_prop(fid).is_some();
+                let valid_slug = fslug
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .is_some_and(|s| valid_kebab_segment_with_limit(s, 64));
+                if (has_fid && !valid_fid)
+                    || (has_slug && !valid_slug)
+                    || (!valid_fid && !valid_slug)
+                {
+                    return Err(BuilderError::Invalid("Invalid Contact Form reference ID"));
+                }
             } else if node.block_id == "core/template-part"
                 && !node
                     .props

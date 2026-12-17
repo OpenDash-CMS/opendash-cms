@@ -1,5 +1,5 @@
 {
-  "catalog_sha256": "f72b1961d4470bb0ace48f7055f9a2c56ac57761e075088c2eaa045f9dd99e14",
+  "catalog_sha256": "44916c88e323dc139a804c885e77bd6e2d8f1061148186d60cfc4131e6818f58",
   "expected_core_count": 99,
   "blocks": {
     "core/accordion": {
@@ -1084,6 +1084,11 @@
           "file": "cms/crates/opendash-engine/src/storage/blueprint/builder_preflight.rs",
           "symbol": "walk",
           "kind": "query"
+        },
+        "form_slug": {
+          "file": "cms/crates/opendash-engine/src/storage/builder/context_and_lists/builderrendercontext.rs",
+          "symbol": "resolve_contact_forms_in_tx",
+          "kind": "render"
         },
         "submit_label": {
           "file": "cms/crates/opendash-engine/src/page/blocks_runtime.rs",
