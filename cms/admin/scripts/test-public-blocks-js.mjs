@@ -14,8 +14,9 @@ const sourcePath = join(repoRoot, 'cms/crates/opendash-server/src/builtin_themes
 
 function registerListener(map, type, fn, options) {
   if (!map.has(type)) map.set(type, []);
-  map.get(type).push(fn);
-  options?.signal?.addEventListener('abort', () => map.set(type, (map.get(type) || []).filter(listener => listener !== fn)), { once: true });
+  const entry = { fn, capture: options === true || Boolean(options?.capture) };
+  map.get(type).push(entry);
+  options?.signal?.addEventListener('abort', () => map.set(type, (map.get(type) || []).filter(listener => listener !== entry)), { once: true });
 }
 
 class MockEl {
@@ -67,8 +68,8 @@ class MockEl {
   addEventListener(type, fn, options) { registerListener(this.listeners, type, fn, options); }
   dispatchEvent(ev) {
     ev.target = ev.target || this; if (ev.cancelable === undefined) ev.cancelable = true;
-    for (const fn of this.listeners.get(ev.type) || []) fn(ev);
-    if (ev.bubbles && this.parentElement) this.parentElement.dispatchEvent(ev);
+    for (const entry of [...(this.listeners.get(ev.type) || [])]) if (!ev.propagationStopped) entry.fn(ev);
+    if (ev.bubbles && !ev.propagationStopped && this.parentElement) this.parentElement.dispatchEvent(ev);
     return !ev.defaultPrevented;
   }
   matches(sel) {
@@ -108,6 +109,10 @@ class MockEl {
       if (['.od-toc', '.od-entry-content', '.od-embed'].includes(part)) return this.classList.contains(part.slice(1));
       if (part.startsWith('[data-od-cd-unit="') && part.endsWith('"]')) return this.getAttribute('data-od-cd-unit') === part.slice(18, -2);
       if (['[id]', '[data-od-toc]', '[data-od-toc-list]', '[data-od-countdown]', '[data-od-cd-grid]', '[data-od-cd-expired]', '[data-od-reveal]'].includes(part)) return this.hasAttribute(part.slice(1, -1));
+      if (part === 'details.od-menu-sub[open]') return this.tagName === 'DETAILS' && this.classList.contains('od-menu-sub') && this.hasAttribute('open');
+      if (part === 'details.od-menu-sub') return this.tagName === 'DETAILS' && this.classList.contains('od-menu-sub');
+      if (part === 'dialog[open]') return this.tagName === 'DIALOG' && this.hasAttribute('open');
+      if (part === 'summary a[href]') return this.tagName === 'A' && this.hasAttribute('href') && Boolean(this.parentElement?.closest('summary'));
       if (['summary', 'main', 'article', 'dialog', 'nav', 'header', 'footer', 'h2', 'h3', 'h4', 'video', 'audio'].includes(part)) return this.tagName === part.toUpperCase();
       return false;
     });
@@ -155,7 +160,10 @@ function createEnv({ allowDiscrete = true, overlay = true, reduced = false, hash
     querySelector: (sel) => root.querySelector(sel),
     addEventListener: (t, fn, options) => registerListener(docListeners, t, fn, options),
     dispatchEvent: (ev) => {
-      for (const fn of docListeners.get(ev.type) || []) fn(ev);
+      const list = [...(docListeners.get(ev.type) || [])];
+      for (const entry of list) if (entry.capture && !ev.propagationStopped) entry.fn(ev);
+      for (const entry of list) if (!entry.capture && !ev.propagationStopped) entry.fn(ev);
+      return !ev.defaultPrevented;
     },
   };
   body.ownerDoc = doc;
@@ -215,6 +223,7 @@ function createEnv({ allowDiscrete = true, overlay = true, reduced = false, hash
       type,
       target,
       defaultPrevented: false,
+      propagationStopped: false,
       button: 0,
       metaKey: false,
       ctrlKey: false,
@@ -222,6 +231,7 @@ function createEnv({ allowDiscrete = true, overlay = true, reduced = false, hash
       altKey: false,
       bubbles: true,
       preventDefault() { this.defaultPrevented = true; },
+      stopPropagation() { this.propagationStopped = true; },
       ...extra,
     };
   }
@@ -236,7 +246,7 @@ function createEnv({ allowDiscrete = true, overlay = true, reduced = false, hash
     listenerCounts: () => [...docListeners.values(), ...winListeners.values(), ...mqListeners.values()].map(listeners => listeners.length),
     observers,
     clearTimers: () => { for (const id of activeTimers) clearInterval(id); activeTimers.clear(); },
-    emitMediaChange: (matches) => { for (const fn of mqListeners.get('change') || []) fn({ matches }); },
+    emitMediaChange: (matches) => { for (const entry of mqListeners.get('change') || []) entry.fn({ matches }); },
     getClipboard: () => clipboardText,
     didExecCopy: () => execCopied,
     emitDocClick: (target, extra) => {
@@ -245,7 +255,7 @@ function createEnv({ allowDiscrete = true, overlay = true, reduced = false, hash
       return ev;
     },
     emitWinEvent: (type) => {
-      for (const fn of winListeners.get(type) || []) fn({ type });
+      for (const entry of winListeners.get(type) || []) entry.fn({ type });
     },
   };
 }
@@ -584,7 +594,71 @@ async function runTests() {
     env.win.__odBlocksInit(); env.win.__odBlocksInit();
     assert.deepEqual(env.listenerCounts(), originalCounts, 'rebind must replace global listeners rather than accumulate them');
   }
-  process.stdout.write('PASS test-public-blocks-js: 8/8 suites passed (Tabs, Slider, Lightbox+Share, Popup, Drawer, TOC, Embed+Countdown+Reveal, Rebind)\n');
+
+  // Test 9: Submenu dismissal (outside click, focusout/focusin, capture Escape inside <dialog open> vs document)
+  {
+    const env = createEnv({});
+    const outsideBtn = env.el('button', {}, env.body);
+    const nav = env.el('nav', { class: 'od-menu' }, env.body);
+    const docSub = env.el('details', { class: 'od-menu-sub', open: '' }, nav);
+    const docSum = env.el('summary', {}, docSub);
+    const docSumLink = env.el('a', { href: '#' }, docSum);
+    const docChildLink = env.el('a', { href: '/child' }, docSub);
+
+    const dlg = env.el('dialog', { open: '' }, env.body);
+    const dlgSub = env.el('details', { class: 'od-menu-sub', open: '' }, dlg);
+    const dlgSum = env.el('summary', {}, dlgSub);
+    const dlgChild = env.el('a', { href: '/nested' }, dlgSub);
+
+    let bubbleDialogEscCount = 0;
+    env.doc.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') bubbleDialogEscCount += 1;
+    });
+
+    vm.runInNewContext(code, { ...env.win, window: env.win, document: env.doc, navigator: env.win.navigator, CSS: env.win.CSS, URL });
+
+    // First Escape inside open <dialog> closes inner dlgSub and stops propagation before bubble handler
+    dlgChild.focus();
+    const esc1 = env.makeEvent('keydown', dlgChild, { key: 'Escape' });
+    env.doc.dispatchEvent(esc1);
+    assert.equal(dlgSub.hasAttribute('open'), false);
+    assert.equal(esc1.defaultPrevented, true);
+    assert.equal(esc1.propagationStopped, true);
+    assert.equal(env.doc.activeElement, dlgSum);
+    assert.equal(bubbleDialogEscCount, 0);
+    assert.equal(docSub.hasAttribute('open'), true);
+
+    // Second Escape when no submenu is open inside <dialog> must NOT intercept dialog closing
+    const esc2 = env.makeEvent('keydown', dlgSum, { key: 'Escape' });
+    env.doc.dispatchEvent(esc2);
+    assert.equal(esc2.defaultPrevented, false);
+    assert.equal(esc2.propagationStopped, false);
+    assert.equal(bubbleDialogEscCount, 1);
+
+    // Document-level submenu Escape closes docSub & restores focus to summary
+    dlg.removeAttribute('open');
+    dlg.open = false;
+    docChildLink.focus();
+    const escDoc = env.makeEvent('keydown', docChildLink, { key: 'Escape' });
+    env.doc.dispatchEvent(escDoc);
+    assert.equal(docSub.hasAttribute('open'), false);
+    assert.equal(escDoc.defaultPrevented, true);
+    assert.equal(env.doc.activeElement, docSum);
+
+    // Outside click & hash-only summary anchor click
+    docSub.setAttribute('open', '');
+    const hashClick = env.emitDocClick(docSumLink);
+    assert.equal(hashClick.defaultPrevented, true);
+    assert.equal(docSub.hasAttribute('open'), true);
+    env.emitDocClick(outsideBtn);
+    assert.equal(docSub.hasAttribute('open'), false);
+
+    // focusin outside open submenu closes it
+    docSub.setAttribute('open', '');
+    env.doc.dispatchEvent(env.makeEvent('focusin', outsideBtn));
+    assert.equal(docSub.hasAttribute('open'), false);
+  }
+  process.stdout.write('PASS test-public-blocks-js: 9/9 suites passed (Tabs, Slider, Lightbox+Share, Popup, Drawer, TOC, Embed+Countdown+Reveal, Rebind, Submenus)\n');
 }
 
 await runTests();

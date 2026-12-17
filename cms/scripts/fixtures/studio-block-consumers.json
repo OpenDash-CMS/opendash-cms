@@ -1,5 +1,5 @@
 {
-  "catalog_sha256": "29ff671c0f1b1e2236d3240eeac8acecfc8405c868ac2d2ada59f2138e443695",
+  "catalog_sha256": "f72b1961d4470bb0ace48f7055f9a2c56ac57761e075088c2eaa045f9dd99e14",
   "expected_core_count": 99,
   "blocks": {
     "core/accordion": {

@@ -71,6 +71,7 @@
     "taxonomy",
     "not_found",
     "search",
+    "part",
     "part_search"
   ]
 }
