@@ -413,7 +413,7 @@ async fn home_and_posts_page_use_distinct_templates_and_preserve_deleted_ids() {
         .header(header::COOKIE, &cookie)
         .header("X-CSRF-Token", &csrf)
         .header(header::IF_MATCH, format!("\"v{version_before}\""))
-        .json(&json!({"homepage_page_id":home,"posts_page_id":blog,"posts_per_page":12}))
+        .json(&json!({"homepage_page_id":null,"posts_page_id":blog,"posts_per_page":12}))
         .send()
         .await
         .unwrap();

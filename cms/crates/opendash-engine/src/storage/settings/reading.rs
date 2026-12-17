@@ -449,13 +449,18 @@ mod reading_settings_tests {
 
         let page_id: i64 = sqlx::query_scalar(
             "INSERT INTO content_entries(content_type_key,locale,translation_group_id,slug,title,values_json,publication_status)
-             VALUES ('page', ?, 'g-journal', 'journal', 'Editorial Journal', '{}', 'published')
+             VALUES ('page', ?, 'g-journal', 'journal', 'Editorial Journal', '{}', 'draft')
              RETURNING id",
         )
         .bind(&default_locale)
         .fetch_one(&db)
         .await
         .unwrap();
+        sqlx::query("UPDATE content_entries SET publication_status = 'published' WHERE id = ?")
+            .bind(page_id)
+            .execute(&db)
+            .await
+            .unwrap();
 
         let current = get_reading(&db).await.unwrap();
         save_reading(

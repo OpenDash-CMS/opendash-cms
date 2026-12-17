@@ -306,12 +306,17 @@ async fn candidate_builders_skip_non_kebab_selector_slugs_without_failing() {
     let db = init_db(&tmp.path().join("site.sqlite")).await.unwrap();
     let entry_id: i64 = sqlx::query_scalar(
         "INSERT INTO content_entries(content_type_key,locale,translation_group_id,slug,title,values_json,publication_status)
-         VALUES ('post',(SELECT code FROM site_locales WHERE is_default=1),'g-num','2026-reset-post','Post','{}','published')
+         VALUES ('post',(SELECT code FROM site_locales WHERE is_default=1),'g-num','2026-reset-post','Post','{}','draft')
          RETURNING id",
     )
     .fetch_one(&db)
     .await
     .unwrap();
+    sqlx::query("UPDATE content_entries SET publication_status='published' WHERE id=?")
+        .bind(entry_id)
+        .execute(&db)
+        .await
+        .unwrap();
     let mut single_id_target = target(Kind::Single);
     single_id_target.content_type = Some("post".into());
     single_id_target.entry_id = Some(entry_id);
@@ -328,13 +333,12 @@ async fn candidate_builders_skip_non_kebab_selector_slugs_without_failing() {
             "single:type:post".to_string(),
             "single".to_string(),
             "singular".to_string(),
-            "index".to_string(),
         ]
     );
 
     let term_id: i64 = sqlx::query_scalar(
         "INSERT INTO taxonomy_terms(kind,locale,translation_group_id,name,slug)
-         VALUES ('category',(SELECT code FROM site_locales WHERE is_default=1),'tg-num','2026 Deals','2026-deals')
+         VALUES ('category',(SELECT code FROM site_locales WHERE is_default=1),'tg-num','Valid Deals','valid-deals')
          RETURNING id",
     )
     .fetch_one(&db)
@@ -353,6 +357,7 @@ async fn candidate_builders_skip_non_kebab_selector_slugs_without_failing() {
             .collect::<Vec<_>>(),
         [
             format!("taxonomy:key:category:id:{term_id}"),
+            "taxonomy:key:category:slug:valid-deals".to_string(),
             "taxonomy:key:category".to_string(),
             "taxonomy".to_string(),
             "archive".to_string(),

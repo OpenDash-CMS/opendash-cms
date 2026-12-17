@@ -537,9 +537,9 @@ async fn blueprint_rejects_unknown_entry_keys_and_allows_benign_ampersand_in_bui
         json!({
             "blueprint_version": 1,
             "entries": [{
-                "content_type": "post",
-                "slug": "amp-post",
-                "title": "Amp Post",
+                "content_type": "page",
+                "slug": "amp-page",
+                "title": "Amp Page",
                 "status": "published",
                 "builder_blocks": [{
                     "id": "sec-1",
