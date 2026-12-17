@@ -159,22 +159,21 @@ fn strip_node_defaults(
                 "core/row" | "core/column" | "core/stack"
             );
         if !wrapper {
-            // A list may have a different fallback from the shared grid schema
-            // (related products use four columns, categories use a 16px gap).
-            let grid = matches!(
-                node.block_id.as_str(),
-                "core/product-list" | "core/related-products" | "core/product-categories"
-            );
-            let explicit = if grid {
-                [
-                    node.props.remove_entry("columns"),
-                    node.props.remove_entry("gap"),
-                ]
-            } else {
-                [None, None]
+            // Preserve block-specific explicit props whose omitted runtime fallback differs
+            // from the static schema default (product list grids and `core/column` 12-col span).
+            let preserve: &[&str] = match node.block_id.as_str() {
+                "core/product-list" | "core/related-products" | "core/product-categories" => {
+                    &["columns", "gap"]
+                }
+                "core/column" => &["span"],
+                _ => &[],
             };
+            let explicit: Vec<(String, serde_json::Value)> = preserve
+                .iter()
+                .filter_map(|key| node.props.remove_entry(*key))
+                .collect();
             entry.descriptor.schema.strip_default_props(&mut node.props);
-            node.props.extend(explicit.into_iter().flatten());
+            node.props.extend(explicit);
         }
     }
     let is_card = node.block_id == "core/product-card";
@@ -185,7 +184,7 @@ fn strip_node_defaults(
 
 /// Normalizes props by stripping top-level keys strictly equal to `field.default`
 /// on active, declared schemas while preserving inactive/unknown nodes verbatim.
-pub(in crate::storage) fn strip_document_default_props(
+pub(crate) fn strip_document_default_props(
     document: &BuilderDocument,
     schemas: &RegistryCatalog<RegisteredBlockSchema>,
 ) -> BuilderDocument {

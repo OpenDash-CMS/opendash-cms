@@ -206,3 +206,109 @@ fn stack_below_none_preserves_grid_with_reverse_and_blank_tablet_cascade() {
         "{legacy_inferred}"
     );
 }
+
+#[test]
+fn strip_document_default_props_preserves_grid12_column_span_6_layouts() {
+    use opendash_core::{
+        block_schema::RegisteredBlockSchema,
+        registry::{OwnedDescriptor, RegistryCatalog},
+    };
+
+    let mut catalog: RegistryCatalog<RegisteredBlockSchema> = RegistryCatalog::new();
+    for (bid, def) in crate::storage::page::embedded_core_block_defs() {
+        catalog.insert_loaded(
+            bid.clone(),
+            OwnedDescriptor {
+                owner: def.owner.clone(),
+                status: def.status,
+                declaration_state: def.declaration_state,
+                descriptor: def.schema.clone(),
+            },
+        );
+    }
+    let state = BuilderRenderContext {
+        declared_blocks: crate::storage::page::embedded_core_block_defs().clone(),
+        ..Default::default()
+    };
+
+    let doc = BuilderDocument {
+        schema_version: 1,
+        blocks: vec![node(
+            "sec-preserve",
+            "core/section",
+            json!({}),
+            vec![
+                // 1. 2x2 grid: 4 columns each explicitly set to span=6
+                node(
+                    "row-2x2",
+                    "core/row",
+                    json!({ "layout_mode": "grid_12" }),
+                    vec![
+                        node(
+                            "c22-1",
+                            "core/column",
+                            json!({ "span": 6, "v_align": "start" }),
+                            vec![],
+                        ),
+                        node("c22-2", "core/column", json!({ "span": 6 }), vec![]),
+                        node("c22-3", "core/column", json!({ "span": 6 }), vec![]),
+                        node("c22-4", "core/column", json!({ "span": 6 }), vec![]),
+                    ],
+                ),
+                // 2. Asymmetric 3 columns: 6 + 3 + 3
+                node(
+                    "row-633",
+                    "core/row",
+                    json!({ "layout_mode": "grid_12" }),
+                    vec![
+                        node("c633-1", "core/column", json!({ "span": 6 }), vec![]),
+                        node("c633-2", "core/column", json!({ "span": 3 }), vec![]),
+                        node("c633-3", "core/column", json!({ "span": 3 }), vec![]),
+                    ],
+                ),
+                // 3. Single 6-col column inside grid_12
+                node(
+                    "row-single6",
+                    "core/row",
+                    json!({ "layout_mode": "grid_12" }),
+                    vec![node("cs6-1", "core/column", json!({ "span": 6 }), vec![])],
+                ),
+                // 4. Omitted layout_mode inferred as grid_12 from child span=6
+                node(
+                    "row-inferred",
+                    "core/row",
+                    json!({}),
+                    vec![
+                        node("ci-1", "core/column", json!({ "span": 6 }), vec![]),
+                        node("ci-2", "core/column", json!({ "span": 6 }), vec![]),
+                        node("ci-3", "core/column", json!({ "span": 6 }), vec![]),
+                        node("ci-4", "core/column", json!({ "span": 6 }), vec![]),
+                    ],
+                ),
+            ],
+        )],
+    };
+
+    let normalized = crate::storage::builder::strip_document_default_props(&doc, &catalog);
+    for row_idx in 0..4 {
+        assert_eq!(
+            normalized.blocks[0].children[row_idx].children[0]
+                .props
+                .get("span"),
+            Some(&json!(6)),
+            "row {row_idx} lost span=6 after strip"
+        );
+    }
+    assert!(
+        !normalized.blocks[0].children[0].children[0]
+            .props
+            .contains_key("v_align")
+    );
+
+    let html = render_builder_resolved(&state, &normalized, false)
+        .unwrap()
+        .html;
+    assert_eq!(html.matches("md:col-span-6").count(), 10, "{html}");
+    assert_eq!(html.matches("md:col-span-3").count(), 2, "{html}");
+    assert_eq!(html.matches("md:grid-cols-12").count(), 4, "{html}");
+}

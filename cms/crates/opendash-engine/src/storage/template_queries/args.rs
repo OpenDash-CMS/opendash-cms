@@ -335,7 +335,7 @@ pub(super) fn parse_terms_query_spec(
     default_locale: &str,
 ) -> Result<TermsQuerySpec, minijinja::Error> {
     let (pos, kwargs) = from_args::<(&[Value], Kwargs)>(raw)?;
-    let pos_map = (pos.len() == 1 && pos[0].kind() == ValueKind::Map).then_some(&pos[0]);
+    let pos_map = (pos.len() == 1 && pos[0].kind() == ValueKind::Map).then(|| &pos[0]);
     let pos_tax = if pos.len() == 1 && pos_map.is_none() {
         Some(
             pos[0]

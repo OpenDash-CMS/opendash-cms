@@ -22,7 +22,7 @@ use crate::{
 impl TemplateQueryBridge {
     pub(super) fn handle_od_products(&self, raw: &[Value]) -> Result<Value, minijinja::Error> {
         let (pos, kwargs) = from_args::<(&[Value], Kwargs)>(raw)?;
-        let pos_map = (pos.len() == 1 && pos[0].kind() == ValueKind::Map).then_some(&pos[0]);
+        let pos_map = (pos.len() == 1 && pos[0].kind() == ValueKind::Map).then(|| &pos[0]);
         if pos.len() > 1 || (pos.len() == 1 && pos_map.is_none()) {
             return Err(mj_err("od_products: expected optional options map."));
         }
