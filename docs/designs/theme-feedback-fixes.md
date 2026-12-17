@@ -1,7 +1,9 @@
 # Theme Authoring Ergonomics Follow-up: Query Keyword Safety, Explicit Column Span, Default List Rendering & Functional RGB Colors (`theme-feedback-fixes`)
 
 - **Document ID:** `theme-feedback-fixes`
-- **Status:** In Review
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner approval in session chat (2026-12-17)
 - **Date:** 2026-12-17
 - **Author:** Orion
 - **Baseline:** `main` @ `77e0ab4b` (post-PR `#803`)
