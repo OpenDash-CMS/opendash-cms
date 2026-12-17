@@ -508,3 +508,284 @@ async fn blueprint_v1_2_dry_run_zero_lease_and_maintenance_503() {
         StatusCode::OK
     );
 }
+
+#[tokio::test]
+async fn blueprint_v1_2_terms_description_featured_image_and_modes() {
+    let site = BlueprintSite::start("terms-media").await;
+    let fs_tok = site.create_token("fs", "full_stack_developer").await;
+
+    let bp_seed = json!({
+        "blueprint_version": 1,
+        "schema_version": "1.2",
+        "media": [{ "key": "cat-img", "content_type": "image/png", "data_base64": tiny_png_b64(), "alt": "Category Hero" }],
+        "terms": [
+            {
+                "taxonomy": "category",
+                "slug": "decor-items",
+                "name": "Decor Items",
+                "description": "  Curated accents for living spaces  ",
+                "featured_image": "$media:cat-img"
+            },
+            {
+                "taxonomy": "category",
+                "slug": "minimal-term",
+                "name": "Minimal Term"
+            }
+        ]
+    });
+    let dry = site
+        .v1_post("/api/v1/blueprint/apply?dry_run=true", &fs_tok, &bp_seed)
+        .await;
+    assert_eq!(dry.status(), StatusCode::OK);
+
+    let res = site
+        .v1_post("/api/v1/blueprint/apply", &fs_tok, &bp_seed)
+        .await;
+    let st = res.status();
+    let body: Value = res.json().await.unwrap();
+    assert_eq!(st, StatusCode::OK, "apply failed: {body}");
+    let img_id = body["media_ids"]["cat-img"].as_str().unwrap().to_owned();
+
+    let def_loc: String = sqlx::query_scalar("SELECT code FROM site_locales WHERE is_default = 1")
+        .fetch_one(&site.db)
+        .await
+        .unwrap();
+
+    let row: (String, Option<String>, String, i64) = sqlx::query_as(
+        "SELECT name, featured_image_media_id, description, version
+           FROM taxonomy_terms WHERE kind = 'category' AND slug = 'decor-items' AND locale = ?",
+    )
+    .bind(&def_loc)
+    .fetch_one(&site.db)
+    .await
+    .unwrap();
+    assert_eq!(row.0, "Decor Items");
+    assert_eq!(row.1.as_deref(), Some(img_id.as_str()));
+    assert_eq!(row.2, "Curated accents for living spaces");
+    assert_eq!(row.3, 1);
+
+    let min_desc: String = sqlx::query_scalar(
+        "SELECT description FROM taxonomy_terms WHERE kind = 'category' AND slug = 'minimal-term' AND locale = ?",
+    )
+    .bind(&def_loc)
+    .fetch_one(&site.db)
+    .await
+    .unwrap();
+    assert_eq!(min_desc, "");
+
+    assert_eq!(
+        site.http
+            .get(format!("{}/media/{img_id}/file", site.origin))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::OK
+    );
+
+    // Upsert omitting optional description & featured_image preserves DB values.
+    let upsert_omit = json!({
+        "blueprint_version": 1,
+        "schema_version": "1.2",
+        "terms": [{ "taxonomy": "category", "slug": "decor-items", "name": "Decor Items v2" }]
+    });
+    assert_eq!(
+        site.v1_post("/api/v1/blueprint/apply?mode=upsert", &fs_tok, &upsert_omit)
+            .await
+            .status(),
+        StatusCode::OK
+    );
+    let after: (String, Option<String>, String, i64) = sqlx::query_as(
+        "SELECT name, featured_image_media_id, description, version
+           FROM taxonomy_terms WHERE kind = 'category' AND slug = 'decor-items' AND locale = ?",
+    )
+    .bind(&def_loc)
+    .fetch_one(&site.db)
+    .await
+    .unwrap();
+    assert_eq!(after.0, "Decor Items v2");
+    assert_eq!(after.1.as_deref(), Some(img_id.as_str()));
+    assert_eq!(after.2, "Curated accents for living spaces");
+    assert_eq!(after.3, 2);
+
+    // Pre-existing term occupying bp-category-tg-collide: applying slug 'tg-collide' picks suffix -2.
+    sqlx::query(
+        "INSERT INTO taxonomy_terms (kind, locale, translation_group_id, name, slug, description)
+         VALUES ('category', ?, 'bp-category-tg-collide', 'Existing TG', 'tg-existing', '')",
+    )
+    .bind(&def_loc)
+    .execute(&site.db)
+    .await
+    .unwrap();
+    let tg_res = site
+        .v1_post(
+            "/api/v1/blueprint/apply?mode=upsert",
+            &fs_tok,
+            &json!({
+                "blueprint_version": 1,
+                "schema_version": "1.2",
+                "terms": [{ "taxonomy": "category", "slug": "tg-collide", "name": "TG Collide" }]
+            }),
+        )
+        .await;
+    let tg_status = tg_res.status();
+    let tg_body = tg_res.text().await.unwrap();
+    assert_eq!(
+        tg_status,
+        StatusCode::OK,
+        "tg collision apply failed: {tg_body}"
+    );
+    let assigned_tg: String = sqlx::query_scalar(
+        "SELECT translation_group_id FROM taxonomy_terms WHERE kind = 'category' AND slug = 'tg-collide' AND locale = ?",
+    )
+    .bind(&def_loc)
+    .fetch_one(&site.db)
+    .await
+    .unwrap();
+    assert_eq!(assigned_tg, "bp-category-tg-collide-2");
+
+    // CreateOnly must reject pre-existing terms with 409 Conflict.
+    assert_eq!(
+        site.v1_post(
+            "/api/v1/blueprint/apply?mode=create_only",
+            &fs_tok,
+            &upsert_omit
+        )
+        .await
+        .status(),
+        StatusCode::CONFLICT
+    );
+
+    // dry_run=true rejects $media:<key> pointing to active non-image asset cleanly (422).
+    let vid_id = "c".repeat(64);
+    sqlx::query(
+        "INSERT INTO media_assets (id, kind, filename, mime_type, extension, byte_size, width, height, duration_ms, video_codec, lifecycle_state)
+         VALUES (?, 'video', 'clip.mp4', 'video/mp4', 'mp4', 1024, 640, 360, 1000, 'h264', 'active')",
+    )
+    .bind(&vid_id)
+    .execute(&site.db)
+    .await
+    .unwrap();
+    let bad_dry = site
+        .v1_post(
+            "/api/v1/blueprint/apply?dry_run=true",
+            &fs_tok,
+            &json!({
+                "blueprint_version": 1,
+                "media": [{ "key": "clip", "media_id": vid_id }],
+                "terms": [{ "taxonomy": "category", "slug": "video-cat", "name": "Video Cat", "featured_image": "$media:clip" }]
+            }),
+        )
+        .await;
+    assert_eq!(bad_dry.status(), StatusCode::UNPROCESSABLE_ENTITY);
+
+    // Literal media_id requires ContentRead scope in addition to DesignWrite + ContentWrite.
+    let no_read_tok: String = site
+        .admin_post(
+            "/api/admin/tokens",
+            &json!({
+                "name": "bp-no-read",
+                "preset": "custom",
+                "scopes": ["design:write", "content:write"]
+            }),
+        )
+        .await
+        .json::<Value>()
+        .await
+        .unwrap()["token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let literal_bp = json!({
+        "blueprint_version": 1,
+        "terms": [{ "taxonomy": "category", "slug": "lit-cat", "name": "Literal Cat", "featured_image": img_id }]
+    });
+    assert_eq!(
+        site.v1_post(
+            "/api/v1/blueprint/apply?dry_run=true",
+            &no_read_tok,
+            &literal_bp
+        )
+        .await
+        .status(),
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        site.v1_post("/api/v1/blueprint/apply?dry_run=true", &fs_tok, &literal_bp)
+            .await
+            .status(),
+        StatusCode::OK
+    );
+
+    // S01 trashed-media suppression on product_cat featured_image_media_id.
+    assert_eq!(
+        site.admin_post("/api/admin/commerce/toggle", &json!({ "enabled": true }))
+            .await
+            .status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        site.v1_post(
+            "/api/v1/blueprint/apply",
+            &fs_tok,
+            &json!({
+                "blueprint_version": 1,
+                "terms": [
+                    { "taxonomy": "product_cat", "slug": "cat-active-img", "name": "Cat Active", "featured_image": img_id },
+                    { "taxonomy": "product_cat", "slug": "cat-trashed-img", "name": "Cat Trashed", "featured_image": img_id }
+                ]
+            }),
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+    let trash_id = "d".repeat(64);
+    sqlx::query(
+        "INSERT INTO media_assets (id, kind, filename, mime_type, extension, byte_size, width, height, thumb_width, thumb_height, lifecycle_state)
+         VALUES (?, 'image', 'deleting.png', 'image/png', 'png', 64, 10, 10, 10, 10, 'deleting')",
+    )
+    .bind(&trash_id)
+    .execute(&site.db)
+    .await
+    .unwrap();
+    sqlx::query(
+        "UPDATE taxonomy_terms SET featured_image_media_id = ? WHERE kind = 'product_cat' AND slug = 'cat-trashed-img'",
+    )
+    .bind(&trash_id)
+    .execute(&site.db)
+    .await
+    .unwrap();
+    let mut conn = site.db.acquire().await.unwrap();
+    let hydrated =
+        opendash_engine::storage::commerce::query_public_product_categories_filtered_in_conn(
+            &mut conn,
+            &def_loc,
+            "dynamic",
+            &[],
+            false,
+            48,
+            false,
+        )
+        .await
+        .unwrap();
+    let active_card = hydrated
+        .iter()
+        .find(|c| c.slug == "cat-active-img")
+        .unwrap();
+    let trashed_card = hydrated
+        .iter()
+        .find(|c| c.slug == "cat-trashed-img")
+        .unwrap();
+    assert_eq!(
+        active_card.featured_image_media_id.as_deref(),
+        Some(img_id.as_str())
+    );
+    assert_eq!(
+        active_card.thumbnail_url.as_deref(),
+        Some(format!("/media/{img_id}/file").as_str())
+    );
+    assert_eq!(trashed_card.featured_image_media_id, None);
+    assert_eq!(trashed_card.thumbnail_url, None);
+    assert_eq!(trashed_card.thumbnail_alt, None);
+}

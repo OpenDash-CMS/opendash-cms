@@ -601,3 +601,169 @@ async fn storefront_ui_blocks_public_catalog_and_global_shell() {
     assert!(!off_prev_html.contains("/assets/opendash-commerce.css"));
     assert!(!off_prev_html.contains("/assets/opendash-commerce.js"));
 }
+
+#[tokio::test]
+async fn product_categories_thumbnails_layouts_and_studio_preview() {
+    let site = CommerceSite::start().await;
+    site.toggle_commerce(true).await;
+    site.configure_vietqr_and_shipping().await;
+
+    let img_cat = site.upload_png("cat-thumb.png").await;
+    let create_cat = |name: &str, slug: &str, desc: &str, media: Option<&str>| {
+        let mut body = json!({
+            "kind": "product_cat",
+            "name": name,
+            "slug": slug,
+            "description": desc,
+            "parent_id": null
+        });
+        if let Some(mid) = media {
+            body["featured_image_media_id"] = json!(mid);
+        }
+        site.admin_req(Method::POST, "/api/admin/taxonomy/terms", None, Some(body))
+    };
+
+    let c1 = create_cat("Lighting", "lighting", "Warm glow", Some(&img_cat)).await;
+    assert_eq!(c1.status(), StatusCode::CREATED);
+    let c1_id = c1.json::<Value>().await.unwrap()["id"].as_i64().unwrap();
+
+    let c2 = create_cat("Tables", "tables", "Solid oak", None).await;
+    assert_eq!(c2.status(), StatusCode::CREATED);
+    let c2_id = c2.json::<Value>().await.unwrap()["id"].as_i64().unwrap();
+
+    let tok = site.product_schema_token().await;
+    let prod = site
+        .admin_req(
+            Method::POST,
+            "/api/admin/content-types/product/entries/composite",
+            None,
+            Some(json!({
+                "expected_schema_token": tok,
+                "title": "Brass Lamp",
+                "slug": "brass-lamp",
+                "publication_status": "published",
+                "term_ids": [c1_id, c2_id],
+                "values": {},
+                "commerce": {
+                    "product_kind": "simple",
+                    "gallery_media_ids": [&img_cat],
+                    "taxable": true,
+                    "requires_shipping": false,
+                    "weight_grams": 200,
+                    "options": [],
+                    "variants": [{
+                        "sku": "BL-1",
+                        "title": "Default",
+                        "price_minor": 199000,
+                        "track_inventory": true,
+                        "stock_qty": 5,
+                        "weight_grams": 200,
+                        "is_default": true
+                    }]
+                }
+            })),
+        )
+        .await;
+    assert_eq!(prod.status(), StatusCode::CREATED);
+
+    let page_resp = site
+        .admin_req(
+            Method::POST,
+            "/api/admin/content-types/page/entries",
+            None,
+            Some(json!({ "title": "Category Layouts", "slug": "cat-layouts", "values": {} })),
+        )
+        .await;
+    assert_eq!(page_resp.status(), StatusCode::CREATED);
+    let page_val = page_resp.json::<Value>().await.unwrap();
+    let pid = page_val["entry"]["id"]
+        .as_i64()
+        .or_else(|| page_val["id"].as_i64())
+        .unwrap();
+
+    let doc = json!({
+        "schema_version": 1,
+        "blocks": [{
+            "id": "sec-cats",
+            "block_id": "core/section",
+            "children": [
+                { "id": "cats-grid", "block_id": "core/product-categories", "props": { "title": "Browse Grid", "layout": "grid", "columns": 2, "thumbnail_aspect": "4_3" } },
+                { "id": "cats-row", "block_id": "core/product-categories", "props": { "layout": "row", "columns": 4, "card_surface": "flat", "show_description": false } },
+                { "id": "cats-slider", "block_id": "core/product-categories", "props": { "title": "Featured Slider", "layout": "slider", "columns": 3, "thumbnail_aspect": "circle", "card_surface": "elevated", "card_align": "center", "loop": true, "autoplay_seconds": 4 } },
+                { "id": "cats-pills", "block_id": "core/product-categories", "props": { "layout": "pills", "gap": 24 } },
+                { "id": "cats-nothumb", "block_id": "core/product-categories", "props": { "layout": "cards", "show_thumbnail": false } },
+                { "id": "cats-empty", "block_id": "core/product-categories", "props": { "layout": "slider", "query_mode": "manual", "include_ids": [], "hide_if_empty": false, "empty_message": "Nothing seeded" } }
+            ]
+        }]
+    });
+    assert_eq!(
+        site.admin_req(
+            Method::PUT,
+            &format!("/api/admin/entries/page/{pid}/builder"),
+            Some("\"v1\""),
+            Some(doc.clone())
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        site.admin_req(
+            Method::POST,
+            &format!("/api/admin/content-types/page/entries/{pid}/publication"),
+            Some("\"v2\""),
+            Some(json!({ "status": "published" }))
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+
+    let html = site
+        .http
+        .get(format!("{}/cat-layouts", site.base))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    let expected_src = format!("/media/{img_cat}/file");
+    assert!(html.contains("Browse Grid") && html.contains("aspect-[4/3]"));
+    assert!(
+        html.contains("od-product-row")
+            && html.contains("od-product-slider")
+            && html.contains("data-od-slider-prev")
+    );
+    assert!(
+        html.contains("max-w-[160px] aspect-square rounded-full mx-auto")
+            && html.contains("shadow-sm")
+    );
+    assert!(html.contains("od-cat-media-placeholder") && html.contains(&expected_src));
+    assert!(html.contains("<div class=\"od-cat-pills flex flex-wrap\" style="));
+    assert!(html.contains("Nothing seeded"));
+
+    let media_resp = site
+        .http
+        .get(format!("{}{expected_src}", site.base))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(media_resp.status(), StatusCode::OK);
+
+    let prev_resp = site
+        .admin_req(
+            Method::POST,
+            &format!("/api/admin/entries/page/{pid}/builder/preview"),
+            None,
+            Some(doc),
+        )
+        .await;
+    assert_eq!(prev_resp.status(), StatusCode::OK);
+    let prev_html = prev_resp.json::<Value>().await.unwrap()["html"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(prev_html.contains("/assets/opendash-commerce.css"));
+    assert!(prev_html.contains("od-product-slider") && prev_html.contains(&expected_src));
+}

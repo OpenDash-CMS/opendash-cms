@@ -1,5 +1,5 @@
 {
-  "catalog_sha256": "44916c88e323dc139a804c885e77bd6e2d8f1061148186d60cfc4131e6818f58",
+  "catalog_sha256": "2a0378f5d1cd16471844b905454d274ae5aa3a84eca38a615a10109fb3309596",
   "expected_core_count": 99,
   "blocks": {
     "core/accordion": {
@@ -3180,32 +3180,47 @@
           "file": "cms/crates/opendash-engine/src/page/blocks_commerce/mod.rs",
           "symbol": "is_commerce_block_id",
           "kind": "render"
+        },
+        {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/categories_search.rs",
+          "symbol": "render_product_categories_node",
+          "kind": "render"
+        },
+        {
+          "file": "cms/crates/opendash-engine/src/storage/commerce/storefront_block_collectors.rs",
+          "symbol": "collect_commerce_block_targets",
+          "kind": "query"
         }
       ],
       "field_consumers": {
-        "query_mode": {
-          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/product_list.rs",
-          "symbol": "render_product_list_node",
+        "title": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/categories_search.rs",
+          "symbol": "render_product_categories_node",
           "kind": "render"
         },
+        "query_mode": {
+          "file": "cms/crates/opendash-engine/src/storage/commerce/storefront_block_collectors.rs",
+          "symbol": "collect_commerce_block_targets",
+          "kind": "query"
+        },
         "parent_only": {
-          "file": "cms/crates/opendash-engine/src/storage/builder/context_and_lists/term_directory.rs",
-          "symbol": "directory",
+          "file": "cms/crates/opendash-engine/src/storage/commerce/storefront_block_collectors.rs",
+          "symbol": "collect_commerce_block_targets",
           "kind": "query"
         },
         "hide_empty": {
-          "file": "cms/crates/opendash-engine/src/page/blocks_archive_filters.rs",
-          "symbol": "find_matching_filter_bar",
-          "kind": "render"
+          "file": "cms/crates/opendash-engine/src/storage/commerce/storefront_block_collectors.rs",
+          "symbol": "collect_commerce_block_targets",
+          "kind": "query"
         },
         "limit": {
-          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/product_list.rs",
-          "symbol": "render_product_list_node",
-          "kind": "render"
+          "file": "cms/crates/opendash-engine/src/storage/commerce/storefront_block_collectors.rs",
+          "symbol": "collect_commerce_block_targets",
+          "kind": "query"
         },
         "include_ids": {
-          "file": "cms/crates/opendash-engine/src/storage/builder/context_and_lists/manual_list.rs",
-          "symbol": "collect_manual_list_entry_ids_rec",
+          "file": "cms/crates/opendash-engine/src/storage/commerce/storefront_block_collectors.rs",
+          "symbol": "collect_commerce_block_targets",
           "kind": "query"
         },
         "show_count": {
@@ -3213,20 +3228,75 @@
           "symbol": "render_product_categories_node",
           "kind": "render"
         },
+        "show_thumbnail": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/categories_search.rs",
+          "symbol": "render_category_cards",
+          "kind": "render"
+        },
+        "show_description": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/categories_search.rs",
+          "symbol": "render_category_cards",
+          "kind": "render"
+        },
+        "hide_if_empty": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/categories_search.rs",
+          "symbol": "render_product_categories_node",
+          "kind": "render"
+        },
+        "empty_message": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/categories_search.rs",
+          "symbol": "render_product_categories_node",
+          "kind": "render"
+        },
         "layout": {
-          "file": "cms/crates/opendash-server/src/builtin_blocks/logo-strip/render.html",
-          "symbol": "template:render.html",
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/categories_search.rs",
+          "symbol": "CategoryLayout",
           "kind": "render"
         },
         "columns": {
-          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/mod.rs",
-          "symbol": "responsive_track_inheritance",
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/categories_search.rs",
+          "symbol": "render_category_cards",
           "kind": "render"
         },
         "gap": {
           "file": "cms/crates/opendash-engine/src/page/scoped_css.rs",
           "symbol": "collect_block_css_rec",
           "kind": "css_var"
+        },
+        "show_arrows": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/categories_search.rs",
+          "symbol": "category_header_html",
+          "kind": "render"
+        },
+        "show_dots": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/categories_search.rs",
+          "symbol": "render_category_cards",
+          "kind": "render"
+        },
+        "loop": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/categories_search.rs",
+          "symbol": "render_category_cards",
+          "kind": "render"
+        },
+        "autoplay_seconds": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/categories_search.rs",
+          "symbol": "render_category_cards",
+          "kind": "render"
+        },
+        "thumbnail_aspect": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/categories_search.rs",
+          "symbol": "category_media_html",
+          "kind": "render"
+        },
+        "card_surface": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/categories_search.rs",
+          "symbol": "render_category_cards",
+          "kind": "render"
+        },
+        "card_align": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_commerce/categories_search.rs",
+          "symbol": "render_category_cards",
+          "kind": "render"
         },
         "padding": {
           "file": "cms/crates/opendash-engine/src/page/scoped_css.rs",

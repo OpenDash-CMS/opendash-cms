@@ -12,6 +12,13 @@
       "label": "Content"
     },
     {
+      "type": "text",
+      "key": "title",
+      "label": "Heading",
+      "max_chars": 160,
+      "default": ""
+    },
+    {
       "use_field_set": "core/term_query",
       "flatten": true,
       "omit": ["taxonomy_key", "include_ids"],
@@ -36,6 +43,27 @@
       "default": true
     },
     {
+      "type": "boolean",
+      "key": "show_thumbnail",
+      "label": "Show Category Image",
+      "default": true,
+      "conditions": [[{"field": "layout", "op": "neq", "value": "pills"}]]
+    },
+    {
+      "type": "boolean",
+      "key": "show_description",
+      "label": "Show Description",
+      "default": true,
+      "conditions": [[{"field": "layout", "op": "neq", "value": "pills"}]]
+    },
+    {
+      "use_field_set": "core/empty_fallback",
+      "flatten": true,
+      "defaults": {
+        "hide_if_empty": true
+      }
+    },
+    {
       "type": "tab",
       "key": "tab_style",
       "label": "Style"
@@ -44,10 +72,13 @@
       "type": "select",
       "key": "layout",
       "label": "Layout Style",
-      "default": "cards",
+      "default": "grid",
       "options": [
-        { "value": "cards", "label": "Category Cards" },
-        { "value": "pills", "label": "Compact Pills" }
+        { "value": "grid", "label": "Grid" },
+        { "value": "row", "label": "Single Row" },
+        { "value": "slider", "label": "Slider Carousel" },
+        { "value": "pills", "label": "Compact Pills" },
+        { "value": "cards", "label": "Category Cards (Legacy Grid)" }
       ]
     },
     {
@@ -58,8 +89,55 @@
         "gap": 16
       },
       "field_conditions": {
-        "columns": [[{"field": "layout", "op": "eq", "value": "cards"}]]
+        "columns": [[{"field": "layout", "op": "neq", "value": "pills"}]]
       }
+    },
+    {
+      "use_field_set": "core/carousel_controls",
+      "flatten": true,
+      "omit": ["slides_per_view", "gap"],
+      "label": "Carousel Controls",
+      "conditions": [[{"field": "layout", "op": "eq", "value": "slider"}]]
+    },
+    {
+      "type": "select",
+      "key": "thumbnail_aspect",
+      "label": "Image Aspect Ratio",
+      "default": "1_1",
+      "options": [
+        { "value": "1_1", "label": "1:1 Square" },
+        { "value": "4_3", "label": "4:3 Classic" },
+        { "value": "16_9", "label": "16:9 Wide" },
+        { "value": "3_4", "label": "3:4 Portrait" },
+        { "value": "circle", "label": "1:1 Circle" }
+      ],
+      "conditions": [[
+        {"field": "layout", "op": "neq", "value": "pills"},
+        {"field": "show_thumbnail", "op": "eq", "value": true}
+      ]]
+    },
+    {
+      "type": "select",
+      "key": "card_surface",
+      "label": "Card Surface",
+      "default": "bordered",
+      "options": [
+        { "value": "bordered", "label": "Bordered" },
+        { "value": "flat", "label": "Flat" },
+        { "value": "elevated", "label": "Elevated" }
+      ],
+      "conditions": [[{"field": "layout", "op": "neq", "value": "pills"}]]
+    },
+    {
+      "type": "radio_buttons",
+      "key": "card_align",
+      "label": "Content Alignment",
+      "default": "start",
+      "options": [
+        { "value": "start", "label": "Left" },
+        { "value": "center", "label": "Center" }
+      ],
+      "conditions": [[{"field": "layout", "op": "neq", "value": "pills"}]]
     },
     {
       "use_field_set": "core/box_spacing",

@@ -72,7 +72,7 @@ pub(super) async fn write(
 ) -> Result<()> {
     let mode = BlueprintApplyMode::CreateOnly;
     let forms = forms::upsert_contact_forms_in_tx(tx, &bp.contact_forms, mode).await?;
-    apply_schema_in_tx(tx, bp, locale, true).await?;
+    apply_schema_in_tx(tx, bp, locale, mode, &media.media_map, true).await?;
     let resolved =
         ordered_writes::write(tx, bp, locale, media, &forms, mode, bindings, true, false).await?;
     if let Some(plan) = terms {

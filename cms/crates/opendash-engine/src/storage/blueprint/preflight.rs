@@ -59,6 +59,7 @@ pub fn required_blueprint_scopes(bp: &SiteBlueprintV1) -> Vec<ApiScope> {
         push(ApiScope::MediaWrite);
     }
     if super::references::needs_read(bp)
+        || super::preflight_terms::has_literal_term_media_ref(&bp.terms)
         || bp
             .media
             .iter()
@@ -87,6 +88,7 @@ pub(super) async fn prepare_blueprint_preflight_in_conn(
 ) -> Result<PreflightLocalePlan, BlueprintApplyError> {
     let plan = validate_site_locale_and_timezone_in_conn(conn, blueprint).await?;
     validate_explicit_locales_in_conn(conn, blueprint, &plan).await?;
+    super::preflight_terms::validate_term_prereqs_in_conn(conn, blueprint).await?;
     if mode == BlueprintApplyMode::CreateOnly {
         check_create_only_conflicts_in_conn(conn, blueprint, &plan).await?;
     }
@@ -522,6 +524,7 @@ async fn check_create_only_conflicts_in_conn(
             )));
         }
     }
+    super::preflight_terms::check_create_only_term_conflicts_in_conn(conn, blueprint, plan).await?;
     commerce::check_create_only_conflicts_in_conn(conn, blueprint, plan).await
 }
 
