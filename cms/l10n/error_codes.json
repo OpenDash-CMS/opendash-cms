@@ -23357,6 +23357,26 @@
       "commerce.flash_sale_customer_limit_exceeded",
       "flash_sale_customer_limit_exceeded: Bạn đã vượt giới hạn mua tối đa cho sản phẩm Flash Sale này.",
       "flash_sale_customer_limit_exceeded: You have exceeded the purchase limit for this flash sale product."
+    ],
+    [
+      "commerce.wishlist_invalid_item",
+      "invalid_wishlist_item: ID sản phẩm hoặc biến thể không hợp lệ.",
+      "invalid_wishlist_item: Invalid product or variant ID."
+    ],
+    [
+      "commerce.product_not_found_published",
+      "product_not_found: Không tìm thấy sản phẩm đang xuất bản.",
+      "product_not_found: Published product not found."
+    ],
+    [
+      "commerce.wishlist_limit_exceeded",
+      "wishlist_limit_exceeded: Danh sách yêu thích tối đa 100 sản phẩm.",
+      "wishlist_limit_exceeded: Wishlist supports at most 100 items."
+    ],
+    [
+      "commerce.wishlist_merge_too_many",
+      "wishlist_merge_too_many: Tối đa 100 sản phẩm mỗi lần đồng bộ danh sách yêu thích.",
+      "wishlist_merge_too_many: Maximum 100 items per wishlist sync request."
     ]
   ],
   "templates": [

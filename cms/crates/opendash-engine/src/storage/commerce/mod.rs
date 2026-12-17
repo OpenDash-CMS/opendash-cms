@@ -28,6 +28,7 @@ pub mod product_media;
 pub mod product_ops;
 pub mod products;
 pub mod provisioning;
+pub mod public_batch_hydrate;
 pub mod related;
 pub mod reviews;
 pub mod reviews_admin;
@@ -38,6 +39,7 @@ pub mod storefront_block_collectors;
 pub mod storefront_enrich;
 pub mod storefront_filters;
 pub mod storefront_hydration;
+pub mod wishlist;
 
 use sqlx::SqliteConnection;
 
@@ -70,6 +72,7 @@ pub use orders_gateway_types::*;
 pub use product_ops::*;
 pub use products::*;
 pub use provisioning::*;
+pub use public_batch_hydrate::*;
 pub use related::*;
 pub use reviews::*;
 pub use reviews_admin::*;
@@ -79,6 +82,7 @@ pub use storefront::*;
 pub use storefront_enrich::*;
 pub use storefront_filters::*;
 pub use storefront_hydration::*;
+pub use wishlist::*;
 
 /// Disposes transient shopping carts and checkout reservations when restoring a backup copy,
 /// while preserving saved products, variants, and immutable order history.

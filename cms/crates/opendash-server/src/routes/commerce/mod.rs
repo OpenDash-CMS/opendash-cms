@@ -9,12 +9,14 @@ pub mod admin_products;
 pub mod admin_reviews;
 pub mod admin_settings;
 pub mod public_account;
+pub mod public_batch;
 pub mod public_cart;
 pub mod public_catalog;
 pub mod public_checkout;
 pub mod public_downloads;
 pub mod public_reviews;
 pub mod public_storefront;
+pub mod public_wishlist;
 pub mod rate_limit;
 pub(crate) mod shop_builder_render;
 pub(crate) mod storefront_catalog;
@@ -209,6 +211,14 @@ pub fn mount_commerce_routes(router: Router<AppState>) -> Router<AppState> {
             get(crate::routes::commerce::public_catalog::list_public_catalog_products_handler),
         )
         .route(
+            "/api/public/commerce/products/batch",
+            get(crate::routes::commerce::public_batch::get_public_products_batch_handler),
+        )
+        .route(
+            "/api/public/commerce/products/{entry_id}",
+            get(crate::routes::commerce::public_batch::get_public_product_detail_handler),
+        )
+        .route(
             "/api/public/commerce/cart",
             get(crate::routes::commerce::public_cart::get_cart_handler),
         )
@@ -257,6 +267,19 @@ pub fn mount_commerce_routes(router: Router<AppState>) -> Router<AppState> {
             "/api/public/commerce/account/addresses",
             get(crate::routes::commerce::public_account::get_account_addresses_handler)
                 .put(crate::routes::commerce::public_account::put_account_addresses_handler),
+        )
+        .route(
+            "/api/public/commerce/account/wishlist",
+            get(crate::routes::commerce::public_wishlist::get_wishlist_handler)
+                .post(crate::routes::commerce::public_wishlist::add_wishlist_item_handler),
+        )
+        .route(
+            "/api/public/commerce/account/wishlist/merge",
+            post(crate::routes::commerce::public_wishlist::merge_wishlist_handler),
+        )
+        .route(
+            "/api/public/commerce/account/wishlist/{entry_id}",
+            delete(crate::routes::commerce::public_wishlist::remove_wishlist_item_handler),
         )
         .route(
             "/api/public/commerce/products/{entry_id}/reviews",

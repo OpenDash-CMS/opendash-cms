@@ -10,6 +10,7 @@ use crate::{
 };
 
 pub const CUSTOMER_SESSION_COOKIE_NAME: &str = "od_customer_session";
+pub const CUSTOMER_LOGGED_IN_HINT_COOKIE_NAME: &str = "od_customer_logged_in";
 pub const CUSTOMER_CSRF_HEADER_NAME: &str = "x-customer-csrf";
 pub const CUSTOMER_SESSION_DURATION_SECS: i64 = 30 * 86_400;
 pub const MAX_CUSTOMER_META_BYTES: usize = 64 * 1024;
@@ -141,6 +142,18 @@ pub fn customer_session_cookie_header_with_secure(token: &str, secure: bool) -> 
 pub fn clear_customer_session_cookie_header_with_secure(secure: bool) -> String {
     let sec = if secure { "; Secure" } else { "" };
     format!("{CUSTOMER_SESSION_COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0{sec}")
+}
+
+pub fn customer_logged_in_hint_cookie_header_with_secure(secure: bool) -> String {
+    let sec = if secure { "; Secure" } else { "" };
+    format!(
+        "{CUSTOMER_LOGGED_IN_HINT_COOKIE_NAME}=1; SameSite=Lax; Path=/; Max-Age={CUSTOMER_SESSION_DURATION_SECS}{sec}"
+    )
+}
+
+pub fn clear_customer_logged_in_hint_cookie_header_with_secure(secure: bool) -> String {
+    let sec = if secure { "; Secure" } else { "" };
+    format!("{CUSTOMER_LOGGED_IN_HINT_COOKIE_NAME}=; SameSite=Lax; Path=/; Max-Age=0{sec}")
 }
 
 fn row_to_customer_view(row: &SqliteRow) -> ApiResult<CustomerView> {
