@@ -341,28 +341,10 @@ pub(in crate::storage) async fn capture_active_theme_in_conn(
         &revision.revision_digest,
         &revision.provenance_json,
     );
-    let manifest = if raw_manifest.validate().is_ok() {
-        raw_manifest
-    } else if raw_manifest.validate_structural().is_ok() {
-        let mut pattern_meta = BTreeMap::new();
-        for key in revision.file_digests.keys() {
-            if key.starts_with("patterns/")
-                && key.ends_with(".json")
-                && let Ok(bytes) = fs::read(rev_dir.join(key))
-                && let Ok((meta, _)) = opendash_core::theme::ThemePatternFile::from_json(&bytes)
-            {
-                pattern_meta.insert(key.clone(), meta);
-            }
-        }
-        let paths: std::collections::BTreeSet<String> =
-            revision.file_digests.keys().cloned().collect();
-        let Ok(resolved) =
-            opendash_core::theme::resolve_effective_manifest(&raw_manifest, &paths, &pattern_meta)
-        else {
-            return Ok(None);
-        };
-        resolved
-    } else {
+    let paths: std::collections::BTreeSet<String> =
+        revision.file_digests.keys().cloned().collect();
+    let Ok(manifest) = resolve_revision_manifest_from_paths(&raw_manifest, &paths, Some(&rev_dir))
+    else {
         return Ok(None);
     };
     let folder_slug = parse_folder_provenance(&revision.provenance_json);
@@ -388,4 +370,36 @@ pub(in crate::storage) async fn capture_active_theme_in_conn(
         dev_overlay: None,
         live_bundle: None,
     }))
+}
+
+pub(in crate::storage) fn resolve_revision_manifest_from_paths(
+    raw_manifest: &ThemeManifest,
+    file_paths: &std::collections::BTreeSet<String>,
+    rev_dir: Option<&Path>,
+) -> Result<ThemeManifest, &'static str> {
+    raw_manifest.validate_structural()?;
+    if file_paths.is_empty() {
+        raw_manifest.validate()?;
+        return Ok(raw_manifest.clone());
+    }
+    if raw_manifest
+        .assets
+        .iter()
+        .any(|asset| !file_paths.contains(asset))
+    {
+        return Err("Theme manifest declares an asset missing from package files");
+    }
+    let mut pattern_meta = BTreeMap::new();
+    if let Some(dir) = rev_dir {
+        for key in file_paths {
+            if key.starts_with("patterns/")
+                && key.ends_with(".json")
+                && let Ok(bytes) = fs::read(dir.join(key))
+                && let Ok((meta, _)) = opendash_core::theme::ThemePatternFile::from_json(&bytes)
+            {
+                pattern_meta.insert(key.clone(), meta);
+            }
+        }
+    }
+    opendash_core::theme::resolve_effective_manifest(raw_manifest, file_paths, &pattern_meta)
 }

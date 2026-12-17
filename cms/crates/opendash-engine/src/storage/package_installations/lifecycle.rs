@@ -98,9 +98,18 @@ pub(super) async fn sync_registered_package_metadata_in_tx(
     p: &InstalledPackage,
 ) -> ApiResult<()> {
     if draft.kind == "theme" {
-        let manifest: opendash_core::theme::ThemeManifest =
+        let raw_manifest: opendash_core::theme::ThemeManifest =
             serde_json::from_str(&draft.manifest_json)?;
-        manifest.validate().map_err(ApiError::bad_request)?;
+        let file_digests: BTreeMap<String, String> =
+            serde_json::from_str(&draft.file_digests_json)?;
+        let file_paths: std::collections::BTreeSet<String> =
+            file_digests.keys().cloned().collect();
+        let manifest = crate::storage::theme::resolve_revision_manifest_from_paths(
+            &raw_manifest,
+            &file_paths,
+            None,
+        )
+        .map_err(ApiError::bad_request)?;
         sqlx::query("INSERT INTO theme_packages(theme_id,display_name,source_format) VALUES(?,?,'v1') ON CONFLICT(theme_id) DO UPDATE SET display_name=excluded.display_name").bind(&p.package_id).bind(&manifest.name).execute(&mut *conn).await?;
         let selected: Option<String> =
             sqlx::query_scalar("SELECT theme_id FROM theme_active_selection WHERE id=1")

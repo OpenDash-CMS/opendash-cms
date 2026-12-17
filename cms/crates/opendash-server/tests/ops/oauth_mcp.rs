@@ -261,3 +261,82 @@ async fn oauth_dcr_pkce_rotation_and_mcp_theme_tools_e2e() {
         .unwrap();
     assert_eq!(after_revoke.status(), 401);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn mcp_body_limit_allows_large_media_and_blueprint_rejects_others() {
+    let site = Site::start().await;
+    let tok = site.token("full_site_builder").await;
+    let pad = "a".repeat(4 * 1024 * 1024 + 8192);
+
+    // Non-media / non-blueprint MCP calls > 4 MiB are rejected with 413 Payload Too Large.
+    let denied = site
+        .http
+        .post(format!("{}/mcp", site.base))
+        .bearer_auth(&tok)
+        .json(&json!({
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "tools/call",
+            "params": {
+                "name": "list_media",
+                "arguments": { "padding": pad }
+            }
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(denied.status(), reqwest::StatusCode::PAYLOAD_TOO_LARGE);
+
+    // upload_media > 4 MiB passes the route limit & MCP dispatcher check (reaches handler, not 413).
+    let upload = site
+        .http
+        .post(format!("{}/mcp", site.base))
+        .bearer_auth(&tok)
+        .json(&json!({
+            "jsonrpc": "2.0",
+            "id": 11,
+            "method": "tools/call",
+            "params": {
+                "name": "upload_media",
+                "arguments": {
+                    "filename": "large.png",
+                    "content_type": "image/png",
+                    "data_base64": "A".repeat(4 * 1024 * 1024 + 4096)
+                }
+            }
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(upload.status(), reqwest::StatusCode::OK);
+
+    // blueprint_apply > 4 MiB also passes the MCP dispatcher limit cleanly.
+    let bp = site
+        .http
+        .post(format!("{}/mcp", site.base))
+        .bearer_auth(&tok)
+        .json(&json!({
+            "jsonrpc": "2.0",
+            "id": 12,
+            "method": "tools/call",
+            "params": {
+                "name": "blueprint_apply",
+                "arguments": {
+                    "dry_run": true,
+                    "blueprint": {
+                        "blueprint_version": 1,
+                        "entries": [{
+                            "content_type": "post",
+                            "slug": "big-bp-post",
+                            "title": "Big Post",
+                            "values": { "body": "B".repeat(4 * 1024 * 1024 + 4096) }
+                        }]
+                    }
+                }
+            }
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(bp.status(), reqwest::StatusCode::OK);
+}

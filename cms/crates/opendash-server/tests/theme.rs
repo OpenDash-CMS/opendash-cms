@@ -1,5 +1,7 @@
 #[path = "theme/api_v1_themes.rs"]
 mod api_v1_themes;
+#[path = "theme/auto_discover_assets.rs"]
+mod auto_discover_assets;
 #[path = "theme/builtin_themes_lifecycle/mod.rs"]
 mod builtin_themes_lifecycle;
 #[path = "theme/chrome_cache_icons.rs"]

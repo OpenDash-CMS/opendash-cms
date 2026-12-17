@@ -87,12 +87,18 @@ pub(in crate::storage) async fn activate_verified_revision(
             if expected_files.is_some_and(|expected| expected != &files_digests) {
                 return Ok(RevisionActivationOutcome::Stale);
             }
+            let folder_paths: std::collections::BTreeSet<String> =
+                files.keys().cloned().collect();
             if revision.revision_id.starts_with("current:")
                 && files_content_digest == revision.revision_digest
                 && let Ok(raw_manifest) =
                     serde_json::from_str::<ThemeManifest>(&revision.manifest_json)
-                && raw_manifest.validate().is_ok()
                 && raw_manifest.theme_id == revision.theme_id
+                && let Ok(effective_manifest) = resolve_revision_manifest_from_paths(
+                    &raw_manifest,
+                    &folder_paths,
+                    Some(&themes_root.join(slug)),
+                )
             {
                 let (declarations, extension_decls) =
                     parse_manifest_extensions_and_decls(&revision.manifest_json)?;
@@ -100,13 +106,13 @@ pub(in crate::storage) async fn activate_verified_revision(
                     .map_err(|e| ApiError::bad_request(e.summary))?;
                 let block_policy = manifest_block_policy(
                     &revision.manifest_json,
-                    &raw_manifest.assets,
+                    &effective_manifest.assets,
                     &revision.theme_id,
                     &declarations,
                 )?
                 .with_block_loader_templates(crate::theme::filter_block_loader_templates(&loader));
                 let theme_field_sets =
-                    crate::theme::resolve_theme_field_sets_for_manifest(&raw_manifest)
+                    crate::theme::resolve_theme_field_sets_for_manifest(&effective_manifest)
                         .map_err(|e| ApiError::bad_request(e.summary))?;
                 let blocks = crate::theme::collect_package_blocks_with_sets(
                     &files,
@@ -116,7 +122,7 @@ pub(in crate::storage) async fn activate_verified_revision(
                 )
                 .map_err(ApiError::bad_request)?;
                 (
-                    raw_manifest,
+                    effective_manifest,
                     declarations,
                     extension_decls,
                     blocks,
@@ -191,9 +197,25 @@ pub(in crate::storage) async fn activate_verified_revision(
                 )
             }
         } else {
-            let manifest: ThemeManifest = serde_json::from_str(&revision.manifest_json)
+            let raw_manifest: ThemeManifest = serde_json::from_str(&revision.manifest_json)
                 .map_err(|_| ApiError::bad_request("Theme revision manifest v1 không hợp lệ."))?;
-            manifest.validate().map_err(ApiError::bad_request)?;
+            let durability = verify_revision_durability(themes_root, &revision);
+            if durability != RevisionDurabilityStatus::Valid {
+                return Ok(RevisionActivationOutcome::CorruptRevision(durability));
+            }
+            let revision_dir = resolve_revision_source(
+                themes_root,
+                &revision.revision_digest,
+                &revision.provenance_json,
+            );
+            let rev_paths: std::collections::BTreeSet<String> =
+                revision.file_digests.keys().cloned().collect();
+            let manifest = resolve_revision_manifest_from_paths(
+                &raw_manifest,
+                &rev_paths,
+                Some(&revision_dir),
+            )
+            .map_err(ApiError::bad_request)?;
             if manifest.theme_id != revision.theme_id || revision.version != manifest.version {
                 return Err(ApiError::bad_request(
                     "Theme revision metadata không khớp manifest.",
@@ -201,17 +223,8 @@ pub(in crate::storage) async fn activate_verified_revision(
             }
             let (declarations, extension_decls) =
                 parse_manifest_extensions_and_decls(&revision.manifest_json)?;
-            let durability = verify_revision_durability(themes_root, &revision);
-            if durability != RevisionDurabilityStatus::Valid {
-                return Ok(RevisionActivationOutcome::CorruptRevision(durability));
-            }
             let mut block_files = BTreeMap::new();
             let mut loader_files = BTreeMap::new();
-            let revision_dir = resolve_revision_source(
-                themes_root,
-                &revision.revision_digest,
-                &revision.provenance_json,
-            );
             for path in revision.file_digests.keys() {
                 if path.starts_with("blocks/") || crate::theme::is_loader_template_path(path) {
                     let clean = safe_relative_path(path)?;

@@ -32,7 +32,8 @@ mod tools_plugin;
 mod tools_plugin_ops;
 mod tools_site;
 
-const MAX_MCP_BODY_BYTES: usize = 4 * 1024 * 1024;
+const MAX_MCP_STANDARD_BODY_BYTES: usize = 4 * 1024 * 1024;
+const MAX_MCP_MEDIA_BODY_BYTES: usize = 12 * 1024 * 1024;
 const MAX_MCP_SESSIONS: usize = 256;
 const MCP_SESSION_TTL: Duration = Duration::from_secs(3600);
 const RATE_LIMIT_PER_MIN: usize = 120;
@@ -53,7 +54,27 @@ pub fn router() -> Router<AppState> {
         post(mcp_post)
             .get(mcp_get)
             .delete(mcp_delete)
-            .layer(DefaultBodyLimit::max(MAX_MCP_BODY_BYTES)),
+            .layer(DefaultBodyLimit::max(MAX_MCP_MEDIA_BODY_BYTES)),
+    )
+}
+
+fn has_json_content_type(headers: &HeaderMap) -> bool {
+    let Some(raw) = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()) else {
+        return false;
+    };
+    let mime = raw.split(';').next().unwrap_or("").trim().to_ascii_lowercase();
+    mime == "application/json" || (mime.starts_with("application/") && mime.ends_with("+json"))
+}
+
+fn is_large_mcp_tool_allowed(req: &Value) -> bool {
+    if req.get("method").and_then(Value::as_str) != Some("tools/call") {
+        return false;
+    }
+    matches!(
+        req.get("params")
+            .and_then(|p| p.get("name"))
+            .and_then(Value::as_str),
+        Some("upload_media" | "blueprint_apply")
     )
 }
 
@@ -194,7 +215,7 @@ async fn mcp_post(
     secrets: Option<Extension<crate::secrets::SecretStore>>,
     cloud_lib: Option<Extension<Arc<CloudLibraryService>>>,
     headers: HeaderMap,
-    Json(req): Json<Value>,
+    body: axum::body::Bytes,
 ) -> Response {
     if let Err(resp) = validate_mcp_origin(&headers, &expected_origin, &state) {
         return resp;
@@ -208,6 +229,29 @@ async fn mcp_post(
     let token_key = actor.token_id.as_deref().unwrap_or("cookie");
     if let Err(resp) = check_rate_limit(token_key) {
         return resp;
+    }
+    if !has_json_content_type(&headers) {
+        return (
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "Expected request with `Content-Type: application/json`",
+        )
+            .into_response();
+    }
+    let Json(req) = match Json::<Value>::from_bytes(&body) {
+        Ok(v) => v,
+        Err(err) => return err.into_response(),
+    };
+    if body.len() > MAX_MCP_STANDARD_BODY_BYTES && !is_large_mcp_tool_allowed(&req) {
+        return (
+            StatusCode::PAYLOAD_TOO_LARGE,
+            Json(json!({
+                "error": {
+                    "code": "payload_too_large",
+                    "message": "MCP request body exceeds 4 MiB limit for this method."
+                }
+            })),
+        )
+            .into_response();
     }
 
     let id = req.get("id").cloned();
