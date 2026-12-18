@@ -795,3 +795,111 @@ dialog.od-quick-view-dialog[open] {
     flex: 1 1 auto;
   }
 }
+
+/* Catalog Filters Polish (Swatches, Star Pills, Active Chips & Mobile Drawer) */
+.od-active-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  border: 1px solid var(--od-token-color-border);
+  background: var(--od-token-color-surface-alt);
+  color: var(--od-token-color-text);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.od-active-filter-chip:hover {
+  border-color: var(--od-token-color-primary);
+}
+
+.od-swatch-chip,
+.od-star-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: var(--od-token-radius-button);
+  border: 1px solid var(--od-token-color-border);
+  background: var(--od-token-color-surface);
+  color: var(--od-token-color-text);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.od-swatch-chip:has(input:checked),
+.od-star-pill:has(input:checked) {
+  border-color: var(--od-token-color-primary);
+  background: var(--od-token-color-surface-alt);
+  color: var(--od-token-color-primary);
+  font-weight: 600;
+}
+
+.od-swatch-chip:has(input:focus-visible),
+.od-star-pill:has(input:focus-visible) {
+  outline: 2px solid var(--od-token-color-primary);
+  outline-offset: 2px;
+}
+
+.od-swatch-dot {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(15, 23, 42, 0.2);
+  flex-shrink: 0;
+}
+
+.od-swatch-img {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 9999px;
+  object-fit: cover;
+  border: 1px solid var(--od-token-color-border);
+  flex-shrink: 0;
+}
+
+.od-filter-drawer-trigger {
+  display: none;
+}
+
+dialog.od-filter-drawer-dialog:not([open]) {
+  display: none;
+}
+
+dialog.od-filter-drawer-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.55);
+}
+
+dialog.od-filter-drawer-dialog[open] {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0 auto 0 0;
+  width: min(100vw, 22rem);
+  max-width: min(100vw, 22rem);
+  height: 100dvh;
+  max-height: 100dvh;
+  border: 0;
+  border-right: 1px solid var(--od-token-color-border);
+  background: var(--od-token-color-surface);
+  color: var(--od-token-color-text);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 8px 0 32px rgba(15, 23, 42, 0.16);
+}
+
+@media (max-width: 767px) {
+  [data-od-filter-drawer][data-od-filter-drawer-ready="1"] .od-filter-drawer-desktop {
+    display: none;
+  }
+  [data-od-filter-drawer][data-od-filter-drawer-ready="1"] .od-filter-drawer-trigger {
+    display: inline-flex;
+  }
+}

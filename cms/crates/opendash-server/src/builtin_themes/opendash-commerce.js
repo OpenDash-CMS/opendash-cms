@@ -3307,14 +3307,43 @@
         } else {
           Array.from(form.elements).filter(function (el) { return el.name === key; }).forEach(function (el) {
             if (el.type === "checkbox") el.checked = current.getAll(key).join(",").split(",").includes(el.value);
+            else if (el.type === "radio") el.checked = el.value === value;
             else el.value = value;
           });
         }
       });
+      if (form.getAttribute("data-od-auto-submit") === "1") {
+        form.addEventListener("change", function () {
+          if (typeof form.requestSubmit === "function") form.requestSubmit();
+          else form.submit();
+        });
+      }
       var drawer = form.querySelector("details");
-      if (drawer && window.matchMedia("(max-width: 640px)").matches) drawer.open = false;
+      if (drawer && !form.closest("[data-od-filter-drawer]") && window.matchMedia("(max-width: 640px)").matches) {
+        drawer.open = false;
+      }
+    });
+    document.querySelectorAll("[data-od-filter-drawer]").forEach(function (shell) {
+      var openBtn = shell.querySelector("[data-od-filter-drawer-open]");
+      var slot = shell.querySelector("[data-od-filter-drawer-slot]");
+      var dlg = shell.querySelector("dialog[data-od-filter-drawer-dialog]");
+      var body = shell.querySelector("[data-od-filter-drawer-body]");
+      var form = slot && slot.querySelector("form[data-od-facets]");
+      if (!openBtn || !slot || !dlg || !body || !form) return;
+      shell.setAttribute("data-od-filter-drawer-ready", "1");
+      wireDialogDismiss(dlg);
+      dlg.addEventListener("close", function () {
+        if (form.parentNode !== slot) slot.appendChild(form);
+      });
+      openBtn.addEventListener("click", function () {
+        if (form.parentNode !== body) body.appendChild(form);
+        var details = form.querySelector("details");
+        if (details) details.open = true;
+        openModalDialog(dlg, openBtn);
+      });
     });
     document.querySelectorAll("[data-od-active-filters]").forEach(function (nav) {
+      if (nav.hasAttribute("data-od-ssr-chips")) return;
       var rootLink = nav.querySelector("a");
       if (!rootLink) return;
       current.forEach(function (value, key) {

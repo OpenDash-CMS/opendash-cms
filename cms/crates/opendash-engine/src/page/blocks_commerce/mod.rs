@@ -281,7 +281,7 @@ pub(super) fn render_commerce_block(
     let vi = opendash_core::commerce::is_vi_locale(&state.locale);
     match node.block_id.as_str() {
         "core/product-filters" | "core/product-sort" | "core/product-active-filters" => {
-            Some(facets::render(state, node, vi))
+            Some(facets::render(state, node, is_preview, vi))
         }
         "core/product-card" => Some(
             resolve_target_product(state, node, context)

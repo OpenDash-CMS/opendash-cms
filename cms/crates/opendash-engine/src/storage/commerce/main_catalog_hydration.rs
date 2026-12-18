@@ -323,7 +323,9 @@ pub(super) async fn hydrate_main_catalog_and_facets_in_conn(
         .map(|rt| rt.to_catalog_query(locale, default_sort_for_facets, 12, rt.page))
         .unwrap_or_default();
     if needs_facets {
-        out.facets = super::attribute_filters::facets(conn, &facet_query, locale).await?;
+        out.facets =
+            super::attribute_filters::facets_with_preview(conn, &facet_query, locale, is_preview)
+                .await?;
         out.filter_categories = super::query_public_product_categories_filtered_in_conn(
             conn,
             locale,
