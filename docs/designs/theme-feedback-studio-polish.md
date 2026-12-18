@@ -1,7 +1,7 @@
 # Studio Theme Authoring Polish: Storefront Chrome Parity, Blueprint Mode-Switch Guard, Variant Pricing & Core Tabs (`theme-feedback-studio-polish`)
 
 - **Document ID:** `theme-feedback-studio-polish`
-- **Status:** Approved
+- **Status:** Implemented
 - **Approved By:** Owner
 - **Approval Evidence:** Owner approval in session chat (2026-12-18: "duyệt")
 - **Author:** Orion
