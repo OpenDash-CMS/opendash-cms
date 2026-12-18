@@ -1,5 +1,7 @@
 # Báo cáo kiểm chứng
 
+- [Đợt Kiểm chứng Gộp Tầng 2 (`--release`): Theme Feedback Fixes, Waves 1–3, Readable Media URLs & Studio Polish (`PR #804`–`#809`, `2026-12-18`)](2026-12-18-tier2-theme-feedback-batch-verified.md) — nâng trạng thái `Verified` cho `7` đặc tả hậu `v0.5.0`; vá lỗi Wave 2 Blueprint Taxonomy Preflight (`bdd443f7`) + đồng bộ `4` script Chrome E2E (`bdd443f7`, `7a2ff130`); Rust `--release` toàn workspace `1,279/1,279` (`9ef3c8fc`, nền `6c29a19d`) + kiểm lại phạm vi `ops` `83/83` (`7822af31`), `commerce` blueprint `5/5` (`b8e1d584`), `storage::blueprint` `3/3`, `compiled_schema_budget` `507/1,024`, Admin `198/198`, `17/17` cổng tĩnh, `11` luồng Chrome E2E (baseline + rerun), release binary `147,603,224 B` (`SHA-256 04519aa9d5...`) & smoke CLI/HTTP.
+
 - [Đợt Kiểm chứng Tầng 2 (`--release`) chuẩn bị phát hành `v0.5.0` (2026-12-16)](2026-12-16-v0-5-0-release-verified.md) — nâng đồng bộ `0.5.0` trên `7` crates + `Cargo.lock`, dọn `0` cảnh báo compiler, nối đủ `26` unit tests JS Admin (`192/192` + `6/6` Starter) vào `check-tier1-fast.py` (`17/17`), đồng bộ plugin schema (`23` keys, `0` drift), Rust `--release` `1,236 passed / 0 failed / 4 skipped` (`0e4ae8cd...`), `compiled_schema_budget` `487/1,024`, `check-theme-schemas.py`, `7/7` Chrome Playwright E2E, smoke binary `152,464,936 B` (`opendash 0.5.0`, SHA-256 `f0b508afc6...`) & bundle `53,619,663 B` (`fee17149d5...`).
 
 - [Theme Demo Package — D01–D03](theme-demo-package.md)
