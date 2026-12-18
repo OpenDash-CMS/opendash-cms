@@ -1129,3 +1129,177 @@ async fn blueprint_apply_mode_switch_cleans_builder_doc_and_bumps_version() {
     assert!(html2.contains("Switched To Editor"), "{html2}");
     assert!(!html2.contains("From Builder"), "{html2}");
 }
+
+#[tokio::test]
+async fn blueprint_apply_accepts_candidate_theme_declared_taxonomies_and_rejects_outgoing_theme_taxonomies()
+ {
+    let (srv, client, cookie, csrf, pat) = authenticated().await;
+
+    let write_tax_theme = |slug: &str, taxonomy_key: Option<&str>| {
+        let dir = srv.root.join("themes").join(slug);
+        fs::create_dir_all(&dir).unwrap();
+        let declarations = match taxonomy_key {
+            Some(key) => json!({
+                "taxonomy_definitions": [{
+                    "key": key,
+                    "label": format!("Tax {key}"),
+                    "hierarchical": true,
+                    "public": true
+                }],
+                "content_types": [{
+                    "key": "service",
+                    "label": "Services",
+                    "singular_label": "Service",
+                    "taxonomies": [key],
+                    "settings": {
+                        "public": true,
+                        "has_archive": true,
+                        "publication": "draft_publish",
+                        "supports": ["editor"]
+                    }
+                }]
+            }),
+            None => json!({}),
+        };
+        fs::write(
+            dir.join("theme.json"),
+            serde_json::to_string_pretty(&json!({
+                "manifest_version": 1,
+                "theme_id": slug,
+                "name": format!("Theme {slug}"),
+                "version": "1.0.0",
+                "declarations": declarations,
+                "design_tokens": { "colors": { "primary": "#111111" } },
+                "templates": [
+                    { "kind": "index", "file": "index.html" },
+                    { "kind": "page", "file": "page.html" },
+                    { "kind": "single", "file": "single.html" }
+                ]
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        for (name, body) in [
+            ("index.html", "<main><h1>{{ site.title }}</h1></main>"),
+            ("page.html", "<main>{{ od_content() }}</main>"),
+            (
+                "single.html",
+                "<main><article><h1>{{ entry.title }}</h1></article>{{ od_content() }}</main>",
+            ),
+        ] {
+            fs::write(
+                dir.join(name),
+                crate::current_packages::full_template_fixture(body, name != "index.html", false),
+            )
+            .unwrap();
+        }
+    };
+
+    write_tax_theme("tax-theme-a", Some("service_cat"));
+    write_tax_theme("tax-theme-b", None);
+
+    let bp_a = json!({
+        "blueprint_version": 1,
+        "theme": { "activate": "folder:tax-theme-a" },
+        "terms": [{
+            "taxonomy": "service_cat",
+            "slug": "whitening",
+            "name": "Whitening"
+        }],
+        "entries": [{
+            "content_type": "service",
+            "slug": "services",
+            "title": "Services",
+            "status": "published",
+            "terms": [{ "taxonomy": "service_cat", "slug": "whitening" }]
+        }]
+    });
+
+    let dry_res = client
+        .post(format!(
+            "{}/api/admin/blueprint/apply?dry_run=true",
+            srv.origin
+        ))
+        .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &srv.origin)
+        .header("x-csrf-token", &csrf)
+        .json(&bp_a)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        dry_res.status(),
+        StatusCode::OK,
+        "{}",
+        dry_res.text().await.unwrap()
+    );
+
+    let apply_res = client
+        .post(format!("{}/api/admin/blueprint/apply", srv.origin))
+        .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &srv.origin)
+        .header("x-csrf-token", &csrf)
+        .json(&bp_a)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        apply_res.status(),
+        StatusCode::OK,
+        "{}",
+        apply_res.text().await.unwrap()
+    );
+
+    let term_resp = client
+        .get(format!(
+            "{}/api/v1/taxonomies/service_cat/terms",
+            srv.origin
+        ))
+        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+        .send()
+        .await
+        .unwrap();
+    let term_status = term_resp.status();
+    let term_list: Value = term_resp.json().await.unwrap();
+    assert_eq!(term_status, StatusCode::OK, "{term_list}");
+    assert!(
+        term_list["items"]["items"]
+            .as_array()
+            .unwrap_or_else(|| panic!("expected items array in {term_list}"))
+            .iter()
+            .any(|t| t["slug"] == "whitening"),
+        "{term_list}"
+    );
+
+    let bp_b_rejected = json!({
+        "blueprint_version": 1,
+        "theme": { "activate": "folder:tax-theme-b" },
+        "terms": [{
+            "taxonomy": "service_cat",
+            "slug": "implants",
+            "name": "Implants"
+        }]
+    });
+    let rej_res = client
+        .post(format!("{}/api/admin/blueprint/apply", srv.origin))
+        .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &srv.origin)
+        .header("x-csrf-token", &csrf)
+        .json(&bp_b_rejected)
+        .send()
+        .await
+        .unwrap();
+    let rej_status = rej_res.status();
+    let rej_body: Value = rej_res.json().await.unwrap();
+    assert_eq!(rej_status, StatusCode::UNPROCESSABLE_ENTITY, "{rej_body}");
+    assert_eq!(
+        rej_body["code"],
+        json!("blueprint_validation_error"),
+        "{rej_body}"
+    );
+    assert_eq!(
+        rej_body["field_errors"][0]["path"],
+        json!("terms[0].taxonomy"),
+        "{rej_body}"
+    );
+}

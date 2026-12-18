@@ -85,10 +85,11 @@ pub(super) async fn prepare_blueprint_preflight_in_conn(
     conn: &mut SqliteConnection,
     blueprint: &SiteBlueprintV1,
     mode: BlueprintApplyMode,
+    candidate: Option<&super::builder_preflight::Candidate>,
 ) -> Result<PreflightLocalePlan, BlueprintApplyError> {
     let plan = validate_site_locale_and_timezone_in_conn(conn, blueprint).await?;
     validate_explicit_locales_in_conn(conn, blueprint, &plan).await?;
-    super::preflight_terms::validate_term_prereqs_in_conn(conn, blueprint).await?;
+    super::preflight_terms::validate_term_prereqs_in_conn(conn, blueprint, candidate).await?;
     if mode == BlueprintApplyMode::CreateOnly {
         check_create_only_conflicts_in_conn(conn, blueprint, &plan).await?;
     }

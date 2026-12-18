@@ -334,6 +334,7 @@ impl Guard<'_> {
             conn,
             bp,
             BlueprintApplyMode::CreateOnly,
+            None,
         )
         .await?;
         if media.created_ids.len() != self.inline.len()
@@ -439,7 +440,7 @@ pub async fn run_starter(
     let _gate = crate::package_fs::gate().read().await;
     let mut tx = db.begin().await?;
     let mode = BlueprintApplyMode::CreateOnly;
-    let locale = preflight::prepare_blueprint_preflight_in_conn(&mut tx, bp, mode).await?;
+    let locale = preflight::prepare_blueprint_preflight_in_conn(&mut tx, bp, mode, None).await?;
     let mut forms = forms::load_existing_form_ids_in_conn(&mut tx).await?;
     for (i, f) in bp.contact_forms.iter().enumerate() {
         forms.insert(f.slug.clone(), i as i64 + 1);

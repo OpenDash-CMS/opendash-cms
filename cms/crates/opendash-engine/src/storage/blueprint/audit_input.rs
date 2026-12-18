@@ -11,7 +11,7 @@ pub(in crate::storage) async fn audit_input(
 ) -> Result<(), BlueprintApplyError> {
     bp.validate().map_err(BlueprintApplyError::Validation)?;
     let mode = BlueprintApplyMode::Upsert;
-    let locale = preflight::prepare_blueprint_preflight_in_conn(conn, bp, mode).await?;
+    let locale = preflight::prepare_blueprint_preflight_in_conn(conn, bp, mode, None).await?;
     let mut forms = forms::load_existing_form_ids_in_conn(conn).await?;
     for (idx, f) in bp.contact_forms.iter().enumerate() {
         forms.entry(f.slug.clone()).or_insert(idx as i64 + 1);

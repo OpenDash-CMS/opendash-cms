@@ -1,5 +1,6 @@
 use super::*;
 use crate::storage::{builder, content, fields, page, theme};
+use opendash_core::content::ContentSupport;
 use opendash_core::{
     block_schema::RegisteredBlockSchema,
     builder::{
@@ -7,9 +8,9 @@ use opendash_core::{
         validate_import_blocks,
     },
     builder_blocks::{parse_blocks_to_builder_document, serialize_builder_document_to_blocks},
+    field_schema::{CollectedMediaIds, FieldRole, FieldSpec, collect_media_ids},
     registry::{DeclarationState, OwnedDescriptor, ProviderStatus, RegistryCatalog, ResourceOwner},
 };
-use opendash_core::{content::ContentSupport, field_schema::FieldRole};
 use sqlx::SqliteConnection;
 use std::collections::BTreeSet;
 
@@ -27,6 +28,7 @@ pub(in crate::storage) struct Candidate {
     manifest: String,
     blocks: Vec<RegisteredBlockSchema>,
     types: BTreeSet<String>,
+    pub(super) taxonomies: BTreeSet<String>,
 }
 pub(super) async fn candidate(root: &Path, slug: Option<&str>) -> Result<Option<Candidate>> {
     let Some(slug) = slug else { return Ok(None) };
@@ -60,21 +62,28 @@ pub(in crate::storage) fn package_candidate(
     .into_iter()
     .map(|(schema, _)| RegisteredBlockSchema { schema })
     .collect();
+    let types = decl
+        .content_types
+        .into_iter()
+        .filter(|t| {
+            t.settings
+                .as_ref()
+                .is_some_and(|s| s.supports.contains(&ContentSupport::Builder))
+        })
+        .map(|t| t.key)
+        .collect();
+    let taxonomies = decl
+        .taxonomy_definitions
+        .into_iter()
+        .map(|t| t.key)
+        .collect();
     Ok(Candidate {
         manifest: pkg.manifest_json.to_string(),
         id: pkg.manifest.theme_id.clone(),
         digest,
         blocks,
-        types: decl
-            .content_types
-            .into_iter()
-            .filter(|t| {
-                t.settings
-                    .as_ref()
-                    .is_some_and(|s| s.supports.contains(&ContentSupport::Builder))
-            })
-            .map(|t| t.key)
-            .collect(),
+        types,
+        taxonomies,
     })
 }
 pub(in crate::storage) async fn catalog(
@@ -512,7 +521,6 @@ pub(super) async fn validate(
     }
 }
 
-use opendash_core::field_schema::{CollectedMediaIds, FieldSpec, collect_media_ids};
 pub(super) fn invalid_option(key: &str) -> BlueprintApplyError {
     BlueprintApplyError::Validation(vec![BlueprintFieldError {
         path: format!("theme.options.{key}"),
@@ -540,22 +548,14 @@ pub(super) fn option_media(specs: &[FieldSpec], key: &str, v: &Value) -> Collect
     )
 }
 
-fn html_entity_end(bytes: &[u8], start: usize) -> Option<usize> {
-    let (body_start, pred): (usize, fn(&u8) -> bool) = if bytes.get(start + 1) == Some(&b'#') {
-        if matches!(bytes.get(start + 2), Some(b'x' | b'X')) {
-            (start + 3, u8::is_ascii_hexdigit)
-        } else {
-            (start + 2, u8::is_ascii_digit)
-        }
-    } else {
-        (start + 1, u8::is_ascii_alphanumeric)
+fn html_entity_end(b: &[u8], i: usize) -> Option<usize> {
+    let (s, pred): (usize, fn(&u8) -> bool) = match (b.get(i + 1), b.get(i + 2)) {
+        (Some(b'#'), Some(b'x' | b'X')) => (i + 3, u8::is_ascii_hexdigit),
+        (Some(b'#'), _) => (i + 2, u8::is_ascii_digit),
+        _ => (i + 1, u8::is_ascii_alphanumeric),
     };
-    let len = bytes
-        .get(body_start..)?
-        .iter()
-        .take_while(|b| pred(b))
-        .count();
-    (len > 0 && bytes.get(body_start + len) == Some(&b';')).then_some(body_start + len + 1)
+    let n = b.get(s..)?.iter().take_while(|c| pred(c)).count();
+    (n > 0 && b.get(s + n) == Some(&b';')).then_some(s + n + 1)
 }
 
 fn escape_bare_ampersands(raw: &str) -> String {

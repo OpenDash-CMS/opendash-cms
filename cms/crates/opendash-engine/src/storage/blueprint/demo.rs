@@ -187,7 +187,7 @@ async fn run(
     } else {
         BlueprintApplyMode::CreateOnly
     };
-    let locale = preflight::prepare_blueprint_preflight_in_conn(&mut tx, &bp, mode).await?;
+    let locale = preflight::prepare_blueprint_preflight_in_conn(&mut tx, &bp, mode, None).await?;
     let default = &locale.effective_default_locale;
     let (tid,rid,rev)=sqlx::query_as::<_,(String,String,String)>("SELECT r.theme_id,r.revision_id,r.revision_digest FROM runtime_theme_selection a JOIN runtime_theme_revisions r ON a.revision_id=r.revision_id WHERE a.id=1").fetch_optional(&mut *tx).await?.ok_or_else(||bad("theme_id"))?;
     let themes = paths.themes_dir();
