@@ -115,7 +115,7 @@ def create_fallback_packages(work: pathlib.Path) -> tuple[pathlib.Path, pathlib.
         "contact_forms": [{"slug": "appointment-request", "title": "Booking", "status": "active", "schema": {"version": 1, "fields": [{"key": "preferred_studio", "label": "Studio", "kind": "select", "required": True, "options": ["District 1", "Thao Dien"]}]}}],
         "terms": [{"taxonomy": "treatment_category", "slug": "preventive", "name": "Preventive"}, {"taxonomy": "treatment_category", "slug": "restorative", "name": "Restorative"}],
         "entries": [
-            {"content_type": "page", "slug": "home", "title": "Home", "status": "published", "content": "<p>Demo Dental Overview</p>"},
+            {"content_type": "page", "slug": "home", "title": "Home", "status": "published", "fields": {"body": "<p>Demo Dental Overview</p>"}},
             {"content_type": "treatment", "slug": "routine-clean", "title": "Routine Clean", "status": "published", "terms": [{"taxonomy": "treatment_category", "slug": "preventive"}], "fields": {"fee_range": "$75"}},
             {"content_type": "treatment", "slug": "digital-xrays", "title": "Digital X-Rays", "status": "published", "terms": [{"taxonomy": "treatment_category", "slug": "restorative"}], "fields": {}},
         ],
