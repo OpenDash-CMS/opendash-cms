@@ -401,7 +401,9 @@ pub async fn get_product_view_for_entry_in_conn(
         let pmin: i64 = r.try_get("price_min_minor")?;
         let pmax: i64 = r.try_get("price_max_minor")?;
         let cmp: Option<i64> = r.try_get("compare_at_min_minor")?;
-        let valid_cmp = cmp.filter(|_| pmin == pmax).filter(|&c| c > pmin && pmin > 0);
+        let valid_cmp = cmp
+            .filter(|_| pmin == pmax)
+            .filter(|&c| c > pmin && pmin > 0);
         summarize_variant_pricing([(pmin, valid_cmp), (pmax, valid_cmp)])
     };
     let kind_raw: String = r.try_get("product_kind")?;
@@ -420,9 +422,7 @@ pub async fn get_product_view_for_entry_in_conn(
         product_kind: ProductKind::from_db(&kind_raw).unwrap_or(ProductKind::Simple),
         price_formatted: format_price_range(agg.price_min_minor, agg.price_max_minor, &currency),
         regular_price_min_minor: None,
-        compare_at_formatted: agg
-            .compare_at_min_minor
-            .map(|v| format_money(v, &currency)),
+        compare_at_formatted: agg.compare_at_min_minor.map(|v| format_money(v, &currency)),
         discount_percent: agg.discount_percent,
         rating_avg: None,
         review_count: 0,

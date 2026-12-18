@@ -517,3 +517,78 @@ fn core_list_formats_dates_localizes_default_cta_and_positions_stretched_link() 
     let out_prev = render(&loop_doc, None, &loop_lists, "en", true);
     assert!(!out_prev.contains("od-loop-stretched-link"), "{out_prev}");
 }
+
+#[test]
+fn v3_core_tabs_alignment_wrap_and_tailwind_css() {
+    let state = BuilderRenderContext {
+        declared_blocks: crate::storage::page::embedded_core_block_defs().clone(),
+        ..Default::default()
+    };
+    let (empty_parts, empty_menus) = (BTreeMap::new(), BTreeMap::new());
+    let cases: &[(Value, &[&str], &[&str])] = &[
+        (
+            json!({}),
+            &["od-tablist flex flex-nowrap overflow-x-auto border-b border-od-border"],
+            &["od-tablist-center", "od-tablist-end", "flex-wrap"],
+        ),
+        (
+            json!({ "style": "pills", "tab_align": "center", "tab_wrap": true }),
+            &[
+                "od-tabs od-tabs-pills",
+                "od-tablist flex flex-wrap gap-2 pb-2 od-tablist-center",
+            ],
+            &["overflow-x-auto", "flex-nowrap", "justify-center"],
+        ),
+        (
+            json!({ "style": "boxed", "tab_align": "right", "tab_wrap": false }),
+            &[
+                "od-tabs od-tabs-boxed",
+                "od-tablist flex flex-nowrap gap-1 overflow-x-auto rounded-xl border border-od-border bg-od-surface-alt p-1 od-tablist-end",
+            ],
+            &["justify-end"],
+        ),
+    ];
+    for (props, reqs, bans) in cases {
+        let doc: BuilderDocument = serde_json::from_value(json!({
+            "schema_version": 1,
+            "blocks": [{ "id": "sec-t", "block_id": "core/section", "children": [{
+                "id": "tabs-1", "block_id": "core/tabs", "props": props,
+                "children": [
+                    { "id": "tp-1", "block_id": "core/tab-panel", "props": { "title": "One" }, "children": [{ "id": "tx-1", "block_id": "core/text", "props": { "content": "<p>Alpha</p>" } }] },
+                    { "id": "tp-2", "block_id": "core/tab-panel", "props": { "title": "Two" }, "children": [{ "id": "tx-2", "block_id": "core/text", "props": { "content": "<p>Beta</p>" } }] }
+                ]
+            }]}]
+        })).unwrap();
+        let html = render_builder_with_template_context(
+            &state,
+            &doc,
+            false,
+            &empty_parts,
+            &empty_menus,
+            None,
+        )
+        .unwrap()
+        .html;
+        for needle in *reqs {
+            assert!(html.contains(needle), "missing `{needle}` in {html}");
+        }
+        for needle in *bans {
+            assert!(!html.contains(needle), "unexpected `{needle}` in {html}");
+        }
+    }
+    let css = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../opendash-server/src/builtin_themes/opendash-tailwind.css"
+    ))
+    .unwrap();
+    for needle in [
+        ":where(.od-tablist-center){justify-content:safe center}",
+        ":where(.od-tablist-end){justify-content:safe flex-end}",
+        ":where(.od-tabs-pills) :where(.od-tab){border-radius:9999px}",
+        ":where(.od-tabs-boxed) :where(.od-tab){border-radius:.5rem}",
+        ".od-tab-panel[hidden]:not([hidden=until-found]),[role=tabpanel][hidden]:not([hidden=until-found]){display:none!important}",
+        "[role=tabpanel][hidden=until-found]{content-visibility:hidden;contain-intrinsic-size:0 0;border:0!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;display:block!important;overflow:hidden!important}",
+    ] {
+        assert!(css.contains(needle), "missing CSS rule `{needle}`");
+    }
+}

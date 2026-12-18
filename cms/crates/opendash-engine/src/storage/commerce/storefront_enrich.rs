@@ -154,7 +154,9 @@ pub(super) fn map_product_summary_row(
         r.try_get("price_max_minor")?,
         r.try_get("compare_at_min_minor")?,
     );
-    let valid_cmp = cmp.filter(|_| pmin == pmax).filter(|&c| c > pmin && pmin > 0);
+    let valid_cmp = cmp
+        .filter(|_| pmin == pmax)
+        .filter(|&c| c > pmin && pmin > 0);
     let kind_raw: String = r.try_get("product_kind")?;
     Ok(ProductSummaryView {
         entry_id,
@@ -401,7 +403,9 @@ pub(super) async fn enrich_product_view_reviews_in_conn(
 ) -> ApiResult<()> {
     if !pv.variants.is_empty() {
         let agg = summarize_variant_pricing(
-            pv.variants.iter().map(|v| (v.price_minor, v.compare_at_minor)),
+            pv.variants
+                .iter()
+                .map(|v| (v.price_minor, v.compare_at_minor)),
         );
         pv.compare_at_min_minor = agg.compare_at_min_minor;
         pv.compare_at_formatted = agg

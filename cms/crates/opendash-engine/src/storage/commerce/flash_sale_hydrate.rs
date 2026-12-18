@@ -303,11 +303,8 @@ pub(super) async fn apply_flash_sales_to_summaries_in_conn(
         summary.regular_price_min_formatted = Some(format_money(reg_min, &summary.currency));
         summary.price_min_minor = agg.price_min_minor;
         summary.price_max_minor = agg.price_max_minor;
-        summary.price_formatted = format_price_range(
-            agg.price_min_minor,
-            agg.price_max_minor,
-            &summary.currency,
-        );
+        summary.price_formatted =
+            format_price_range(agg.price_min_minor, agg.price_max_minor, &summary.currency);
         summary.compare_at_min_minor = agg.compare_at_min_minor;
         summary.compare_at_formatted = agg
             .compare_at_min_minor

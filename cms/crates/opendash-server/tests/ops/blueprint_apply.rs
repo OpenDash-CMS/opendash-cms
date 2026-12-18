@@ -1004,3 +1004,128 @@ async fn s01_remote_v1_blueprint_apply_media_base64_media_id_and_rollback_cleanu
     assert_eq!(reused_item["title"], json!("Updated Title"));
     assert_eq!(reused_item["alt_text"], json!("Updated Alt"));
 }
+
+#[tokio::test]
+async fn blueprint_apply_mode_switch_cleans_builder_doc_and_bumps_version() {
+    let (srv, client, cookie, csrf, pat) = authenticated().await;
+
+    let bp1 = json!({
+        "blueprint_version": 1,
+        "entries": [{
+            "content_type": "page",
+            "slug": "mode-switch",
+            "title": "Studio First",
+            "status": "published",
+            "builder_blocks": [{
+                "id": "ms-sec",
+                "block_id": "core/section",
+                "children": [{
+                    "id": "ms-row",
+                    "block_id": "core/row",
+                    "children": [{
+                        "id": "ms-col",
+                        "block_id": "core/column",
+                        "children": [{
+                            "id": "ms-hd",
+                            "block_id": "core/heading",
+                            "props": { "level": "h2", "text": "From Builder" }
+                        }]
+                    }]
+                }]
+            }]
+        }]
+    });
+    let r1 = client
+        .post(format!("{}/api/admin/blueprint/apply", srv.origin))
+        .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &srv.origin)
+        .header("x-csrf-token", &csrf)
+        .json(&bp1)
+        .send()
+        .await
+        .unwrap();
+    let r1_st = r1.status();
+    let r1_txt = r1.text().await.unwrap();
+    assert_eq!(r1_st, StatusCode::OK, "bp1 failed: {r1_txt}");
+
+    let html1 = client
+        .get(format!("{}/mode-switch", srv.origin))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(html1.contains("From Builder"), "{html1}");
+
+    let bp2 = json!({
+        "blueprint_version": 1,
+        "entries": [{
+            "content_type": "page",
+            "slug": "mode-switch",
+            "title": "Editor Second",
+            "status": "published",
+            "fields": { "body": "<p>Switched To Editor</p>" }
+        }]
+    });
+    let r2 = client
+        .post(format!("{}/api/admin/blueprint/apply", srv.origin))
+        .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &srv.origin)
+        .header("x-csrf-token", &csrf)
+        .json(&bp2)
+        .send()
+        .await
+        .unwrap();
+    let r2_st = r2.status();
+    let r2_txt = r2.text().await.unwrap();
+    assert_eq!(r2_st, StatusCode::OK, "bp2 failed: {r2_txt}");
+
+    let list_json: Value = client
+        .get(format!("{}/api/v1/content-types/page/entries", srv.origin))
+        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let item = list_json["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["slug"] == "mode-switch")
+        .unwrap_or_else(|| panic!("missing mode-switch entry in {list_json}"));
+    let page_id = item["id"].as_i64().unwrap();
+    assert_eq!(item["version"], json!(2));
+    assert_eq!(item["content_mode"], json!("editor"));
+
+    let builder_res: Value = client
+        .get(format!(
+            "{}/api/admin/entries/page/{page_id}/builder",
+            srv.origin
+        ))
+        .header(header::COOKIE, &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(builder_res["version"], json!(2));
+    assert_eq!(builder_res["content_mode"], json!("editor"));
+    let doc_text = builder_res["document"].to_string();
+    assert!(doc_text.contains("Switched To Editor"), "{doc_text}");
+    assert!(!doc_text.contains("From Builder"), "{doc_text}");
+
+    let html2 = client
+        .get(format!("{}/mode-switch", srv.origin))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(html2.contains("Switched To Editor"), "{html2}");
+    assert!(!html2.contains("From Builder"), "{html2}");
+}

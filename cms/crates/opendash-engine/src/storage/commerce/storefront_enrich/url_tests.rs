@@ -82,3 +82,41 @@ async fn second_chunk_error_keeps_valid_links_from_both_chunks() {
     assert_eq!(links[&1], "/vi/item-1");
     assert_eq!(links[&12], "/vi/item-12");
 }
+
+#[test]
+fn summarize_variant_pricing_handles_unequal_equal_and_invalid_prices() {
+    let unequal_single =
+        super::summarize_variant_pricing([(200_000, Some(250_000)), (300_000, None)]);
+    assert_eq!(unequal_single.price_min_minor, 200_000);
+    assert_eq!(unequal_single.price_max_minor, 300_000);
+    assert_eq!(unequal_single.compare_at_min_minor, None);
+    assert_eq!(unequal_single.discount_percent, Some(20));
+
+    let unequal_multi =
+        super::summarize_variant_pricing([(180_000, Some(200_000)), (300_000, Some(500_000))]);
+    assert_eq!(unequal_multi.price_min_minor, 180_000);
+    assert_eq!(unequal_multi.price_max_minor, 300_000);
+    assert_eq!(unequal_multi.compare_at_min_minor, None);
+    assert_eq!(unequal_multi.discount_percent, Some(40));
+
+    let equal =
+        super::summarize_variant_pricing([(200_000, Some(250_000)), (200_000, Some(300_000))]);
+    assert_eq!(equal.price_min_minor, 200_000);
+    assert_eq!(equal.price_max_minor, 200_000);
+    assert_eq!(equal.compare_at_min_minor, Some(250_000));
+    assert_eq!(equal.discount_percent, Some(20));
+
+    let invalid = super::summarize_variant_pricing([
+        (200_000, Some(200_000)),
+        (200_000, Some(150_000)),
+        (0, Some(100_000)),
+    ]);
+    assert_eq!(invalid.compare_at_min_minor, None);
+    assert_eq!(invalid.discount_percent, None);
+
+    let empty = super::summarize_variant_pricing(std::iter::empty::<(i64, Option<i64>)>());
+    assert_eq!(empty.price_min_minor, 0);
+    assert_eq!(empty.price_max_minor, 0);
+    assert_eq!(empty.compare_at_min_minor, None);
+    assert_eq!(empty.discount_percent, None);
+}
