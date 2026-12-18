@@ -1,7 +1,9 @@
 # Commerce Blocks Polish, Transaction Block Cleanup & Zero-Migration Conversion Pack (`commerce-blocks-polish`)
 
 - **Document ID:** `commerce-blocks-polish`
-- **Status:** Review
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner approval in session chat (2026-12-19: "duyệt")
 - **Author:** Orion
 - **Date:** 2026-12-19
 - **Baseline:** `origin/main` @ `4582c25a`
