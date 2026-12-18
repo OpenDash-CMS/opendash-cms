@@ -226,3 +226,48 @@ test('Builder resolves readable theme styles and assets in its opaque preview fr
   assert.equal(style.textContent, '.demo{background:url("https://cms.example/themes/installed-folder/assets/preview.webp")}');
   assert.equal(preview.rewriteRootRelativeUrl('/themes/installed-folder/assets/dir%2fpreview.css', origin), null);
 });
+
+test('mediaPublicUrl and Builder preview support validated /uploads/YYYY/MM readable paths', () => {
+  const validRel = '2026/12/binh-gom-thu-cong-a7f3c921.jpg';
+  assert.equal(mediaApi.isValidCalendarMediaPath(validRel), true);
+  assert.equal(mediaApi.isValidCalendarMediaPath('0000/12/bad-a7f3c921.jpg'), false);
+  assert.equal(mediaApi.isValidCalendarMediaPath('2026/13/bad-a7f3c921.jpg'), false);
+  assert.equal(mediaApi.isValidCalendarMediaPath('2026/12/con.png'), false);
+  assert.equal(mediaApi.isValidCalendarMediaPath('2026/12/bad..path.jpg'), false);
+  assert.equal(mediaApi.isValidCalendarMediaPath('2026/12/bad.gif'), false);
+
+  assert.equal(
+    mediaApi.mediaPublicUrl({ id: sampleId, original_relative_path: validRel }),
+    `/uploads/${validRel}`,
+  );
+  assert.equal(
+    mediaApi.mediaPublicUrl({ id: sampleId, original_relative_path: null }),
+    `/media/${sampleId}/file`,
+  );
+
+  const origin = 'https://site.local';
+  const uploadImg = `/uploads/${validRel}`;
+  const uploadVid = '/uploads/2026/12/promo-11223344.mp4';
+  const uploadWebp = '/uploads/2026/12/binh-gom-thu-cong-a7f3c921-medium.webp';
+  assert.equal(preview.isReadableMediaUploadPath(uploadImg), true);
+  assert.equal(preview.isReadableMediaUploadPath('/uploads/0000/12/bad-a7f3c921.jpg'), false);
+  assert.deepEqual(
+    preview.rewritePreviewSrcset(`${uploadWebp} 768w, ${uploadImg} 1200w`, origin),
+    { kind: 'rewritten', value: `${origin}${uploadWebp} 768w, ${origin}${uploadImg} 1200w` },
+  );
+
+  const imgEl = new MockEl('img', { src: uploadImg, srcset: `${uploadWebp} 768w` });
+  const vidEl = new MockEl('video', { src: uploadVid, poster: uploadImg });
+  const style = {
+    textContent: `.hero{background:url(${uploadImg})}.bad{background:url('/uploads/0000/12/bad.jpg')}`,
+  };
+  preview.applyPreviewMediaRewrites(new MockDoc([imgEl, vidEl]), [style], new Map(), origin);
+  assert.equal(imgEl.getAttribute('src'), `${origin}${uploadImg}`);
+  assert.equal(imgEl.getAttribute('srcset'), `${origin}${uploadWebp} 768w`);
+  assert.equal(vidEl.getAttribute('src'), `${origin}${uploadVid}`);
+  assert.equal(vidEl.getAttribute('poster'), `${origin}${uploadImg}`);
+  assert.equal(
+    style.textContent,
+    `.hero{background:url("${origin}${uploadImg}")}.bad{background:url('/uploads/0000/12/bad.jpg')}`,
+  );
+});

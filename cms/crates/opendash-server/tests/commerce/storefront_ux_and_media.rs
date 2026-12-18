@@ -26,6 +26,18 @@ async fn upload_colored_png(site: &CommerceSite, filename: &str, r: u8, g: u8, b
         .to_owned()
 }
 
+async fn readable_media_url(site: &CommerceSite, id: &str) -> String {
+    let meta = site
+        .admin_req(Method::GET, &format!("/api/admin/media/{id}"), None, None)
+        .await;
+    assert_eq!(meta.status(), StatusCode::OK);
+    let rel = meta.json::<Value>().await.unwrap()["original_relative_path"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    format!("/uploads/{rel}")
+}
+
 async fn create_cat(site: &CommerceSite, name: &str, slug: &str) -> i64 {
     let resp = site
         .admin_req(
@@ -132,6 +144,16 @@ async fn media_unification_lookup_parity_shipping_l10n_and_taxonomy_filters() {
     )
     .await;
 
+    let hero_eid = hero["entry"]["id"]
+        .as_i64()
+        .or_else(|| hero["id"].as_i64())
+        .unwrap();
+    let feat_url = readable_media_url(&site, &feat).await;
+    let gal_a_url = readable_media_url(&site, &gal_a).await;
+    let feat_only_url = readable_media_url(&site, &feat_only).await;
+    assert!(feat_url.starts_with("/uploads/") && feat_url.contains("feat-"));
+    assert!(gal_a_url.starts_with("/uploads/") && gal_a_url.contains("gal-a-"));
+
     // 1. Public API & storefront prioritize featured_image ahead of gallery and protect featured_image from deletion.
     let list: Value = site
         .http
@@ -148,10 +170,25 @@ async fn media_unification_lookup_parity_shipping_l10n_and_taxonomy_filters() {
         .iter()
         .find(|i| i["slug"] == "featured-only-tee")
         .unwrap();
-    assert_eq!(hero_item["thumbnail_url"], format!("/media/{feat}/file"));
+    assert_eq!(hero_item["thumbnail_url"], feat_url);
+    assert_eq!(feat_only_item["thumbnail_url"], feat_only_url);
     assert_eq!(
-        feat_only_item["thumbnail_url"],
-        format!("/media/{feat_only}/file")
+        site.http
+            .get(format!("{}{}", site.base, feat_url))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        site.http
+            .get(format!("{}/media/{feat}/file", site.base))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::OK
     );
 
     let prod_html = site
@@ -164,7 +201,7 @@ async fn media_unification_lookup_parity_shipping_l10n_and_taxonomy_filters() {
         .await
         .unwrap();
     assert!(
-        prod_html.find(&feat).unwrap() < prod_html.find(&gal_a).unwrap(),
+        prod_html.find(&feat_url).unwrap() < prod_html.find(&gal_a_url).unwrap(),
         "featured image must appear before gallery items"
     );
 
@@ -210,6 +247,7 @@ async fn media_unification_lookup_parity_shipping_l10n_and_taxonomy_filters() {
     let cart_json: Value = add_cart.json().await.unwrap();
     assert_eq!(cart_json["items"][0]["product_url"], "/product/hero-hoodie");
     assert_eq!(cart_json["items"][0]["image_media_id"], feat);
+    assert_eq!(cart_json["items"][0]["image_url"], feat_url);
 
     // 3. Default shipping label localizes symmetrically by locale, while custom labels stay verbatim.
     let quote_vi: Value = site
@@ -336,6 +374,8 @@ async fn media_unification_lookup_parity_shipping_l10n_and_taxonomy_filters() {
         )
         .await;
     assert_eq!(by_token.status(), StatusCode::OK);
+    let by_token_json: Value = by_token.json().await.unwrap();
+    assert_eq!(by_token_json["items"][0]["image_url"], feat_url);
 
     let miss_ord = site
         .public_post(
@@ -434,4 +474,45 @@ async fn media_unification_lookup_parity_shipping_l10n_and_taxonomy_filters() {
         .await
         .unwrap();
     assert_eq!(bad_range.status(), StatusCode::BAD_REQUEST);
+
+    // 6. Historical order snapshot falls back to /media/<id>/file once product is unpublished.
+    let get_hero = site
+        .admin_req(
+            Method::GET,
+            &format!("/api/admin/content-types/product/entries/{hero_eid}"),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(get_hero.status(), StatusCode::OK);
+    let hero_etag = get_hero
+        .headers()
+        .get(header::ETAG)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_owned();
+    let unpub = site
+        .admin_req(
+            Method::POST,
+            &format!("/api/admin/content-types/product/entries/{hero_eid}/publication"),
+            Some(&hero_etag),
+            Some(json!({ "status": "draft" })),
+        )
+        .await;
+    assert_eq!(unpub.status(), StatusCode::OK);
+
+    let after_unpub = site
+        .public_post(
+            "/api/public/commerce/orders/lookup",
+            None,
+            json!({ "order_number": &order_number, "lookup_token": &lookup_token, "locale": "vi" }),
+        )
+        .await;
+    assert_eq!(after_unpub.status(), StatusCode::OK);
+    let after_unpub_json: Value = after_unpub.json().await.unwrap();
+    assert_eq!(
+        after_unpub_json["items"][0]["image_url"],
+        format!("/media/{feat}/file")
+    );
 }

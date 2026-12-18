@@ -179,7 +179,13 @@ impl Images {
                 continue;
             }
             let decoded = decode(bytes.clone(), mime, path).await?;
-            let mut template = decoded.metadata(format!("{}.{}", item.key, decoded.extension));
+            let fname = super::media::preferred_blueprint_media_filename(
+                item.file.as_deref(),
+                item.title.as_deref(),
+                &item.key,
+                decoded.extension,
+            );
+            let mut template = decoded.metadata(fname);
             if let Some(t) = &item.title {
                 template.title = sanitize_plain_text(t, 200);
             }

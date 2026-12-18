@@ -160,6 +160,27 @@ export function formatMediaIfMatch(
   return `"gv${generation}-v${version}"`;
 }
 
+const CALENDAR_MEDIA_PATH =
+  /^(?!0000)[0-9]{4}\/(?:0[1-9]|1[0-2])\/([a-z0-9][a-z0-9-]*)\.(?:jpg|png|webp|mp4)$/;
+const WINDOWS_RESERVED_STEM = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/;
+
+export function isValidCalendarMediaPath(path: string | null | undefined): path is string {
+  if (typeof path !== 'string' || !path || path.includes('..')) {
+    return false;
+  }
+  const match = CALENDAR_MEDIA_PATH.exec(path);
+  return match !== null && !WINDOWS_RESERVED_STEM.test(match[1]);
+}
+
+export function mediaPublicUrl(
+  asset: Pick<MediaAsset, 'id' | 'original_relative_path'>,
+): string {
+  if (isValidCalendarMediaPath(asset.original_relative_path)) {
+    return `/uploads/${asset.original_relative_path}`;
+  }
+  return `/media/${encodeURIComponent(asset.id)}/file`;
+}
+
 export const mediaThumbnailUrl = (id: string, version?: number): string => {
   const base = `/api/admin/media/${encodeURIComponent(id)}/thumbnail`;
   return typeof version === 'number' && Number.isInteger(version) && version > 0

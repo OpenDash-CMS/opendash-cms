@@ -31,10 +31,26 @@ pub(super) async fn load_order_items_in_conn(
     .bind(order_id)
     .fetch_all(&mut *conn)
     .await?;
+    let media_candidates: Vec<String> = rows
+        .iter()
+        .filter_map(|r| {
+            r.try_get::<Option<String>, _>("image_media_id_snapshot")
+                .ok()
+                .flatten()
+        })
+        .collect();
+    let media_urls = super::product_media::resolve_publicly_referenced_media_urls_in_conn(
+        conn,
+        &media_candidates,
+    )
+    .await?;
     let mut items = Vec::with_capacity(rows.len());
     for r in rows {
         let img_id: Option<String> = r.try_get("image_media_id_snapshot")?;
-        let image_url = media_url_for_id(img_id.as_deref());
+        let image_url = img_id
+            .as_deref()
+            .and_then(|id| media_urls.get(id.trim()).cloned())
+            .or_else(|| media_url_for_id(img_id.as_deref()));
         items.push(OrderItemDto {
             id: r.try_get("id")?,
             entry_id: r.try_get("entry_id")?,

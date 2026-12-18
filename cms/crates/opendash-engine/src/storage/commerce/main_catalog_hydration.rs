@@ -361,7 +361,8 @@ pub(super) async fn hydrate_main_catalog_and_facets_in_conn(
             spec.limit,
             req_page,
         );
-        let mut page = super::query_public_products_in_conn(conn, &q).await?;
+        let mut page =
+            super::query_public_products_with_preview_in_conn(conn, &q, is_preview).await?;
         let max_page = page.total_pages.max(1);
         if page.total > 0 && req_page > max_page {
             let clamped = main_runtime.to_catalog_query(
@@ -370,7 +371,8 @@ pub(super) async fn hydrate_main_catalog_and_facets_in_conn(
                 spec.limit,
                 max_page,
             );
-            page = super::query_public_products_in_conn(conn, &clamped).await?;
+            page = super::query_public_products_with_preview_in_conn(conn, &clamped, is_preview)
+                .await?;
         }
         out.grids.insert((*node_id).to_owned(), page.items);
         out.main_catalog_pages.insert(

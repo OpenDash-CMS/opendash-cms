@@ -8,7 +8,6 @@ use crate::{
 
 use super::cart_cookies::{
     CART_TTL_SECS, CartItemView, CartSnapshotRow, CartView, LoadedCartState, MAX_CART_LINES,
-    media_url_for_id,
 };
 
 pub(super) async fn load_cart_snapshot_in_conn(
@@ -267,6 +266,19 @@ pub(super) async fn build_cart_view_in_conn(
         super::resolve_product_urls_in_conn(conn, &entry_ids).await
     };
 
+    let cart_media_pairs: Vec<(i64, String)> = state
+        .rows
+        .iter()
+        .filter_map(|r| {
+            r.image_media_id
+                .as_ref()
+                .map(|mid| (r.entry_id, mid.clone()))
+        })
+        .collect();
+    let cart_img_urls =
+        super::product_media::resolve_cart_entry_media_urls_in_conn(conn, &cart_media_pairs)
+            .await?;
+
     let mut items = Vec::with_capacity(state.rows.len());
     let mut item_count: i64 = 0;
     for (row, calc_line) in state.rows.into_iter().zip(calc.lines.into_iter()) {
@@ -283,6 +295,10 @@ pub(super) async fn build_cart_view_in_conn(
             .map(|_| row.unit_regular_price_minor);
         let regular_price_formatted =
             regular_price_minor.map(|p| format_money(p, &settings.currency));
+        let image_url = row
+            .image_media_id
+            .as_ref()
+            .and_then(|mid| cart_img_urls.get(&(row.entry_id, mid.clone())).cloned());
         items.push(CartItemView {
             variant_id: row.variant_id,
             entry_id: row.entry_id,
@@ -291,7 +307,7 @@ pub(super) async fn build_cart_view_in_conn(
             product_url,
             variant_title: row.variant_title,
             sku: row.sku,
-            image_url: media_url_for_id(row.image_media_id.as_deref()),
+            image_url,
             image_media_id: row.image_media_id,
             qty: row.qty,
             unit_price_minor: row.unit_price_minor,

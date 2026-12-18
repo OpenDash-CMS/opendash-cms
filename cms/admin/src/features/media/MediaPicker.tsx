@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
-import { mediaOriginalUrl, mediaThumbnailUrl, searchMedia, uploadMedia, uploadVideo, type MediaAsset, type MediaKind } from '../../api/media.ts';
+import { mediaOriginalUrl, mediaPublicUrl, mediaThumbnailUrl, searchMedia, uploadMedia, uploadVideo, type MediaAsset, type MediaKind } from '../../api/media.ts';
 import {
   ADMIN_TOOLBAR_INPUT_CLASS,
   ADMIN_TOOLBAR_SELECT_CLASS,
@@ -239,7 +239,7 @@ export const MediaPicker: React.FC<MediaPickerProps> = ({
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <AdminButton variant="secondary" size="sm" onClick={() => {
-                  void navigator.clipboard.writeText(`${location.origin}/media/${inspected.id}/file`)
+                  void navigator.clipboard.writeText(`${location.origin}${mediaPublicUrl(inspected)}`)
                     .then(() => setNotice(__('URL copied.')))
                     .catch(() => setError(__('Could not copy URL.')));
                 }}>{__('Copy URL')}</AdminButton>

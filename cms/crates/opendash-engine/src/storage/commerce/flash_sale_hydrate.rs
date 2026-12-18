@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 
 use opendash_core::commerce::{ActiveFlashSaleVariantDto, CurrencyConfig, format_money};
 use serde::{Deserialize, Serialize};
@@ -7,10 +7,11 @@ use sqlx::{QueryBuilder, Row, Sqlite, SqliteConnection};
 use crate::{auth::current_time_secs, error::ApiResult};
 
 use super::{
-    ProductSummaryView, ProductTermChip, ProductVariantView, ProductView, media_url_for_id,
+    ProductSummaryView, ProductTermChip, ProductVariantView, ProductView,
     product_media::{
-        extract_featured_image_id, filter_active_media_ids_in_conn, merge_product_media_ids,
-        parse_gallery_media_ids,
+        ActiveCommerceMedia, active_id_set_from_map, extract_featured_image_id,
+        load_active_media_map_in_conn, load_commerce_public_policy_in_conn, media_url_from_map,
+        merge_product_media_ids, parse_gallery_media_ids,
     },
     storefront_enrich::{ProductOptionView, compute_discount_percent, format_price_range},
 };
@@ -327,7 +328,9 @@ pub(super) async fn apply_flash_sales_to_summaries_in_conn(
 pub(super) fn build_variant_view(
     vr: &sqlx::sqlite::SqliteRow,
     currency: &CurrencyConfig,
-    active_media: &HashSet<String>,
+    media_map: &HashMap<String, ActiveCommerceMedia>,
+    allow_readable: bool,
+    is_preview: bool,
 ) -> ApiResult<ProductVariantView> {
     let track = vr.try_get::<i64, _>("track_inventory")? != 0;
     let avail = (vr.try_get::<i64, _>("stock_qty")? - vr.try_get::<i64, _>("active_holds")?).max(0);
@@ -336,10 +339,10 @@ pub(super) fn build_variant_view(
     let raw_img_id: Option<String> = vr.try_get("image_media_id")?;
     let img_id = raw_img_id.and_then(|s| {
         let trimmed = s.trim();
-        (crate::storage::media::valid_media_id(trimmed) && active_media.contains(trimmed))
+        (crate::storage::media::valid_media_id(trimmed) && media_map.contains_key(trimmed))
             .then(|| trimmed.to_owned())
     });
-    let img_url = media_url_for_id(img_id.as_deref());
+    let img_url = media_url_from_map(media_map, img_id.as_deref(), allow_readable, is_preview);
     Ok(ProductVariantView {
         id: vr.try_get("id")?,
         sku: vr.try_get("sku")?,
@@ -368,6 +371,7 @@ pub(super) async fn load_card_products_in_conn(
     conn: &mut SqliteConnection,
     summaries: &std::collections::BTreeMap<i64, &ProductSummaryView>,
     out: &mut std::collections::BTreeMap<i64, ProductView>,
+    is_preview: bool,
 ) -> ApiResult<()> {
     if summaries.is_empty() {
         return Ok(());
@@ -396,7 +400,9 @@ pub(super) async fn load_card_products_in_conn(
             media_candidates.push(vid_img);
         }
     }
-    let active_media = filter_active_media_ids_in_conn(conn, &media_candidates).await?;
+    let media_map = load_active_media_map_in_conn(conn, &media_candidates).await?;
+    let active_media = active_id_set_from_map(&media_map);
+    let policy = load_commerce_public_policy_in_conn(conn).await?;
 
     let mut all_vids = Vec::with_capacity(rows.len());
     for row in &rows {
@@ -418,7 +424,9 @@ pub(super) async fn load_card_products_in_conn(
         let Some(item) = summaries.get(&id) else {
             continue;
         };
-        let mut v = build_variant_view(&row, &item.currency, &active_media)?;
+        let allow_readable = policy.can_expose_product_locale(&item.locale);
+        let mut v =
+            build_variant_view(&row, &item.currency, &media_map, allow_readable, is_preview)?;
         if let Some(fs) = flash_by_var.get(&v.id) {
             apply_flash_sales_to_variant(&mut v, fs, &item.currency);
         }
@@ -428,7 +436,9 @@ pub(super) async fn load_card_products_in_conn(
             let gallery_urls: Vec<String> =
                 merge_product_media_ids(featured.as_deref(), &gallery, &active_media)
                     .into_iter()
-                    .filter_map(|x| media_url_for_id(Some(&x)))
+                    .filter_map(|x| {
+                        media_url_from_map(&media_map, Some(&x), allow_readable, is_preview)
+                    })
                     .collect();
             let thumbnail_url = gallery_urls
                 .first()

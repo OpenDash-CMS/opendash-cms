@@ -203,9 +203,13 @@ impl BlueprintSite {
 }
 
 fn tiny_png_b64() -> String {
+    tiny_png_rgba_b64(24, 144, 255)
+}
+
+fn tiny_png_rgba_b64(r: u8, g: u8, b: u8) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut png = Vec::new();
-    let img = image::RgbaImage::from_pixel(2, 2, image::Rgba([24, 144, 255, 255]));
+    let img = image::RgbaImage::from_pixel(2, 2, image::Rgba([r, g, b, 255]));
     image::DynamicImage::ImageRgba8(img)
         .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
         .unwrap();
@@ -866,15 +870,104 @@ async fn blueprint_v1_2_terms_description_featured_image_and_modes() {
         .iter()
         .find(|c| c.slug == "cat-trashed-img")
         .unwrap();
+    let cat_img_rel: Option<String> =
+        sqlx::query_scalar("SELECT original_relative_path FROM media_assets WHERE id = ?")
+            .bind(&img_id)
+            .fetch_one(&site.db)
+            .await
+            .unwrap();
+    let cat_img_rel = cat_img_rel.expect("blueprint media should allocate calendar path");
+    assert!(cat_img_rel.contains("/cat-img-"));
+    let cat_img_url = format!("/uploads/{cat_img_rel}");
+    assert_eq!(
+        site.http
+            .get(format!("{}{cat_img_url}", site.origin))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::OK
+    );
+
     assert_eq!(
         active_card.featured_image_media_id.as_deref(),
         Some(img_id.as_str())
     );
     assert_eq!(
         active_card.thumbnail_url.as_deref(),
-        Some(format!("/media/{img_id}/file").as_str())
+        Some(cat_img_url.as_str())
     );
     assert_eq!(trashed_card.featured_image_media_id, None);
     assert_eq!(trashed_card.thumbnail_url, None);
     assert_eq!(trashed_card.thumbnail_alt, None);
+    drop(conn);
+
+    // Dotted title on Blueprint media produces readable stem (`vase-2-0-...`) and legacy null path keeps `/media/{id}/file`.
+    let vase_b64 = tiny_png_rgba_b64(200, 100, 50);
+    let stem_bp = site
+        .v1_post(
+            "/api/v1/blueprint/apply",
+            &fs_tok,
+            &json!({
+                "blueprint_version": 1,
+                "schema_version": "1.2",
+                "media": [{ "key": "m_vase", "title": "Vase 2.0", "content_type": "image/png", "data_base64": vase_b64 }],
+                "terms": [{ "taxonomy": "product_cat", "slug": "vase-cat", "name": "Vase Cat", "featured_image": "$media:m_vase" }]
+            }),
+        )
+        .await;
+    assert_eq!(stem_bp.status(), StatusCode::OK);
+    let stem_body: Value = stem_bp.json().await.unwrap();
+    let vase_id = stem_body["media_ids"]["m_vase"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let vase_rel: String =
+        sqlx::query_scalar("SELECT original_relative_path FROM media_assets WHERE id = ?")
+            .bind(&vase_id)
+            .fetch_one(&site.db)
+            .await
+            .unwrap();
+    assert!(
+        vase_rel.contains("/vase-2-0-"),
+        "unexpected stem path: {vase_rel}"
+    );
+
+    let legacy_id = "e".repeat(64);
+    sqlx::query(
+        "INSERT INTO media_assets (id, kind, filename, mime_type, extension, byte_size, width, height, thumb_width, thumb_height, lifecycle_state)
+         VALUES (?, 'image', 'legacy.png', 'image/png', 'png', 64, 10, 10, 10, 10, 'active')",
+    )
+    .bind(&legacy_id)
+    .execute(&site.db)
+    .await
+    .unwrap();
+    sqlx::query(
+        "UPDATE taxonomy_terms SET featured_image_media_id = ? WHERE kind = 'product_cat' AND slug = 'cat-active-img'",
+    )
+    .bind(&legacy_id)
+    .execute(&site.db)
+    .await
+    .unwrap();
+    let mut conn = site.db.acquire().await.unwrap();
+    let fallback_hydrated =
+        opendash_engine::storage::commerce::query_public_product_categories_filtered_in_conn(
+            &mut conn,
+            &def_loc,
+            "dynamic",
+            &[],
+            false,
+            48,
+            false,
+        )
+        .await
+        .unwrap();
+    let fallback_card = fallback_hydrated
+        .iter()
+        .find(|c| c.slug == "cat-active-img")
+        .unwrap();
+    assert_eq!(
+        fallback_card.thumbnail_url.as_deref(),
+        Some(format!("/media/{legacy_id}/file").as_str())
+    );
 }

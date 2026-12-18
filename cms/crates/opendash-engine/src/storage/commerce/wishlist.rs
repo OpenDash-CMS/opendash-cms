@@ -8,7 +8,10 @@ use crate::error::{ApiError, ApiResult};
 
 use super::{
     ProductSummaryView,
-    product_media::{collect_summary_row_media_candidates, filter_active_media_ids_in_conn},
+    product_media::{
+        collect_summary_row_media_candidates, load_active_media_map_in_conn,
+        load_commerce_public_policy_in_conn,
+    },
     storefront_enrich::{
         enrich_product_summaries_in_conn, map_product_summary_row, resolve_product_urls_in_conn,
     },
@@ -65,7 +68,8 @@ async fn list_customer_wishlist_in_conn(
         .collect();
     let url_map = resolve_product_urls_in_conn(conn, &entry_ids).await;
     let candidates = collect_summary_row_media_candidates(&rows);
-    let active_media = filter_active_media_ids_in_conn(conn, &candidates).await?;
+    let media_map = load_active_media_map_in_conn(conn, &candidates).await?;
+    let policy = load_commerce_public_policy_in_conn(conn).await?;
 
     let mut summaries = Vec::with_capacity(rows.len());
     let mut meta_rows = Vec::with_capacity(rows.len());
@@ -73,7 +77,9 @@ async fn list_customer_wishlist_in_conn(
         summaries.push(map_product_summary_row(
             r,
             &url_map,
-            &active_media,
+            &media_map,
+            &policy,
+            false,
             &settings.currency,
         )?);
         meta_rows.push((

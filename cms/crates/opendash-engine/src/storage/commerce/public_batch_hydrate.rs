@@ -6,7 +6,10 @@ use crate::error::{ApiError, ApiResult};
 
 use super::{
     ProductAttributeRow, ProductBatchItemDto, ProductOptionView, ProductTermChip, ProductView,
-    product_media::{collect_summary_row_media_candidates, filter_active_media_ids_in_conn},
+    product_media::{
+        collect_summary_row_media_candidates, load_active_media_map_in_conn,
+        load_commerce_public_policy_in_conn,
+    },
     storefront_enrich::{
         enrich_product_summaries_in_conn, fallback_product_category_url, map_product_summary_row,
         resolve_product_urls_in_conn,
@@ -243,7 +246,8 @@ pub async fn load_public_products_batch(
         .collect();
     let url_map = resolve_product_urls_in_conn(&mut conn, &found_ids).await;
     let candidates = collect_summary_row_media_candidates(&ordered_rows);
-    let active_media = filter_active_media_ids_in_conn(&mut conn, &candidates).await?;
+    let media_map = load_active_media_map_in_conn(&mut conn, &candidates).await?;
+    let policy = load_commerce_public_policy_in_conn(&mut conn).await?;
 
     let mut summaries = Vec::with_capacity(ordered_rows.len());
     let mut default_sku_by_id = HashMap::new();
@@ -254,7 +258,9 @@ pub async fn load_public_products_batch(
         summaries.push(map_product_summary_row(
             r,
             &url_map,
-            &active_media,
+            &media_map,
+            &policy,
+            false,
             &settings.currency,
         )?);
     }
