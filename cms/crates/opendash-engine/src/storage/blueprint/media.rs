@@ -24,9 +24,41 @@ pub(super) struct IngestedBlueprintMedia {
 
 pub(super) struct PreparedNewMedia {
     pub key: String,
+    pub source_file: Option<String>,
     pub title: Option<String>,
     pub alt: Option<String>,
     pub decoded: crate::media::DecodedMedia,
+}
+
+pub(super) fn preferred_blueprint_media_filename(
+    file: Option<&str>,
+    title: Option<&str>,
+    key: &str,
+    extension: &str,
+) -> String {
+    let key_stem =
+        opendash_core::package_storage::readable_stem(&format!("{key}.{extension}"), "image");
+    let file_candidate = file.and_then(|rel| {
+        let leaf = rel.rsplit(['/', '\\']).next().unwrap_or("");
+        let raw_stem = leaf.rsplit_once('.').map_or(leaf, |(s, _)| s).trim();
+        raw_stem
+            .chars()
+            .any(char::is_alphanumeric)
+            .then(|| format!("{raw_stem}.{extension}"))
+    });
+    let candidate = file_candidate
+        .or_else(|| {
+            title
+                .map(str::trim)
+                .filter(|t| t.chars().any(char::is_alphanumeric))
+                .map(|t| format!("{t}.{extension}"))
+        })
+        .unwrap_or_else(|| format!("{key}.{extension}"));
+    let mut stem = opendash_core::package_storage::readable_stem(&candidate, &key_stem);
+    if !stem.chars().any(|c| c.is_ascii_alphanumeric()) {
+        stem = key_stem;
+    }
+    format!("{stem}.{extension}")
 }
 
 pub(super) struct PreparedBlueprintMedia {
@@ -227,7 +259,12 @@ async fn commit_prepared_items(
             continue;
         }
 
-        let fname = format!("{}.{}", item.key, decoded.extension);
+        let fname = preferred_blueprint_media_filename(
+            item.source_file.as_deref(),
+            item.title.as_deref(),
+            &item.key,
+            decoded.extension,
+        );
         let mut template = decoded.metadata(fname);
         if let Some(title) = item.title.as_deref() {
             template.title = sanitize_plain_text(title, 200);
@@ -416,6 +453,7 @@ async fn decode_media_items(
         if let Some(items) = new_items.as_deref_mut() {
             items.push(PreparedNewMedia {
                 key: item.key.clone(),
+                source_file: item.file.clone(),
                 title: item.title.clone(),
                 alt: item.alt.clone(),
                 decoded,
@@ -468,5 +506,39 @@ pub(super) async fn cleanup_unreferenced_media(
         {
             let _ = tokio::fs::remove_dir_all(store.quarantine_job_dir(&final_job.job_id)).await;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::preferred_blueprint_media_filename;
+
+    #[test]
+    fn preferred_filename_prefers_file_then_title_then_key() {
+        assert_eq!(
+            preferred_blueprint_media_filename(
+                Some("assets/demo/ceramic-vase.JPG"),
+                Some("Ignored Title"),
+                "m1",
+                "jpg",
+            ),
+            "ceramic-vase.jpg"
+        );
+        assert_eq!(
+            preferred_blueprint_media_filename(None, Some("Bình Gốm Thủ Công"), "m2", "png"),
+            "binh-gom-thu-cong.png"
+        );
+        assert_eq!(
+            preferred_blueprint_media_filename(None, Some("Vase 2.0"), "m3", "webp"),
+            "vase-2-0.webp"
+        );
+        assert_eq!(
+            preferred_blueprint_media_filename(None, Some("!!!"), "hero_banner", "jpg"),
+            "hero-banner.jpg"
+        );
+        assert_eq!(
+            preferred_blueprint_media_filename(None, None, "p01", "jpg"),
+            "p01.jpg"
+        );
     }
 }
