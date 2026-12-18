@@ -1,4 +1,9 @@
+import { isValidCalendarMediaPath } from '../api/media.ts';
 import { isThemeAssetPath } from '../api/themeAssetUrl.ts';
+
+export function isReadableMediaUploadPath(raw: string | null | undefined): boolean {
+  return typeof raw === 'string' && raw.startsWith('/uploads/') && isValidCalendarMediaPath(raw.slice('/uploads/'.length));
+}
 
 export const PRIVATE_MEDIA_PATH =
   /^\/api\/admin\/media\/([a-zA-Z0-9_-]{1,128})\/(file|thumbnail|variant\/(?:thumbnail|medium|large|full)\.(?:jpg|png|webp))(?:\?v=[1-9][0-9]*)?$/;
@@ -28,6 +33,7 @@ export function rewriteRootRelativeUrl(raw: string | null, origin: string): stri
   if (!raw || !origin) return null;
   if (
     raw.startsWith('/media/') ||
+    isReadableMediaUploadPath(raw) ||
     raw === '/assets/opendash-tailwind.css' ||
     raw === '/assets/opendash-commerce.css' ||
     raw.startsWith('/assets/opendash-commerce.css?') ||
@@ -162,7 +168,7 @@ export function applyPreviewMediaRewrites(
       }
       const rewritten = rewriteRootRelativeUrl(path, resolvedOrigin);
       return rewritten ? `url("${rewritten}")` : original;
-    }).replace(/url\(\s*(["']?)(\/themes\/[^\s"')]+)\1\s*\)/g, (original, _quote: string, path: string) => {
+    }).replace(/url\(\s*(["']?)(\/(?:themes|uploads)\/[^\s"')]+)\1\s*\)/g, (original, _quote: string, path: string) => {
       const rewritten = rewriteRootRelativeUrl(path, resolvedOrigin);
       return rewritten ? `url("${rewritten}")` : original;
     });

@@ -198,7 +198,14 @@ pub async fn query_public_product_categories_filtered_in_conn(
     hide_empty: bool,
 ) -> ApiResult<Vec<ProductCategoryCardView>> {
     query_public_product_categories_filtered_with_preview_in_conn(
-        conn, locale, query_mode, include_ids, parent_only, limit, hide_empty, false,
+        conn,
+        locale,
+        query_mode,
+        include_ids,
+        parent_only,
+        limit,
+        hide_empty,
+        false,
     )
     .await
 }

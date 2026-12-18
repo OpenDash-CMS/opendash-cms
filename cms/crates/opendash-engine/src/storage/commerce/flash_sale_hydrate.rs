@@ -425,7 +425,8 @@ pub(super) async fn load_card_products_in_conn(
             continue;
         };
         let allow_readable = policy.can_expose_product_locale(&item.locale);
-        let mut v = build_variant_view(&row, &item.currency, &media_map, allow_readable, is_preview)?;
+        let mut v =
+            build_variant_view(&row, &item.currency, &media_map, allow_readable, is_preview)?;
         if let Some(fs) = flash_by_var.get(&v.id) {
             apply_flash_sales_to_variant(&mut v, fs, &item.currency);
         }
@@ -435,7 +436,9 @@ pub(super) async fn load_card_products_in_conn(
             let gallery_urls: Vec<String> =
                 merge_product_media_ids(featured.as_deref(), &gallery, &active_media)
                     .into_iter()
-                    .filter_map(|x| media_url_from_map(&media_map, Some(&x), allow_readable, is_preview))
+                    .filter_map(|x| {
+                        media_url_from_map(&media_map, Some(&x), allow_readable, is_preview)
+                    })
                     .collect();
             let thumbnail_url = gallery_urls
                 .first()

@@ -6,6 +6,7 @@ import {
   getMedia,
   MediaDeleteConflictError,
   mediaOriginalUrl,
+  mediaPublicUrl,
   replaceMedia,
   updateMediaMetadata,
   type MediaAsset,
@@ -103,6 +104,7 @@ export const MediaDetailsPanel: React.FC<MediaDetailsPanelProps> = ({
   const active = details && details.id === selected.id ? details : selected;
   const isAdmin = user?.role === 'admin' && Boolean(csrfToken);
   const originalHref = mediaOriginalUrl(active.id, active.version);
+  const publicHref = mediaPublicUrl(active);
   const currentEtag = details && details.id === selected.id ? details.etag : formatMediaIfMatch(active.generation, active.version);
   const operationBusy = busy || replacing || deleting || metadataBusy;
   const actionDisabled = operationBusy || loadingDetails;
@@ -225,7 +227,7 @@ export const MediaDetailsPanel: React.FC<MediaDetailsPanelProps> = ({
             {__('Discard changes')}
           </AdminButton>
           <AdminButton type="button" variant="secondary" size="sm" onClick={() => {
-            void navigator.clipboard.writeText(`${location.origin}/media/${active.id}/file`)
+            void navigator.clipboard.writeText(`${location.origin}${publicHref}`)
               .then(() => { setMetadataNotice(__('URL copied.')); setMetadataNoticeIsError(false); })
               .catch(() => { setMetadataNotice(__('Could not copy URL.')); setMetadataNoticeIsError(true); });
           }}>
@@ -266,6 +268,9 @@ export const MediaDetailsPanel: React.FC<MediaDetailsPanelProps> = ({
           <dt>{__('ETag')}</dt><dd className="od-media-break"><code className="od-media-code">{currentEtag}</code></dd>
           <dt>{__('Uploaded')}</dt><dd>{formatMediaDate(active.created_at)}</dd>
           {active.updated_at && (<><dt>{__('Updated')}</dt><dd>{formatMediaDate(active.updated_at)}</dd></>)}
+          {details && details.pins?.length > 0 && (
+            <><dt>{__('Public URL')}</dt><dd className="od-media-break"><code className="od-media-code">{publicHref}</code></dd></>
+          )}
         </dl>
       </details>
 

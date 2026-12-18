@@ -728,7 +728,22 @@ async fn product_categories_thumbnails_layouts_and_studio_preview() {
         .text()
         .await
         .unwrap();
-    let expected_src = format!("/media/{img_cat}/file");
+    let img_meta: Value = site
+        .admin_req(
+            Method::GET,
+            &format!("/api/admin/media/{img_cat}"),
+            None,
+            None,
+        )
+        .await
+        .json()
+        .await
+        .unwrap();
+    let expected_src = format!(
+        "/uploads/{}",
+        img_meta["original_relative_path"].as_str().unwrap()
+    );
+    assert!(expected_src.contains("cat-thumb-"));
     assert!(html.contains("Browse Grid") && html.contains("aspect-[4/3]"));
     assert!(
         html.contains("od-product-row")
@@ -750,6 +765,53 @@ async fn product_categories_thumbnails_layouts_and_studio_preview() {
         .await
         .unwrap();
     assert_eq!(media_resp.status(), StatusCode::OK);
+    let alias_resp = site
+        .http
+        .get(format!("{}/media/{img_cat}/file", site.base))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(alias_resp.status(), StatusCode::OK);
+
+    let draft_img = site.upload_png("draft-secret.png").await;
+    let draft_prod = site
+        .admin_req(
+            Method::POST,
+            "/api/admin/content-types/product/entries/composite",
+            None,
+            Some(json!({
+                "expected_schema_token": tok,
+                "title": "Draft Ceramic Vase",
+                "slug": "draft-ceramic-vase",
+                "publication_status": "draft",
+                "term_ids": [c1_id],
+                "values": { "featured_image": draft_img },
+                "commerce": {
+                    "product_kind": "simple",
+                    "gallery_media_ids": [&draft_img],
+                    "taxable": false,
+                    "requires_shipping": false,
+                    "weight_grams": 100,
+                    "options": [],
+                    "variants": [{
+                        "sku": "DRV-1",
+                        "title": "Default",
+                        "price_minor": 99000,
+                        "track_inventory": false,
+                        "stock_qty": 0,
+                        "weight_grams": 100,
+                        "is_default": true
+                    }]
+                }
+            })),
+        )
+        .await;
+    assert_eq!(draft_prod.status(), StatusCode::CREATED);
+    let draft_val: Value = draft_prod.json().await.unwrap();
+    let draft_pid = draft_val["entry"]["id"]
+        .as_i64()
+        .or_else(|| draft_val["id"].as_i64())
+        .unwrap();
 
     let prev_resp = site
         .admin_req(
@@ -765,5 +827,32 @@ async fn product_categories_thumbnails_layouts_and_studio_preview() {
         .unwrap()
         .to_owned();
     assert!(prev_html.contains("/assets/opendash-commerce.css"));
-    assert!(prev_html.contains("od-product-slider") && prev_html.contains(&expected_src));
+    assert!(
+        prev_html.contains("od-product-slider")
+            && prev_html.contains(&format!("/api/admin/media/{img_cat}/file"))
+    );
+
+    let draft_doc = json!({
+        "schema_version": 1,
+        "blocks": [{
+            "id": "draft-prod-card",
+            "block_id": "core/product-gallery",
+            "props": { "source_mode": "specific", "product_id": draft_pid }
+        }]
+    });
+    let draft_prev = site
+        .admin_req(
+            Method::POST,
+            &format!("/api/admin/entries/product/{draft_pid}/builder/preview"),
+            None,
+            Some(draft_doc),
+        )
+        .await;
+    assert_eq!(draft_prev.status(), StatusCode::OK);
+    let draft_prev_html = draft_prev.json::<Value>().await.unwrap()["html"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(draft_prev_html.contains(&format!("/api/admin/media/{draft_img}/file")));
+    assert!(!draft_prev_html.contains("draft-secret-"));
 }

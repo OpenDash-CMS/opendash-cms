@@ -22,15 +22,11 @@ pub(super) struct CommercePublicPolicy {
 
 impl CommercePublicPolicy {
     pub(super) fn can_expose_product_locale(&self, locale: &str) -> bool {
-        self.commerce_enabled
-            && self.product_type_active
-            && self.public_locales.contains(locale)
+        self.commerce_enabled && self.product_type_active && self.public_locales.contains(locale)
     }
 
     pub(super) fn can_expose_product_cat_locale(&self, locale: &str) -> bool {
-        self.commerce_enabled
-            && self.product_cat_public
-            && self.public_locales.contains(locale)
+        self.commerce_enabled && self.product_cat_public && self.public_locales.contains(locale)
     }
 }
 
@@ -173,8 +169,12 @@ pub(super) async fn load_active_media_map_in_conn(
             let readable_path = orig_rel
                 .as_deref()
                 .filter(|_| valid_type)
-                .and_then(|orig| crate::storage::media::current_media_location(orig, thumb_rel, &ext))
-                .and_then(|loc| crate::storage::media::readable_media_url(&loc.original_relative_path));
+                .and_then(|orig| {
+                    crate::storage::media::current_media_location(orig, thumb_rel, &ext)
+                })
+                .and_then(|loc| {
+                    crate::storage::media::readable_media_url(&loc.original_relative_path)
+                });
             active.insert(
                 id.clone(),
                 ActiveCommerceMedia {
@@ -194,7 +194,11 @@ pub(super) fn resolve_commerce_media_url(
     is_preview: bool,
 ) -> String {
     if is_preview {
-        format!("/api/admin/media/{}/file?v={}", media.id, media.version.max(1))
+        format!(
+            "/api/admin/media/{}/file?v={}",
+            media.id,
+            media.version.max(1)
+        )
     } else if allow_readable {
         media
             .readable_path
@@ -216,7 +220,9 @@ pub(super) fn media_url_from_map(
         .map(|media| resolve_commerce_media_url(media, allow_readable, is_preview))
 }
 
-pub(super) fn active_id_set_from_map(map: &HashMap<String, ActiveCommerceMedia>) -> HashSet<String> {
+pub(super) fn active_id_set_from_map(
+    map: &HashMap<String, ActiveCommerceMedia>,
+) -> HashSet<String> {
     map.keys().cloned().collect()
 }
 
@@ -419,9 +425,9 @@ pub(super) async fn load_product_category_card_rows_in_conn(
             .push_bind(ids_json)
             .push("))");
     } else {
-        qb.push(" AND (")
-            .push_bind(i64::from(parent_only))
-            .push(" = 0 OR tt.parent_id IS NULL) ORDER BY product_count DESC, tt.name ASC, tt.id ASC");
+        qb.push(" AND (").push_bind(i64::from(parent_only)).push(
+            " = 0 OR tt.parent_id IS NULL) ORDER BY product_count DESC, tt.name ASC, tt.id ASC",
+        );
     }
     let rows = qb.build().fetch_all(&mut *conn).await?;
     let mut items = Vec::with_capacity(limit.min(rows.len()));

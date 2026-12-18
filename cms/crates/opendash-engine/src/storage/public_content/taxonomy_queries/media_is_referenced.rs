@@ -358,8 +358,7 @@ pub(crate) async fn media_is_referenced_in_conn(
     if !term_candidates.is_empty() {
         for (kind, values_json) in term_candidates {
             let Some(eff) =
-                crate::storage::taxonomy::load_effective_term_schema_in_tx(conn, &kind)
-                    .await?
+                crate::storage::taxonomy::load_effective_term_schema_in_tx(conn, &kind).await?
             else {
                 continue;
             };
@@ -460,12 +459,9 @@ pub(crate) async fn media_is_referenced_in_conn(
             .iter()
             .map(|(eid, tk, pl, ct, _)| (*eid, tk.clone(), pl.clone(), ct.clone()))
             .collect();
-        let eval_map = super::super::batch_load_entry_eval_contexts_in_conn(
-            conn,
-            &meta,
-            FieldRole::Editor,
-        )
-        .await?;
+        let eval_map =
+            super::super::batch_load_entry_eval_contexts_in_conn(conn, &meta, FieldRole::Editor)
+                .await?;
         for (eid, type_key, _, _, values_json) in field_candidates {
             let Some(schema) =
                 crate::storage::content::load_effective_content_schema_in_tx(conn, &type_key)

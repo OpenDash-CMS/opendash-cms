@@ -377,7 +377,9 @@ pub async fn get_product_view_for_entry_in_conn(
     let gallery_urls: Vec<String> =
         merge_product_media_ids(featured.as_deref(), &gallery_ids, &active_media)
             .into_iter()
-            .filter_map(|id| media_url_from_map(&media_map, Some(&id), allow_readable, include_drafts))
+            .filter_map(|id| {
+                media_url_from_map(&media_map, Some(&id), allow_readable, include_drafts)
+            })
             .collect();
 
     let mut variants = Vec::with_capacity(var_rows.len());

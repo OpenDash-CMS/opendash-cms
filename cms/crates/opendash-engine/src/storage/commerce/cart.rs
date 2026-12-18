@@ -269,7 +269,11 @@ pub(super) async fn build_cart_view_in_conn(
     let cart_media_pairs: Vec<(i64, String)> = state
         .rows
         .iter()
-        .filter_map(|r| r.image_media_id.as_ref().map(|mid| (r.entry_id, mid.clone())))
+        .filter_map(|r| {
+            r.image_media_id
+                .as_ref()
+                .map(|mid| (r.entry_id, mid.clone()))
+        })
         .collect();
     let cart_img_urls =
         super::product_media::resolve_cart_entry_media_urls_in_conn(conn, &cart_media_pairs)

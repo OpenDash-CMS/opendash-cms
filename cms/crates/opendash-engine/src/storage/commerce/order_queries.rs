@@ -33,11 +33,17 @@ pub(super) async fn load_order_items_in_conn(
     .await?;
     let media_candidates: Vec<String> = rows
         .iter()
-        .filter_map(|r| r.try_get::<Option<String>, _>("image_media_id_snapshot").ok().flatten())
+        .filter_map(|r| {
+            r.try_get::<Option<String>, _>("image_media_id_snapshot")
+                .ok()
+                .flatten()
+        })
         .collect();
-    let media_urls =
-        super::product_media::resolve_publicly_referenced_media_urls_in_conn(conn, &media_candidates)
-            .await?;
+    let media_urls = super::product_media::resolve_publicly_referenced_media_urls_in_conn(
+        conn,
+        &media_candidates,
+    )
+    .await?;
     let mut items = Vec::with_capacity(rows.len());
     for r in rows {
         let img_id: Option<String> = r.try_get("image_media_id_snapshot")?;
