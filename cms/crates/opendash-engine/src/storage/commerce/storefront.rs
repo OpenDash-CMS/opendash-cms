@@ -11,10 +11,10 @@ use crate::{auth::current_time_secs, error::ApiResult};
 use super::flash_sale_hydrate::{
     apply_flash_sales_to_product_view_in_conn, build_variant_view, load_card_products_in_conn,
 };
-use super::media_url_for_id;
 use super::product_media::{
-    collect_summary_row_media_candidates, extract_featured_image_id,
-    filter_active_media_ids_in_conn, merge_product_media_ids, parse_gallery_media_ids,
+    active_id_set_from_map, collect_summary_row_media_candidates, extract_featured_image_id,
+    load_active_media_map_in_conn, load_commerce_public_policy_in_conn, media_url_from_map,
+    merge_product_media_ids, parse_gallery_media_ids,
 };
 pub use super::storefront_enrich::{
     ProductOptionView, ProductTermChip, format_decimal_price, format_price_range,
@@ -142,6 +142,14 @@ pub async fn query_public_products_in_conn(
     conn: &mut SqliteConnection,
     q: &ProductCatalogQuery,
 ) -> ApiResult<ProductCatalogPage> {
+    query_public_products_with_preview_in_conn(conn, q, false).await
+}
+
+pub async fn query_public_products_with_preview_in_conn(
+    conn: &mut SqliteConnection,
+    q: &ProductCatalogQuery,
+    is_preview: bool,
+) -> ApiResult<ProductCatalogPage> {
     let page = q.page.unwrap_or(1).max(1);
     let limit = q.limit.unwrap_or(12).clamp(1, 48);
     if !crate::storage::settings::is_commerce_enabled_in_conn(conn).await? {
@@ -240,14 +248,17 @@ pub async fn query_public_products_in_conn(
         .collect();
     let url_map = resolve_product_urls_in_conn(conn, &ids).await;
     let candidates = collect_summary_row_media_candidates(&rows);
-    let active_media = filter_active_media_ids_in_conn(conn, &candidates).await?;
+    let media_map = load_active_media_map_in_conn(conn, &candidates).await?;
+    let policy = load_commerce_public_policy_in_conn(conn).await?;
 
     let mut items = Vec::with_capacity(rows.len());
     for r in &rows {
         items.push(map_product_summary_row(
             r,
             &url_map,
-            &active_media,
+            &media_map,
+            &policy,
+            is_preview,
             &settings.currency,
         )?);
     }
@@ -358,17 +369,26 @@ pub async fn get_product_view_for_entry_in_conn(
             media_candidates.push(img_id);
         }
     }
-    let active_media = filter_active_media_ids_in_conn(conn, &media_candidates).await?;
+    let media_map = load_active_media_map_in_conn(conn, &media_candidates).await?;
+    let active_media = active_id_set_from_map(&media_map);
+    let policy = load_commerce_public_policy_in_conn(conn).await?;
+    let allow_readable = policy.can_expose_product_locale(locale);
 
     let gallery_urls: Vec<String> =
         merge_product_media_ids(featured.as_deref(), &gallery_ids, &active_media)
             .into_iter()
-            .filter_map(|id| media_url_for_id(Some(&id)))
+            .filter_map(|id| media_url_from_map(&media_map, Some(&id), allow_readable, include_drafts))
             .collect();
 
     let mut variants = Vec::with_capacity(var_rows.len());
     for vr in var_rows {
-        variants.push(build_variant_view(&vr, &currency, &active_media)?);
+        variants.push(build_variant_view(
+            &vr,
+            &currency,
+            &media_map,
+            allow_readable,
+            include_drafts,
+        )?);
     }
 
     let (categories, tags) = load_product_terms_in_conn(conn, entry_id).await?;
@@ -457,6 +477,7 @@ pub(super) async fn load_card_products(
     conn: &mut SqliteConnection,
     summaries: &std::collections::BTreeMap<i64, &ProductSummaryView>,
     out: &mut std::collections::BTreeMap<i64, ProductView>,
+    is_preview: bool,
 ) -> ApiResult<()> {
-    load_card_products_in_conn(conn, summaries, out).await
+    load_card_products_in_conn(conn, summaries, out, is_preview).await
 }

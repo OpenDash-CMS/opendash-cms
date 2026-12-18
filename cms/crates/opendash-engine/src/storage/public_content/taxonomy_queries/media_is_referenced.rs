@@ -13,6 +13,14 @@ use opendash_core::{
 /// of an existing CPT entry, published term, or public options page.
 /// A private unreferenced upload remains 404 publicly.
 pub async fn media_is_referenced(db: &SqlitePool, id: &str) -> ApiResult<bool> {
+    let mut conn = db.acquire().await?;
+    media_is_referenced_in_conn(&mut conn, id).await
+}
+
+pub(crate) async fn media_is_referenced_in_conn(
+    conn: &mut sqlx::SqliteConnection,
+    id: &str,
+) -> ApiResult<bool> {
     let result: i64 = sqlx::query_scalar(
         r#"SELECT EXISTS (
            SELECT 1
@@ -207,7 +215,7 @@ pub async fn media_is_referenced(db: &SqlitePool, id: &str) -> ApiResult<bool> {
     .bind(id)
     .bind(id)
     .bind(id)
-    .fetch_one(db)
+    .fetch_one(&mut *conn)
     .await?;
     if result != 0 {
         return Ok(true);
@@ -230,7 +238,7 @@ pub async fn media_is_referenced(db: &SqlitePool, id: &str) -> ApiResult<bool> {
             )",
     )
     .bind(id)
-    .fetch_all(db)
+    .fetch_all(&mut *conn)
     .await?;
     if !theme_option_candidates.is_empty()
         && let Some((_, first_manifest)) = theme_option_candidates.first()
@@ -264,10 +272,9 @@ pub async fn media_is_referenced(db: &SqlitePool, id: &str) -> ApiResult<bool> {
             )",
     )
     .bind(id)
-    .fetch_all(db)
+    .fetch_all(&mut *conn)
     .await?;
     if !options_page_candidates.is_empty() {
-        let mut conn = db.acquire().await?;
         let active_theme_id: Option<String> = sqlx::query_scalar(
             "SELECT r.theme_id FROM runtime_theme_selection a
                JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
@@ -288,7 +295,7 @@ pub async fn media_is_referenced(db: &SqlitePool, id: &str) -> ApiResult<bool> {
                 } else if let Some(tid) = owner_id.strip_prefix("theme:") {
                     active_theme_id.as_deref() == Some(tid)
                 } else if let Some(page_key) = owner_id.strip_prefix("custom:") {
-                    crate::storage::options_pages::get_options_page_in_conn(&mut conn, page_key)
+                    crate::storage::options_pages::get_options_page_in_conn(conn, page_key)
                         .await?
                         .is_some_and(|p| {
                             p.provider_status == ProviderStatus::Active
@@ -300,7 +307,7 @@ pub async fn media_is_referenced(db: &SqlitePool, id: &str) -> ApiResult<bool> {
                 let mut set = std::collections::BTreeSet::new();
                 if is_owner_active {
                     let groups = crate::storage::content::load_attached_groups_in_tx(
-                        &mut conn,
+                        conn,
                         "options_page",
                         &owner_id,
                         FieldGroupDomain::OptionsPage,
@@ -346,13 +353,12 @@ pub async fn media_is_referenced(db: &SqlitePool, id: &str) -> ApiResult<bool> {
             AND td.declaration_state = 'declared'",
     )
     .bind(id)
-    .fetch_all(db)
+    .fetch_all(&mut *conn)
     .await?;
     if !term_candidates.is_empty() {
-        let mut conn = db.acquire().await?;
         for (kind, values_json) in term_candidates {
             let Some(eff) =
-                crate::storage::taxonomy::load_effective_term_schema_in_tx(&mut conn, &kind)
+                crate::storage::taxonomy::load_effective_term_schema_in_tx(conn, &kind)
                     .await?
             else {
                 continue;
@@ -416,13 +422,12 @@ pub async fn media_is_referenced(db: &SqlitePool, id: &str) -> ApiResult<bool> {
     )
     .bind(id)
     .bind(id)
-    .fetch_all(db)
+    .fetch_all(&mut *conn)
     .await?;
     if !builder_type_keys.is_empty() {
-        let mut conn = db.acquire().await?;
         for type_key in builder_type_keys {
             if let Some(schema) =
-                crate::storage::content::load_effective_content_schema_in_tx(&mut conn, &type_key)
+                crate::storage::content::load_effective_content_schema_in_tx(conn, &type_key)
                     .await?
                 && crate::storage::page::body_can_grant_media(&schema)
             {
@@ -448,23 +453,22 @@ pub async fn media_is_referenced(db: &SqlitePool, id: &str) -> ApiResult<bool> {
            AND COALESCE(json_extract(t.definition_json, '$.settings.public'), 1) = 1",
     )
     .bind(id)
-    .fetch_all(db)
+    .fetch_all(&mut *conn)
     .await?;
     if !field_candidates.is_empty() {
-        let mut conn = db.acquire().await?;
         let meta: Vec<(i64, String, Option<String>, Option<String>)> = field_candidates
             .iter()
             .map(|(eid, tk, pl, ct, _)| (*eid, tk.clone(), pl.clone(), ct.clone()))
             .collect();
         let eval_map = super::super::batch_load_entry_eval_contexts_in_conn(
-            &mut conn,
+            conn,
             &meta,
             FieldRole::Editor,
         )
         .await?;
         for (eid, type_key, _, _, values_json) in field_candidates {
             let Some(schema) =
-                crate::storage::content::load_effective_content_schema_in_tx(&mut conn, &type_key)
+                crate::storage::content::load_effective_content_schema_in_tx(conn, &type_key)
                     .await?
             else {
                 continue;

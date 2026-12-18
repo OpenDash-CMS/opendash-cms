@@ -24,11 +24,20 @@ pub struct PublicTermDetailView {
 pub(crate) fn rewrite_media_urls_in_value(val: &mut Value) {
     match val {
         Value::Object(obj) => {
-            for k in ["url", "thumbnail_url", "cover_url"] {
+            for k in ["url", "thumbnail_url", "cover_url", "image_url"] {
                 if let Some(Value::String(s)) = obj.get_mut(k)
                     && s.starts_with("/media/")
                 {
                     *s = s.replacen("/media/", "/api/admin/media/", 1);
+                }
+            }
+            if let Some(Value::Array(items)) = obj.get_mut("gallery_urls") {
+                for item in items {
+                    if let Value::String(s) = item
+                        && s.starts_with("/media/")
+                    {
+                        *s = s.replacen("/media/", "/api/admin/media/", 1);
+                    }
                 }
             }
             for k in ["webp_srcset", "fallback_srcset"] {

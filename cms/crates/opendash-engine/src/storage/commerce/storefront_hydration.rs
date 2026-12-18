@@ -9,7 +9,7 @@ use crate::error::ApiResult;
 use super::{
     ProductSummaryView, ProductTermChip, ProductView, PublicProductReviewsPage,
     format_decimal_price, get_product_view_for_entry_in_conn,
-    load_public_reviews_for_render_in_conn, query_public_products_in_conn,
+    load_public_reviews_for_render_in_conn, query_public_products_with_preview_in_conn,
     query_related_products_in_conn,
     storefront_block_collectors::{CategoryBlockQueryKey, collect_commerce_block_targets},
     storefront_filters::resolve_commerce_term_ids_for_locale_in_conn,
@@ -187,30 +187,7 @@ pub struct ProductCategoryCardView {
     pub thumbnail_alt: Option<String>,
 }
 
-struct CategoryCardRow {
-    id: i64,
-    name: String,
-    slug: String,
-    description: String,
-    product_count: i64,
-    active_media_id: Option<String>,
-    active_media_alt: String,
-}
-
-fn map_category_row(r: &sqlx::sqlite::SqliteRow, count: i64) -> ApiResult<CategoryCardRow> {
-    Ok(CategoryCardRow {
-        id: r.try_get("id")?,
-        name: r.try_get("name")?,
-        slug: r.try_get("slug")?,
-        description: r.try_get("description")?,
-        product_count: count,
-        active_media_id: r
-            .try_get::<Option<String>, _>("active_media_id")?
-            .filter(|s| !s.is_empty()),
-        active_media_alt: r.try_get("active_media_alt")?,
-    })
-}
-
+#[allow(clippy::too_many_arguments)]
 pub async fn query_public_product_categories_filtered_in_conn(
     conn: &mut SqliteConnection,
     locale: &str,
@@ -220,78 +197,62 @@ pub async fn query_public_product_categories_filtered_in_conn(
     limit: i64,
     hide_empty: bool,
 ) -> ApiResult<Vec<ProductCategoryCardView>> {
+    query_public_product_categories_filtered_with_preview_in_conn(
+        conn, locale, query_mode, include_ids, parent_only, limit, hide_empty, false,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn query_public_product_categories_filtered_with_preview_in_conn(
+    conn: &mut SqliteConnection,
+    locale: &str,
+    query_mode: &str,
+    include_ids: &[i64],
+    parent_only: bool,
+    limit: i64,
+    hide_empty: bool,
+    is_preview: bool,
+) -> ApiResult<Vec<ProductCategoryCardView>> {
     let lim = limit.clamp(1, 48) as usize;
     let manual_mode = query_mode == "manual";
-    let (filtered, pinned_order): (Vec<CategoryCardRow>, Option<Vec<i64>>) = if manual_mode {
-        if include_ids.is_empty() {
-            return Ok(Vec::new());
-        }
-        let resolved_ids =
-            resolve_commerce_term_ids_for_locale_in_conn(conn, include_ids, "product_cat", locale)
-                .await?;
-        if resolved_ids.is_empty() {
-            return Ok(Vec::new());
-        }
-        let ids_json = serde_json::to_string(&resolved_ids)?;
-        let rows = sqlx::query(
-            "SELECT tt.id, tt.name, tt.slug, COALESCE(tt.description, '') AS description,
-                    m.id AS active_media_id, COALESCE(m.alt_text, '') AS active_media_alt,
-                    (SELECT COUNT(*) FROM entry_terms ett JOIN content_entries e ON e.id = ett.entry_id
-                      WHERE ett.term_id = tt.id AND e.content_type_key = 'product'
-                        AND e.publication_status = 'published' AND e.trashed_at IS NULL
-                        AND e.locale = tt.locale) AS product_count
-               FROM taxonomy_terms tt
-               LEFT JOIN media_assets m
-                 ON m.id = tt.featured_image_media_id
-                AND m.kind = 'image'
-                AND m.lifecycle_state = 'active'
-              WHERE tt.kind = 'product_cat' AND tt.locale = ?
-                AND tt.id IN (SELECT value FROM json_each(?))",
-        )
-        .bind(locale)
-        .bind(&ids_json)
-        .fetch_all(&mut *conn)
-        .await?;
-        let mut items = Vec::with_capacity(rows.len());
-        for r in rows {
-            let count: i64 = r.try_get("product_count")?;
-            items.push(map_category_row(&r, count)?);
-        }
-        (items, Some(resolved_ids))
-    } else {
-        let rows = sqlx::query(
-            "SELECT tt.id, tt.name, tt.slug, COALESCE(tt.description, '') AS description,
-                    m.id AS active_media_id, COALESCE(m.alt_text, '') AS active_media_alt,
-                    (SELECT COUNT(*) FROM entry_terms ett JOIN content_entries e ON e.id = ett.entry_id
-                      WHERE ett.term_id = tt.id AND e.content_type_key = 'product'
-                        AND e.publication_status = 'published' AND e.trashed_at IS NULL
-                        AND e.locale = tt.locale) AS product_count
-               FROM taxonomy_terms tt
-               LEFT JOIN media_assets m
-                 ON m.id = tt.featured_image_media_id
-                AND m.kind = 'image'
-                AND m.lifecycle_state = 'active'
-              WHERE tt.kind = 'product_cat' AND tt.locale = ?
-                AND (? = 0 OR tt.parent_id IS NULL)
-              ORDER BY product_count DESC, tt.name ASC, tt.id ASC",
-        )
-        .bind(locale)
-        .bind(i64::from(parent_only))
-        .fetch_all(&mut *conn)
-        .await?;
-        let mut items = Vec::with_capacity(lim.min(rows.len()));
-        for r in rows {
-            let count: i64 = r.try_get("product_count")?;
-            if hide_empty && count <= 0 {
-                continue;
+    let (filtered, pinned_order): (Vec<super::product_media::CategoryCardRow>, Option<Vec<i64>>) =
+        if manual_mode {
+            if include_ids.is_empty() {
+                return Ok(Vec::new());
             }
-            items.push(map_category_row(&r, count)?);
-            if items.len() >= lim {
-                break;
+            let resolved_ids = resolve_commerce_term_ids_for_locale_in_conn(
+                conn,
+                include_ids,
+                "product_cat",
+                locale,
+            )
+            .await?;
+            if resolved_ids.is_empty() {
+                return Ok(Vec::new());
             }
-        }
-        (items, None)
-    };
+            let items = super::product_media::load_product_category_card_rows_in_conn(
+                conn,
+                locale,
+                Some(&resolved_ids),
+                parent_only,
+                lim,
+                hide_empty,
+            )
+            .await?;
+            (items, Some(resolved_ids))
+        } else {
+            let items = super::product_media::load_product_category_card_rows_in_conn(
+                conn,
+                locale,
+                None,
+                parent_only,
+                lim,
+                hide_empty,
+            )
+            .await?;
+            (items, None)
+        };
 
     if filtered.is_empty() {
         return Ok(Vec::new());
@@ -304,6 +265,17 @@ pub async fn query_public_product_categories_filtered_in_conn(
     )
     .await?;
     let default_locale = crate::storage::settings::get_default_locale_code_in_conn(conn).await?;
+    let cat_media_ids: Vec<String> = filtered
+        .iter()
+        .filter_map(|row| row.active_media_id.clone())
+        .collect();
+    let thumb_urls = super::product_media::resolve_category_thumbnails_in_conn(
+        conn,
+        locale,
+        &cat_media_ids,
+        is_preview,
+    )
+    .await?;
     let mut cards: Vec<ProductCategoryCardView> = filtered
         .into_iter()
         .map(|row| {
@@ -314,7 +286,10 @@ pub async fn query_public_product_categories_filtered_in_conn(
                     &default_locale,
                 )
             });
-            let thumbnail_url = super::media_url_for_id(row.active_media_id.as_deref());
+            let thumbnail_url = row
+                .active_media_id
+                .as_deref()
+                .and_then(|id| thumb_urls.get(id).cloned());
             let thumbnail_alt = row.active_media_id.as_ref().and_then(|_| {
                 let trimmed = row.active_media_alt.trim();
                 (!trimmed.is_empty()).then(|| trimmed.to_owned())
@@ -429,7 +404,7 @@ pub async fn hydrate_commerce_blocks_in_conn(
         let cats = if let Some(cached) = cat_cache.get(&target.key) {
             cached.clone()
         } else {
-            let loaded = query_public_product_categories_filtered_in_conn(
+            let loaded = query_public_product_categories_filtered_with_preview_in_conn(
                 conn,
                 locale,
                 &target.key.query_mode,
@@ -437,6 +412,7 @@ pub async fn hydrate_commerce_blocks_in_conn(
                 target.key.parent_only,
                 target.key.limit,
                 target.key.hide_empty,
+                is_preview,
             )
             .await?;
             cat_cache.insert(target.key, loaded.clone());
@@ -449,7 +425,7 @@ pub async fn hydrate_commerce_blocks_in_conn(
             continue;
         }
         q.locale = Some(locale.to_owned());
-        let page = query_public_products_in_conn(conn, &q).await?;
+        let page = query_public_products_with_preview_in_conn(conn, &q, is_preview).await?;
         out.grids.insert(node_id.to_owned(), page.items);
     }
     if !targets.filter_bar_nodes.is_empty() {
@@ -513,7 +489,8 @@ pub async fn hydrate_commerce_blocks_in_conn(
             }
         }
     }
-    super::storefront::load_card_products(conn, &summaries, &mut out.products_by_id).await?;
+    super::storefront::load_card_products(conn, &summaries, &mut out.products_by_id, is_preview)
+        .await?;
     fn needs_fields(nodes: &[opendash_core::builder::BlockNode]) -> bool {
         nodes.iter().any(|n| {
             (n.block_id == "core/product-field"

@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 
 use opendash_core::commerce::{CurrencyConfig, ProductKind, format_money};
 use serde::{Deserialize, Serialize};
@@ -7,7 +7,12 @@ use sqlx::{Row, SqliteConnection};
 
 use crate::error::ApiResult;
 
-use super::{ProductSummaryView, ProductView, product_media::resolve_summary_thumbnail_url};
+use super::{
+    ProductSummaryView, ProductView,
+    product_media::{
+        ActiveCommerceMedia, CommercePublicPolicy, resolve_summary_thumbnail_url_from_map,
+    },
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProductOptionView {
@@ -73,18 +78,23 @@ pub fn compute_discount_percent(price_minor: i64, compare_at_minor: Option<i64>)
 pub(super) fn map_product_summary_row(
     r: &sqlx::sqlite::SqliteRow,
     url_map: &HashMap<i64, String>,
-    active_media: &HashSet<String>,
+    media_map: &HashMap<String, ActiveCommerceMedia>,
+    policy: &CommercePublicPolicy,
+    is_preview: bool,
     currency: &CurrencyConfig,
 ) -> ApiResult<ProductSummaryView> {
     let entry_id: i64 = r.try_get("id")?;
+    let locale: String = r.try_get("locale")?;
     let vals_json: String = r.try_get("values_json")?;
     let gallery_json: String = r.try_get("gallery_json")?;
     let var_thumb: Option<String> = r.try_get("variant_thumb")?;
-    let thumb = resolve_summary_thumbnail_url(
+    let thumb = resolve_summary_thumbnail_url_from_map(
         &vals_json,
         &gallery_json,
         var_thumb.as_deref(),
-        active_media,
+        media_map,
+        policy.can_expose_product_locale(&locale),
+        is_preview,
     );
     let (pmin, pmax, cmp): (i64, i64, Option<i64>) = (
         r.try_get("price_min_minor")?,
@@ -94,7 +104,7 @@ pub(super) fn map_product_summary_row(
     let kind_raw: String = r.try_get("product_kind")?;
     Ok(ProductSummaryView {
         entry_id,
-        locale: r.try_get("locale")?,
+        locale,
         title: r.try_get("title")?,
         slug: r.try_get("slug")?,
         url: url_map.get(&entry_id).cloned(),
