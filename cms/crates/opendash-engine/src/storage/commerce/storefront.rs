@@ -20,9 +20,9 @@ pub use super::storefront_enrich::{
     ProductOptionView, ProductTermChip, format_decimal_price, format_price_range,
 };
 use super::storefront_enrich::{
-    compute_discount_percent, enrich_product_summaries_in_conn,
-    enrich_product_view_reviews_in_conn, load_product_terms_in_conn, map_product_summary_row,
-    plain_excerpt_from_values, resolve_product_urls_in_conn,
+    enrich_product_summaries_in_conn, enrich_product_view_reviews_in_conn,
+    load_product_terms_in_conn, map_product_summary_row, plain_excerpt_from_values,
+    resolve_product_urls_in_conn, summarize_variant_pricing,
 };
 pub use super::storefront_filters::ProductCatalogQuery;
 use super::storefront_filters::{prepare_product_filters, push_product_order, push_product_where};
@@ -395,9 +395,17 @@ pub async fn get_product_view_for_entry_in_conn(
 
     let (categories, tags) = load_product_terms_in_conn(conn, entry_id).await?;
 
-    let pmin: i64 = r.try_get("price_min_minor")?;
-    let pmax: i64 = r.try_get("price_max_minor")?;
-    let cmp: Option<i64> = r.try_get("compare_at_min_minor")?;
+    let agg = if !variants.is_empty() {
+        summarize_variant_pricing(variants.iter().map(|v| (v.price_minor, v.compare_at_minor)))
+    } else {
+        let pmin: i64 = r.try_get("price_min_minor")?;
+        let pmax: i64 = r.try_get("price_max_minor")?;
+        let cmp: Option<i64> = r.try_get("compare_at_min_minor")?;
+        let valid_cmp = cmp
+            .filter(|_| pmin == pmax)
+            .filter(|&c| c > pmin && pmin > 0);
+        summarize_variant_pricing([(pmin, valid_cmp), (pmax, valid_cmp)])
+    };
     let kind_raw: String = r.try_get("product_kind")?;
     let thumbnail_url = gallery_urls
         .first()
@@ -412,16 +420,16 @@ pub async fn get_product_view_for_entry_in_conn(
         url,
         excerpt: plain_excerpt_from_values(&vals_json),
         product_kind: ProductKind::from_db(&kind_raw).unwrap_or(ProductKind::Simple),
-        price_formatted: format_price_range(pmin, pmax, &currency),
+        price_formatted: format_price_range(agg.price_min_minor, agg.price_max_minor, &currency),
         regular_price_min_minor: None,
-        compare_at_formatted: cmp.map(|v| format_money(v, &currency)),
-        discount_percent: compute_discount_percent(pmin, cmp),
+        compare_at_formatted: agg.compare_at_min_minor.map(|v| format_money(v, &currency)),
+        discount_percent: agg.discount_percent,
         rating_avg: None,
         review_count: 0,
         currency,
-        price_min_minor: pmin,
-        price_max_minor: pmax,
-        compare_at_min_minor: cmp,
+        price_min_minor: agg.price_min_minor,
+        price_max_minor: agg.price_max_minor,
+        compare_at_min_minor: agg.compare_at_min_minor,
         in_stock: r.try_get::<i64, _>("in_stock")? != 0,
         total_stock: r.try_get("total_stock")?,
         sales_count: r.try_get("sales_count")?,

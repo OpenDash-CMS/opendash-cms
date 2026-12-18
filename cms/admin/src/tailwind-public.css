@@ -177,6 +177,47 @@
   :where(.od-prose) :where(dd) { margin: .2rem 0 1rem; }
   :where(.od-prose) > :where(:first-child) { margin-top: 0; }
   :where(.od-prose) > :where(:last-child) { margin-bottom: 0; }
+
+  /* Tabs */
+  :where(.od-tablist-center) {
+    justify-content: center;
+    justify-content: safe center;
+  }
+  :where(.od-tablist-end) {
+    justify-content: flex-end;
+    justify-content: safe flex-end;
+  }
+  :where(.od-tab[aria-selected="true"]) {
+    color: var(--od-token-color-primary);
+  }
+  :where(.od-tabs-underline) :where(.od-tab[aria-selected="true"])::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: -1px;
+    border-block-end: 2px solid var(--od-token-color-primary);
+  }
+  :where(.od-tabs-pills) :where(.od-tab) {
+    border-radius: 9999px;
+  }
+  :where(.od-tabs-boxed) :where(.od-tab) {
+    border-radius: 0.5rem;
+  }
+  :where(.od-tabs-pills) :where(.od-tab[aria-selected="true"]),
+  :where(.od-tabs-boxed) :where(.od-tab[aria-selected="true"]) {
+    background-color: var(--od-token-color-primary);
+    color: var(--od-token-color-primary-text, #ffffff);
+  }
+  :where(.od-tab):focus-visible {
+    outline: 2px solid var(--od-token-color-primary);
+    outline-offset: 2px;
+  }
+  :where(.od-tab-panel) {
+    padding: 0;
+    border: 0;
+    margin: 0;
+    background: transparent;
+  }
 }
 
 /* Stretched card link keeps inner links, buttons, summaries and controls clickable above the overlay */
@@ -220,35 +261,28 @@
   fill: currentColor;
 }
 
-/* Tabs */
-.od-tab[aria-selected="true"] {
-  color: var(--od-token-color-primary);
+/* Tabs hidden state (outside @layer so inactive panels collapse cleanly over theme/utility classes) */
+.od-tab-panel[hidden]:not([hidden="until-found"]),
+[role="tabpanel"][hidden]:not([hidden="until-found"]) {
+  display: none !important;
 }
-.od-tabs-underline .od-tab[aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: -1px;
-  border-block-end: 2px solid var(--od-token-color-primary);
-}
-.od-tabs-pills .od-tab[aria-selected="true"],
-.od-tabs-boxed .od-tab[aria-selected="true"] {
-  background-color: var(--od-token-color-primary);
-  color: var(--od-token-color-primary-text, #ffffff);
-  border-radius: 0.5rem;
-}
-.od-tab:focus-visible {
-  outline: 2px solid var(--od-token-color-primary);
-  outline-offset: 2px;
-}
-.od-tab-panel {
-  padding: 0;
-  border: 0;
-  margin: 0;
-  background: transparent;
-}
-.od-tab-panel[hidden="until-found"] {
+.od-tab-panel[hidden="until-found"],
+[role="tabpanel"][hidden="until-found"] {
   content-visibility: hidden;
+  contain-intrinsic-size: 0 0;
+  display: block !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  border: 0 !important;
+  margin: 0 !important;
+}
+@supports not (content-visibility: hidden) {
+  .od-tab-panel[hidden="until-found"],
+  [role="tabpanel"][hidden="until-found"] {
+    display: none !important;
+  }
 }
 
 /* Slider */

@@ -226,6 +226,15 @@ pub(super) fn render_tabs(
         s @ ("pills" | "boxed") => s,
         _ => "underline",
     };
+    let tab_align = match str_prop(&node.props, "tab_align", "left") {
+        a @ ("center" | "right") => a,
+        _ => "left",
+    };
+    let tab_wrap = node
+        .props
+        .get("tab_wrap")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
     let default_tab = node
         .props
         .get("default_tab")
@@ -241,13 +250,26 @@ pub(super) fn render_tabs(
         .filter(|s| !s.is_empty())
         .unwrap_or(l10n.tabs_default_label.as_ref());
 
-    let list_cls = match style {
-        "pills" => "od-tablist flex flex-nowrap gap-2 overflow-x-auto pb-2",
-        "boxed" => {
-            "od-tablist flex flex-nowrap gap-1 overflow-x-auto rounded-xl border border-od-border bg-od-surface-alt p-1"
-        }
-        _ => "od-tablist flex flex-nowrap overflow-x-auto border-b border-od-border",
+    let (pre, post) = match style {
+        "pills" => ("gap-2 ", "pb-2"),
+        "boxed" => (
+            "gap-1 ",
+            "rounded-xl border border-od-border bg-od-surface-alt p-1",
+        ),
+        _ => ("", "border-b border-od-border"),
     };
+    let flow = if tab_wrap {
+        "flex-wrap "
+    } else {
+        "flex-nowrap "
+    };
+    let overflow = if tab_wrap { "" } else { "overflow-x-auto " };
+    let align_cls = match tab_align {
+        "center" => " od-tablist-center",
+        "right" => " od-tablist-end",
+        _ => "",
+    };
+    let list_cls = format!("od-tablist flex {flow}{pre}{overflow}{post}{align_cls}");
 
     let mut buttons = String::new();
     for (idx, (child, def)) in active_children.iter().enumerate() {

@@ -1,5 +1,5 @@
 {
-  "catalog_sha256": "115e2dea58258e947f21b892e3ea3b3f4817802f69ae8d4b5b2032d870709757",
+  "catalog_sha256": "b46ff916717c2fb624fd40ed1ab4be4dcaec4e9163a4f946550f808f2de4d9c4",
   "expected_core_count": 100,
   "blocks": {
     "core/accordion": {
@@ -5012,6 +5012,16 @@
       ],
       "field_consumers": {
         "style": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_interactive.rs",
+          "symbol": "render_tabs",
+          "kind": "render"
+        },
+        "tab_align": {
+          "file": "cms/crates/opendash-engine/src/page/blocks_interactive.rs",
+          "symbol": "render_tabs",
+          "kind": "render"
+        },
+        "tab_wrap": {
           "file": "cms/crates/opendash-engine/src/page/blocks_interactive.rs",
           "symbol": "render_tabs",
           "kind": "render"

@@ -856,3 +856,386 @@ async fn product_categories_thumbnails_layouts_and_studio_preview() {
     assert!(draft_prev_html.contains(&format!("/api/admin/media/{draft_img}/file")));
     assert!(!draft_prev_html.contains("draft-secret-"));
 }
+
+#[tokio::test]
+async fn storefront_shop_and_cart_hydrate_site_logo_and_root_header_menus() {
+    let site = CommerceSite::start().await;
+    site.toggle_commerce(true).await;
+
+    let themes: Value = site
+        .admin_req(Method::GET, "/api/admin/themes", None, None)
+        .await
+        .json()
+        .await
+        .unwrap();
+    let sel_ver = themes["active"]["selection_version"].as_i64().unwrap();
+    let act = site
+        .admin_req(
+            Method::PUT,
+            "/api/admin/themes/active",
+            Some(&format!("\"theme-selection-{sel_ver}\"")),
+            Some(json!({ "theme_id": "opendash-starter" })),
+        )
+        .await;
+    assert_eq!(act.status(), StatusCode::OK);
+
+    let logo_id = site.upload_png("shop-brand-logo.png").await;
+    let opts_get = site
+        .admin_req(Method::GET, "/api/admin/settings/site-options", None, None)
+        .await;
+    assert_eq!(opts_get.status(), StatusCode::OK);
+    let opts_etag = opts_get
+        .headers()
+        .get(header::ETAG)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_owned();
+    let opts_put = site
+        .admin_req(
+            Method::PUT,
+            "/api/admin/settings/site-options",
+            Some(&opts_etag),
+            Some(json!({ "values": { "site_logo": logo_id } })),
+        )
+        .await;
+    assert_eq!(opts_put.status(), StatusCode::OK);
+
+    let menu_created: Value = site
+        .admin_req(
+            Method::POST,
+            "/api/admin/menus",
+            None,
+            Some(json!({ "menu_key": "nav-shop-header", "title": "Shop Header Nav" })),
+        )
+        .await
+        .json()
+        .await
+        .unwrap();
+    let menu_id = menu_created["menu"]["id"].as_i64().unwrap();
+    let menu_ver = menu_created["menu"]["version"].as_i64().unwrap();
+    assert_eq!(
+        site.admin_req(
+            Method::PUT,
+            &format!("/api/admin/menus/{menu_id}"),
+            Some(&format!("\"v{menu_ver}\"")),
+            Some(json!({
+                "title": "Shop Header Nav",
+                "items": [{
+                    "client_key": "m1",
+                    "position": 0,
+                    "label": "Shop Nav Link",
+                    "target_kind": "external",
+                    "external_url": "/shop"
+                }]
+            })),
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+
+    let hdr_snap: Value = site
+        .admin_req(
+            Method::GET,
+            "/api/admin/studio/template-document?target=part:header",
+            None,
+            None,
+        )
+        .await
+        .json()
+        .await
+        .unwrap();
+    let hdr_target = json!({ "kind": "part", "part_key": "header" });
+    let hdr_doc = json!({
+        "schema_version": 1,
+        "blocks": [{
+            "id": "hdr-sec", "block_id": "core/section",
+            "props": { "tag": "header", "content_width": "boxed" },
+            "children": [{
+                "id": "hdr-row", "block_id": "core/row",
+                "props": { "columns": 1, "layout_mode": "equal", "gap": 16 },
+                "children": [{
+                    "id": "hdr-col", "block_id": "core/column",
+                    "props": { "span": 12 },
+                    "children": [
+                        { "id": "hdr-brand", "block_id": "core/site-brand", "props": { "display_mode": "logo_and_title" } },
+                        { "id": "hdr-menu", "block_id": "core/menu", "props": { "source_mode": "menu", "menu_key": "nav-shop-header" } }
+                    ]
+                }]
+            }]
+        }]
+    });
+    let hdr_cand: Value = site
+        .admin_req(
+            Method::POST,
+            "/api/admin/studio/preview",
+            None,
+            Some(json!({ "target": hdr_target, "document": hdr_doc })),
+        )
+        .await
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        site.admin_req(
+            Method::PUT,
+            "/api/admin/template-overrides",
+            None,
+            Some(json!({
+                "target": hdr_target,
+                "source_token": hdr_snap["source_token"],
+                "candidate_token": hdr_cand["candidate_token"],
+                "document": hdr_doc
+            })),
+        )
+        .await
+        .status(),
+        StatusCode::CREATED
+    );
+
+    for path in ["/shop", "/cart"] {
+        let resp = site
+            .http
+            .get(format!("{}{path}", site.base))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK, "path={path}");
+        let html = resp.text().await.unwrap();
+        assert!(
+            html.contains("od-brand-logo"),
+            "missing logo on {path}: {html}"
+        );
+        assert!(
+            html.contains("Shop Nav Link"),
+            "missing nav menu on {path}: {html}"
+        );
+    }
+
+    let shop_snap: Value = site
+        .admin_req(
+            Method::GET,
+            "/api/admin/studio/template-document?target=archive:type:product",
+            None,
+            None,
+        )
+        .await
+        .json()
+        .await
+        .unwrap();
+    let shop_target = json!({ "kind": "archive", "content_type": "product" });
+    let shop_doc = json!({
+        "schema_version": 1,
+        "blocks": [{
+            "id": "sh-sec", "block_id": "core/section",
+            "props": { "tag": "section", "content_width": "boxed" },
+            "children": [{
+                "id": "sh-row", "block_id": "core/row",
+                "props": { "columns": 1, "layout_mode": "equal", "gap": 16 },
+                "children": [{
+                    "id": "sh-col", "block_id": "core/column",
+                    "props": { "span": 12 },
+                    "children": [
+                        { "id": "sh-brand", "block_id": "core/site-brand", "props": { "display_mode": "logo_and_title" } },
+                        { "id": "sh-menu", "block_id": "core/menu", "props": { "source_mode": "menu", "menu_key": "nav-shop-header" } },
+                        { "id": "sh-list", "block_id": "core/product-list", "props": { "query_mode": "main_catalog", "limit": 6 } }
+                    ]
+                }]
+            }]
+        }]
+    });
+    let shop_cand: Value = site
+        .admin_req(
+            Method::POST,
+            "/api/admin/studio/preview",
+            None,
+            Some(json!({ "target": shop_target, "document": shop_doc })),
+        )
+        .await
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        site.admin_req(
+            Method::PUT,
+            "/api/admin/template-overrides",
+            None,
+            Some(json!({
+                "target": shop_target,
+                "region_key": "main",
+                "source_token": shop_snap["source_token"],
+                "candidate_token": shop_cand["candidate_token"],
+                "document": shop_doc
+            })),
+        )
+        .await
+        .status(),
+        StatusCode::CREATED
+    );
+    let shop_ov_html = site
+        .http
+        .get(format!("{}/shop", site.base))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(
+        shop_ov_html.contains("od-brand-logo"),
+        "missing logo in /shop override"
+    );
+    assert!(
+        shop_ov_html.contains("Shop Nav Link"),
+        "missing menu in /shop override"
+    );
+}
+
+#[tokio::test]
+async fn commerce_multi_variant_unequal_price_suppresses_scalar_compare_at_and_keeps_max_discount()
+{
+    let site = CommerceSite::start().await;
+    site.toggle_commerce(true).await;
+    let tok = site.product_schema_token().await;
+
+    let multi_res = site
+        .admin_req(
+            Method::POST,
+            "/api/admin/content-types/product/entries/composite",
+            None,
+            Some(json!({
+                "expected_schema_token": tok,
+                "title": "Multi Jacket",
+                "slug": "multi-jacket",
+                "publication_status": "published",
+                "values": {},
+                "commerce": {
+                    "product_kind": "variable",
+                    "gallery_media_ids": [],
+                    "taxable": true,
+                    "requires_shipping": true,
+                    "weight_grams": 300,
+                    "options": [{ "name": "Size", "values": ["S", "L"] }],
+                    "variants": [
+                        { "sku": "MJ-S", "title": "S", "option1": "S", "price_minor": 200_000, "compare_at_minor": 250_000, "track_inventory": true, "stock_qty": 5, "weight_grams": 300, "is_default": true },
+                        { "sku": "MJ-L", "title": "L", "option1": "L", "price_minor": 300_000, "compare_at_minor": null, "track_inventory": true, "stock_qty": 5, "weight_grams": 300, "is_default": false }
+                    ]
+                }
+            })),
+        )
+        .await;
+    assert_eq!(multi_res.status(), StatusCode::CREATED);
+    let multi_val: Value = multi_res.json().await.unwrap();
+    let multi_eid = multi_val["entry"]["id"].as_i64().unwrap();
+    let multi_v1 = multi_val["commerce"]["variants"][0]["id"].as_i64().unwrap();
+
+    let equal_res = site
+        .admin_req(
+            Method::POST,
+            "/api/admin/content-types/product/entries/composite",
+            None,
+            Some(json!({
+                "expected_schema_token": tok,
+                "title": "Equal Hoodie",
+                "slug": "equal-hoodie",
+                "publication_status": "published",
+                "values": {},
+                "commerce": {
+                    "product_kind": "variable",
+                    "gallery_media_ids": [],
+                    "taxable": true,
+                    "requires_shipping": true,
+                    "weight_grams": 300,
+                    "options": [{ "name": "Color", "values": ["Black", "White"] }],
+                    "variants": [
+                        { "sku": "EH-B", "title": "Black", "option1": "Black", "price_minor": 200_000, "compare_at_minor": 250_000, "track_inventory": true, "stock_qty": 5, "weight_grams": 300, "is_default": true },
+                        { "sku": "EH-W", "title": "White", "option1": "White", "price_minor": 200_000, "compare_at_minor": 300_000, "track_inventory": true, "stock_qty": 5, "weight_grams": 300, "is_default": false }
+                    ]
+                }
+            })),
+        )
+        .await;
+    assert_eq!(equal_res.status(), StatusCode::CREATED);
+
+    let list1: Value = site
+        .http
+        .get(format!("{}/api/public/commerce/products", site.base))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let items1 = list1["items"].as_array().unwrap();
+    let mj1 = items1.iter().find(|p| p["slug"] == "multi-jacket").unwrap();
+    assert_eq!(mj1["price_min_minor"], json!(200_000));
+    assert_eq!(mj1["price_max_minor"], json!(300_000));
+    assert!(mj1["compare_at_min_minor"].is_null(), "{mj1}");
+    assert!(mj1["compare_at_formatted"].is_null(), "{mj1}");
+    assert_eq!(mj1["discount_percent"], json!(20));
+
+    let eh1 = items1.iter().find(|p| p["slug"] == "equal-hoodie").unwrap();
+    assert_eq!(eh1["compare_at_min_minor"], json!(250_000));
+    assert!(eh1["compare_at_formatted"].is_string(), "{eh1}");
+    assert_eq!(eh1["discount_percent"], json!(20));
+
+    let pdp_body: Value = site
+        .http
+        .get(format!(
+            "{}/api/public/commerce/products/{multi_eid}",
+            site.base
+        ))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let pdp = &pdp_body["product"];
+    assert!(pdp["compare_at_min_minor"].is_null(), "{pdp}");
+    assert!(pdp["compare_at_formatted"].is_null(), "{pdp}");
+    assert_eq!(pdp["discount_percent"], json!(20));
+    let vars = pdp["variants"].as_array().unwrap();
+    assert_eq!(vars[0]["compare_at_minor"], json!(250_000));
+    assert!(vars[1]["compare_at_minor"].is_null(), "{}", vars[1]);
+
+    let fs_res = site
+        .admin_req(
+            Method::POST,
+            "/api/admin/commerce/flash-sales",
+            None,
+            Some(json!({
+                "name": "Jacket Flash",
+                "slug": "jacket-flash",
+                "starts_at": "2025-01-01T00:00:00Z",
+                "ends_at": "2030-12-31T23:59:59Z",
+                "status": "active",
+                "priority": 10,
+                "items": [{ "variant_id": multi_v1, "sale_price_minor": 150_000, "quota_total": 10 }]
+            })),
+        )
+        .await;
+    assert_eq!(fs_res.status(), StatusCode::CREATED);
+
+    let list2: Value = site
+        .http
+        .get(format!("{}/api/public/commerce/products", site.base))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let mj2 = list2["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["slug"] == "multi-jacket")
+        .unwrap();
+    assert_eq!(mj2["price_min_minor"], json!(150_000));
+    assert_eq!(mj2["price_max_minor"], json!(300_000));
+    assert!(mj2["compare_at_min_minor"].is_null(), "{mj2}");
+    assert!(mj2["compare_at_formatted"].is_null(), "{mj2}");
+    assert_eq!(mj2["discount_percent"], json!(40));
+}

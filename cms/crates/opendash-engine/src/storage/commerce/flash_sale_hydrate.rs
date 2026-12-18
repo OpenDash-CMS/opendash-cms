@@ -13,7 +13,9 @@ use super::{
         load_active_media_map_in_conn, load_commerce_public_policy_in_conn, media_url_from_map,
         merge_product_media_ids, parse_gallery_media_ids,
     },
-    storefront_enrich::{ProductOptionView, compute_discount_percent, format_price_range},
+    storefront_enrich::{
+        ProductOptionView, compute_discount_percent, format_price_range, summarize_variant_pricing,
+    },
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -133,25 +135,17 @@ pub(super) fn roll_up_product_flash_sale(pv: &mut ProductView) {
     if pv.variants.is_empty() || !pv.variants.iter().any(|v| v.active_flash_sale.is_some()) {
         return;
     }
-    let eff_min = pv
-        .variants
-        .iter()
-        .map(|v| v.price_minor)
-        .min()
-        .unwrap_or(pv.price_min_minor);
-    let eff_max = pv
-        .variants
-        .iter()
-        .map(|v| v.price_minor)
-        .max()
-        .unwrap_or(pv.price_max_minor);
     let reg_min = pv
         .variants
         .iter()
         .map(|v| v.regular_price_minor.unwrap_or(v.price_minor))
         .min()
         .unwrap_or(pv.price_min_minor);
-    let eff_cmp = pv.variants.iter().filter_map(|v| v.compare_at_minor).min();
+    let agg = summarize_variant_pricing(
+        pv.variants
+            .iter()
+            .map(|v| (v.price_minor, v.compare_at_minor)),
+    );
     let chosen_fs = pv
         .variants
         .iter()
@@ -169,12 +163,14 @@ pub(super) fn roll_up_product_flash_sale(pv: &mut ProductView) {
         .and_then(|v| v.active_flash_sale.clone());
 
     pv.regular_price_min_minor = Some(reg_min);
-    pv.price_min_minor = eff_min;
-    pv.price_max_minor = eff_max;
-    pv.price_formatted = format_price_range(eff_min, eff_max, &pv.currency);
-    pv.compare_at_min_minor = eff_cmp;
-    pv.compare_at_formatted = eff_cmp.map(|c| format_money(c, &pv.currency));
-    pv.discount_percent = compute_discount_percent(eff_min, eff_cmp);
+    pv.price_min_minor = agg.price_min_minor;
+    pv.price_max_minor = agg.price_max_minor;
+    pv.price_formatted = format_price_range(agg.price_min_minor, agg.price_max_minor, &pv.currency);
+    pv.compare_at_min_minor = agg.compare_at_min_minor;
+    pv.compare_at_formatted = agg
+        .compare_at_min_minor
+        .map(|c| format_money(c, &pv.currency));
+    pv.discount_percent = agg.discount_percent;
     pv.active_flash_sale = chosen_fs;
 }
 
@@ -274,10 +270,8 @@ pub(super) async fn apply_flash_sales_to_summaries_in_conn(
         {
             continue;
         }
-        let mut eff_min = i64::MAX;
-        let mut eff_max = i64::MIN;
         let mut reg_min = i64::MAX;
-        let mut cmp_eff: Option<i64> = None;
+        let mut variant_pairs: Vec<(i64, Option<i64>)> = Vec::with_capacity(entry_vars.len());
         let mut def_fs: Option<&ActiveFlashSaleVariantDto> = None;
         let mut best_fs: Option<&ActiveFlashSaleVariantDto> = None;
 
@@ -285,16 +279,12 @@ pub(super) async fn apply_flash_sales_to_summaries_in_conn(
             reg_min = reg_min.min(price);
             if let Some(fs) = flash_by_var.get(&vid) {
                 let eff = price.min(fs.sale_price_minor);
-                eff_min = eff_min.min(eff);
-                eff_max = eff_max.max(eff);
                 let v_cmp = if eff < price {
                     cmp.map(|c| c.max(price)).or(Some(price))
                 } else {
                     cmp
                 };
-                if let Some(vc) = v_cmp {
-                    cmp_eff = Some(cmp_eff.map_or(vc, |cur| cur.min(vc)));
-                }
+                variant_pairs.push((eff, v_cmp));
                 if is_def {
                     def_fs = Some(fs);
                 }
@@ -302,24 +292,24 @@ pub(super) async fn apply_flash_sales_to_summaries_in_conn(
                     best_fs = Some(fs);
                 }
             } else {
-                eff_min = eff_min.min(price);
-                eff_max = eff_max.max(price);
-                if let Some(vc) = cmp {
-                    cmp_eff = Some(cmp_eff.map_or(vc, |cur| cur.min(vc)));
-                }
+                variant_pairs.push((price, cmp));
             }
         }
-        if eff_min == i64::MAX {
+        if variant_pairs.is_empty() {
             continue;
         }
+        let agg = summarize_variant_pricing(variant_pairs);
         summary.regular_price_min_minor = Some(reg_min);
         summary.regular_price_min_formatted = Some(format_money(reg_min, &summary.currency));
-        summary.price_min_minor = eff_min;
-        summary.price_max_minor = eff_max;
-        summary.price_formatted = format_price_range(eff_min, eff_max, &summary.currency);
-        summary.compare_at_min_minor = cmp_eff;
-        summary.compare_at_formatted = cmp_eff.map(|c| format_money(c, &summary.currency));
-        summary.discount_percent = compute_discount_percent(eff_min, cmp_eff);
+        summary.price_min_minor = agg.price_min_minor;
+        summary.price_max_minor = agg.price_max_minor;
+        summary.price_formatted =
+            format_price_range(agg.price_min_minor, agg.price_max_minor, &summary.currency);
+        summary.compare_at_min_minor = agg.compare_at_min_minor;
+        summary.compare_at_formatted = agg
+            .compare_at_min_minor
+            .map(|c| format_money(c, &summary.currency));
+        summary.discount_percent = agg.discount_percent;
         summary.active_flash_sale = def_fs.or(best_fs).cloned();
     }
     Ok(())

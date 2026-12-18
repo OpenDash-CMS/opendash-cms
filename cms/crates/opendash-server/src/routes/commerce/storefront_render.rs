@@ -31,7 +31,16 @@ pub(crate) async fn render_commerce_root_template(
         Some(src) => ("page", src),
         None => ("index", &act.templates["index"]),
     };
-    let empty_menus = BTreeMap::new();
+    let menus_by_key = overrides::resolve_theme_root_menus_by_key_for_path(
+        db,
+        root_key,
+        page_src,
+        Some(act),
+        Some(canonical_path),
+        Some(resolved_locale),
+        menus.len(),
+    )
+    .await?;
     let site_logo = site_opts
         .get("site_logo")
         .and_then(content_render::HydratedMedia::from_value);
@@ -40,7 +49,7 @@ pub(crate) async fn render_commerce_root_template(
         site_logo: site_logo.as_ref(),
         locale: locale_render,
         menus_by_slot: menus,
-        menus_by_key: &empty_menus,
+        menus_by_key: &menus_by_key,
         breadcrumbs,
         pagination,
         entry: None,

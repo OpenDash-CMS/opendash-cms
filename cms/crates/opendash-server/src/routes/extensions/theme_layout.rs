@@ -210,7 +210,17 @@ pub(super) async fn render_extension_html_document(
     let cache = crate::page::BlockTemplateCache::global();
     let wrapped_body = if let Some(active) = active.as_ref() {
         if let Some(source) = active.templates.get("page") {
-            let empty_menus = BTreeMap::new();
+            let menus_by_key = overrides::resolve_theme_root_menus_by_key_for_path(
+                db,
+                "page",
+                source,
+                Some(active),
+                None,
+                Some(&resolved_locale),
+                menus.len(),
+            )
+            .await
+            .unwrap_or_default();
             let empty_entries = Vec::new();
             let empty_breadcrumbs = Vec::new();
             let locale_render_ctx = crate::storage::seo::build_locale_render_context(
@@ -261,7 +271,7 @@ pub(super) async fn render_extension_html_document(
                 site_logo: site_logo.as_ref(),
                 locale: &locale_render_ctx,
                 menus_by_slot: &menus,
-                menus_by_key: &empty_menus,
+                menus_by_key: &menus_by_key,
                 breadcrumbs: &empty_breadcrumbs,
                 pagination: None,
                 entry: None,

@@ -9,6 +9,28 @@ use sqlx::{Sqlite, Transaction};
 
 use super::{BlueprintApplyError, forms::resolve_blueprint_placeholders};
 
+pub(super) fn previous_builder_doc_from_prior(
+    content_type: &str,
+    prior: Option<&(Option<String>, Option<String>)>,
+) -> Option<BuilderDocument> {
+    let (body_opt, doc_opt) = prior?;
+    if content_type == "pattern" {
+        return doc_opt
+            .as_deref()
+            .and_then(|s| BuilderDocument::from_json(s.as_bytes()).ok());
+    }
+    if let Some(body) = body_opt.as_deref()
+        && opendash_core::builder_blocks::contains_blocks(body)
+    {
+        return opendash_core::builder_blocks::parse_blocks_to_builder_document(body)
+            .ok()
+            .map(|p| p.document);
+    }
+    doc_opt
+        .as_deref()
+        .and_then(|s| BuilderDocument::from_json(s.as_bytes()).ok())
+}
+
 /// Ensures an uncommitted DB identity exists inside `tx` for a cyclic blueprint row.
 /// Returns `true` when a brand-new `'draft'` stub was inserted; `false` when an
 /// existing active row was reused without mutation under `Upsert`.
@@ -178,7 +200,9 @@ pub(super) async fn upsert_entries_in_tx(
                 "UPDATE content_entries
                  SET title = ?, values_json = ?, publication_status = ?, content_mode = ?,
                      page_layout_key = COALESCE(?, page_layout_key),
-                     published_at = CASE WHEN ? = 'published' AND published_at IS NULL THEN strftime('%Y-%m-%dT%H:%M:%fZ', 'now') ELSE published_at END
+                     published_at = CASE WHEN ? = 'published' AND published_at IS NULL THEN strftime('%Y-%m-%dT%H:%M:%fZ', 'now') ELSE published_at END,
+                     version = version + 1,
+                     updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
                  WHERE id = ?",
             )
             .bind(&entry.title)
@@ -222,6 +246,7 @@ pub(super) async fn upsert_entries_in_tx(
             new_id
         };
 
+        let mut allow_builder_refs = false;
         if let Some(effective) = crate::storage::content::load_effective_content_schema_in_tx(
             &mut **tx,
             &entry.content_type,
@@ -229,6 +254,7 @@ pub(super) async fn upsert_entries_in_tx(
         .await
         .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?
         {
+            allow_builder_refs = crate::storage::builder::body_allows_public_refs(&effective);
             crate::storage::entries::sync_entry_field_media_refs_in_conn(
                 &mut **tx,
                 entry_id,
@@ -240,16 +266,36 @@ pub(super) async fn upsert_entries_in_tx(
         }
 
         if let Some((doc, doc_json)) = resolved_doc {
-            sqlx::query(
-                "INSERT INTO entry_builder_documents (entry_id, document_json, updated_at)
-                 VALUES (?, ?, datetime('now'))
-                 ON CONFLICT(entry_id) DO UPDATE SET document_json = excluded.document_json, updated_at = excluded.updated_at",
-            )
-            .bind(entry_id)
-            .bind(&doc_json)
-            .execute(&mut **tx)
-            .await?;
-            crate::storage::builder::replace_entry_builder_refs(tx, entry_id, Some(&doc))
+            if entry.content_type == "pattern" {
+                sqlx::query(
+                    "INSERT INTO entry_builder_documents (entry_id, document_json, updated_at)
+                     VALUES (?, ?, datetime('now'))
+                     ON CONFLICT(entry_id) DO UPDATE SET document_json = excluded.document_json, updated_at = excluded.updated_at",
+                )
+                .bind(entry_id)
+                .bind(&doc_json)
+                .execute(&mut **tx)
+                .await?;
+            } else {
+                sqlx::query("DELETE FROM entry_builder_documents WHERE entry_id = ?")
+                    .bind(entry_id)
+                    .execute(&mut **tx)
+                    .await?;
+            }
+            let ref_doc = if entry.content_type == "pattern" || allow_builder_refs {
+                Some(&doc)
+            } else {
+                None
+            };
+            crate::storage::builder::replace_entry_builder_refs(tx, entry_id, ref_doc)
+                .await
+                .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?;
+        } else {
+            sqlx::query("DELETE FROM entry_builder_documents WHERE entry_id = ?")
+                .bind(entry_id)
+                .execute(&mut **tx)
+                .await?;
+            crate::storage::builder::replace_entry_builder_refs(tx, entry_id, None)
                 .await
                 .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?;
         }

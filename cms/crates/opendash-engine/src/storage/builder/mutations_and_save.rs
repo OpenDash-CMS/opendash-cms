@@ -343,8 +343,8 @@ pub(in crate::storage) fn check_entry_builder_cas(
 /// removes those non-pattern rows from `entry_builder_documents`.
 pub async fn migrate_demo_entry_builder_docs_on_startup(db: &SqlitePool) -> ApiResult<usize> {
     let mut tx = db.begin().await?;
-    let rows: Vec<(i64, String, String, String)> = sqlx::query_as(
-        "SELECT e.id, e.content_type_key, e.values_json, d.document_json
+    let rows: Vec<(i64, String, String, String, String)> = sqlx::query_as(
+        "SELECT e.id, e.content_type_key, e.content_mode, e.values_json, d.document_json
            FROM entry_builder_documents d
            JOIN content_entries e ON e.id = d.entry_id
           WHERE e.content_type_key != 'pattern'
@@ -353,7 +353,7 @@ pub async fn migrate_demo_entry_builder_docs_on_startup(db: &SqlitePool) -> ApiR
     .fetch_all(&mut *tx)
     .await?;
     let mut migrated = 0usize;
-    for (entry_id, type_key, values_json, doc_json) in rows {
+    for (entry_id, type_key, content_mode, values_json, doc_json) in rows {
         let mut values: BTreeMap<String, Value> =
             serde_json::from_str(&values_json).unwrap_or_default();
         let existing_has_blocks = values
@@ -363,7 +363,11 @@ pub async fn migrate_demo_entry_builder_docs_on_startup(db: &SqlitePool) -> ApiR
         let parsed_doc = BuilderDocument::from_json(doc_json.as_bytes()).ok();
         let mut synced_doc = parsed_doc.clone();
         if !existing_has_blocks {
-            if let Some(doc) = parsed_doc.as_ref()
+            let has_explicit_editor_body =
+                content_mode == "editor" && values.get("body").and_then(Value::as_str).is_some();
+            if has_explicit_editor_body {
+                synced_doc = None;
+            } else if let Some(doc) = parsed_doc.as_ref()
                 && let Ok(blocks) =
                     opendash_core::builder_blocks::serialize_builder_document_to_blocks(doc)
             {

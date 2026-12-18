@@ -83,6 +83,32 @@
       "default": "underline"
     },
     {
+      "type": "radio_buttons",
+      "key": "tab_align",
+      "label": "Alignment",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ],
+      "default": "left"
+    },
+    {
+      "type": "boolean",
+      "key": "tab_wrap",
+      "label": "Wrap",
+      "default": false
+    },
+    {
       "type": "number",
       "key": "default_tab",
       "label": "Default Active Tab (1-based)",

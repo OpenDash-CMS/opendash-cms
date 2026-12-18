@@ -343,3 +343,75 @@ async fn entry_builder_enforces_body_min_edit_role_and_private_exposure_media_ac
     assert_eq!(pins.total_pins, 1);
     assert_eq!(pins.pins[0].source_kind, "content_entry");
 }
+
+#[tokio::test]
+async fn migrate_demo_entry_builder_docs_on_startup_preserves_editor_mode_and_drops_orphan_row() {
+    let db = sqlx::sqlite::SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect("sqlite::memory:")
+        .await
+        .unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
+
+    let doc: BuilderDocument = serde_json::from_value(json!({
+        "schema_version": 1,
+        "blocks": [{"id":"sec-1","block_id":"core/section","children":[{"id":"row-1","block_id":"core/row","children":[{"id":"col-1","block_id":"core/column","children":[
+            {"id":"hd-1","block_id":"core/heading","props":{"level":"h2","text":"Stale Builder Heading"}}
+        ]}]}]}]
+    }))
+    .unwrap();
+    let doc_json = String::from_utf8(doc.to_json().unwrap()).unwrap();
+
+    let page_id = sqlx::query(
+        "INSERT INTO content_entries(content_type_key, slug, title, values_json, publication_status, content_mode, locale, translation_group_id)
+         VALUES('page', 'editor-mode-page', 'Editor Page', '{\"body\":\"<p>Pure editor HTML</p>\"}', 'draft', 'editor', 'vi', 'eg-' || lower(hex(randomblob(8))))",
+    )
+    .execute(&db)
+    .await
+    .unwrap()
+    .last_insert_rowid();
+    sqlx::query("UPDATE content_entries SET publication_status = 'published' WHERE id = ?")
+        .bind(page_id)
+        .execute(&db)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO entry_builder_documents(entry_id, document_json, updated_at) VALUES(?, ?, datetime('now'))",
+    )
+    .bind(page_id)
+    .bind(&doc_json)
+    .execute(&db)
+    .await
+    .unwrap();
+
+    let migrated = migrate_demo_entry_builder_docs_on_startup(&db)
+        .await
+        .unwrap();
+    assert_eq!(migrated, 1);
+    assert_eq!(
+        migrate_demo_entry_builder_docs_on_startup(&db)
+            .await
+            .unwrap(),
+        0
+    );
+
+    let values_raw: String =
+        sqlx::query_scalar("SELECT values_json FROM content_entries WHERE id = ?")
+            .bind(page_id)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    let body = serde_json::from_str::<Value>(&values_raw).unwrap()["body"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert_eq!(body, "<p>Pure editor HTML</p>");
+
+    let orphan_left: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM entry_builder_documents WHERE entry_id = ?")
+            .bind(page_id)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(orphan_left, 0);
+}
