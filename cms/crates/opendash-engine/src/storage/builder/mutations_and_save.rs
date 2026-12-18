@@ -363,7 +363,9 @@ pub async fn migrate_demo_entry_builder_docs_on_startup(db: &SqlitePool) -> ApiR
         let parsed_doc = BuilderDocument::from_json(doc_json.as_bytes()).ok();
         let mut synced_doc = parsed_doc.clone();
         if !existing_has_blocks {
-            if content_mode == "editor" {
+            let has_explicit_editor_body =
+                content_mode == "editor" && values.get("body").and_then(Value::as_str).is_some();
+            if has_explicit_editor_body {
                 synced_doc = None;
             } else if let Some(doc) = parsed_doc.as_ref()
                 && let Ok(blocks) =
