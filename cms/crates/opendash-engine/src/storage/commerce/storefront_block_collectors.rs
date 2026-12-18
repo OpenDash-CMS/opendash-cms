@@ -7,6 +7,7 @@ use super::{ProductCatalogQuery, main_catalog_hydration::MainCatalogNodeSpec};
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct CategoryBlockQueryKey {
+    pub taxonomy: String,
     pub query_mode: String,
     pub include_ids: Vec<i64>,
     pub parent_only: bool,
@@ -29,6 +30,9 @@ pub(super) struct FilterBarTarget<'a> {
 #[derive(Default)]
 pub(super) struct CollectedCommerceTargets<'a> {
     pub needs_facets: bool,
+    pub needs_product_attrs: bool,
+    pub needs_variant_swatches: bool,
+    pub needs_product_field_attrs: bool,
     pub card_lists: BTreeSet<&'a str>,
     pub grid_nodes: Vec<(&'a str, ProductCatalogQuery)>,
     pub main_catalog_nodes: Vec<(&'a str, MainCatalogNodeSpec)>,
@@ -106,6 +110,17 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
         match node.block_id.as_str() {
             "core/product-filters" | "core/product-sort" | "core/product-active-filters" => {
                 out.needs_facets = true;
+            }
+            "core/product-attributes" => {
+                out.needs_product_attrs = true;
+            }
+            "core/product-variants" => {
+                out.needs_variant_swatches = true;
+            }
+            "core/product-field" => {
+                if props.get("source").and_then(Value::as_str) == Some("attribute") {
+                    out.needs_product_field_attrs = true;
+                }
             }
             "core/product-list" => {
                 let query_mode = opt_trim_str(props, "query_mode");
@@ -242,6 +257,11 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
                 out.review_nodes.push((explicit_pid, limit));
             }
             "core/product-categories" => {
+                let taxonomy = match opt_trim_str(props, "taxonomy").as_deref() {
+                    Some("product_brand") => "product_brand".to_owned(),
+                    Some("product_collection") => "product_collection".to_owned(),
+                    _ => "product_cat".to_owned(),
+                };
                 let query_mode = opt_trim_str(props, "query_mode")
                     .filter(|m| m == "manual")
                     .unwrap_or_else(|| "dynamic".to_owned());
@@ -262,6 +282,7 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
                 out.category_nodes.push(CategoryBlockTarget {
                     node_id: node.id.as_str(),
                     key: CategoryBlockQueryKey {
+                        taxonomy,
                         query_mode,
                         include_ids,
                         parent_only,

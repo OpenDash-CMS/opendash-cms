@@ -247,10 +247,14 @@ pub(super) fn render_product_categories_node(
 
     if cats.is_empty() {
         if is_preview {
-            let msg = if vi {
-                "Xem trước danh mục sản phẩm"
-            } else {
-                "Product Categories Preview"
+            let tax = str_map_prop(props, "taxonomy");
+            let msg = match (tax, vi) {
+                ("product_brand", true) => "Xem trước thương hiệu sản phẩm",
+                ("product_brand", false) => "Product Brands Preview",
+                ("product_collection", true) => "Xem trước bộ sưu tập",
+                ("product_collection", false) => "Product Collections Preview",
+                (_, true) => "Xem trước danh mục sản phẩm",
+                _ => "Product Categories Preview",
             };
             return format!(
                 "<div class=\"od-product-categories border border-dashed p-6 text-center opacity-70\">{msg}</div>"

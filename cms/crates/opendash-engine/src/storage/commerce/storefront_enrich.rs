@@ -240,16 +240,30 @@ pub(super) async fn resolve_product_urls_in_conn(
     url_map
 }
 
+pub(super) fn fallback_product_taxonomy_url(
+    taxonomy: &str,
+    slug: &str,
+    locale: &str,
+    default_locale: &str,
+) -> String {
+    let prefix = match taxonomy {
+        "product_brand" => "product-brand",
+        "product_collection" => "product-collection",
+        _ => "product-category",
+    };
+    if locale == default_locale {
+        format!("/{prefix}/{slug}")
+    } else {
+        format!("/{locale}/{prefix}/{slug}")
+    }
+}
+
 pub(super) fn fallback_product_category_url(
     slug: &str,
     locale: &str,
     default_locale: &str,
 ) -> String {
-    if locale == default_locale {
-        format!("/product-category/{slug}")
-    } else {
-        format!("/{locale}/product-category/{slug}")
-    }
+    fallback_product_taxonomy_url("product_cat", slug, locale, default_locale)
 }
 
 /// Enriches product card summaries in two grouped queries plus one batched permalink lookup (0 N+1).

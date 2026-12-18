@@ -11,6 +11,28 @@
       "key": "label",
       "label": "Label",
       "max_chars": 64
+    },
+    {
+      "type": "select",
+      "key": "display_style",
+      "label": "Display Style",
+      "default": "pills",
+      "options": [
+        { "value": "pills", "label": "Option Pills" },
+        { "value": "select", "label": "Dropdown Select" }
+      ]
+    },
+    {
+      "type": "boolean",
+      "key": "show_swatches",
+      "label": "Show Color Swatches",
+      "default": true,
+      "conditions": [[{"field": "display_style", "op": "eq", "value": "pills"}]]
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["padding"]
     }
   ],
   "requires_context": [

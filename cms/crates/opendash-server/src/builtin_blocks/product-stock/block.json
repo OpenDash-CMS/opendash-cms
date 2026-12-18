@@ -11,6 +11,11 @@
       "key": "show_sku",
       "label": "Show SKU",
       "default": true
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["padding"]
     }
   ],
   "requires_context": [

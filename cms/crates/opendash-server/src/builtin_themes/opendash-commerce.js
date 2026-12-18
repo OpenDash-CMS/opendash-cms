@@ -3368,15 +3368,48 @@
       var form = root.querySelector("form");
       if (!form) return;
       var selector = form.querySelector("select[name=variant_id]");
-      var buttons = form.querySelectorAll("button[type=submit]");
-      var preview = Array.from(buttons).every(function (b) { return b.disabled; });
+      var submitBtns = form.querySelectorAll("button[type=submit]");
+      var actionBtns = form.querySelectorAll("button[type=submit], button[data-od-buy-now]");
+      var preview = submitBtns.length > 0 && Array.from(submitBtns).every(function (b) { return b.disabled; });
       var output = form.querySelector("output");
       var pending = false;
+      function syncCardPills(option) {
+        var pills = form.querySelectorAll("[data-od-card-opt-idx]");
+        if (!pills.length || !selector) return;
+        var cur = [
+          (option && option.dataset.opt1) || "",
+          (option && option.dataset.opt2) || "",
+          (option && option.dataset.opt3) || ""
+        ];
+        var optsArr = Array.from(selector.options);
+        pills.forEach(function (btn) {
+          var idx = parseInt(btn.getAttribute("data-od-card-opt-idx") || "0", 10);
+          var val = btn.getAttribute("data-od-card-opt-val") || "";
+          var active = cur[idx] === val;
+          var key = "opt" + String(idx + 1);
+          var avail = optsArr.some(function (o) {
+            if (o.disabled || (o.dataset[key] || "") !== val) return false;
+            for (var i = 0; i < 3; i++) {
+              var k2 = "opt" + String(i + 1);
+              if (i !== idx && cur[i] && (o.dataset[k2] || "") !== cur[i]) return false;
+            }
+            return true;
+          });
+          btn.setAttribute("aria-pressed", active ? "true" : "false");
+          btn.classList.toggle("od-opt-active", active);
+          btn.classList.toggle("od-opt-unavailable", !avail);
+          btn.setAttribute("aria-disabled", avail ? "false" : "true");
+        });
+      }
       function update(userInitiated) {
         var option = selector && selector.selectedOptions[0];
         var disabled = preview || pending || (selector && (!option || option.disabled));
-        buttons.forEach(function (b) { b.disabled = Boolean(disabled); });
-        if (!option) return;
+        actionBtns.forEach(function (b) { b.disabled = Boolean(disabled); });
+        if (!option) {
+          syncCardPills(null);
+          return;
+        }
+        syncCardPills(option);
         root.querySelectorAll("[data-od-condition]").forEach(function (el) {
           var match = el.dataset.odCondition === "on_sale" ? option.dataset.sale === "true" : !option.disabled;
           el.hidden = match === (el.dataset.negate === "true");
@@ -3384,14 +3417,18 @@
         root.querySelectorAll("[data-od-field-values]").forEach(function (el) {
           el.textContent = JSON.parse(el.dataset.odFieldValues)[option.value] || "";
         });
-        ["price", "compare", "sku"].forEach(function (key) {
+        ["price", "compare", "discount", "sku"].forEach(function (key) {
           root.querySelectorAll("[data-od-card-" + key + "]").forEach(function (el) {
-            el.textContent = option.dataset[key] || "";
+            var txt = option.dataset[key] || "";
+            el.textContent = txt;
+            if (key === "compare" || key === "discount") el.hidden = !txt;
           });
         });
         root.querySelectorAll("[data-od-card-stock]").forEach(function (el) {
           el.textContent = option.disabled ? el.dataset.off : el.dataset.on;
         });
+        var wlToggle = root.querySelector("[data-od-wishlist-toggle]");
+        if (wlToggle) wlToggle.setAttribute("data-variant-id", option.value);
         if (userInitiated) {
           root.querySelectorAll("[data-od-card-image],[data-od-gallery-main]").forEach(function (img) {
             if (!img.dataset.initialImage) img.dataset.initialImage = img.src;
@@ -3399,27 +3436,80 @@
           });
         }
       }
-      if (selector) selector.addEventListener("change", function () { update(true); });
-      update(false);
-      form.addEventListener("submit", async function (event) {
-        event.preventDefault();
+      async function submitCardCart(redirectCheckout) {
         if (pending || preview || !form.elements.variant_id) return;
         pending = true;
         update(false);
         try {
           var cart = await apiJson("/api/public/commerce/cart/items", {
             method: "POST", body: JSON.stringify({
-              variant_id: Number(form.elements.variant_id.value), qty: Number(form.elements.qty.value)
+              variant_id: Number(form.elements.variant_id.value),
+              qty: Number((form.elements.qty && form.elements.qty.value) || 1)
             })
           });
           window.dispatchEvent(new CustomEvent("od:cart-updated", {detail: cart}));
-          output.textContent = lbl("added_to_cart", "Added to cart");
+          if (redirectCheckout) {
+            window.location.assign(safeUrlOr(shellCfg.checkout_url, "/checkout"));
+            return;
+          }
+          if (output) output.textContent = lbl("added_to_cart", "Added to cart");
         } catch (err) {
-          output.textContent = err.message;
+          if (output) output.textContent = err.message;
         } finally {
           pending = false;
           update(false);
         }
+      }
+      if (selector) selector.addEventListener("change", function () { update(true); });
+      form.addEventListener("click", function (ev) {
+        var optBtn = ev.target.closest("[data-od-card-opt-idx]");
+        if (optBtn && selector) {
+          var idx = parseInt(optBtn.getAttribute("data-od-card-opt-idx") || "0", 10);
+          var val = optBtn.getAttribute("data-od-card-opt-val") || "";
+          var curOpt = selector.selectedOptions[0];
+          var cur = [
+            (curOpt && curOpt.dataset.opt1) || "",
+            (curOpt && curOpt.dataset.opt2) || "",
+            (curOpt && curOpt.dataset.opt3) || ""
+          ];
+          cur[idx] = val;
+          var optsArr = Array.from(selector.options);
+          var match = optsArr.find(function (o) {
+            return (o.dataset.opt1 || "") === cur[0]
+              && (o.dataset.opt2 || "") === cur[1]
+              && (o.dataset.opt3 || "") === cur[2];
+          }) || optsArr.find(function (o) {
+            return !o.disabled && (o.dataset["opt" + String(idx + 1)] || "") === val;
+          }) || optsArr.find(function (o) {
+            return (o.dataset["opt" + String(idx + 1)] || "") === val;
+          });
+          if (match) {
+            selector.value = match.value;
+            update(true);
+          }
+          return;
+        }
+        var stepBtn = ev.target.closest("[data-od-qty-step]");
+        if (stepBtn) {
+          var delta = parseInt(stepBtn.getAttribute("data-od-qty-step") || "0", 10);
+          var qtyEl = form.querySelector("input[name=qty]");
+          if (qtyEl) {
+            var maxVal = parseInt(qtyEl.max || "999", 10) || 999;
+            var next = Math.max(1, Math.min(maxVal, (parseInt(qtyEl.value || "1", 10) || 1) + delta));
+            qtyEl.value = String(next);
+          }
+          return;
+        }
+        var buyNowBtn = ev.target.closest("[data-od-buy-now]");
+        if (buyNowBtn) {
+          ev.preventDefault();
+          submitCardCart(true);
+        }
+      });
+      update(false);
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        submitCardCart(false);
       });
     });
     document.querySelectorAll("[data-od-buy-box]").forEach(initBuyBox);

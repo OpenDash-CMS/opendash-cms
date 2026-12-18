@@ -5,6 +5,7 @@ mod facets;
 mod gallery;
 mod product_card;
 mod product_context;
+mod product_context_controls;
 mod product_list;
 mod wishlist_widgets;
 
@@ -19,6 +20,7 @@ use super::{
 };
 use crate::{
     content_render::EntryView,
+    error::ApiResult,
     storage::{
         builder::BuilderRenderContext,
         commerce::{ProductSummaryView, ProductView, PublicProductReviewsPage},
@@ -240,8 +242,8 @@ pub fn render_default_single_product_section(
             ),
         );
     }
-    if !related_products.is_empty() {
-        out.push_str(&product_list::render_product_collection(
+    if !related_products.is_empty()
+        && let Ok(rel_html) = product_list::render_product_collection(
             related_products,
             product_list::CollectionRenderOpts {
                 heading: related_lbl,
@@ -265,7 +267,10 @@ pub fn render_default_single_product_section(
                 vi,
                 slide_item: false,
             },
-        ));
+            &mut RenderBudget::default(),
+        )
+    {
+        out.push_str(&rel_html);
     }
     out
 }
@@ -277,61 +282,59 @@ pub(super) fn render_commerce_block(
     is_preview: bool,
     budget: &mut RenderBudget,
     scope: &str,
-) -> Option<String> {
+) -> ApiResult<Option<String>> {
     let vi = opendash_core::commerce::is_vi_locale(&state.locale);
     match node.block_id.as_str() {
         "core/product-filters" | "core/product-sort" | "core/product-active-filters" => {
-            Some(facets::render(state, node, is_preview, vi))
+            Ok(Some(facets::render(state, node, is_preview, vi)))
         }
-        "core/product-card" => Some(
-            resolve_target_product(state, node, context)
-                .filter(|p| p.locale == state.locale)
-                .map(|p| product_context::render(state, scope, node, &p, vi, is_preview))
-                .unwrap_or_else(|| {
-                    if is_preview {
-                        "Product context required".into()
-                    } else {
-                        String::new()
-                    }
-                }),
-        ),
-        "core/product-list" => Some(product_list::render_product_list_node(
+        "core/product-card" => Ok(Some(
+            match resolve_target_product(state, node, context).filter(|p| p.locale == state.locale)
+            {
+                Some(p) => {
+                    product_context::render(state, scope, node, &p, vi, is_preview, false, budget)?
+                }
+                None if is_preview => "Product context required".into(),
+                None => String::new(),
+            },
+        )),
+        "core/product-list" => Ok(Some(product_list::render_product_list_node(
             scope, state, node, context, is_preview, budget, vi,
-        )),
-        "core/related-products" => Some(product_list::render_related_products_node(
-            scope, state, node, is_preview, vi,
-        )),
-        "core/product-gallery" => Some(gallery::render_product_gallery_node(
+        )?)),
+        "core/related-products" => Ok(Some(product_list::render_related_products_node(
+            scope, state, node, is_preview, budget, vi,
+        )?)),
+        "core/product-gallery" => Ok(Some(gallery::render_product_gallery_node(
             state, node, context, is_preview, vi,
-        )),
-        "core/product-buy-box" => Some(buy_box::render_product_buy_box_node(
+        ))),
+        "core/product-buy-box" => Ok(Some(buy_box::render_product_buy_box_node(
             state, node, context, is_preview, vi,
-        )),
+        ))),
         "core/product-reviews" => {
             let entry_ctx = context
                 .and_then(|c| c.template_data)
                 .and_then(|td| td.entry)
                 .map(|e| (e.id, e.type_key == "product" || e.product.is_some()));
-            Some(render_product_reviews_node(
+            Ok(Some(render_product_reviews_node(
                 state, node, entry_ctx, is_preview, vi,
-            ))
+            )))
         }
-        "core/cart-badge" => Some(cart_widgets::render_cart_badge_node(
+        "core/cart-badge" => Ok(Some(cart_widgets::render_cart_badge_node(
             state, node, context, vi,
-        )),
-        "core/wishlist-badge" => Some(wishlist_widgets::render_wishlist_badge_node(
+        ))),
+        "core/wishlist-badge" => Ok(Some(wishlist_widgets::render_wishlist_badge_node(
             state, node, vi,
-        )),
-        "core/mini-cart" => Some(cart_widgets::render_mini_cart_node(
+        ))),
+        "core/mini-cart" => Ok(Some(cart_widgets::render_mini_cart_node(
             scope, state, node, context, vi,
-        )),
-        "core/product-categories" => Some(categories_search::render_product_categories_node(
+        ))),
+        "core/product-categories" => Ok(Some(categories_search::render_product_categories_node(
             state, node, is_preview, vi,
-        )),
-        "core/product-search" => Some(categories_search::render_product_search_node(
+        ))),
+        "core/product-search" => Ok(Some(categories_search::render_product_search_node(
             state, node, vi,
-        )),
-        _ => None,
+        ))),
+        _ => Ok(None),
     }
 }
 
@@ -375,7 +378,9 @@ mod tests {
             &[],
             product_list::CollectionRenderOpts::default(),
             empty_opts,
-        );
+            &mut RenderBudget::default(),
+        )
+        .unwrap();
         assert!(en_empty.contains("No products found."));
         let vi_opts = product_card::ProductCardOptions {
             vi: true,
@@ -385,7 +390,9 @@ mod tests {
             &[],
             product_list::CollectionRenderOpts::default(),
             vi_opts,
-        );
+            &mut RenderBudget::default(),
+        )
+        .unwrap();
         assert!(vi_empty.contains("Chưa có sản phẩm nào."));
     }
 }

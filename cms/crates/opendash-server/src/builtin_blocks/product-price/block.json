@@ -11,6 +11,29 @@
       "key": "label",
       "label": "Label",
       "max_chars": 64
+    },
+    {
+      "type": "boolean",
+      "key": "show_compare_at",
+      "label": "Show Compare-at Price",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "show_discount_badge",
+      "label": "Show Discount Badge",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "show_flash_sale",
+      "label": "Show Flash Sale Badge",
+      "default": true
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["padding"]
     }
   ],
   "requires_context": [

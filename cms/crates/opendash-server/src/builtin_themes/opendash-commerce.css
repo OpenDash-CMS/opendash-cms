@@ -903,3 +903,15 @@ dialog.od-filter-drawer-dialog[open] {
     display: inline-flex;
   }
 }
+
+/* Composable Product Card Controls */
+.od-card-qty-btn {
+  min-width: 2rem;
+  min-height: 2rem;
+  cursor: pointer;
+}
+
+.od-product-attrs > div {
+  padding-block: 0.2rem;
+  border-bottom: 1px solid var(--od-token-color-border);
+}
