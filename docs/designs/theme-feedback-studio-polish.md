@@ -282,7 +282,9 @@ Inspecting `origin/main` (`3f7f2bc4`) directly:
 | `cms/crates/opendash-server/src/builtin_themes/opendash-tailwind.css` | S03 | Rebuilt public Tailwind CSS bundle. |
 | `cms/crates/opendash-server/src/builtin_themes/opendash-tailwind-runtime.js` | S03 | Rebuilt Studio/runtime Tailwind JS compiler bundle. |
 | `cms/crates/opendash-engine/src/page/tests/m6_s05_tests/v3_blocks_test.rs` | S03 | Unit tests for `core/tabs` alignment, wrap, and built Tailwind CSS rules. |
-| `cms/crates/opendash-server/tests/ops/blueprint_apply.rs` | S02 | Integration test for `builder_blocks -> fields.body` mode switch + restart cleanup. |
+| `cms/crates/opendash-engine/src/storage/builder/tests/tests.rs` | S02 | Unit test for `migrate_demo_entry_builder_docs_on_startup` preserving `editor` mode & dropping orphan rows. |
+| `cms/crates/opendash-engine/src/storage/commerce/storefront_enrich/url_tests.rs` | S02 | Unit test for `summarize_variant_pricing` across unequal, equal, invalid, and empty variants. |
+| `cms/crates/opendash-server/tests/ops/blueprint_apply.rs` | S02 | Integration test for `builder_blocks -> fields.body` mode switch. |
 | `cms/crates/opendash-server/tests/commerce/storefront_and_blocks.rs` | S01, S02 | Integration tests for `/shop` logo + `menus_by_key`, and multi-variant `compare_at` / `discount_percent`. |
 
 ### Verification Plan
