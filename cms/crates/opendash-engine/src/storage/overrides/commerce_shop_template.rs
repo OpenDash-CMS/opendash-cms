@@ -324,6 +324,40 @@ pub async fn render_public_commerce_shop_root(
     let url_policy =
         active_theme_url_policy_in_conn(&mut tx, Some(active), Some(target_key), None, None)
             .await?;
+    let mut scan_acc = SurfaceScanAcc::default();
+    let scan_stack = vec![target_key.to_owned()];
+    if let Some(doc) = doc_ref {
+        inspect_db_document_surfaces_in_tx(
+            &mut tx,
+            doc,
+            0,
+            &scan_stack,
+            Some(active),
+            &url_policy,
+            &catalog,
+            &mut scan_acc,
+        )
+        .await?;
+    }
+    inspect_theme_root_parts_in_tx(
+        &mut tx,
+        target_key,
+        shell_source,
+        &scan_stack,
+        Some(active),
+        &url_policy,
+        &catalog,
+        &mut scan_acc,
+    )
+    .await?;
+    let menus_by_key = resolve_scanned_menu_keys_in_tx(
+        &mut tx,
+        &scan_acc,
+        Some(shop_path),
+        &effective_locale,
+        menus.len(),
+    )
+    .await?;
     let domain = active
         .manifest
         .text_domain
@@ -337,12 +371,17 @@ pub async fn render_public_commerce_shop_root(
     }
     let fmt_cfg = template_sec::RenderFormattingConfig {
         timezone: state.timezone.clone(),
+        date_format: state.date_format.clone(),
+        time_format: state.time_format.clone(),
         l10n_locale: Some(effective_locale.clone()),
         l10n_domain: Some(domain),
         l10n_catalogs,
-        ..Default::default()
     };
     let (_, html_policy) = settings::load_runtime_policies_in_conn(&mut *tx).await?;
+    let mut merged_menus = menus.clone();
+    for (k, v) in &menus_by_key {
+        merged_menus.entry(k.clone()).or_insert_with(|| v.clone());
+    }
     let query_bridge: Arc<dyn template_sec::TemplateQueryExecutor> =
         crate::storage::template_queries::TemplateQueryBridge::new(
             db.clone(),
@@ -350,15 +389,17 @@ pub async fn render_public_commerce_shop_root(
             false,
             Some(active.manifest.theme_id.clone()),
             Some(shop_path.to_owned()),
-            menus,
+            &merged_menus,
             &state.options,
             &state.site_options,
             html_policy.unwrap_or_default(),
         );
-    let menus_by_key = BTreeMap::new();
+    let site_logo = site_opts
+        .get("site_logo")
+        .and_then(crate::content_render::HydratedMedia::from_value);
     let td = TemplateRenderData {
         site: site_ctx,
-        site_logo: None,
+        site_logo: site_logo.as_ref(),
         locale: locale_render_ctx,
         menus_by_slot: menus,
         menus_by_key: &menus_by_key,

@@ -243,6 +243,32 @@ pub(in crate::storage) async fn inspect_theme_root_in_tx(
     };
     // Source-only traversal removes the main boundary, whose typed slot was
     // already inspected above, and follows only explicitly authored parts.
+    inspect_theme_root_parts_in_tx(
+        tx,
+        target_key,
+        raw_for_shell,
+        &stack,
+        active,
+        url_policy,
+        schemas,
+        acc,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(in crate::storage) async fn inspect_theme_root_parts_in_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    target_key: &str,
+    raw_for_shell: &str,
+    stack: &[String],
+    active: Option<&ActiveTheme>,
+    url_policy: &template_sec::ThemeUrlPolicy,
+    schemas: &opendash_core::registry::RegistryCatalog<
+        opendash_core::block_schema::RegisteredBlockSchema,
+    >,
+    acc: &mut SurfaceScanAcc,
+) -> ApiResult<()> {
     let shell = crate::document::prepare_full_document_source_for_template(raw_for_shell)
         .map_err(ApiError::bad_request)?
         .replace("{{ od_content() }}", "");
@@ -256,7 +282,7 @@ pub(in crate::storage) async fn inspect_theme_root_in_tx(
     )
     .map_err(ApiError::bad_request)?
     {
-        inspect_part_slot_in_tx(tx, &key, 1, &stack, active, url_policy, schemas, acc).await?;
+        inspect_part_slot_in_tx(tx, &key, 1, stack, active, url_policy, schemas, acc).await?;
     }
     acc.merge_theme_source_requirements(&shell);
     // Authored HTML can read arbitrary entry fields/projections through loop
@@ -264,6 +290,68 @@ pub(in crate::storage) async fn inspect_theme_root_in_tx(
     // as for ordinary HTML parts, rather than relying only on native-node usage.
     acc.loop_projection = opendash_core::builder::LoopProjection::all();
     Ok(())
+}
+
+pub(in crate::storage) async fn resolve_scanned_menu_keys_in_tx(
+    conn: &mut sqlx::SqliteConnection,
+    acc: &SurfaceScanAcc,
+    route_path: Option<&str>,
+    locale: &str,
+    existing_slot_count: usize,
+) -> ApiResult<BTreeMap<String, crate::storage::menu::MenuViewModel>> {
+    if acc.requested_menu_keys.is_empty() {
+        return Ok(BTreeMap::new());
+    }
+    let keys: Vec<String> = acc.requested_menu_keys.iter().cloned().collect();
+    crate::storage::menu::resolve_menus_by_keys_for_path_in_tx(
+        conn,
+        &keys,
+        route_path,
+        Some(locale),
+        existing_slot_count,
+    )
+    .await
+}
+
+pub async fn resolve_theme_root_menus_by_key_for_path(
+    db: &SqlitePool,
+    target_key: &str,
+    source: &str,
+    active: Option<&ActiveTheme>,
+    route_path: Option<&str>,
+    locale: Option<&str>,
+    existing_slot_count: usize,
+) -> ApiResult<BTreeMap<String, crate::storage::menu::MenuViewModel>> {
+    if active.is_none() {
+        return Ok(BTreeMap::new());
+    }
+    let mut tx = db.begin().await?;
+    let effective_locale = settings::resolve_requested_locale_in_conn(&mut tx, locale).await?;
+    let url_policy =
+        active_theme_url_policy_in_conn(&mut tx, active, Some(target_key), None, None).await?;
+    let mut schemas = crate::storage::page::load_unified_block_catalog_in_conn(&mut *tx).await?;
+    overlay_preview_theme_catalog(&mut schemas, active);
+    let mut acc = SurfaceScanAcc::default();
+    inspect_theme_root_in_tx(
+        &mut tx,
+        target_key,
+        source,
+        active,
+        &url_policy,
+        &schemas,
+        &mut acc,
+    )
+    .await?;
+    let out = resolve_scanned_menu_keys_in_tx(
+        &mut tx,
+        &acc,
+        route_path,
+        &effective_locale,
+        existing_slot_count,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(out)
 }
 
 #[cfg(test)]
