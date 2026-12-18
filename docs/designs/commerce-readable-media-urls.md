@@ -1,7 +1,7 @@
 # URL Ảnh Dễ Đọc Cho Commerce, Blueprint & Admin (`commerce-readable-media-urls`)
 
 - **Document ID:** `commerce-readable-media-urls`
-- **Status:** Approved
+- **Status:** Implemented
 - **Approved By:** Owner
 - **Approval Evidence:** Owner approval in session chat (2026-12-18: "duyệt")
 - **Goldfish Review:** Round 1 (`egm-structural` + `egm-codebase-details` · 2026-12-18 · baseline `b044a6cc`) — `1` Blocker, `5` Majors, `2` Minors, `4` Nits resolved in spec.
