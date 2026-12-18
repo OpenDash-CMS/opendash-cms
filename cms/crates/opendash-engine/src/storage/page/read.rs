@@ -90,6 +90,9 @@ pub(in crate::storage) const COMMERCE_BLOCKS: &[&str] = &[
     "core/mini-cart",
     "core/related-products",
     "core/product-reviews",
+    "core/recently-viewed-products",
+    "core/free-shipping-progress",
+    "core/flash-sale",
 ];
 
 pub async fn load_declared_blocks_in_conn(

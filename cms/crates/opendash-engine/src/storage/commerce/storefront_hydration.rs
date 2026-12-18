@@ -259,13 +259,9 @@ pub async fn query_public_product_categories_for_taxonomy_in_conn(
             if include_ids.is_empty() {
                 return Ok(Vec::new());
             }
-            let resolved_ids = resolve_commerce_term_ids_for_locale_in_conn(
-                conn,
-                include_ids,
-                taxonomy,
-                locale,
-            )
-            .await?;
+            let resolved_ids =
+                resolve_commerce_term_ids_for_locale_in_conn(conn, include_ids, taxonomy, locale)
+                    .await?;
             if resolved_ids.is_empty() {
                 return Ok(Vec::new());
             }
@@ -379,6 +375,9 @@ pub struct BuilderCommerceHydration {
     pub public_attributes: BTreeMap<(i64, i64, String), Vec<String>>,
     pub product_attr_rows: BTreeMap<i64, Vec<super::ProductAttributeRow>>,
     pub variant_swatches: super::campaign_blocks::VariantSwatchMap,
+    pub free_shipping_threshold_minor: Option<i64>,
+    pub free_shipping_currency: Option<opendash_core::commerce::CurrencyConfig>,
+    pub flash_sale_blocks: BTreeMap<String, Option<super::campaign_blocks::FlashSaleBlockView>>,
     pub facets: Vec<Value>,
     pub grids: BTreeMap<String, Vec<ProductSummaryView>>,
     pub filter_bars: BTreeMap<String, crate::content_render::ArchiveTaxonomyFilterBar>,
@@ -565,7 +564,9 @@ pub async fn hydrate_commerce_blocks_in_conn(
     super::campaign_blocks::hydrate_extras_in_conn(
         conn,
         locale,
+        &commerce_settings.currency,
         current_entry_id,
+        is_preview,
         &targets,
         out,
     )

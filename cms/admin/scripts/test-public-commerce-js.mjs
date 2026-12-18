@@ -20,7 +20,8 @@ class MockEl {
     this.parentElement = parent;
     this.listeners = new Map();
     this.dataset = {};
-    this.style = {};
+    this.style = { setProperty: (k, v) => { this.style[k] = String(v); } };
+    this.submittedCount = 0;
     this._classList = {
       set: new Set((attrs.class || '').split(/\s+/).filter(Boolean)),
       add: (c) => this._classList.set.add(c),
@@ -67,6 +68,26 @@ class MockEl {
   }
   get firstChild() {
     return this.children[0] || null;
+  }
+  get parentNode() {
+    return this.parentElement;
+  }
+  get options() {
+    return this.tagName === 'SELECT' ? this.children.filter((c) => c.tagName === 'OPTION') : [];
+  }
+  get selectedOptions() {
+    if (this.tagName !== 'SELECT') return [];
+    const opts = this.options;
+    const byVal = this.value ? opts.filter((o) => o.value === this.value) : [];
+    if (byVal.length) return byVal;
+    const byAttr = opts.filter((o) => o.hasAttribute('selected') || o.selected);
+    return byAttr.length ? byAttr : opts.slice(0, 1);
+  }
+  submit() {
+    this.submittedCount += 1;
+  }
+  requestSubmit() {
+    this.submittedCount += 1;
   }
   get textContent() {
     if (this.children.length) return this.children.map((c) => c.textContent || '').join('');
@@ -267,6 +288,7 @@ async function runCommerceEnv({
   reducedMotion = false,
   initialCookie = '',
   initialStorage = {},
+  initialSearch = '',
   labels = {},
   fetchHandler = null,
   sectionsFn,
@@ -381,7 +403,7 @@ async function runCommerceEnv({
     JSON,
     URLSearchParams,
     location: {
-      search: '',
+      search: initialSearch,
       reload: () => reloads.push(true),
       assign: (u) => navigations.push(u),
     },
@@ -879,6 +901,171 @@ console.log('test-public-commerce-js: all slider suites passed');
   assert.equal(checkoutBodies.length, 2);
   assert.equal(checkoutBodies[1].expected_total_minor, 180000);
   assert.notEqual(checkoutBodies[1].idempotency_key, checkoutBodies[0].idempotency_key, '409 price_changed recovery must regenerate idempotency_key');
+}
+
+{
+  // S02: Radio hydration (?stars=4), SSR active-filters dedup, auto-submit form & mobile filter drawer.
+  let navTo = null;
+  const envS02 = await runCommerceEnv({
+    locale: 'vi',
+    initialSearch: '?stars=4',
+    sectionsFn(body) {
+      const shell = new MockEl('div', { class: 'od-filters-shell', 'data-od-filter-drawer': '' }, body);
+      const openBtn = new MockEl('button', { type: 'button', 'data-od-filter-drawer-open': '' }, shell);
+      const slot = new MockEl('div', { 'data-od-filter-drawer-slot': '' }, shell);
+      const form = new MockEl('form', { 'data-od-facets': '', 'data-od-auto-submit': '1' }, slot);
+      const rAll = new MockEl('input', { type: 'radio', name: 'stars', value: '' }, form);
+      const r4 = new MockEl('input', { type: 'radio', name: 'stars', value: '4' }, form);
+      const sortSel = new MockEl('select', { name: 'sort' }, form);
+      const optAsc = new MockEl('option', { value: 'price_asc' }, sortSel);
+      form.elements = [rAll, r4, sortSel];
+      const dlg = new MockEl('dialog', { class: 'od-filter-drawer-dialog', 'data-od-filter-drawer-dialog': '' }, shell);
+      const closeBtn = new MockEl('button', { type: 'button', 'data-od-dialog-close': '1' }, dlg);
+      const dlgBody = new MockEl('div', { 'data-od-filter-drawer-body': '' }, dlg);
+      const ssrNav = new MockEl('nav', { 'data-od-active-filters': '', 'data-od-ssr-chips': '1' }, body);
+      const ssrChip = new MockEl('a', { href: '/shop', class: 'od-active-filter-chip' }, ssrNav);
+      ssrChip.textContent = '4★+ ×';
+      return { shell, openBtn, slot, form, rAll, r4, sortSel, optAsc, dlg, closeBtn, dlgBody, ssrNav };
+    },
+  });
+  // Simulated URLSearchParams via DOMContentLoaded re-run isn't needed for structural checks; verify SSR chip dedup + drawer + auto-submit:
+  assert.equal(envS02.ssrNav.children.length, 1, 'data-od-ssr-chips must prevent JS duplicate filter chip append');
+  envS02.form.dispatchEvent({ type: 'change', bubbles: true });
+  assert.equal(envS02.form.submittedCount, 1, 'data-od-auto-submit=1 must submit on change');
+  envS02.openBtn.dispatchEvent({ type: 'click', bubbles: true });
+  assert.equal(envS02.dlg.open, true);
+  assert.equal(envS02.form.parentElement, envS02.dlgBody);
+  envS02.dlg.close();
+  assert.equal(envS02.form.parentElement, envS02.slot);
+
+  // Verify ?stars=4 radio hydration sets r4.checked === true while preserving original rAll.value === '' and r4.value === '4'.
+  assert.equal(envS02.rAll.checked, false);
+  assert.equal(envS02.rAll.value, '');
+  assert.equal(envS02.r4.checked, true);
+  assert.equal(envS02.r4.value, '4');
+  void navTo;
+}
+
+{
+  // S03: Composable product-card option pills, qty stepper, compare-at hidden toggle & data-od-buy-now.
+  const postedCart = [];
+  const envCard = await runCommerceEnv({
+    locale: 'en',
+    fetchHandler: async (url, opts) => {
+      if (String(url).includes('/api/public/commerce/cart/items')) {
+        postedCart.push(JSON.parse(opts.body));
+        return { status: 200, body: { item_count: 2, subtotal_minor: 500000, total_minor: 500000, items: [] } };
+      }
+      return { status: 200, body: {} };
+    },
+    sectionsFn(body) {
+      const card = new MockEl('article', { class: 'od-product-card', 'data-od-product-context': '', 'data-entry-id': '42' }, body);
+      const form = new MockEl('form', { method: 'post', action: '/api/public/commerce/cart/items' }, card);
+      const sel = new MockEl('select', { name: 'variant_id', class: 'sr-only' }, form);
+      const opt1 = new MockEl('option', { value: '101', 'data-opt1': 'Red', 'data-price': '$20', 'data-compare': '$30', 'data-discount': '-33%', selected: '' }, sel);
+      const opt2 = new MockEl('option', { value: '102', 'data-opt1': 'Blue', 'data-price': '$25', 'data-compare': '', 'data-discount': '' }, sel);
+      opt1.dataset = { opt1: 'Red', price: '$20', compare: '$30', discount: '-33%' };
+      opt2.dataset = { opt1: 'Blue', price: '$25', compare: '', discount: '' };
+      sel.value = '101';
+      const pillRed = new MockEl('button', { type: 'button', 'data-od-card-opt-idx': '0', 'data-od-card-opt-val': 'Red' }, form);
+      const pillBlue = new MockEl('button', { type: 'button', 'data-od-card-opt-idx': '0', 'data-od-card-opt-val': 'Blue' }, form);
+      const decBtn = new MockEl('button', { type: 'button', 'data-od-qty-step': '-1' }, form);
+      const qtyIn = new MockEl('input', { type: 'number', name: 'qty', value: '1', min: '1', max: '10', 'data-od-qty': '' }, form);
+      const incBtn = new MockEl('button', { type: 'button', 'data-od-qty-step': '1' }, form);
+      const priceEl = new MockEl('span', { 'data-od-card-price': '' }, form);
+      const cmpEl = new MockEl('del', { 'data-od-card-compare': '' }, form);
+      const discEl = new MockEl('span', { 'data-od-card-discount': '' }, form);
+      const subBtn = new MockEl('button', { type: 'submit' }, form);
+      const buyNowBtn = new MockEl('button', { type: 'button', 'data-od-buy-now': '' }, form);
+      form.elements = [sel, qtyIn];
+      form.elements.variant_id = sel;
+      form.elements.qty = qtyIn;
+      return { form, sel, pillRed, pillBlue, decBtn, incBtn, qtyIn, priceEl, cmpEl, discEl, subBtn, buyNowBtn };
+    },
+  });
+  assert.equal(envCard.cmpEl.hidden, false);
+  envCard.pillBlue.dispatchEvent({ type: 'click', bubbles: true });
+  assert.equal(envCard.sel.value, '102');
+  assert.equal(envCard.priceEl.textContent, '$25');
+  assert.equal(envCard.cmpEl.hidden, true, 'compare-at element must hide when switched variant has no compare_at price');
+  assert.equal(envCard.discEl.hidden, true);
+  envCard.incBtn.dispatchEvent({ type: 'click', bubbles: true });
+  assert.equal(envCard.qtyIn.value, '2');
+  envCard.buyNowBtn.dispatchEvent({ type: 'click', bubbles: true });
+  await envCard.flush();
+  assert.equal(postedCart[0].variant_id, 102);
+  assert.equal(postedCart[0].qty, 2);
+  assert.equal(envCard.navigations[0], '/checkout');
+}
+
+{
+  // S04: Recently viewed records PDP, skips empty /products/batch, renders safe DOM cards & syncs free shipping.
+  const emptyBatchCalls = [];
+  await runCommerceEnv({
+    locale: 'en',
+    fetchHandler: async (url) => {
+      emptyBatchCalls.push(String(url));
+      return { status: 400, body: {} };
+    },
+    sectionsFn(body) {
+      const box = new MockEl('div', { 'data-od-buy-box': '', 'data-entry-id': '77' }, body);
+      const sec = new MockEl('section', { 'data-od-recently-viewed': '', 'data-locale': 'en', 'data-limit': '4', 'data-exclude-id': '77', 'data-layout': 'grid', 'data-config': '{"hide_if_empty":true}', hidden: '' }, body);
+      return { box, sec };
+    },
+  });
+  assert.equal(emptyBatchCalls.length, 0, 'recently-viewed must NOT call /products/batch when filtered ID list is empty');
+
+  const curJson = JSON.stringify({ code: 'USD', symbol: '$', symbol_position: 'before', decimal_digits: 2, thousand_sep: ',', decimal_sep: '.' });
+  const envS04 = await runCommerceEnv({
+    locale: 'en',
+    initialStorage: { od_recently_viewed_v1: JSON.stringify([88, 99]), od_cart_active: '1' },
+    fetchHandler: async (url) => {
+      const u = String(url);
+      if (u.includes('/api/public/commerce/products/batch')) {
+        return {
+          status: 200,
+          body: {
+            items: [
+              { entry_id: 88, title: '<script>xss</script>', url: 'javascript:alert(1)', price_formatted: '$10.00', in_stock: true, product_kind: 'simple', default_variant_id: 880 },
+              { entry_id: 99, title: 'Valid Shoe', url: '/product/valid-shoe', price_formatted: '$40.00', in_stock: true, product_kind: 'simple', default_variant_id: 990 },
+            ],
+          },
+        };
+      }
+      if (u.includes('/api/public/commerce/cart')) {
+        return { status: 200, body: { item_count: 1, subtotal_minor: 3000, total_minor: 3000, items: [] } };
+      }
+      return { status: 200, body: {} };
+    },
+    sectionsFn(body) {
+      const rvSec = new MockEl('section', {
+        'data-od-recently-viewed': '', 'data-locale': 'en', 'data-limit': '4', 'data-exclude-id': '0',
+        'data-layout': 'grid', 'data-config': '{"heading":"Recently Viewed","hide_if_empty":true}', hidden: '',
+      }, body);
+      const fsBar = new MockEl('div', {
+        class: 'od-free-shipping-bar',
+        'data-od-free-shipping': '',
+        'data-threshold-minor': '5000',
+        'data-currency': curJson,
+        'data-progress-msg': 'Add {amount} more!',
+        'data-unlocked-msg': 'Free shipping unlocked!',
+      }, body);
+      const fsMsg = new MockEl('p', { 'data-od-fs-message': '' }, fsBar);
+      const fsTrack = new MockEl('div', { role: 'progressbar', 'aria-valuenow': '0' }, fsBar);
+      const fsFill = new MockEl('div', { 'data-od-fs-fill': '' }, fsTrack);
+      return { rvSec, fsBar, fsMsg, fsTrack, fsFill };
+    },
+  });
+  assert.equal(envS04.rvSec.hidden, false);
+  const rvLinks = envS04.rvSec.querySelectorAll('a');
+  assert.ok(!rvLinks.some((a) => String(a.href || '').startsWith('javascript:')), 'unsafe product URL must fall back to #');
+  assert.equal(envS04.fsMsg.textContent, 'Add $20.00 more!');
+  assert.equal(envS04.fsFill.style.width, '60%');
+
+  envS04.winListeners.get('od:cart-updated').forEach((fn) => fn({ detail: { item_count: 2, subtotal_minor: 6000, items: [] } }));
+  assert.equal(envS04.fsMsg.textContent, 'Free shipping unlocked!');
+  assert.equal(envS04.fsFill.style.width, '100%');
+  assert.equal(envS04.fsBar.classList.contains('od-fs-unlocked'), true);
 }
 
 console.log('test-public-commerce-js: all Wave 3 JS suites passed');

@@ -1,6 +1,7 @@
 mod buy_box;
 mod cart_widgets;
 mod categories_search;
+mod conversion_blocks;
 mod facets;
 mod gallery;
 mod product_card;
@@ -58,6 +59,9 @@ pub fn is_commerce_block_id(block_id: &str) -> bool {
             | "core/mini-cart"
             | "core/related-products"
             | "core/product-reviews"
+            | "core/recently-viewed-products"
+            | "core/free-shipping-progress"
+            | "core/flash-sale"
     )
 }
 
@@ -334,6 +338,15 @@ pub(super) fn render_commerce_block(
         "core/product-search" => Ok(Some(categories_search::render_product_search_node(
             state, node, vi,
         ))),
+        "core/recently-viewed-products" => Ok(Some(conversion_blocks::render_recently_viewed(
+            state, node, is_preview, vi,
+        ))),
+        "core/free-shipping-progress" => Ok(Some(conversion_blocks::render_free_shipping(
+            state, node, context, is_preview, vi,
+        )?)),
+        "core/flash-sale" => Ok(Some(conversion_blocks::render_flash_sale(
+            scope, state, node, is_preview, budget, vi,
+        )?)),
         _ => Ok(None),
     }
 }

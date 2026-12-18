@@ -32,9 +32,14 @@ pub(super) fn render_price(
     let show_disc = bool_map_prop(&props, "show_discount_badge", true);
     let show_fs = bool_map_prop(&props, "show_flash_sale", true);
 
-    let mut out = String::from("<div class=\"od-card-price-row flex flex-wrap items-baseline gap-2\">");
+    let mut out =
+        String::from("<div class=\"od-card-price-row flex flex-wrap items-baseline gap-2\">");
     if !lbl.is_empty() {
-        let _ = write!(out, "<span class=\"text-xs text-od-muted\">{}</span>", esc(lbl));
+        let _ = write!(
+            out,
+            "<span class=\"text-xs text-od-muted\">{}</span>",
+            esc(lbl)
+        );
     }
     let _ = write!(
         out,
@@ -252,7 +257,8 @@ pub(super) fn render_variants(
             esc(v.option1.as_deref().unwrap_or("")),
             esc(v.option2.as_deref().unwrap_or("")),
             esc(v.option3.as_deref().unwrap_or("")),
-            v.compare_at_minor.is_some_and(|price| price > v.price_minor),
+            v.compare_at_minor
+                .is_some_and(|price| price > v.price_minor),
             esc(&v.price_formatted),
             esc(v.compare_at_formatted.as_deref().unwrap_or("")),
             esc(&disc),
@@ -350,7 +356,11 @@ pub(super) fn render_quantity(
     } else {
         ("Quantity", "Decrease quantity", "Increase quantity")
     };
-    let aria_qty = esc(if custom_lbl.is_empty() { qty_lbl } else { custom_lbl });
+    let aria_qty = esc(if custom_lbl.is_empty() {
+        qty_lbl
+    } else {
+        custom_lbl
+    });
     let max_qty = if variant.track_inventory {
         variant.available_qty.max(1)
     } else {
@@ -389,7 +399,11 @@ pub(super) fn render_add_to_cart(
     let props = commerce_props(state, node);
     let raw_lbl = str_map_prop(&props, "button_label");
     let label = if raw_lbl.is_empty() {
-        if vi { "Thêm vào giỏ" } else { "Add to cart" }
+        if vi {
+            "Thêm vào giỏ"
+        } else {
+            "Add to cart"
+        }
     } else {
         raw_lbl
     };

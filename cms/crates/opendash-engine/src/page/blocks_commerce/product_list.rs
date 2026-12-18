@@ -55,6 +55,7 @@ pub(super) struct CollectionRenderOpts<'a> {
     pub pad_cls: Vec<String>,
     pub pad_fb: bool,
     pub pagination_html: &'a str,
+    pub quota_by_entry: Option<&'a BTreeMap<i64, (Option<i64>, i64)>>,
 }
 
 impl<'a> Default for CollectionRenderOpts<'a> {
@@ -84,6 +85,7 @@ impl<'a> Default for CollectionRenderOpts<'a> {
             pad_cls: Vec::new(),
             pad_fb: false,
             pagination_html: "",
+            quota_by_entry: None,
         }
     }
 }
@@ -165,9 +167,10 @@ pub(super) fn render_product_collection(
         ..card_opts
     };
     for item in items {
+        let mut card_html = String::new();
         if let Some((state, card, scope)) = opts.custom {
             if let Some(p) = state.commerce.products_by_id.get(&item.entry_id) {
-                cards.push_str(&super::product_context::render(
+                card_html = super::product_context::render(
                     state,
                     scope,
                     card,
@@ -176,11 +179,34 @@ pub(super) fn render_product_collection(
                     opts.is_preview,
                     true,
                     budget,
-                )?);
+                )?;
             }
         } else {
-            cards.push_str(&render_product_card(item, c_opts));
+            card_html = render_product_card(item, c_opts);
         }
+        if let Some(qmap) = opts.quota_by_entry
+            && let Some(&(Some(total), sold)) = qmap.get(&item.entry_id)
+            && total > 0
+            && !card_html.is_empty()
+        {
+            let clamped = sold.clamp(0, total);
+            let pct = (((clamped as i128) * 100) / (total as i128)).clamp(0, 100) as i64;
+            let rem = (total - clamped).max(0);
+            let qtxt = if card_opts.vi {
+                format!("Đã bán {clamped}/{total} (còn {rem})")
+            } else {
+                format!("Sold {clamped}/{total} ({rem} left)")
+            };
+            let qbar = format!(
+                "<div class=\"od-flash-quota px-4 pb-3 space-y-1\" data-od-flash-quota data-sold=\"{clamped}\" data-total=\"{total}\"><div class=\"flex items-center justify-between text-xs text-od-muted tabular-nums\"><span>{qtxt}</span><span>{pct}%</span></div><div class=\"od-flash-quota-track\" role=\"progressbar\" aria-valuemin=\"0\" aria-valuemax=\"{total}\" aria-valuenow=\"{clamped}\"><div class=\"od-flash-quota-fill\" style=\"width:{pct}%\"></div></div></div>"
+            );
+            if let Some(pos) = card_html.rfind("</article>") {
+                card_html.insert_str(pos, &qbar);
+            } else {
+                card_html.push_str(&qbar);
+            }
+        }
+        cards.push_str(&card_html);
     }
 
     let css_vars = super::grid_style(opts.cols_d, opts.cols_t, opts.cols_m, opts.gap_px);
@@ -369,6 +395,7 @@ pub(super) fn render_product_list_node(
             pad_cls,
             pad_fb,
             pagination_html: &pagination_html,
+            quota_by_entry: None,
         },
         ProductCardOptions {
             aspect_ratio,

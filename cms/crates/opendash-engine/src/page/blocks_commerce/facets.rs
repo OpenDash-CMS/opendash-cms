@@ -62,7 +62,9 @@ fn render_active_filters(
     mar_fb: bool,
 ) -> String {
     let rt = state.commerce.main_catalog_runtime.as_ref();
-    let chips_raw = rt.map(|r| r.active_chip_links(raw_base)).unwrap_or_default();
+    let chips_raw = rt
+        .map(|r| r.active_chip_links(raw_base))
+        .unwrap_or_default();
     if chips_raw.is_empty() {
         return if is_preview {
             let msg = if vi {
@@ -109,11 +111,7 @@ fn render_active_filters(
 }
 
 fn render_facet_group_controls(group: &Value, html: &mut String) {
-    let options: Vec<&Value> = group["options"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .collect();
+    let options: Vec<&Value> = group["options"].as_array().into_iter().flatten().collect();
     if options.is_empty() {
         return;
     }
@@ -340,11 +338,7 @@ pub(super) fn render(
         } else {
             ""
         };
-        let sale_lbl = if vi {
-            "Đang giảm giá"
-        } else {
-            "On sale"
-        };
+        let sale_lbl = if vi { "Đang giảm giá" } else { "On sale" };
         let stock_lbl = if vi { "Còn hàng" } else { "In stock" };
         form.push_str(&format!(
             "<div class=\"mt-3 space-y-1.5\"><label class=\"flex items-center gap-2 text-sm cursor-pointer\"><input type=\"checkbox\" name=\"on_sale\" value=\"1\"{sale_chk}><span>{sale_lbl}</span></label><label class=\"flex items-center gap-2 text-sm cursor-pointer\"><input type=\"checkbox\" name=\"in_stock\" value=\"1\"{stock_chk}><span>{stock_lbl}</span></label></div>"
@@ -357,7 +351,11 @@ pub(super) fn render(
         form.push_str(&format!(
             "<fieldset class=\"mt-3\"><legend class=\"text-xs font-semibold uppercase tracking-wide text-od-muted mb-1.5\">{rating_lbl}</legend><div class=\"od-star-pills flex flex-wrap gap-1.5\" role=\"radiogroup\" aria-label=\"{rating_lbl}\">"
         ));
-        let any_chk = if active_stars.is_none() { " checked" } else { "" };
+        let any_chk = if active_stars.is_none() {
+            " checked"
+        } else {
+            ""
+        };
         form.push_str(&format!(
             "<label class=\"od-star-pill\"><input type=\"radio\" class=\"sr-only\" name=\"stars\" value=\"\"{any_chk}><span>{any_lbl}</span></label>"
         ));
@@ -381,7 +379,11 @@ pub(super) fn render(
     let extra_cls = surf_cls.join(" ");
     let out = if mobile_drawer {
         let close_lbl = if vi { "Đóng" } else { "Close" };
-        let drawer_lbl = esc(text.unwrap_or(if vi { "Bộ lọc sản phẩm" } else { "Filter products" }));
+        let drawer_lbl = esc(text.unwrap_or(if vi {
+            "Bộ lọc sản phẩm"
+        } else {
+            "Filter products"
+        }));
         format!(
             "<div class=\"od-filters-shell {extra_cls}\" data-od-filter-drawer{pad_attr}{bg_attr}>\
                 <button type=\"button\" class=\"od-filter-drawer-trigger inline-flex items-center gap-2 rounded-lg border border-od-border bg-od-surface px-3.5 py-2 text-sm font-medium\" data-od-filter-drawer-open aria-haspopup=\"dialog\">\

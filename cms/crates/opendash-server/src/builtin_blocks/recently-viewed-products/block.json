@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "id": "core/recently-viewed-products",
+  "title": "Recently Viewed Products",
+  "category": "marketing",
+  "icon": "eye",
+  "render": "native",
+  "supports_children": false,
+  "fields": [
+    {
+      "type": "tab",
+      "key": "tab_content",
+      "label": "Content"
+    },
+    {
+      "type": "text",
+      "key": "title",
+      "label": "Title",
+      "max_chars": 120,
+      "default": ""
+    },
+    {
+      "type": "number",
+      "key": "limit",
+      "label": "Max Products",
+      "min": 1,
+      "max": 16,
+      "step": 1,
+      "default": 8
+    },
+    {
+      "type": "boolean",
+      "key": "exclude_current",
+      "label": "Exclude Current Product",
+      "default": true
+    },
+    {
+      "use_field_set": "core/empty_fallback",
+      "flatten": true,
+      "defaults": {
+        "hide_if_empty": true
+      }
+    },
+    {
+      "type": "tab",
+      "key": "tab_style",
+      "label": "Style"
+    },
+    {
+      "type": "select",
+      "key": "layout",
+      "label": "Layout Style",
+      "default": "grid",
+      "options": [
+        { "value": "grid", "label": "Grid" },
+        { "value": "row", "label": "Single Row" },
+        { "value": "slider", "label": "Slider Carousel" }
+      ]
+    },
+    {
+      "use_field_set": "core/grid_layout",
+      "flatten": true,
+      "defaults": {
+        "columns": 4
+      }
+    },
+    {
+      "use_field_set": "core/carousel_controls",
+      "flatten": true,
+      "omit": ["slides_per_view", "gap"],
+      "label": "Carousel Controls",
+      "conditions": [[{"field": "layout", "op": "eq", "value": "slider"}]]
+    },
+    {
+      "use_field_set": "core/product_card_display",
+      "flatten": true
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "label": "Spacing"
+    }
+  ]
+}

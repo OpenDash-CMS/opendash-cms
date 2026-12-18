@@ -31,5 +31,5 @@ pub struct RegisteredBlockDef {
     pub revision_digest: String,
 }
 
-/// 100 Core Blocks: 89 `NativeRust` (`None` template) + 11 `CompiledTemplate` (`Some(render.html)`).
+/// 87 Core Blocks: 76 `NativeRust` (`None` template) + 11 `CompiledTemplate` (`Some(render.html)`).
 pub(in crate::storage) use opendash_embedded_assets::EMBEDDED_CORE_BLOCK_SOURCES;

@@ -24,12 +24,13 @@ export const CORE_GROUP_IDS_BY_SHORT_NAME: Readonly<Record<CatalogGroupId, reado
   interactive: ['accordion', 'accordion-item', 'contact-form', 'popup', 'slide', 'slider', 'tab-panel', 'tabs'],
   marketing: ['countdown', 'feature-list', 'logo-strip', 'pricing-card', 'social-follow', 'social-share', 'stats', 'testimonial'],
   products: [
-    'product-active-filters', 'product-add-to-cart', 'product-attributes', 'product-buy-box',
-    'product-card', 'product-categories', 'product-field', 'product-filters', 'product-gallery',
-    'product-list', 'product-price', 'product-quantity', 'product-rating', 'product-reviews',
-    'product-search', 'product-sort', 'product-stock', 'product-variants', 'related-products',
+    'flash-sale', 'product-active-filters', 'product-add-to-cart', 'product-attributes',
+    'product-buy-box', 'product-card', 'product-categories', 'product-field', 'product-filters',
+    'product-gallery', 'product-list', 'product-price', 'product-quantity', 'product-rating',
+    'product-reviews', 'product-search', 'product-sort', 'product-stock', 'product-variants',
+    'recently-viewed-products', 'related-products',
   ],
-  cart_checkout: ['cart-badge', 'commerce-condition', 'mini-cart', 'wishlist-badge'],
+  cart_checkout: ['cart-badge', 'commerce-condition', 'free-shipping-progress', 'mini-cart', 'wishlist-badge'],
   template: [
     'archive-description', 'archive-featured-image', 'archive-loop', 'archive-pagination',
     'archive-title', 'entry-content', 'entry-excerpt', 'entry-featured-image',

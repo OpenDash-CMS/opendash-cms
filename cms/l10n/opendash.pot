@@ -43207,3 +43207,99 @@ msgstr ""
 
 msgid "wishlist_merge_too_many: Maximum 100 items per wishlist sync request."
 msgstr ""
+
+msgid "Cart & Storefront"
+msgstr ""
+
+msgid "Flash Sale"
+msgstr ""
+
+msgid "Campaign Slug"
+msgstr ""
+
+msgid "Show Countdown Timer"
+msgstr ""
+
+msgid "Show Quota Progress Bar"
+msgstr ""
+
+msgid "CTA Label"
+msgstr ""
+
+msgid "CTA URL"
+msgstr ""
+
+msgid "Free Shipping Progress"
+msgstr ""
+
+msgid "Threshold Mode"
+msgstr ""
+
+msgid "Auto (From Shipping Rules)"
+msgstr ""
+
+msgid "Custom Amount"
+msgstr ""
+
+msgid "Target Threshold (Minor Units)"
+msgstr ""
+
+msgid "Progress Message"
+msgstr ""
+
+msgid "Unlocked Message"
+msgstr ""
+
+msgid "Hide If Unconfigured"
+msgstr ""
+
+msgid "Max Rows"
+msgstr ""
+
+msgid "Brands"
+msgstr ""
+
+msgid "Collections"
+msgstr ""
+
+msgid "Show Category Filter"
+msgstr ""
+
+msgid "Show Price Range"
+msgstr ""
+
+msgid "Show Attribute Swatches"
+msgstr ""
+
+msgid "Show Availability"
+msgstr ""
+
+msgid "Show Rating Filter"
+msgstr ""
+
+msgid "Auto Submit"
+msgstr ""
+
+msgid "Show Compare-at Price"
+msgstr ""
+
+msgid "Show Discount Badge"
+msgstr ""
+
+msgid "Show Flash Sale Badge"
+msgstr ""
+
+msgid "Option Pills"
+msgstr ""
+
+msgid "Dropdown Select"
+msgstr ""
+
+msgid "Show Color Swatches"
+msgstr ""
+
+msgid "Recently Viewed Products"
+msgstr ""
+
+msgid "Exclude Current Product"
+msgstr ""

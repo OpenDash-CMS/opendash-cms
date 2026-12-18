@@ -33,6 +33,8 @@ pub(super) struct CollectedCommerceTargets<'a> {
     pub needs_product_attrs: bool,
     pub needs_variant_swatches: bool,
     pub needs_product_field_attrs: bool,
+    pub needs_free_shipping: bool,
+    pub flash_sale_nodes: Vec<(&'a str, Option<String>, i64)>,
     pub card_lists: BTreeSet<&'a str>,
     pub grid_nodes: Vec<(&'a str, ProductCatalogQuery)>,
     pub main_catalog_nodes: Vec<(&'a str, MainCatalogNodeSpec)>,
@@ -255,6 +257,14 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
                     .unwrap_or(10)
                     .clamp(1, 20);
                 out.review_nodes.push((explicit_pid, limit));
+            }
+            "core/free-shipping-progress" => {
+                out.needs_free_shipping = true;
+            }
+            "core/flash-sale" => {
+                let slug = opt_trim_str(props, "campaign_slug");
+                let limit = parse_int_prop(props, "limit", 8).clamp(1, 24);
+                out.flash_sale_nodes.push((node.id.as_str(), slug, limit));
             }
             "core/product-categories" => {
                 let taxonomy = match opt_trim_str(props, "taxonomy").as_deref() {
