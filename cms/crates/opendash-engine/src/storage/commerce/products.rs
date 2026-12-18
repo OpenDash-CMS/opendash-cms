@@ -405,23 +405,15 @@ pub async fn upsert_product_commerce_in_tx(
         }
     }
 
-    let price_min_minor = clean
-        .variants
-        .iter()
-        .map(|v| v.price_minor)
-        .min()
-        .unwrap_or(0);
-    let price_max_minor = clean
-        .variants
-        .iter()
-        .map(|v| v.price_minor)
-        .max()
-        .unwrap_or(0);
-    let compare_at_min_minor = clean
-        .variants
-        .iter()
-        .filter_map(|v| v.compare_at_minor)
-        .min();
+    let agg = super::storefront_enrich::summarize_variant_pricing(
+        clean
+            .variants
+            .iter()
+            .map(|v| (v.price_minor, v.compare_at_minor)),
+    );
+    let price_min_minor = agg.price_min_minor;
+    let price_max_minor = agg.price_max_minor;
+    let compare_at_min_minor = agg.compare_at_min_minor;
     let total_stock: i64 = clean
         .variants
         .iter()

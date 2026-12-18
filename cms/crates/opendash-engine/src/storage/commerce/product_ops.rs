@@ -483,7 +483,11 @@ pub async fn quick_update_variant(
     let agg = sqlx::query(
         "SELECT COALESCE(MIN(price_minor), 0) AS pmin,
                 COALESCE(MAX(price_minor), 0) AS pmax,
-                MIN(compare_at_minor) AS cmin
+                CASE
+                    WHEN MIN(price_minor) = MAX(price_minor)
+                    THEN MIN(CASE WHEN compare_at_minor IS NOT NULL AND compare_at_minor > price_minor AND price_minor > 0 THEN compare_at_minor END)
+                    ELSE NULL
+                END AS cmin
            FROM commerce_variants WHERE entry_id = ?",
     )
     .bind(entry_id)

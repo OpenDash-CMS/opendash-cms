@@ -430,9 +430,7 @@ pub(super) async fn validate(
             ));
             continue;
         }
-        let prev=sqlx::query_scalar::<_,String>("SELECT b.document_json FROM entry_builder_documents b JOIN content_entries e ON b.entry_id=e.id WHERE e.content_type_key=? AND e.slug=? AND e.locale=? AND e.trashed_at IS NULL")
-            .bind(&e.content_type).bind(&e.slug).bind(e.locale.as_deref().unwrap_or(locale)).fetch_optional(&mut *conn).await?
-            .and_then(|s|BuilderDocument::from_json(s.as_bytes()).ok());
+        let prev = super::entries::previous_builder_doc_from_prior(&e.content_type, prior.as_ref());
         let ctx = if e.content_type == "pattern" {
             BuilderContextTarget::Pattern
         } else {

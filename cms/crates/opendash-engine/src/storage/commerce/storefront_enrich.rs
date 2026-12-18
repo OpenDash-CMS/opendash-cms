@@ -74,6 +74,59 @@ pub fn compute_discount_percent(price_minor: i64, compare_at_minor: Option<i64>)
     Some((((cmp as i128 - price_minor as i128) * 100) / cmp as i128).clamp(1, 99) as i64)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct VariantPriceAggregate {
+    pub price_min_minor: i64,
+    pub price_max_minor: i64,
+    pub compare_at_min_minor: Option<i64>,
+    pub discount_percent: Option<i64>,
+}
+
+/// Computes catalog/summary pricing from per-variant `(price_minor, compare_at_minor)` pairs
+/// without cross-pairing `MIN(price)` with an unrelated variant's `compare_at_minor`.
+pub(super) fn summarize_variant_pricing<I>(variants: I) -> VariantPriceAggregate
+where
+    I: IntoIterator<Item = (i64, Option<i64>)>,
+{
+    let mut pmin = i64::MAX;
+    let mut pmax = i64::MIN;
+    let mut uniform_cmp_min: Option<i64> = None;
+    let mut max_discount: Option<i64> = None;
+    for (price, cmp) in variants {
+        pmin = pmin.min(price);
+        pmax = pmax.max(price);
+        if let Some(valid_cmp) = cmp.filter(|&c| c > price && price > 0) {
+            uniform_cmp_min = Some(uniform_cmp_min.map_or(valid_cmp, |cur| cur.min(valid_cmp)));
+            if let Some(pct) = compute_discount_percent(price, Some(valid_cmp)) {
+                max_discount = Some(max_discount.map_or(pct, |cur| cur.max(pct)));
+            }
+        }
+    }
+    if pmin == i64::MAX {
+        return VariantPriceAggregate {
+            price_min_minor: 0,
+            price_max_minor: 0,
+            compare_at_min_minor: None,
+            discount_percent: None,
+        };
+    }
+    if pmin == pmax {
+        VariantPriceAggregate {
+            price_min_minor: pmin,
+            price_max_minor: pmax,
+            compare_at_min_minor: uniform_cmp_min,
+            discount_percent: compute_discount_percent(pmin, uniform_cmp_min),
+        }
+    } else {
+        VariantPriceAggregate {
+            price_min_minor: pmin,
+            price_max_minor: pmax,
+            compare_at_min_minor: None,
+            discount_percent: max_discount,
+        }
+    }
+}
+
 /// Maps a catalog SQL row (`storefront.rs` & `related.rs`) into `ProductSummaryView`.
 pub(super) fn map_product_summary_row(
     r: &sqlx::sqlite::SqliteRow,
@@ -101,6 +154,7 @@ pub(super) fn map_product_summary_row(
         r.try_get("price_max_minor")?,
         r.try_get("compare_at_min_minor")?,
     );
+    let valid_cmp = cmp.filter(|_| pmin == pmax).filter(|&c| c > pmin && pmin > 0);
     let kind_raw: String = r.try_get("product_kind")?;
     Ok(ProductSummaryView {
         entry_id,
@@ -116,9 +170,9 @@ pub(super) fn map_product_summary_row(
         price_formatted: format_price_range(pmin, pmax, currency),
         regular_price_min_minor: None,
         regular_price_min_formatted: None,
-        compare_at_min_minor: cmp,
-        compare_at_formatted: cmp.map(|v| format_money(v, currency)),
-        discount_percent: compute_discount_percent(pmin, cmp),
+        compare_at_min_minor: valid_cmp,
+        compare_at_formatted: valid_cmp.map(|v| format_money(v, currency)),
+        discount_percent: compute_discount_percent(pmin, valid_cmp),
         rating_avg: None,
         review_count: 0,
         primary_category: None,
@@ -206,9 +260,55 @@ pub async fn enrich_product_summaries_in_conn(
         return Ok(());
     }
     super::flash_sale_hydrate::apply_flash_sales_to_summaries_in_conn(conn, items).await?;
-    for item in items.iter_mut() {
-        item.discount_percent =
-            compute_discount_percent(item.price_min_minor, item.compare_at_min_minor);
+    let multi_ids: Vec<i64> = items
+        .iter()
+        .filter(|i| {
+            i.active_flash_sale.is_none()
+                && (i.variant_count > 1 || i.price_min_minor != i.price_max_minor)
+        })
+        .map(|i| i.entry_id)
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    if !multi_ids.is_empty() {
+        let multi_json = serde_json::to_string(&multi_ids)?;
+        let var_rows = sqlx::query(
+            "SELECT entry_id, price_minor, compare_at_minor
+               FROM commerce_variants
+              WHERE entry_id IN (SELECT value FROM json_each(?))
+              ORDER BY entry_id ASC, position ASC, id ASC",
+        )
+        .bind(&multi_json)
+        .fetch_all(&mut *conn)
+        .await?;
+        let mut by_entry: HashMap<i64, Vec<(i64, Option<i64>)>> = HashMap::new();
+        for vr in var_rows {
+            let eid: i64 = vr.try_get("entry_id")?;
+            let price: i64 = vr.try_get("price_minor")?;
+            let cmp: Option<i64> = vr.try_get("compare_at_minor")?;
+            by_entry.entry(eid).or_default().push((price, cmp));
+        }
+        for item in items.iter_mut() {
+            if item.active_flash_sale.is_some() {
+                continue;
+            }
+            let Some(vars) = by_entry.get(&item.entry_id) else {
+                continue;
+            };
+            if vars.is_empty() {
+                continue;
+            }
+            let agg = summarize_variant_pricing(vars.iter().copied());
+            item.price_min_minor = agg.price_min_minor;
+            item.price_max_minor = agg.price_max_minor;
+            item.price_formatted =
+                format_price_range(agg.price_min_minor, agg.price_max_minor, &item.currency);
+            item.compare_at_min_minor = agg.compare_at_min_minor;
+            item.compare_at_formatted = agg
+                .compare_at_min_minor
+                .map(|c| format_money(c, &item.currency));
+            item.discount_percent = agg.discount_percent;
+        }
     }
     let ids: Vec<i64> = items
         .iter()
@@ -299,7 +399,18 @@ pub(super) async fn enrich_product_view_reviews_in_conn(
     conn: &mut SqliteConnection,
     pv: &mut ProductView,
 ) -> ApiResult<()> {
-    pv.discount_percent = compute_discount_percent(pv.price_min_minor, pv.compare_at_min_minor);
+    if !pv.variants.is_empty() {
+        let agg = summarize_variant_pricing(
+            pv.variants.iter().map(|v| (v.price_minor, v.compare_at_minor)),
+        );
+        pv.compare_at_min_minor = agg.compare_at_min_minor;
+        pv.compare_at_formatted = agg
+            .compare_at_min_minor
+            .map(|c| format_money(c, &pv.currency));
+        pv.discount_percent = agg.discount_percent;
+    } else {
+        pv.discount_percent = compute_discount_percent(pv.price_min_minor, pv.compare_at_min_minor);
+    }
     let row = sqlx::query(
         "SELECT COUNT(*) AS review_count, AVG(CAST(rating AS REAL)) AS rating_avg
            FROM commerce_product_reviews
