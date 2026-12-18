@@ -3,7 +3,7 @@
   "id": "core/product-rating",
   "title": "Product Rating",
   "category": "interactive",
-  "icon": "plus",
+  "icon": "star",
   "render": "native",
   "fields": [
     {

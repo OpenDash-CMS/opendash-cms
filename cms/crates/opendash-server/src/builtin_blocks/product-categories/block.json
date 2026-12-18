@@ -3,7 +3,7 @@
   "id": "core/product-categories",
   "title": "Product Categories",
   "category": "marketing",
-  "icon": "tag",
+  "icon": "tags",
   "render": "native",
   "fields": [
     {

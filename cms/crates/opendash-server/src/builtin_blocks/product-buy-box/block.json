@@ -3,7 +3,7 @@
   "id": "core/product-buy-box",
   "title": "Product Buy Box",
   "category": "interactive",
-  "icon": "plus",
+  "icon": "shopping-bag",
   "render": "native",
   "fields": [
     {

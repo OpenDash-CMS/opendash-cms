@@ -3,7 +3,7 @@
   "id": "core/product-price",
   "title": "Product Price",
   "category": "interactive",
-  "icon": "plus",
+  "icon": "circle-dollar-sign",
   "render": "native",
   "fields": [
     {

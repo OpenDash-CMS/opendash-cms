@@ -3,7 +3,7 @@
   "id": "core/product-variants",
   "title": "Product Variants",
   "category": "interactive",
-  "icon": "plus",
+  "icon": "sliders-horizontal",
   "render": "native",
   "fields": [
     {

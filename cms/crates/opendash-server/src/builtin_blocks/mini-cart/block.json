@@ -3,7 +3,7 @@
   "id": "core/mini-cart",
   "title": "Mini Cart",
   "category": "interactive",
-  "icon": "sparkles",
+  "icon": "shopping-bag",
   "render": "native",
   "fields": [
     {

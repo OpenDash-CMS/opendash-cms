@@ -3,7 +3,7 @@
   "id": "core/product-attributes",
   "title": "Product Attributes",
   "category": "interactive",
-  "icon": "plus",
+  "icon": "list",
   "render": "native",
   "fields": [
     {

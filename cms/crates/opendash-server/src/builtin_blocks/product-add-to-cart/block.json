@@ -3,7 +3,7 @@
   "id": "core/product-add-to-cart",
   "title": "Product Add To Cart",
   "category": "interactive",
-  "icon": "plus",
+  "icon": "shopping-cart",
   "render": "native",
   "fields": [
     {

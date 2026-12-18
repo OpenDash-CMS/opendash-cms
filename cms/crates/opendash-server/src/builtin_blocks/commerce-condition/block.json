@@ -3,7 +3,7 @@
   "id": "core/commerce-condition",
   "title": "Commerce Condition",
   "category": "interactive",
-  "icon": "plus",
+  "icon": "check-circle",
   "render": "native",
   "fields": [
     {

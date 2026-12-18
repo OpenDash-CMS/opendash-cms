@@ -23,7 +23,7 @@
 
   <p class="text-sm" data-od-cart-msg role="status"></p>
   <div data-od-cart-body class="grid grid-cols-1 gap-8 lg:grid-cols-12"{% if commerce.cart.items | length == 0 %} hidden{% endif %}>
-{# od:cart-items #}    <div data-od-cart-items class="space-y-3 lg:col-span-8">
+    <div data-od-cart-items class="space-y-3 lg:col-span-8">
       {% for item in commerce.cart.items %}
       <article data-od-cart-row="{{ item.variant_id }}" class="flex flex-col gap-3 rounded-lg border border-od-border bg-od-surface p-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex items-start gap-3 min-w-0 flex-1">
@@ -59,9 +59,9 @@
       {% endfor %}
     </div>
 
-{# od:cart-summary #}    <aside data-od-commerce-panel class="space-y-4 rounded-lg border border-od-border bg-od-surface p-5 lg:col-span-4 lg:sticky lg:top-6 h-fit">
+    <aside data-od-commerce-panel class="space-y-4 rounded-lg border border-od-border bg-od-surface p-5 lg:col-span-4 lg:sticky lg:top-6 h-fit">
       <h2 class="text-lg font-semibold">{{ commerce.labels.summary }}</h2>
-{# od:cart-coupon #}      <form method="post" data-od-coupon-form class="flex gap-2">
+      <form method="post" data-od-coupon-form class="flex gap-2">
         <label for="od-cart-coupon-input" class="sr-only">{{ commerce.labels.coupon_label }}</label>
         <input aria-describedby="od-coupon-status" id="od-cart-coupon-input" type="text" name="code" value="{{ commerce.cart.coupon_code | d('') }}" placeholder="{{ commerce.labels.coupon_placeholder }}" class="min-w-0 flex-1 rounded border border-od-border bg-od-surface px-3 py-2 text-sm">
         <button type="submit" class="shrink-0 whitespace-nowrap rounded border border-od-border px-3 py-2 text-sm font-medium hover:bg-od-surface-alt">{{ commerce.labels.apply }}</button>
@@ -71,7 +71,7 @@
         <span>{{ commerce.labels.coupon_active }} <strong data-od-coupon-code>{{ commerce.cart.coupon_code | d('') }}</strong></span>
         <button type="button" class="underline" data-od-coupon-clear>{{ commerce.labels.remove }}</button>
       </div>
-{# od:totals #}      <dl class="space-y-2 border-t border-od-border pt-3 text-sm">
+      <dl class="space-y-2 border-t border-od-border pt-3 text-sm">
         <div class="flex justify-between gap-2"><dt>{{ commerce.labels.subtotal }}</dt><dd data-od-cart-subtotal class="whitespace-nowrap tabular-nums">{{ od_money(commerce.cart.subtotal_minor) }}</dd></div>
         <div data-od-cart-discount-row class="flex justify-between gap-2 text-emerald-700"{% if commerce.cart.discount_minor <= 0 %} hidden{% endif %}><dt>{{ commerce.labels.discount }}</dt><dd data-od-cart-discount class="whitespace-nowrap tabular-nums">-{{ od_money(commerce.cart.discount_minor) }}</dd></div>
         <div data-od-cart-tax-row class="flex justify-between gap-2"{% if commerce.cart.tax_minor <= 0 %} hidden{% endif %}><dt>{{ commerce.labels.tax }}</dt><dd data-od-cart-tax class="whitespace-nowrap tabular-nums">{{ od_money(commerce.cart.tax_minor) }}</dd></div>
@@ -79,5 +79,5 @@
       </dl>
       <a href="{{ commerce.checkout_url }}" data-od-commerce-action class="block w-full rounded bg-od-primary px-5 py-2.5 text-center text-sm font-medium text-od-primary-text no-underline hover:opacity-90">{{ commerce.labels.proceed_checkout }}</a>
     </aside>
-{# od:end #}  </div>
+  </div>
 </section>

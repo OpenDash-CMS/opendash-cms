@@ -3,7 +3,7 @@
   "id": "core/product-sort",
   "title": "Product Sort",
   "category": "interactive",
-  "icon": "list",
+  "icon": "sliders-horizontal",
   "render": "native",
   "fields": [
     {

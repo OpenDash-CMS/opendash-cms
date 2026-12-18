@@ -3,7 +3,7 @@
   "id": "core/product-list",
   "title": "Product List",
   "category": "marketing",
-  "icon": "list",
+  "icon": "layout-grid",
   "render": "native",
   "supports_children": true,
   "allowed_children": ["core/product-card"],

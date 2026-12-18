@@ -3,7 +3,7 @@
   "id": "core/product-card",
   "title": "Product Card",
   "category": "interactive",
-  "icon": "plus",
+  "icon": "package",
   "render": "native",
   "fields": [
     {

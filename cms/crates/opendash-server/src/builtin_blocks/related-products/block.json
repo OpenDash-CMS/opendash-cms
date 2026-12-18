@@ -3,7 +3,7 @@
   "id": "core/related-products",
   "title": "Related Products",
   "category": "marketing",
-  "icon": "tag",
+  "icon": "sparkles",
   "render": "native",
   "allowed_contexts": [
     "single:product",

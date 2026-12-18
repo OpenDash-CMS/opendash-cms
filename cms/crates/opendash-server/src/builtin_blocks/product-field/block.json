@@ -3,7 +3,7 @@
   "id": "core/product-field",
   "title": "Product Field",
   "category": "interactive",
-  "icon": "plus",
+  "icon": "file-text",
   "render": "native",
   "fields": [
     {

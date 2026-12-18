@@ -11,7 +11,6 @@ export type CatalogGroupId =
   | 'marketing'
   | 'products'
   | 'cart_checkout'
-  | 'customer_account'
   | 'template'
   | 'theme'
   | 'plugin';
@@ -30,13 +29,7 @@ export const CORE_GROUP_IDS_BY_SHORT_NAME: Readonly<Record<CatalogGroupId, reado
     'product-list', 'product-price', 'product-quantity', 'product-rating', 'product-reviews',
     'product-search', 'product-sort', 'product-stock', 'product-variants', 'related-products',
   ],
-  cart_checkout: [
-    'cart-badge', 'cart-coupon', 'cart-items', 'cart-summary', 'checkout-address',
-    'checkout-contact', 'checkout-form', 'checkout-submit', 'checkout-summary',
-    'commerce-condition', 'mini-cart', 'order-confirmation', 'order-tracking',
-    'payment-methods', 'shipping-methods',
-  ],
-  customer_account: ['customer-account', 'customer-addresses', 'customer-downloads', 'customer-orders', 'wishlist-badge'],
+  cart_checkout: ['cart-badge', 'commerce-condition', 'mini-cart', 'wishlist-badge'],
   template: [
     'archive-description', 'archive-featured-image', 'archive-loop', 'archive-pagination',
     'archive-title', 'entry-content', 'entry-excerpt', 'entry-featured-image',
@@ -90,7 +83,6 @@ export const ENTRY_GROUP_ORDER: readonly CatalogGroupId[] = [
   'dynamic_content',
   'products',
   'cart_checkout',
-  'customer_account',
   'template',
   'theme',
   'plugin',
@@ -107,7 +99,6 @@ export const TEMPLATE_GROUP_ORDER: readonly CatalogGroupId[] = [
   'marketing',
   'products',
   'cart_checkout',
-  'customer_account',
   'theme',
   'plugin',
 ];
@@ -115,7 +106,6 @@ export const TEMPLATE_GROUP_ORDER: readonly CatalogGroupId[] = [
 export const PRODUCT_GROUP_ORDER: readonly CatalogGroupId[] = [
   'products',
   'cart_checkout',
-  'customer_account',
   'layout',
   'basic_content',
   'media',

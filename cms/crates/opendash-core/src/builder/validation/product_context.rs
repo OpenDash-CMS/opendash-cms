@@ -29,8 +29,7 @@ fn walk(
                         "core/product-variants"
                             | "core/product-quantity"
                             | "core/product-add-to-cart"
-                    ) || n.block_id.starts_with("core/checkout-")
-                        || forbidden(&n.children)
+                    ) || forbidden(&n.children)
                 })
             }
             let pred = node

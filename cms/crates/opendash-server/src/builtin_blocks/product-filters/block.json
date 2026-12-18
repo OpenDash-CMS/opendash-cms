@@ -3,7 +3,7 @@
   "id": "core/product-filters",
   "title": "Product Filters",
   "category": "interactive",
-  "icon": "list",
+  "icon": "filter",
   "render": "native",
   "fields": [
     {

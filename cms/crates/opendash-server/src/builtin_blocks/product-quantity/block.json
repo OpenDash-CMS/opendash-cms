@@ -3,7 +3,7 @@
   "id": "core/product-quantity",
   "title": "Product Quantity",
   "category": "interactive",
-  "icon": "plus",
+  "icon": "calculator",
   "render": "native",
   "fields": [
     {
