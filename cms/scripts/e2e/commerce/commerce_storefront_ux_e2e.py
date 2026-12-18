@@ -46,7 +46,7 @@ def default_binary() -> pathlib.Path:
     return REPO_ROOT / "cms" / "target" / "debug" / "opendash"
 
 
-def upload_png(ctx, base: str, csrf: str, name: str, seed: int) -> str:
+def upload_png(ctx, base: str, csrf: str, name: str, seed: int) -> tuple[str, str]:
     resp = ctx.request.post(
         f"{base}/api/admin/media",
         headers={
@@ -59,7 +59,10 @@ def upload_png(ctx, base: str, csrf: str, name: str, seed: int) -> str:
         timeout=20000,
     )
     assert resp.status == 201, (name, resp.status, resp.text()[:200])
-    return resp.json()["id"]
+    data = resp.json()
+    rel = data.get("original_relative_path") or ""
+    assert rel, f"Expected original_relative_path for {name}, got {data}"
+    return data["id"], rel
 
 
 def assert_zero_overflow(page, label: str, width: int) -> None:
@@ -67,7 +70,7 @@ def assert_zero_overflow(page, label: str, width: int) -> None:
     assert not overflow, f"Horizontal overflow on {label} at width={width}"
 
 
-def verify_viewports_and_a11y(browser, base: str, order_number: str, theme: str, feat: str, var_m: str, checks: dict[str, str]) -> None:
+def verify_viewports_and_a11y(browser, base: str, order_number: str, theme: str, feat_url: str, var_m_url: str, simple_url: str, checks: dict[str, str]) -> None:
     page_errors: list[str] = []
     console_errors: list[str] = []
     failed_http: list[str] = []
@@ -101,23 +104,23 @@ def verify_viewports_and_a11y(browser, base: str, order_number: str, theme: str,
     page.goto(f"{base}/shop", wait_until="domcontentloaded")
     assert_zero_overflow(page, f"{theme}/shop", 1440)
     first_src = page.locator("article.od-product-card img").first.get_attribute("src") or ""
-    assert feat in first_src or "media/" in first_src, first_src
+    assert feat_url in first_src or simple_url in first_src, first_src
 
     page.goto(f"{base}/product/ao-thun-ux", wait_until="domcontentloaded")
     main_img = page.locator("[data-od-gallery-main]").first
     expect(main_img).to_be_visible()
     init_src = main_img.get_attribute("src") or ""
-    assert feat in init_src, f"Expected featured image {feat} on initial load, got {init_src}"
+    assert feat_url in init_src, f"Expected featured image {feat_url} on initial load, got {init_src}"
 
     # Clicking variant M swaps to var_m; lightbox prepends active variant image.
     page.locator('[data-od-opt-idx="0"][data-od-opt-val="M"]').click()
     after_src = main_img.get_attribute("src") or ""
-    assert var_m in after_src, f"Expected variant image {var_m} after click, got {after_src}"
+    assert var_m_url in after_src, f"Expected variant image {var_m_url} after click, got {after_src}"
     page.locator("[data-od-gallery-zoom]").first.click()
     lb = page.locator("dialog[data-od-gallery-lightbox]")
     expect(lb).to_be_visible()
     lb_src = lb.locator("[data-od-lb-img]").get_attribute("src") or ""
-    assert var_m in lb_src, f"Expected lightbox to show active variant image {var_m}, got {lb_src}"
+    assert var_m_url in lb_src, f"Expected lightbox to show active variant image {var_m_url}, got {lb_src}"
     lb.locator("[data-od-lb-close]").click()
     expect(lb).to_be_hidden()
 
@@ -284,10 +287,10 @@ def run_suite(binary: pathlib.Path) -> dict:
             csrf = admin_login(admin_ctx, base, "admin", "Ux-Admin-2026!", cms_locale="en")
             api_json(admin_ctx, "POST", base, "/api/admin/commerce/toggle", {"enabled": True}, csrf)
 
-            feat = upload_png(admin_ctx, base, csrf, "feat.png", 11)
-            gal = upload_png(admin_ctx, base, csrf, "gal.png", 22)
-            var_m = upload_png(admin_ctx, base, csrf, "var-m.png", 33)
-            simple_img = upload_png(admin_ctx, base, csrf, "simple.png", 44)
+            feat, feat_rel = upload_png(admin_ctx, base, csrf, "feat.png", 11)
+            gal, _ = upload_png(admin_ctx, base, csrf, "gal.png", 22)
+            var_m, var_m_rel = upload_png(admin_ctx, base, csrf, "var-m.png", 33)
+            simple_img, simple_rel = upload_png(admin_ctx, base, csrf, "simple.png", 44)
 
             cat = api_json(admin_ctx, "POST", base, "/api/admin/taxonomy/terms", {"kind": "product_cat", "name": "Apparel", "slug": "apparel"}, csrf, expected=201)
             cat_id = cat["id"]
@@ -347,13 +350,13 @@ def run_suite(binary: pathlib.Path) -> dict:
             order_number = ord_res["order_number"]
             buyer_ctx.close()
 
-            verify_viewports_and_a11y(browser, base, order_number, "opendash-starter", feat, var_m, checks)
+            verify_viewports_and_a11y(browser, base, order_number, "opendash-starter", f"/uploads/{feat_rel}", f"/uploads/{var_m_rel}", f"/uploads/{simple_rel}", checks)
 
             api_json(admin_ctx, "POST", base, "/api/admin/blueprint/apply", {
                 "blueprint_version": 1,
                 "theme": {"activate": "folder:opendash-storefront"},
             }, csrf)
-            verify_viewports_and_a11y(browser, base, order_number, "opendash-storefront", feat, var_m, checks)
+            verify_viewports_and_a11y(browser, base, order_number, "opendash-storefront", f"/uploads/{feat_rel}", f"/uploads/{var_m_rel}", f"/uploads/{simple_rel}", checks)
 
             admin_ctx.close()
             browser.close()

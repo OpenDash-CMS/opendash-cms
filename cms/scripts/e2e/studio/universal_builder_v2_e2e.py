@@ -475,6 +475,10 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                     assert dlg.evaluate("el => el.open") is True
                     det = dlg.locator("details.od-menu-sub").first
                     det.locator("summary").dispatch_event("click")
+                    assert det.evaluate("el => el.open") is True
+                    assert dlg.evaluate("el => el.open") is True
+                    page.keyboard.press("Escape")
+                    assert det.evaluate("el => !el.open") is True
                     assert dlg.evaluate("el => el.open") is True
                     page.keyboard.press("Escape")
                     expect(dlg).not_to_be_visible(timeout=5000)

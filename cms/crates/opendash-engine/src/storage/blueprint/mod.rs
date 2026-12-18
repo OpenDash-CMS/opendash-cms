@@ -152,18 +152,24 @@ pub async fn apply_blueprint_with_coordinator(
         }
     }
 
+    let candidate =
+        builder_preflight::candidate(themes_root, folder_slug_to_activate.as_deref()).await?;
+
     let (locale_plan, existing_forms) = {
         let mut conn = db.acquire().await?;
-        let locale_plan =
-            preflight::prepare_blueprint_preflight_in_conn(&mut conn, blueprint, mode).await?;
+        let locale_plan = preflight::prepare_blueprint_preflight_in_conn(
+            &mut conn,
+            blueprint,
+            mode,
+            candidate.as_ref(),
+        )
+        .await?;
         let existing_forms = forms::load_existing_form_ids_in_conn(&mut conn).await?;
         (locale_plan, existing_forms)
     };
 
     // Reject HTTP/MCP/remote media[].file and run media decode/preflight outside any MutationLease.
     let snapshot = activation_guard::Snapshot::read(&mut *db.acquire().await?).await?;
-    let candidate =
-        builder_preflight::candidate(themes_root, folder_slug_to_activate.as_deref()).await?;
     let prepared = media::prepare_and_decode_media(db, themes_root, blueprint, opts).await?;
 
     let mut preview_forms = existing_forms;

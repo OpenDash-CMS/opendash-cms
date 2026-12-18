@@ -190,7 +190,7 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                                     ]},
                                 ]},
                             ]},
-                            {"id": "sld-hero", "block_id": "core/slider", "props": {"slides_per_view": {"desktop": "1", "tablet": "1", "mobile": "1"}, "loop": True, "autoplay_seconds": 3}, "children": [
+                            {"id": "sld-hero", "block_id": "core/slider", "props": {"slides_per_view": {"desktop": 1, "tablet": 1, "mobile": 1}, "loop": True, "autoplay_seconds": 3}, "children": [
                                 {"id": "sl-one", "block_id": "core/slide", "children": [{"id": "im-sl1", "block_id": "core/image", "props": {"image": img1, "alt": "Slide 1 img"}}]},
                                 {"id": "sl-two", "block_id": "core/slide", "children": [{"id": "im-sl2", "block_id": "core/image", "props": {"image": img2, "alt": "Slide 2 img"}}]},
                                 {"id": "sl-thr", "block_id": "core/slide", "children": [{"id": "hd-sl3", "block_id": "core/heading", "props": {"level": "h3", "text": "Slide Three"}}]},

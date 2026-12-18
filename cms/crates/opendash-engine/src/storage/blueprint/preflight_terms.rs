@@ -63,30 +63,28 @@ const CORE_COMMERCE_TAXONOMIES: [&str; 4] = [
 pub(super) async fn validate_term_prereqs_in_conn(
     conn: &mut SqliteConnection,
     blueprint: &SiteBlueprintV1,
+    candidate: Option<&super::builder_preflight::Candidate>,
 ) -> Result<(), BlueprintApplyError> {
     let commerce_toggle = blueprint.commerce.as_ref().and_then(|c| c.enabled);
     for (i, term) in blueprint.terms.iter().enumerate() {
         let is_core_commerce_tax = CORE_COMMERCE_TAXONOMIES.contains(&term.taxonomy.as_str());
         let declared_in_bp = blueprint.taxonomies.iter().any(|t| t.key == term.taxonomy)
-            || (commerce_toggle == Some(true) && is_core_commerce_tax);
+            || (commerce_toggle == Some(true) && is_core_commerce_tax)
+            || candidate.is_some_and(|c| c.taxonomies.contains(&term.taxonomy));
         if !declared_in_bp {
-            let exists_in_db: bool = if commerce_toggle == Some(false) && is_core_commerce_tax {
-                sqlx::query_scalar(
-                    "SELECT EXISTS(
-                        SELECT 1 FROM taxonomy_definitions
-                         WHERE key = ? AND provider_status = 'active' AND declaration_state = 'declared'
-                           AND owner_kind != 'core'
-                    )",
-                )
-            } else {
-                sqlx::query_scalar(
-                    "SELECT EXISTS(
-                        SELECT 1 FROM taxonomy_definitions
-                         WHERE key = ? AND provider_status = 'active' AND declaration_state = 'declared'
-                    )",
-                )
-            }
+            let exclude_core = i32::from(commerce_toggle == Some(false) && is_core_commerce_tax);
+            let exclude_theme = i32::from(candidate.is_some());
+            let exists_in_db: bool = sqlx::query_scalar(
+                "SELECT EXISTS(
+                    SELECT 1 FROM taxonomy_definitions
+                     WHERE key = ? AND provider_status = 'active' AND declaration_state = 'declared'
+                       AND (? = 0 OR owner_kind != 'core')
+                       AND (? = 0 OR owner_kind != 'theme')
+                )",
+            )
             .bind(&term.taxonomy)
+            .bind(exclude_core)
+            .bind(exclude_theme)
             .fetch_one(&mut *conn)
             .await?;
             if !exists_in_db {
