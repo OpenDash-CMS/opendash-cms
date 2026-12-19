@@ -200,10 +200,44 @@ pub(crate) async fn media_is_referenced_in_conn(
                  AND e.trashed_at IS NULL
                  AND e.publication_status = 'published'
                  AND t.provider_status = 'active'
+             ) OR EXISTS (
+               SELECT 1
+               FROM commerce_attribute_values AS av
+               JOIN commerce_attributes AS a ON a.id = av.attr_id
+               WHERE av.image_id = ?
+                 AND a.filterable = 1
+                 AND (
+                   (a.kind = 'product' AND EXISTS (
+                     SELECT 1
+                     FROM commerce_product_attributes AS pa
+                     JOIN content_entries AS e ON e.id = pa.entry_id AND e.content_type_key = 'product'
+                     JOIN content_types AS t ON t.key = e.content_type_key
+                     JOIN site_locales AS sl ON sl.code = e.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
+                     WHERE pa.attr_id = av.attr_id
+                       AND pa.value_id = av.id
+                       AND e.trashed_at IS NULL
+                       AND e.publication_status = 'published'
+                       AND t.provider_status = 'active'
+                   ))
+                   OR (a.kind = 'variant' AND EXISTS (
+                     SELECT 1
+                     FROM commerce_variant_attributes AS va
+                     JOIN commerce_variants AS v ON v.id = va.variant_id
+                     JOIN content_entries AS e ON e.id = v.entry_id AND e.content_type_key = 'product'
+                     JOIN content_types AS t ON t.key = e.content_type_key
+                     JOIN site_locales AS sl ON sl.code = e.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
+                     WHERE va.attr_id = av.attr_id
+                       AND va.value_id = av.id
+                       AND e.trashed_at IS NULL
+                       AND e.publication_status = 'published'
+                       AND t.provider_status = 'active'
+                   ))
+                 )
              )
            )
          )"#,
     )
+    .bind(id)
     .bind(id)
     .bind(id)
     .bind(id)

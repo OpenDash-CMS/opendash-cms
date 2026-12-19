@@ -10,7 +10,7 @@ use reqwest::{Method, StatusCode, header};
 use serde_json::{Value, json};
 
 use crate::{
-    mod_helpers::CommerceSite,
+    mod_helpers::{CommerceSite, make_test_png},
     wave3_helpers::{add_to_cart, create_flash_sale},
 };
 
@@ -156,48 +156,50 @@ async fn s02_s03_s04_storefront_ssr_filters_composable_card_conversion_pack_and_
     assert_eq!(zones.status(), StatusCode::OK);
 
     let swatch_img = site.upload_png("swatch-red.png").await;
-    assert_eq!(
-        site.admin_req(
-            Method::PUT,
-            "/api/admin/commerce/attributes",
-            None,
-            Some(json!({
-                "code": "color",
-                "kind": "variant",
-                "filterable": true,
-                "expected_version": 0,
-                "labels": { "en": "Color", "vi": "Màu sắc" },
-                "values": [
-                    { "code": "red", "labels": { "en": "Red", "vi": "Đỏ" }, "color": "#FF0000", "image_id": swatch_img },
-                    { "code": "blue", "labels": { "en": "Blue", "vi": "Xanh" }, "color": "#0000FF", "image_id": null }
-                ]
-            })),
-        )
+    let hidden_res = site
+        .http
+        .post(format!("{}/api/admin/media", site.base))
+        .header(header::COOKIE, &site.cookie)
+        .header("Origin", &site.base)
+        .header("X-CSRF-Token", &site.csrf)
+        .header(header::CONTENT_TYPE, "image/png")
+        .header("X-File-Name", "swatch-hidden.png")
+        .body(make_test_png(220, 40, 40))
+        .send()
         .await
-        .status(),
-        StatusCode::OK
-    );
-    assert_eq!(
-        site.admin_req(
-            Method::PUT,
-            "/api/admin/commerce/attributes",
-            None,
-            Some(json!({
-                "code": "material",
-                "kind": "product",
-                "filterable": false,
-                "unit": "gsm",
-                "expected_version": 0,
-                "labels": { "en": "Material", "vi": "Chất liệu" },
-                "values": [
-                    { "code": "cotton", "labels": { "en": "Cotton 220", "vi": "Cotton 220" }, "color": null, "image_id": null }
-                ]
-            })),
-        )
-        .await
-        .status(),
-        StatusCode::OK
-    );
+        .unwrap();
+    assert_eq!(hidden_res.status(), StatusCode::CREATED);
+    let hidden_swatch_img = hidden_res.json::<Value>().await.unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    for attr in [
+        json!({
+            "code": "color", "kind": "variant", "filterable": true, "expected_version": 0,
+            "labels": { "en": "Color", "vi": "Màu sắc" },
+            "values": [
+                { "code": "red", "labels": { "en": "Red", "vi": "Đỏ" }, "color": "#FF0000", "image_id": swatch_img },
+                { "code": "blue", "labels": { "en": "Blue", "vi": "Xanh" }, "color": "#0000FF", "image_id": null }
+            ]
+        }),
+        json!({
+            "code": "material", "kind": "product", "filterable": false, "unit": "gsm", "expected_version": 0,
+            "labels": { "en": "Material", "vi": "Chất liệu" },
+            "values": [{ "code": "cotton", "labels": { "en": "Cotton 220", "vi": "Cotton 220" }, "color": null, "image_id": hidden_swatch_img }]
+        }),
+    ] {
+        assert_eq!(
+            site.admin_req(
+                Method::PUT,
+                "/api/admin/commerce/attributes",
+                None,
+                Some(attr)
+            )
+            .await
+            .status(),
+            StatusCode::OK
+        );
+    }
 
     let create_term = |kind: &str, name: &str, slug: &str| {
         let base_site = &site;
@@ -407,6 +409,42 @@ async fn s02_s03_s04_storefront_ssr_filters_composable_card_conversion_pack_and_
         .unwrap();
     assert!(filtered_html.contains("#0000FF"));
     assert!(filtered_html.contains("od-swatch-img"));
+    let sw_meta: Value = site
+        .admin_req(
+            Method::GET,
+            &format!("/api/admin/media/{swatch_img}"),
+            None,
+            None,
+        )
+        .await
+        .json()
+        .await
+        .unwrap();
+    let sw_readable = format!(
+        "/uploads/{}",
+        sw_meta["original_relative_path"].as_str().unwrap()
+    );
+    assert!(
+        filtered_html.contains(&sw_readable),
+        "missing readable swatch URL {sw_readable}"
+    );
+    for (path, want) in [
+        (sw_readable, StatusCode::OK),
+        (format!("/media/{swatch_img}/file"), StatusCode::OK),
+        (
+            format!("/media/{hidden_swatch_img}/file"),
+            StatusCode::NOT_FOUND,
+        ),
+    ] {
+        let got = site
+            .http
+            .get(format!("{}{path}", site.base))
+            .send()
+            .await
+            .unwrap()
+            .status();
+        assert_eq!(got, want, "swatch URL status mismatch for {path}");
+    }
     assert!(filtered_html.contains("data-od-filter-drawer"));
     assert!(filtered_html.contains("data-od-ssr-chips=\"1\""));
     assert!(filtered_html.contains("Màu sắc: Đỏ") || filtered_html.contains("Color: Red"));
