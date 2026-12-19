@@ -3,14 +3,79 @@
   "id": "core/product-filters",
   "title": "Product Filters",
   "category": "interactive",
-  "icon": "list",
+  "icon": "filter",
   "render": "native",
   "fields": [
+    {
+      "type": "tab",
+      "key": "tab_content",
+      "label": "Content"
+    },
     {
       "type": "text",
       "key": "label",
       "label": "Label",
-      "max_chars": 64
+      "max_chars": 64,
+      "default": ""
+    },
+    {
+      "type": "boolean",
+      "key": "show_category",
+      "label": "Show Category Filter",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "show_price_range",
+      "label": "Show Price Range",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "show_attributes",
+      "label": "Show Attribute Swatches",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "show_availability",
+      "label": "Show Availability",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "show_rating",
+      "label": "Show Rating Filter",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "auto_submit",
+      "label": "Auto Submit",
+      "default": false
+    },
+    {
+      "type": "boolean",
+      "key": "mobile_drawer",
+      "label": "Mobile Drawer",
+      "default": true
+    },
+    {
+      "type": "tab",
+      "key": "tab_style",
+      "label": "Style"
+    },
+    {
+      "use_field_set": "core/box_surface",
+      "flatten": true,
+      "omit": ["hover_effect"],
+      "defaults": {
+        "surface": "none"
+      }
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true
     }
   ]
 }

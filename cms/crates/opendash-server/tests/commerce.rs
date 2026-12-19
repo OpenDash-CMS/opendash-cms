@@ -1,5 +1,7 @@
 #[path = "commerce/checkout_concurrency.rs"]
 mod checkout_concurrency;
+#[path = "commerce/commerce_blocks_polish.rs"]
+mod commerce_blocks_polish;
 #[path = "commerce/mod_helpers.rs"]
 mod mod_helpers;
 #[path = "commerce/phase2_catalog_and_ecosystem.rs"]

@@ -3,7 +3,7 @@
   "id": "core/product-rating",
   "title": "Product Rating",
   "category": "interactive",
-  "icon": "plus",
+  "icon": "star",
   "render": "native",
   "fields": [
     {
@@ -11,6 +11,11 @@
       "key": "label",
       "label": "Label",
       "max_chars": 64
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["padding"]
     }
   ],
   "requires_context": [

@@ -17,6 +17,8 @@ pub(super) struct CommercePublicPolicy {
     pub commerce_enabled: bool,
     pub product_type_active: bool,
     pub product_cat_public: bool,
+    pub product_brand_public: bool,
+    pub product_collection_public: bool,
     pub public_locales: HashSet<String>,
 }
 
@@ -25,8 +27,13 @@ impl CommercePublicPolicy {
         self.commerce_enabled && self.product_type_active && self.public_locales.contains(locale)
     }
 
-    pub(super) fn can_expose_product_cat_locale(&self, locale: &str) -> bool {
-        self.commerce_enabled && self.product_cat_public && self.public_locales.contains(locale)
+    pub(super) fn can_expose_product_taxonomy_locale(&self, taxonomy: &str, locale: &str) -> bool {
+        let tax_public = match taxonomy {
+            "product_brand" => self.product_brand_public,
+            "product_collection" => self.product_collection_public,
+            _ => self.product_cat_public,
+        };
+        self.commerce_enabled && tax_public && self.public_locales.contains(locale)
     }
 }
 
@@ -39,16 +46,14 @@ pub(super) async fn load_commerce_public_policy_in_conn(
     )
     .fetch_one(&mut *conn)
     .await?;
-    let product_cat_public: i64 = sqlx::query_scalar(
-        "SELECT EXISTS(
-            SELECT 1 FROM taxonomy_definitions
-             WHERE key = 'product_cat'
-               AND public = 1
-               AND provider_status = 'active'
-               AND declaration_state = 'declared'
-        )",
+    let tax_keys: Vec<String> = sqlx::query_scalar(
+        "SELECT key FROM taxonomy_definitions
+          WHERE key IN ('product_cat', 'product_brand', 'product_collection')
+            AND public = 1
+            AND provider_status = 'active'
+            AND declaration_state = 'declared'",
     )
-    .fetch_one(&mut *conn)
+    .fetch_all(&mut *conn)
     .await?;
     let locales: Vec<String> = sqlx::query_scalar(
         "SELECT sl.code
@@ -65,7 +70,9 @@ pub(super) async fn load_commerce_public_policy_in_conn(
     Ok(CommercePublicPolicy {
         commerce_enabled,
         product_type_active: product_type_active != 0,
-        product_cat_public: product_cat_public != 0,
+        product_cat_public: tax_keys.iter().any(|k| k == "product_cat"),
+        product_brand_public: tax_keys.iter().any(|k| k == "product_brand"),
+        product_collection_public: tax_keys.iter().any(|k| k == "product_collection"),
         public_locales: locales.into_iter().collect(),
     })
 }
@@ -242,6 +249,7 @@ pub(super) fn resolve_summary_thumbnail_url_from_map(
 pub(super) async fn resolve_category_thumbnails_in_conn(
     conn: &mut SqliteConnection,
     locale: &str,
+    taxonomy: &str,
     candidate_ids: &[String],
     is_preview: bool,
 ) -> ApiResult<HashMap<String, String>> {
@@ -254,7 +262,7 @@ pub(super) async fn resolve_category_thumbnails_in_conn(
     } else {
         load_commerce_public_policy_in_conn(conn)
             .await?
-            .can_expose_product_cat_locale(locale)
+            .can_expose_product_taxonomy_locale(taxonomy, locale)
     };
     let out = media_map
         .iter()
@@ -401,6 +409,7 @@ fn map_category_card_row(r: &sqlx::sqlite::SqliteRow) -> ApiResult<CategoryCardR
 pub(super) async fn load_product_category_card_rows_in_conn(
     conn: &mut SqliteConnection,
     locale: &str,
+    taxonomy: &str,
     manual_ids: Option<&[i64]>,
     parent_only: bool,
     limit: usize,
@@ -416,9 +425,11 @@ pub(super) async fn load_product_category_card_rows_in_conn(
            FROM taxonomy_terms tt
            LEFT JOIN media_assets m
              ON m.id = tt.featured_image_media_id AND m.kind = 'image' AND m.lifecycle_state = 'active'
-          WHERE tt.kind = 'product_cat' AND tt.locale = ",
+          WHERE tt.kind = ",
     );
-    qb.push_bind(locale);
+    qb.push_bind(taxonomy)
+        .push(" AND tt.locale = ")
+        .push_bind(locale);
     if let Some(ids) = manual_ids {
         let ids_json = serde_json::to_string(ids)?;
         qb.push(" AND tt.id IN (SELECT value FROM json_each(")

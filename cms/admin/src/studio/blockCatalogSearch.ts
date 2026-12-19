@@ -112,31 +112,29 @@ const EXACT_ALIAS_MAP: Readonly<Record<string, readonly string[]>> = {
   'core/logo-strip': ['dải logo', 'đối tác'],
   'core/social-follow': ['mạng xã hội', 'theo dõi'],
   'core/social-share': ['chia sẻ'],
+  'core/wishlist-badge': ['yêu thích', 'danh sách yêu thích', 'tim', 'wishlist', 'favorite'],
+  'core/recently-viewed-products': ['đã xem', 'vừa xem', 'xem gần đây', 'recently viewed'],
+  'core/free-shipping-progress': ['miễn phí vận chuyển', 'freeship', 'free shipping', 'thanh tiến trình'],
+  'core/flash-sale': ['flash sale', 'khuyến mãi', 'giảm giá chớp nhoáng', 'săn sale'],
 };
 
 function resolvePrefixAliases(blockId: string): readonly string[] {
-  if (blockId.startsWith('core/product-') || blockId === 'core/related-products') {
+  if (
+    blockId.startsWith('core/product-')
+    || blockId === 'core/related-products'
+    || blockId === 'core/flash-sale'
+    || blockId === 'core/recently-viewed-products'
+  ) {
     return ['sản phẩm', 'san pham', 'hàng hóa', 'product'];
   }
   if (
     blockId.startsWith('core/cart-')
     || blockId === 'core/mini-cart'
     || blockId === 'core/commerce-condition'
+    || blockId === 'core/wishlist-badge'
+    || blockId === 'core/free-shipping-progress'
   ) {
-    return ['giỏ hàng', 'gio hang', 'thương mại', 'cart'];
-  }
-  if (
-    blockId.startsWith('core/checkout-')
-    || blockId === 'core/payment-methods'
-    || blockId === 'core/shipping-methods'
-  ) {
-    return ['thanh toán', 'thanh toan', 'checkout'];
-  }
-  if (blockId.startsWith('core/order-')) {
-    return ['đơn hàng', 'don hang', 'order'];
-  }
-  if (blockId.startsWith('core/customer-')) {
-    return ['tài khoản', 'khách hàng', 'customer'];
+    return ['giỏ hàng', 'gio hang', 'thương mại', 'cart', 'cửa hàng', 'storefront'];
   }
   if (blockId.startsWith('core/entry-') || blockId.startsWith('core/archive-')) {
     return ['mẫu trang', 'bài viết', 'lưu trữ', 'template'];

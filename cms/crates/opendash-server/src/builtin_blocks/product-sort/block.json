@@ -3,7 +3,7 @@
   "id": "core/product-sort",
   "title": "Product Sort",
   "category": "interactive",
-  "icon": "list",
+  "icon": "sliders-horizontal",
   "render": "native",
   "fields": [
     {
@@ -11,6 +11,17 @@
       "key": "label",
       "label": "Label",
       "max_chars": 64
+    },
+    {
+      "type": "boolean",
+      "key": "auto_submit",
+      "label": "Auto Submit",
+      "default": true
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["padding"]
     }
   ]
 }

@@ -3,7 +3,7 @@
   "id": "core/product-gallery",
   "title": "Product Gallery",
   "category": "media",
-  "icon": "eye",
+  "icon": "images",
   "render": "native",
   "fields": [
     {

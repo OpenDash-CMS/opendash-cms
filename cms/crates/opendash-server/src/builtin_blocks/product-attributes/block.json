@@ -3,7 +3,7 @@
   "id": "core/product-attributes",
   "title": "Product Attributes",
   "category": "interactive",
-  "icon": "plus",
+  "icon": "list",
   "render": "native",
   "fields": [
     {
@@ -11,6 +11,26 @@
       "key": "label",
       "label": "Label",
       "max_chars": 64
+    },
+    {
+      "type": "number",
+      "key": "max_rows",
+      "label": "Max Rows",
+      "min": 1,
+      "max": 30,
+      "step": 1,
+      "default": 12
+    },
+    {
+      "type": "boolean",
+      "key": "hide_if_empty",
+      "label": "Hide When Empty",
+      "default": true
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["padding"]
     }
   ],
   "requires_context": [

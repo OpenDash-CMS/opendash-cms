@@ -51,6 +51,8 @@ pub(crate) async fn try_render_builder_shop(
         comm_settings.currency.decimal_digits,
         budget,
         cache,
+        services.cart_token_hash.as_deref(),
+        services.cart_used.clone(),
     )
     .await?
     else {

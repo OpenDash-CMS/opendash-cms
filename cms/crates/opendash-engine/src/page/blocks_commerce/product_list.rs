@@ -13,6 +13,7 @@ use super::{
     resolve_grid_vars, str_map_prop,
 };
 use crate::content_render::core_l10n;
+use crate::error::ApiResult;
 use crate::storage::{builder::BuilderRenderContext, commerce::ProductSummaryView};
 use crate::template_sec::RenderBudget;
 
@@ -25,7 +26,7 @@ pub(super) enum ListLayout {
 }
 
 impl ListLayout {
-    fn parse(raw: &str) -> Self {
+    pub(super) fn parse(raw: &str) -> Self {
         match raw {
             "row" => Self::Row,
             "slider" => Self::Slider,
@@ -54,6 +55,7 @@ pub(super) struct CollectionRenderOpts<'a> {
     pub pad_cls: Vec<String>,
     pub pad_fb: bool,
     pub pagination_html: &'a str,
+    pub quota_by_entry: Option<&'a BTreeMap<i64, (Option<i64>, i64)>>,
 }
 
 impl<'a> Default for CollectionRenderOpts<'a> {
@@ -83,6 +85,7 @@ impl<'a> Default for CollectionRenderOpts<'a> {
             pad_cls: Vec::new(),
             pad_fb: false,
             pagination_html: "",
+            quota_by_entry: None,
         }
     }
 }
@@ -91,13 +94,14 @@ pub(super) fn render_product_collection(
     items: &[ProductSummaryView],
     opts: CollectionRenderOpts<'_>,
     card_opts: ProductCardOptions<'_>,
-) -> String {
+    budget: &mut RenderBudget,
+) -> ApiResult<String> {
     if items.is_empty() && opts.hide_if_empty {
-        return if opts.is_preview {
+        return Ok(if opts.is_preview {
             "<div class=\"od-tpl-placeholder rounded border border-dashed border-od-border px-3 py-2 text-xs text-od-muted\">Product List (Empty)</div>".to_owned()
         } else {
             String::new()
-        };
+        });
     }
 
     let (prev_lbl, next_lbl, default_empty) = if card_opts.vi {
@@ -148,12 +152,12 @@ pub(super) fn render_product_collection(
     };
 
     if items.is_empty() {
-        return format!(
+        return Ok(format!(
             "<section class=\"{}\"{pad_attr}>{header_html}{}<p class=\"opacity-70\">{}</p></section>",
             sec_cls.join(" "),
             opts.filter_html,
             escape_html(empty_msg),
-        );
+        ));
     }
 
     let mut cards = String::new();
@@ -163,20 +167,46 @@ pub(super) fn render_product_collection(
         ..card_opts
     };
     for item in items {
+        let mut card_html = String::new();
         if let Some((state, card, scope)) = opts.custom {
             if let Some(p) = state.commerce.products_by_id.get(&item.entry_id) {
-                cards.push_str(&super::product_context::render(
+                card_html = super::product_context::render(
                     state,
                     scope,
                     card,
                     p,
                     card_opts.vi,
                     opts.is_preview,
-                ));
+                    true,
+                    budget,
+                )?;
             }
         } else {
-            cards.push_str(&render_product_card(item, c_opts));
+            card_html = render_product_card(item, c_opts);
         }
+        if let Some(qmap) = opts.quota_by_entry
+            && let Some(&(Some(total), sold)) = qmap.get(&item.entry_id)
+            && total > 0
+            && !card_html.is_empty()
+        {
+            let clamped = sold.clamp(0, total);
+            let pct = (((clamped as i128) * 100) / (total as i128)).clamp(0, 100) as i64;
+            let rem = (total - clamped).max(0);
+            let qtxt = if card_opts.vi {
+                format!("Đã bán {clamped}/{total} (còn {rem})")
+            } else {
+                format!("Sold {clamped}/{total} ({rem} left)")
+            };
+            let qbar = format!(
+                "<div class=\"od-flash-quota px-4 pb-3 space-y-1\" data-od-flash-quota data-sold=\"{clamped}\" data-total=\"{total}\"><div class=\"flex items-center justify-between text-xs text-od-muted tabular-nums\"><span>{qtxt}</span><span>{pct}%</span></div><div class=\"od-flash-quota-track\" role=\"progressbar\" aria-valuemin=\"0\" aria-valuemax=\"{total}\" aria-valuenow=\"{clamped}\"><div class=\"od-flash-quota-fill\" style=\"width:{pct}%\"></div></div></div>"
+            );
+            if let Some(pos) = card_html.rfind("</article>") {
+                card_html.insert_str(pos, &qbar);
+            } else {
+                card_html.push_str(&qbar);
+            }
+        }
+        cards.push_str(&card_html);
     }
 
     let css_vars = super::grid_style(opts.cols_d, opts.cols_t, opts.cols_m, opts.gap_px);
@@ -202,12 +232,12 @@ pub(super) fn render_product_collection(
         ),
     };
 
-    format!(
+    Ok(format!(
         "<section class=\"{}\"{pad_attr}>{header_html}{}{track_html}{}</section>",
         sec_cls.join(" "),
         opts.filter_html,
         opts.pagination_html,
-    )
+    ))
 }
 
 fn product_filter_bar_html(
@@ -240,9 +270,9 @@ pub(super) fn render_product_list_node(
     node: &BlockNode,
     context: Option<&super::super::BuilderTemplateContext<'_>>,
     is_preview: bool,
-    budget: &RenderBudget,
+    budget: &mut RenderBudget,
     vi: bool,
-) -> String {
+) -> ApiResult<String> {
     let props = commerce_props(state, node);
     let query_mode = str_map_prop(&props, "query_mode");
     let heading = str_map_prop(&props, "title");
@@ -365,6 +395,7 @@ pub(super) fn render_product_list_node(
             pad_cls,
             pad_fb,
             pagination_html: &pagination_html,
+            quota_by_entry: None,
         },
         ProductCardOptions {
             aspect_ratio,
@@ -380,8 +411,9 @@ pub(super) fn render_product_list_node(
             vi,
             slide_item: layout == ListLayout::Slider,
         },
-    );
-    wrap_margin_if_needed(&mar_cls, mar_fb, html)
+        budget,
+    )?;
+    Ok(wrap_margin_if_needed(&mar_cls, mar_fb, html))
 }
 
 pub(super) fn render_related_products_node(
@@ -389,8 +421,9 @@ pub(super) fn render_related_products_node(
     state: &BuilderRenderContext,
     node: &BlockNode,
     is_preview: bool,
+    budget: &mut RenderBudget,
     vi: bool,
-) -> String {
+) -> ApiResult<String> {
     let props = commerce_props(state, node);
     let raw_title = str_map_prop(&props, "title");
     let heading = if raw_title.is_empty() {
@@ -402,6 +435,7 @@ pub(super) fn render_related_products_node(
     } else {
         raw_title
     };
+    let layout = ListLayout::parse(str_map_prop(&props, "layout"));
     let (cols_d, cols_t, cols_m, gap_px) = resolve_grid_vars(&props, 4, 24);
     let cols_grid_cls = grid_cols_classes(&props, 4, 6);
     let aspect_ratio = match str_map_prop(&props, "aspect_ratio") {
@@ -420,9 +454,14 @@ pub(super) fn render_related_products_node(
         .map(Vec::as_slice)
         .unwrap_or(&[]);
     if items.is_empty() && !is_preview {
-        return String::new();
+        return Ok(String::new());
     }
     let (pad_cls, pad_fb, mar_cls, mar_fb) = block_spacing_wrappers(state, &node.block_id, &props);
+    let autoplay = props
+        .get("autoplay_seconds")
+        .and_then(Value::as_i64)
+        .unwrap_or(0)
+        .clamp(0, 15);
     let html = render_product_collection(
         items,
         CollectionRenderOpts {
@@ -431,7 +470,7 @@ pub(super) fn render_related_products_node(
                 .first()
                 .filter(|c| c.block_id == "core/product-card")
                 .map(|c| (state, c, scope)),
-            layout: ListLayout::Grid,
+            layout,
             cols_d,
             cols_t,
             cols_m,
@@ -439,6 +478,10 @@ pub(super) fn render_related_products_node(
             cols_grid_cls,
             heading,
             is_preview,
+            show_arrows: bool_map_prop(&props, "show_arrows", true),
+            show_dots: bool_map_prop(&props, "show_dots", true),
+            slider_loop: bool_map_prop(&props, "loop", false),
+            autoplay_seconds: autoplay,
             pad_cls,
             pad_fb,
             ..Default::default()
@@ -455,8 +498,9 @@ pub(super) fn render_related_products_node(
             show_quick_view: bool_map_prop(&props, "show_quick_view", false),
             show_sold_count: bool_map_prop(&props, "show_sold_count", false),
             vi,
-            slide_item: false,
+            slide_item: layout == ListLayout::Slider,
         },
-    );
-    wrap_margin_if_needed(&mar_cls, mar_fb, html)
+        budget,
+    )?;
+    Ok(wrap_margin_if_needed(&mar_cls, mar_fb, html))
 }

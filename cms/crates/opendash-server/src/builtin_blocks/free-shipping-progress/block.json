@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "id": "core/free-shipping-progress",
+  "title": "Free Shipping Progress",
+  "category": "interactive",
+  "icon": "truck",
+  "render": "native",
+  "supports_children": false,
+  "fields": [
+    {
+      "type": "tab",
+      "key": "tab_content",
+      "label": "Content"
+    },
+    {
+      "type": "select",
+      "key": "threshold_mode",
+      "label": "Threshold Mode",
+      "default": "auto",
+      "options": [
+        { "value": "auto", "label": "Auto (From Shipping Rules)" },
+        { "value": "manual", "label": "Custom Amount" }
+      ]
+    },
+    {
+      "type": "number",
+      "key": "threshold_minor",
+      "label": "Target Threshold (Minor Units)",
+      "min": 1,
+      "step": 1,
+      "default": 500000,
+      "conditions": [[{"field": "threshold_mode", "op": "eq", "value": "manual"}]]
+    },
+    {
+      "type": "text",
+      "key": "progress_message",
+      "label": "Progress Message",
+      "max_chars": 160,
+      "default": ""
+    },
+    {
+      "type": "text",
+      "key": "unlocked_message",
+      "label": "Unlocked Message",
+      "max_chars": 160,
+      "default": ""
+    },
+    {
+      "type": "boolean",
+      "key": "show_icon",
+      "label": "Show Icon",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "hide_when_unconfigured",
+      "label": "Hide If Unconfigured",
+      "default": true
+    },
+    {
+      "type": "tab",
+      "key": "tab_style",
+      "label": "Style"
+    },
+    {
+      "use_field_set": "core/box_surface",
+      "flatten": true,
+      "omit": ["hover_effect"],
+      "defaults": {
+        "surface": "subtle"
+      }
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true
+    }
+  ]
+}

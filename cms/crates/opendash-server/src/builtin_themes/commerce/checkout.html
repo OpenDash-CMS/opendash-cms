@@ -24,8 +24,8 @@
   </div>
   {% else %}
   <form method="post" data-od-managed-form data-od-checkout-form class="grid grid-cols-1 gap-8 lg:grid-cols-12">
-{# od:grid #}    <div class="space-y-6 lg:col-span-7">
-{# od:checkout-contact #}      <div class="space-y-4 rounded-lg border border-od-border bg-od-surface p-5">
+    <div class="space-y-6 lg:col-span-7">
+      <div class="space-y-4 rounded-lg border border-od-border bg-od-surface p-5">
         <h2 class="text-lg font-semibold">{{ commerce.labels.customer_info }}</h2>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label class="flex flex-col gap-1 text-sm">
@@ -43,7 +43,7 @@
         </label>
       </div>
 
-{# od:checkout-address #}      {% if commerce.cart.requires_shipping %}
+      {% if commerce.cart.requires_shipping %}
       <div class="space-y-4 rounded-lg border border-od-border bg-od-surface p-5">
         <h2 class="text-lg font-semibold">{{ commerce.labels.shipping_address }}</h2>
         {% if commerce.saved_addresses | length > 0 %}
@@ -80,7 +80,7 @@
         </div>
       </div>
 
-{# od:shipping-methods #}      <div class="space-y-3 rounded-lg border border-od-border bg-od-surface p-5">
+      <div class="space-y-3 rounded-lg border border-od-border bg-od-surface p-5">
         <h2 class="text-lg font-semibold">{{ commerce.labels.shipping_method }}</h2>
         <div data-od-shipping-rates data-country="{{ commerce.selected_country }}" class="space-y-2 text-sm">
           {% for rate in commerce.shipping_rates %}
@@ -96,7 +96,7 @@
         <p data-od-quote-status role="status" class="text-sm"></p>
         <button hidden type="button" data-od-quote-retry class="underline">{{ commerce.labels.refresh_rates }}</button>
       </div>
-{# od:digital #}      {% else %}
+      {% else %}
       <div class="rounded-lg border border-od-border bg-od-surface-alt p-4 text-sm">
         {{ commerce.labels.digital_delivery_notice }}
       </div>
@@ -129,7 +129,7 @@
       </details>
       {% endif %}
 
-{# od:payment-methods #}      <div class="space-y-3 rounded-lg border border-od-border bg-od-surface p-5">
+      <div class="space-y-3 rounded-lg border border-od-border bg-od-surface p-5">
         <h2 class="text-lg font-semibold">{{ commerce.labels.payment_method }}</h2>
         <div class="space-y-2 text-sm">
           {% for pm in commerce.payment_methods %}
@@ -148,8 +148,7 @@
         </label>
       </div>
     </div>
-{# od:close #}
-{# od:checkout-summary #}    <aside data-od-commerce-panel class="space-y-4 rounded-lg border border-od-border bg-od-surface p-5 lg:col-span-5 lg:sticky lg:top-6 h-fit" data-od-checkout-summary data-currency='{{ commerce.currency_json }}' data-base-total="{{ commerce.cart.total_minor }}" data-requires-shipping="{% if commerce.cart.requires_shipping %}1{% else %}0{% endif %}">
+    <aside data-od-commerce-panel class="space-y-4 rounded-lg border border-od-border bg-od-surface p-5 lg:col-span-5 lg:sticky lg:top-6 h-fit" data-od-checkout-summary data-currency='{{ commerce.currency_json }}' data-base-total="{{ commerce.cart.total_minor }}" data-requires-shipping="{% if commerce.cart.requires_shipping %}1{% else %}0{% endif %}">
       <h2 class="text-lg font-semibold">{{ commerce.labels.summary }}</h2>
       <ul class="divide-y divide-od-border text-sm">
         {% for item in commerce.cart.items %}
@@ -170,10 +169,10 @@
         {% endif %}
         <div class="flex justify-between gap-2 border-t border-od-border pt-2 text-base font-bold"><dt>{{ commerce.labels.total }}</dt><dd data-od-summary-total class="whitespace-nowrap tabular-nums">{{ commerce.initial_total_formatted }}</dd></div>
       </dl>
-{# od:checkout-submit #}      <p class="text-sm text-rose-600" data-od-checkout-msg role="alert"></p>
+      <p class="text-sm text-rose-600" data-od-checkout-msg role="alert"></p>
       <button disabled data-od-await-js type="submit" data-od-commerce-action class="w-full rounded bg-od-primary px-5 py-3 text-sm font-semibold text-od-primary-text hover:opacity-90">{{ commerce.labels.place_order }}</button>
-{# od:aside #}    </aside>
-{# od:end #}    <p data-od-js-required role="status">{{ commerce.labels.js_required }}</p>
+    </aside>
+    <p data-od-js-required role="status">{{ commerce.labels.js_required }}</p>
   </form>
   {% endif %}
 </section>

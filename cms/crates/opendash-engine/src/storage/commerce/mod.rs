@@ -2,6 +2,7 @@ pub mod account;
 pub mod analytics;
 pub mod attribute_filters;
 pub mod attributes;
+pub mod campaign_blocks;
 pub mod cart;
 pub mod cart_cookies;
 pub mod checkout;
@@ -47,6 +48,7 @@ use crate::error::ApiResult;
 
 pub use account::*;
 pub use analytics::*;
+pub use campaign_blocks::*;
 pub use cart::*;
 pub use cart_cookies::*;
 pub use checkout::*;

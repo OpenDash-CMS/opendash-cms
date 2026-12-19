@@ -206,21 +206,51 @@ fn label(labels: &str, locale: &str, code: &str) -> String {
         .unwrap_or_else(|| code.to_owned())
 }
 
+fn valid_hex_color(raw: Option<&str>) -> Option<String> {
+    let s = raw?.trim();
+    (s.len() == 7 && s.starts_with('#') && s[1..].bytes().all(|b| b.is_ascii_hexdigit()))
+        .then(|| s.to_owned())
+}
+
 // Each group has one grouped query, regardless of the number of values.
 pub async fn facets(
     conn: &mut SqliteConnection,
     catalog: &ProductCatalogQuery,
     locale: &str,
 ) -> ApiResult<Vec<Value>> {
+    facets_with_preview(conn, catalog, locale, false).await
+}
+
+pub async fn facets_with_preview(
+    conn: &mut SqliteConnection,
+    catalog: &ProductCatalogQuery,
+    locale: &str,
+    is_preview: bool,
+) -> ApiResult<Vec<Value>> {
+    struct RawFacetOption {
+        code: String,
+        label: String,
+        count: i64,
+        selected: bool,
+        color: Option<String>,
+        image_id: Option<String>,
+    }
+    struct RawFacetGroup {
+        key: String,
+        label: String,
+        options: Vec<RawFacetOption>,
+    }
+
     let definitions=sqlx::query("SELECT code,labels,kind FROM commerce_attributes WHERE filterable=1 ORDER BY position,code LIMIT 10").fetch_all(&mut *conn).await?;
-    let mut groups = Vec::new();
+    let mut raw_groups: Vec<RawFacetGroup> = Vec::with_capacity(definitions.len());
+    let mut candidate_media_ids: Vec<String> = Vec::new();
     let base = prepare_product_filters(conn, catalog, locale).await?;
     for def in definitions {
         let code: String = def.try_get("code")?;
         let mut filters = base.clone();
         let selected = filters.selection.attrs.remove(&code).unwrap_or_default();
         let mut q = QueryBuilder::<Sqlite>::new(
-            "WITH choices AS (SELECT av.id,av.code,av.labels,av.position FROM commerce_attribute_values av JOIN commerce_attributes ca ON ca.id=av.attr_id WHERE ca.code=",
+            "WITH choices AS (SELECT av.id,av.code,av.labels,av.position,av.color,av.image_id FROM commerce_attribute_values av JOIN commerce_attributes ca ON ca.id=av.attr_id WHERE ca.code=",
         );
         q.push_bind(code.clone()).push(" ORDER BY av.position,av.code LIMIT 50), matches AS (SELECT choice.id AS id,COUNT(DISTINCT e.id) AS n FROM choices choice JOIN content_entries e JOIN commerce_product_meta pm ON pm.entry_id=e.id");
         if def.try_get::<String, _>("kind")? == "variant" {
@@ -229,16 +259,76 @@ pub async fn facets(
             q.push(" JOIN commerce_product_attributes ca ON ca.entry_id=e.id AND ca.value_id=choice.id");
         }
         push_product_where(&mut q, &filters);
-        q.push(" GROUP BY choice.id) SELECT choice.code,choice.labels,COALESCE(matches.n,0) AS n FROM choices choice LEFT JOIN matches ON choice.id=matches.id ORDER BY choice.position,choice.code");
+        q.push(" GROUP BY choice.id) SELECT choice.code,choice.labels,choice.color,choice.image_id,COALESCE(matches.n,0) AS n FROM choices choice LEFT JOIN matches ON choice.id=matches.id ORDER BY choice.position,choice.code");
         let rows = q.build().fetch_all(&mut *conn).await?;
-        let mut values = vec![];
+        let mut options = Vec::with_capacity(rows.len());
         for row in rows {
             let value: String = row.try_get("code")?;
             let n: i64 = row.try_get("n")?;
-            values.push(json!({"code":value,"label":label(row.try_get("labels")?,locale,&value),"count":n,"selected":selected.contains(&value)}));
+            let color: Option<String> = row.try_get("color")?;
+            let image_id: Option<String> = row.try_get("image_id")?;
+            if let Some(ref mid) = image_id {
+                let trimmed = mid.trim();
+                if !trimmed.is_empty() {
+                    candidate_media_ids.push(trimmed.to_owned());
+                }
+            }
+            options.push(RawFacetOption {
+                label: label(row.try_get("labels")?, locale, &value),
+                selected: selected.contains(&value),
+                code: value,
+                count: n,
+                color: valid_hex_color(color.as_deref()),
+                image_id,
+            });
         }
-        groups.push(json!({"key":format!("attr.{code}"),"label":label(def.try_get("labels")?,locale,&code),"options":values}));
+        raw_groups.push(RawFacetGroup {
+            key: format!("attr.{code}"),
+            label: label(def.try_get("labels")?, locale, &code),
+            options,
+        });
     }
+
+    let (media_map, allow_readable) = if candidate_media_ids.is_empty() {
+        (std::collections::HashMap::new(), false)
+    } else {
+        let map =
+            super::product_media::load_active_media_map_in_conn(conn, &candidate_media_ids).await?;
+        let allow = if is_preview || map.is_empty() {
+            false
+        } else {
+            super::product_media::load_commerce_public_policy_in_conn(conn)
+                .await?
+                .can_expose_product_locale(locale)
+        };
+        (map, allow)
+    };
+
+    let mut groups = Vec::with_capacity(raw_groups.len() + 2);
+    for g in raw_groups {
+        let mut values = Vec::with_capacity(g.options.len());
+        for opt in g.options {
+            let mut obj = serde_json::Map::new();
+            obj.insert("code".to_owned(), json!(opt.code));
+            obj.insert("label".to_owned(), json!(opt.label));
+            obj.insert("count".to_owned(), json!(opt.count));
+            obj.insert("selected".to_owned(), json!(opt.selected));
+            if let Some(c) = opt.color {
+                obj.insert("color".to_owned(), json!(c));
+            }
+            if let Some(url) = super::product_media::media_url_from_map(
+                &media_map,
+                opt.image_id.as_deref(),
+                allow_readable,
+                is_preview,
+            ) {
+                obj.insert("image_url".to_owned(), json!(url));
+            }
+            values.push(Value::Object(obj));
+        }
+        groups.push(json!({"key": g.key, "label": g.label, "options": values}));
+    }
+
     for (kind, key, vi, en) in [
         ("product_brand", "brand", "Thương hiệu", "Brand"),
         (

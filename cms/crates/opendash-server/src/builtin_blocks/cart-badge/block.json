@@ -3,7 +3,7 @@
   "id": "core/cart-badge",
   "title": "Cart Badge",
   "category": "interactive",
-  "icon": "bookmark",
+  "icon": "shopping-cart",
   "render": "native",
   "fields": [
     {

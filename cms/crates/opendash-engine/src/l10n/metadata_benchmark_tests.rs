@@ -57,8 +57,8 @@ fn measure_shipped_catalog_and_maximum_nested_field_option_counts() {
     }
     assert_eq!(
         raw.len(),
-        100,
-        "current source contains 100 Core + 0 Starter resources"
+        87,
+        "current source contains 87 Core + 0 Starter resources"
     );
     let mut packages = PackageSources::new();
     packages.insert(

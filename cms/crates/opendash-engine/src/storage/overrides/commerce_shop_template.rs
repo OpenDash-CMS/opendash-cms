@@ -196,6 +196,8 @@ pub async fn render_public_commerce_shop_root(
     decimal_digits: u8,
     budget: &mut PublicCompositionBudget,
     cache: &page::BlockTemplateCache,
+    cart_token_hash: Option<&str>,
+    cart_used: std::sync::Arc<std::sync::atomic::AtomicBool>,
 ) -> ApiResult<Option<(RenderedLayout, Value)>> {
     let target = TemplateCandidate {
         content_type: Some("product".to_owned()),
@@ -393,7 +395,8 @@ pub async fn render_public_commerce_shop_root(
             &state.options,
             &state.site_options,
             html_policy.unwrap_or_default(),
-        );
+        )
+        .with_commerce_cart(cart_token_hash.map(str::to_owned), cart_used);
     let site_logo = site_opts
         .get("site_logo")
         .and_then(crate::content_render::HydratedMedia::from_value);

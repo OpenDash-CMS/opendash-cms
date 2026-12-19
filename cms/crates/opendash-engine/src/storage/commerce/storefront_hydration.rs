@@ -221,6 +221,37 @@ pub async fn query_public_product_categories_filtered_with_preview_in_conn(
     hide_empty: bool,
     is_preview: bool,
 ) -> ApiResult<Vec<ProductCategoryCardView>> {
+    query_public_product_categories_for_taxonomy_in_conn(
+        conn,
+        locale,
+        "product_cat",
+        query_mode,
+        include_ids,
+        parent_only,
+        limit,
+        hide_empty,
+        is_preview,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn query_public_product_categories_for_taxonomy_in_conn(
+    conn: &mut SqliteConnection,
+    locale: &str,
+    raw_taxonomy: &str,
+    query_mode: &str,
+    include_ids: &[i64],
+    parent_only: bool,
+    limit: i64,
+    hide_empty: bool,
+    is_preview: bool,
+) -> ApiResult<Vec<ProductCategoryCardView>> {
+    let taxonomy = match raw_taxonomy.trim() {
+        "product_brand" => "product_brand",
+        "product_collection" => "product_collection",
+        _ => "product_cat",
+    };
     let lim = limit.clamp(1, 48) as usize;
     let manual_mode = query_mode == "manual";
     let (filtered, pinned_order): (Vec<super::product_media::CategoryCardRow>, Option<Vec<i64>>) =
@@ -228,19 +259,16 @@ pub async fn query_public_product_categories_filtered_with_preview_in_conn(
             if include_ids.is_empty() {
                 return Ok(Vec::new());
             }
-            let resolved_ids = resolve_commerce_term_ids_for_locale_in_conn(
-                conn,
-                include_ids,
-                "product_cat",
-                locale,
-            )
-            .await?;
+            let resolved_ids =
+                resolve_commerce_term_ids_for_locale_in_conn(conn, include_ids, taxonomy, locale)
+                    .await?;
             if resolved_ids.is_empty() {
                 return Ok(Vec::new());
             }
             let items = super::product_media::load_product_category_card_rows_in_conn(
                 conn,
                 locale,
+                taxonomy,
                 Some(&resolved_ids),
                 parent_only,
                 lim,
@@ -252,6 +280,7 @@ pub async fn query_public_product_categories_filtered_with_preview_in_conn(
             let items = super::product_media::load_product_category_card_rows_in_conn(
                 conn,
                 locale,
+                taxonomy,
                 None,
                 parent_only,
                 lim,
@@ -279,6 +308,7 @@ pub async fn query_public_product_categories_filtered_with_preview_in_conn(
     let thumb_urls = super::product_media::resolve_category_thumbnails_in_conn(
         conn,
         locale,
+        taxonomy,
         &cat_media_ids,
         is_preview,
     )
@@ -287,7 +317,8 @@ pub async fn query_public_product_categories_filtered_with_preview_in_conn(
         .into_iter()
         .map(|row| {
             let url = url_map.get(&row.id).cloned().unwrap_or_else(|| {
-                super::storefront_enrich::fallback_product_category_url(
+                super::storefront_enrich::fallback_product_taxonomy_url(
+                    taxonomy,
                     &row.slug,
                     locale,
                     &default_locale,
@@ -342,6 +373,11 @@ pub async fn query_public_product_categories_in_conn(
 #[derive(Debug, Clone, Default)]
 pub struct BuilderCommerceHydration {
     pub public_attributes: BTreeMap<(i64, i64, String), Vec<String>>,
+    pub product_attr_rows: BTreeMap<i64, Vec<super::ProductAttributeRow>>,
+    pub variant_swatches: super::campaign_blocks::VariantSwatchMap,
+    pub free_shipping_threshold_minor: Option<i64>,
+    pub free_shipping_currency: Option<opendash_core::commerce::CurrencyConfig>,
+    pub flash_sale_blocks: BTreeMap<String, Option<super::campaign_blocks::FlashSaleBlockView>>,
     pub facets: Vec<Value>,
     pub grids: BTreeMap<String, Vec<ProductSummaryView>>,
     pub filter_bars: BTreeMap<String, crate::content_render::ArchiveTaxonomyFilterBar>,
@@ -361,7 +397,7 @@ pub struct BuilderCommerceHydration {
 pub async fn hydrate_commerce_blocks_in_conn(
     conn: &mut SqliteConnection,
     locale: &str,
-    docs: &[&opendash_core::builder::BuilderDocument],
+    _docs: &[&opendash_core::builder::BuilderDocument],
     is_preview: bool,
     current_entry_id: Option<i64>,
     out: &mut BuilderCommerceHydration,
@@ -379,7 +415,7 @@ pub async fn hydrate_commerce_blocks_in_conn(
     .await?;
     out.slugs = commerce_settings.slugs;
     out.shop_url = shop_url.clone();
-    let targets = collect_commerce_block_targets(docs);
+    let targets = collect_commerce_block_targets(_docs);
     if !targets.needs_facets
         && targets.grid_nodes.is_empty()
         && targets.main_catalog_nodes.is_empty()
@@ -388,6 +424,7 @@ pub async fn hydrate_commerce_blocks_in_conn(
         && targets.related_nodes.is_empty()
         && targets.review_nodes.is_empty()
         && targets.category_nodes.is_empty()
+        && !super::campaign_blocks::has_extra_targets(&targets)
     {
         return Ok(());
     }
@@ -404,16 +441,17 @@ pub async fn hydrate_commerce_blocks_in_conn(
     .await?;
     let mut cat_cache: BTreeMap<CategoryBlockQueryKey, Vec<ProductCategoryCardView>> =
         BTreeMap::new();
-    for target in targets.category_nodes {
+    for target in &targets.category_nodes {
         if out.category_blocks.contains_key(target.node_id) {
             continue;
         }
         let cats = if let Some(cached) = cat_cache.get(&target.key) {
             cached.clone()
         } else {
-            let loaded = query_public_product_categories_filtered_with_preview_in_conn(
+            let loaded = query_public_product_categories_for_taxonomy_in_conn(
                 conn,
                 locale,
+                &target.key.taxonomy,
                 &target.key.query_mode,
                 &target.key.include_ids,
                 target.key.parent_only,
@@ -422,18 +460,19 @@ pub async fn hydrate_commerce_blocks_in_conn(
                 is_preview,
             )
             .await?;
-            cat_cache.insert(target.key, loaded.clone());
+            cat_cache.insert(target.key.clone(), loaded.clone());
             loaded
         };
         out.category_blocks.insert(target.node_id.to_owned(), cats);
     }
-    for (node_id, mut q) in targets.grid_nodes {
-        if out.grids.contains_key(node_id) {
+    for (node_id, q_src) in &targets.grid_nodes {
+        if out.grids.contains_key(*node_id) {
             continue;
         }
+        let mut q = q_src.clone();
         q.locale = Some(locale.to_owned());
         let page = query_public_products_with_preview_in_conn(conn, &q, is_preview).await?;
-        out.grids.insert(node_id.to_owned(), page.items);
+        out.grids.insert((*node_id).to_owned(), page.items);
     }
     if !targets.filter_bar_nodes.is_empty() {
         let fctx = crate::storage::public_content::ArchiveFilterQueryContext {
@@ -445,12 +484,12 @@ pub async fn hydrate_commerce_blocks_in_conn(
             active_term_id: None,
             home_url: &shop_url,
         };
-        for fb in targets.filter_bar_nodes {
+        for fb in &targets.filter_bar_nodes {
             if out.filter_bars.contains_key(fb.node_id) {
                 continue;
             }
             let req = crate::content_render::ArchiveTaxonomyFilterRequest {
-                taxonomy_override: fb.filter_taxonomy,
+                taxonomy_override: fb.filter_taxonomy.clone(),
                 hide_empty: fb.filter_hide_empty,
             };
             if let Some(bar) =
@@ -467,7 +506,7 @@ pub async fn hydrate_commerce_blocks_in_conn(
             }
         }
     }
-    for pid in targets.product_ids {
+    for &pid in &targets.product_ids {
         if out.products_by_id.contains_key(&pid) {
             continue;
         }
@@ -477,7 +516,7 @@ pub async fn hydrate_commerce_blocks_in_conn(
             out.products_by_id.insert(pid, pv);
         }
     }
-    for (node_id, explicit_pid, limit) in targets.related_nodes {
+    for &(node_id, explicit_pid, limit) in &targets.related_nodes {
         if out.related_products.contains_key(node_id) {
             continue;
         }
@@ -489,7 +528,7 @@ pub async fn hydrate_commerce_blocks_in_conn(
         out.related_products.insert(node_id.to_owned(), items);
     }
     let mut summaries = BTreeMap::new();
-    for id in targets.card_lists {
+    for &id in &targets.card_lists {
         if let Some(items) = out.grids.get(id).or_else(|| out.related_products.get(id)) {
             for item in items.iter().filter(|item| item.locale == locale) {
                 summaries.insert(item.entry_id, item);
@@ -498,34 +537,8 @@ pub async fn hydrate_commerce_blocks_in_conn(
     }
     super::storefront::load_card_products(conn, &summaries, &mut out.products_by_id, is_preview)
         .await?;
-    fn needs_fields(nodes: &[opendash_core::builder::BlockNode]) -> bool {
-        nodes.iter().any(|n| {
-            (n.block_id == "core/product-field"
-                && n.props.get("source").and_then(Value::as_str) == Some("attribute"))
-                || needs_fields(&n.children)
-        })
-    }
-    if !out.products_by_id.is_empty() && docs.iter().any(|d| needs_fields(&d.blocks)) {
-        let ids = serde_json::to_string(&out.products_by_id.keys().collect::<Vec<_>>())
-            .unwrap_or_default();
-        let rows=sqlx::query("WITH links(pid,vid,val) AS (
-        SELECT entry_id,0,value_id FROM commerce_product_attributes WHERE entry_id IN (SELECT value FROM json_each(?1))
-        UNION ALL SELECT v.entry_id,v.id,l.value_id FROM commerce_variant_attributes l JOIN commerce_variants v ON v.id=l.variant_id WHERE v.entry_id IN (SELECT value FROM json_each(?1)))
-        SELECT pid,vid,a.code,v.labels,v.code FROM links JOIN commerce_attribute_values v ON v.id=val JOIN commerce_attributes a ON a.id=v.attr_id WHERE a.filterable=1 ORDER BY v.position,v.id").bind(ids).fetch_all(&mut *conn).await?;
-        for row in rows {
-            let labels: Value = serde_json::from_str(row.get::<&str, _>(3)).unwrap_or_default();
-            let label = labels
-                .get(locale)
-                .and_then(Value::as_str)
-                .unwrap_or_else(|| row.get(4));
-            out.public_attributes
-                .entry((row.get(0), row.get(1), row.get(2)))
-                .or_default()
-                .push(label.to_owned());
-        }
-    }
     let mut max_limits: BTreeMap<i64, i64> = BTreeMap::new();
-    for (explicit_pid, limit) in targets.review_nodes {
+    for &(explicit_pid, limit) in &targets.review_nodes {
         let Some(target_pid) = explicit_pid.or(current_entry_id) else {
             continue;
         };
@@ -548,5 +561,15 @@ pub async fn hydrate_commerce_blocks_in_conn(
             out.product_reviews.insert(target_pid, page);
         }
     }
+    super::campaign_blocks::hydrate_extras_in_conn(
+        conn,
+        locale,
+        &commerce_settings.currency,
+        current_entry_id,
+        is_preview,
+        &targets,
+        out,
+    )
+    .await?;
     Ok(())
 }

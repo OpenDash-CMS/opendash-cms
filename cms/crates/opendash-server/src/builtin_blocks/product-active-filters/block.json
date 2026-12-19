@@ -3,7 +3,7 @@
   "id": "core/product-active-filters",
   "title": "Product Active Filters",
   "category": "interactive",
-  "icon": "list",
+  "icon": "tag",
   "render": "native",
   "fields": [
     {
@@ -11,6 +11,11 @@
       "key": "label",
       "label": "Label",
       "max_chars": 64
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["padding"]
     }
   ]
 }

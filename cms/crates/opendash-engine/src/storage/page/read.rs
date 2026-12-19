@@ -69,22 +69,6 @@ pub fn embedded_core_block_defs() -> &'static BTreeMap<String, RegisteredBlockDe
 pub(in crate::storage) const COMMERCE_BLOCKS: &[&str] = &[
     "core/product-card",
     "core/product-price",
-    "core/customer-downloads",
-    "core/customer-addresses",
-    "core/customer-orders",
-    "core/customer-account",
-    "core/checkout-form",
-    "core/order-tracking",
-    "core/order-confirmation",
-    "core/cart-summary",
-    "core/cart-coupon",
-    "core/cart-items",
-    "core/checkout-submit",
-    "core/checkout-summary",
-    "core/payment-methods",
-    "core/shipping-methods",
-    "core/checkout-address",
-    "core/checkout-contact",
     "core/commerce-condition",
     "core/product-field",
     "core/product-rating",
@@ -106,6 +90,9 @@ pub(in crate::storage) const COMMERCE_BLOCKS: &[&str] = &[
     "core/mini-cart",
     "core/related-products",
     "core/product-reviews",
+    "core/recently-viewed-products",
+    "core/free-shipping-progress",
+    "core/flash-sale",
 ];
 
 pub async fn load_declared_blocks_in_conn(

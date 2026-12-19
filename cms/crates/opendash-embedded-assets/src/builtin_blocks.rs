@@ -10,7 +10,7 @@ macro_rules! declarative_tpl {
 
 macro_rules! define_core_blocks {
     ($( $id:literal => $tpl:expr ),* $(,)?) => {
-        /// 100 Core Blocks: 89 `NativeRust` (`None` template) + 11 `CompiledTemplate` (`Some(render.html)`).
+        /// 87 Core Blocks: 76 `NativeRust` (`None` template) + 11 `CompiledTemplate` (`Some(render.html)`).
         pub const EMBEDDED_CORE_BLOCK_SOURCES: &[(&str, Option<&str>)] = &[
             $(
                 (
@@ -111,27 +111,11 @@ define_core_blocks! {
     "toc" => None,
     "embed" => None,
     "countdown" => None,
-    // Commerce (10 NativeRust)
+    // Commerce (26 NativeRust)
     "product-card" => None,
     "product-price" => None,
-            "customer-downloads" => None,
-            "customer-addresses" => None,
-            "customer-orders" => None,
-            "customer-account" => None,
-            "checkout-form" => None,
-            "order-tracking" => None,
-            "order-confirmation" => None,
-            "cart-summary" => None,
-            "cart-coupon" => None,
-            "cart-items" => None,
-            "checkout-submit" => None,
-            "checkout-summary" => None,
-            "payment-methods" => None,
-            "shipping-methods" => None,
-            "checkout-address" => None,
-            "checkout-contact" => None,
-            "commerce-condition" => None,
-            "product-field" => None,
+    "commerce-condition" => None,
+    "product-field" => None,
     "product-rating" => None,
     "product-stock" => None,
     "product-variants" => None,
@@ -151,6 +135,9 @@ define_core_blocks! {
     "mini-cart" => None,
     "related-products" => None,
     "product-reviews" => None,
+    "recently-viewed-products" => None,
+    "free-shipping-progress" => None,
+    "flash-sale" => None,
     // CompiledTemplate (2 more blocks -> 11 total)
     "pricing-card" => declarative_tpl!("pricing-card"),
     "spec-list" => declarative_tpl!("spec-list"),

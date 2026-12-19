@@ -43248,3 +43248,99 @@ msgstr "wishlist_limit_exceeded: Danh sách yêu thích tối đa 100 sản ph�
 
 msgid "wishlist_merge_too_many: Maximum 100 items per wishlist sync request."
 msgstr "wishlist_merge_too_many: Tối đa 100 sản phẩm mỗi lần đồng bộ danh sách yêu thích."
+
+msgid "Cart & Storefront"
+msgstr "Giỏ hàng & Cửa hàng"
+
+msgid "Flash Sale"
+msgstr "Flash Sale"
+
+msgid "Campaign Slug"
+msgstr "Slug chiến dịch"
+
+msgid "Show Countdown Timer"
+msgstr "Hiện đồng hồ đếm ngược"
+
+msgid "Show Quota Progress Bar"
+msgstr "Hiện thanh tiến độ suất"
+
+msgid "CTA Label"
+msgstr "Nhãn nút CTA"
+
+msgid "CTA URL"
+msgstr "Liên kết CTA"
+
+msgid "Free Shipping Progress"
+msgstr "Tiến trình miễn phí vận chuyển"
+
+msgid "Threshold Mode"
+msgstr "Chế độ ngưỡng miễn phí"
+
+msgid "Auto (From Shipping Rules)"
+msgstr "Tự động (theo cấu hình vận chuyển)"
+
+msgid "Custom Amount"
+msgstr "Số tiền tùy chỉnh"
+
+msgid "Target Threshold (Minor Units)"
+msgstr "Ngưỡng mục tiêu (đơn vị nhỏ nhất)"
+
+msgid "Progress Message"
+msgstr "Thông điệp tiến trình"
+
+msgid "Unlocked Message"
+msgstr "Thông điệp khi đạt điều kiện"
+
+msgid "Hide If Unconfigured"
+msgstr "Ẩn nếu chưa cấu hình"
+
+msgid "Max Rows"
+msgstr "Số dòng tối đa"
+
+msgid "Brands"
+msgstr "Thương hiệu"
+
+msgid "Collections"
+msgstr "Bộ sưu tập"
+
+msgid "Show Category Filter"
+msgstr "Hiện bộ lọc danh mục"
+
+msgid "Show Price Range"
+msgstr "Hiện khoảng giá"
+
+msgid "Show Attribute Swatches"
+msgstr "Hiện mẫu thuộc tính"
+
+msgid "Show Availability"
+msgstr "Hiện tình trạng kho"
+
+msgid "Show Rating Filter"
+msgstr "Hiện bộ lọc đánh giá"
+
+msgid "Auto Submit"
+msgstr "Tự động áp dụng"
+
+msgid "Show Compare-at Price"
+msgstr "Hiện giá gốc so sánh"
+
+msgid "Show Discount Badge"
+msgstr "Hiện huy hiệu giảm giá"
+
+msgid "Show Flash Sale Badge"
+msgstr "Hiện huy hiệu Flash Sale"
+
+msgid "Option Pills"
+msgstr "Nút chọn phân loại"
+
+msgid "Dropdown Select"
+msgstr "Danh sách thả xuống"
+
+msgid "Show Color Swatches"
+msgstr "Hiện ô màu phân loại"
+
+msgid "Recently Viewed Products"
+msgstr "Sản phẩm đã xem gần đây"
+
+msgid "Exclude Current Product"
+msgstr "Loại trừ sản phẩm đang xem"

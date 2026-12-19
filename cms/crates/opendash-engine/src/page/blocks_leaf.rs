@@ -267,10 +267,7 @@ pub(super) fn render_native_leaf(
         "core/badge" => Ok(Some(render_badge(node, is_preview, budget)?)),
         "core/icon" => Ok(Some(render_icon(node, fields, is_preview, budget)?)),
         "core/divider" => Ok(Some(render_divider(node, fields))),
-        "core/spacer" => Ok(Some(
-            "<div class=\"od-spacer w-full\" aria-hidden=\"true\" style=\"height:var(--od-spacer-h,32px);\"></div>"
-                .to_owned(),
-        )),
+        "core/spacer" => Ok(Some(render_spacer_html().to_owned())),
         "core/gallery" => super::blocks_media_share::render_gallery(
             node,
             fields,
@@ -321,4 +318,8 @@ pub(super) fn wrap_native_leaf_fragment(
     } else {
         apply_single_root_wrapper(&fragment, attrs, is_preview)
     }
+}
+
+pub(super) fn render_spacer_html() -> &'static str {
+    "<div class=\"od-spacer w-full\" aria-hidden=\"true\" style=\"height:var(--od-spacer-h,32px);\"></div>"
 }

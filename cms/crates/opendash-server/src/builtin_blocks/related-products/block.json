@@ -3,7 +3,7 @@
   "id": "core/related-products",
   "title": "Related Products",
   "category": "marketing",
-  "icon": "tag",
+  "icon": "sparkles",
   "render": "native",
   "allowed_contexts": [
     "single:product",
@@ -40,11 +40,29 @@
       "label": "Style"
     },
     {
+      "type": "select",
+      "key": "layout",
+      "label": "Layout Style",
+      "default": "grid",
+      "options": [
+        { "value": "grid", "label": "Grid" },
+        { "value": "row", "label": "Single Row" },
+        { "value": "slider", "label": "Slider Carousel" }
+      ]
+    },
+    {
       "use_field_set": "core/grid_layout",
       "flatten": true,
       "defaults": {
         "columns": 4
       }
+    },
+    {
+      "use_field_set": "core/carousel_controls",
+      "flatten": true,
+      "omit": ["slides_per_view", "gap"],
+      "label": "Carousel Controls",
+      "conditions": [[{"field": "layout", "op": "eq", "value": "slider"}]]
     },
     {
       "use_field_set": "core/product_card_display",

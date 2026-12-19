@@ -3,12 +3,43 @@
   "id": "core/product-card",
   "title": "Product Card",
   "category": "interactive",
-  "icon": "plus",
+  "icon": "package",
   "render": "native",
   "fields": [
     {
+      "type": "tab",
+      "key": "tab_content",
+      "label": "Content"
+    },
+    {
       "use_field_set": "core/product_target",
       "flatten": true
+    },
+    {
+      "type": "tab",
+      "key": "tab_style",
+      "label": "Style"
+    },
+    {
+      "use_field_set": "core/box_surface",
+      "flatten": true,
+      "omit": ["hover_effect"],
+      "defaults": {
+        "surface": "bordered",
+        "radius": "lg"
+      }
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "defaults": {
+        "padding": {
+          "top": 16,
+          "right": 16,
+          "bottom": 16,
+          "left": 16
+        }
+      }
     }
   ],
   "supports_children": true,
@@ -26,6 +57,11 @@
     "core/entry-title",
     "core/entry-featured-image",
     "core/product-gallery",
+    "core/heading",
+    "core/text",
+    "core/divider",
+    "core/spacer",
+    "core/icon",
     "core/stack",
     "core/row",
     "core/column",
