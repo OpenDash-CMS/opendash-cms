@@ -90,4 +90,16 @@
 ## 6. Các mục `NOT RUN` (Ngoài phạm vi đợt kiểm chứng này)
 
 - **Các suite E2E còn lại trong tổng `71` suite của `run-e2e.py`** không thuộc đợt hồi quy Commerce/Studio/Theme trọng tâm này (ví dụ `shell_dashboard_media_contact`, `block_field_sets_wave1`, hay `core_blocks_v3_and_studio_route_e2e.py` dùng fixture ngoài repo `opendash-themes/blueprints/aura-dental`).
-- **Bump version `0.6.0`, đóng gói release bundle, gắn Git tag và biên dịch chéo Linux `musl` / Docker / Windows:** `NOT RUN` trong đợt kiểm chứng nền này (giữ nguyên `0.5.0` để tách biệt bước chuẩn bị phát hành theo quy trình).
+- **Bump version `0.6.0`, đóng gói release bundle, gắn Git tag và biên dịch chéo Linux `musl` / Docker / Windows:** `NOT RUN` tại thời điểm khóa biên bản nền `0.5.0` (mục `§7` bên dưới ghi nhận kết quả thực thi bước bump `0.6.0`; riêng build chéo `5` nền tảng & Docker GHCR chạy tự động trên GitHub Actions khi push tag `v0.6.0`).
+
+---
+
+## 7. Cắt phiên bản & Chuẩn bị Tag `v0.6.0` (2026-12-19)
+
+- **Worktree & Nhánh:** `../worktrees/orion-release-v0-6-0` (`feat/release-v0-6-0`, từ `main` @ `7ca916af`).
+- **Đồng bộ `0.6.0`:** `python3 cms/scripts/bump-version.py 0.6.0` (chỉ cập nhật `7` crates `opendash-*` + `cms/Cargo.lock`), `bump-version.py --check` (`OK version 0.6.0 synchronized across crates and Cargo.lock`), `package-release.py check-tag v0.6.0` (`OK tag v0.6.0 matches Cargo.toml 0.6.0`).
+- **Cổng Packaging, Tầng 1 & Schema `0.6.0`:**
+  - `package-release.py --self-test`, `verify-release-artifact.py --self-test`, `test-deploy-scripts.py --self-test`, `build-updates-feed.py --self-test`, `build-cloud-library.py --self-test`: tất cả **PASS**.
+  - `npm --prefix cms/admin run build`: **PASS** (`536 modules`, `10.59s`); `check-tier1-fast.py`: **17/17 PASS** (`56.63s`).
+  - Debug binary `opendash 0.6.0` (`cargo build --locked -p opendash-server --bin opendash`): `opendash --version` → `opendash 0.6.0`; `.venv-e2e/bin/python cms/scripts/check-theme-schemas.py cms/target/debug/opendash` → `PASS Draft 2020-12 schemas, local references, fixtures and built-ins`; `package-release.py bundle --tag v0.6.0 --target x86_64-apple-darwin` tạo tarball smoke `44M` thành công (`32e74c5543...`, đã dọn sau kiểm tra).
+- **Biên dịch chéo `5` nền tảng (`Linux musl x86_64/aarch64`, `macOS arm64/x86_64`, `Windows x86_64`), multi-arch Docker GHCR & GitHub Release:** Do [`.github/workflows/release.yml`](../../.github/workflows/release.yml) dựng và xuất bản tự động khi đẩy tag `v0.6.0`.
