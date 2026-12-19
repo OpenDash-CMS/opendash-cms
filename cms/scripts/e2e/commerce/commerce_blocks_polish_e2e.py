@@ -99,8 +99,8 @@ def verify_storefront(browser, base: str) -> dict[str, str]:
 
     expect(page.locator(".od-swatch-dot").first).to_be_visible()
     expect(page.locator(".od-swatch-img").first).to_be_visible()
-    page.locator('[name="attr.color"][value="red"]').first.check()
-    page.locator('[name="stars"][value="4"]').first.check()
+    page.locator('label.od-swatch-chip:has([name="attr.color"][value="red"])').first.click()
+    page.locator('label.od-star-pill:has([name="stars"][value="4"])').first.click()
     with page.expect_navigation():
         page.locator('[data-od-facets] button[type="submit"]').first.click()
     assert "attr.color=red" in page.url and "stars=4" in page.url
@@ -135,7 +135,7 @@ def verify_storefront(browser, base: str) -> dict[str, str]:
     expect(page.locator("[data-od-recently-viewed]")).to_be_visible()
     expect(page.locator("[data-od-recently-viewed]")).to_contain_text("Polish Cap")
     expect(page.locator("[data-od-flash-sale-block]")).to_contain_text("0/25")
-    expect(page.locator("[data-od-flash-sale-block] time[data-od-countdown-end]")).to_be_visible()
+    expect(page.locator("[data-od-flash-sale-block] time[data-od-countdown-end]").first).to_be_visible()
     expect(page.locator('a[href*="/product-brand/nike"]').first).to_be_visible()
 
     # Switch pill to Blue + increment qty + add to cart and check Free Shipping live progress!
@@ -187,7 +187,7 @@ def run_suite(binary: pathlib.Path) -> dict:
                 "code": "VND", "symbol": "₫", "symbol_position": "after",
                 "decimal_digits": 0, "thousand_sep": ".", "decimal_sep": ",",
             }
-            api_json(admin_ctx, "PUT", base, "/api/admin/commerce/settings", settings, csrf, extra_headers={"If-Match": f'"v{cfg["version"]}"'})
+            api_json(admin_ctx, "PUT", base, "/api/admin/commerce/settings", settings, csrf, extra={"If-Match": f'"v{cfg["version"]}"'})
             api_json(admin_ctx, "PUT", base, "/api/admin/commerce/shipping-zones", {
                 "zones": [{
                     "name": "VN", "countries": ["VN", "*"], "active": True,
@@ -268,7 +268,7 @@ def run_suite(binary: pathlib.Path) -> dict:
             api_json(admin_ctx, "PUT", base, "/api/admin/template-overrides", {
                 "target": shop_target, "region_key": "main",
                 "source_token": doc_snap["source_token"], "candidate_token": cand["candidate_token"], "document": shop_doc,
-            }, csrf)
+            }, csrf, expected=201)
 
             pg = api_json(admin_ctx, "POST", base, "/api/admin/content-types/page/entries", {"title": "Polish Showcase", "slug": "polish-showcase", "values": {}}, csrf, expected=201)
             pid = pg.get("entry", {}).get("id") or pg["id"]
@@ -298,8 +298,8 @@ def run_suite(binary: pathlib.Path) -> dict:
                     ],
                 }],
             }
-            api_json(admin_ctx, "PUT", base, f"/api/admin/entries/page/{pid}/builder", showcase_doc, csrf, extra_headers={"If-Match": '"v1"'})
-            api_json(admin_ctx, "POST", base, f"/api/admin/content-types/page/entries/{pid}/publication", {"status": "published"}, csrf, extra_headers={"If-Match": '"v2"'})
+            api_json(admin_ctx, "PUT", base, f"/api/admin/entries/page/{pid}/builder", showcase_doc, csrf, extra={"If-Match": '"v1"'})
+            api_json(admin_ctx, "POST", base, f"/api/admin/content-types/page/entries/{pid}/publication", {"status": "published"}, csrf, extra={"If-Match": '"v2"'})
 
             res = verify_storefront(browser, base)
             admin_ctx.close()
