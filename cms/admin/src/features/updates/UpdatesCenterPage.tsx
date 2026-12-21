@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useRef, useCallback, useEffect, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
 import {
+  hasInventory,
   applyOfficialUpdate,
   getUpdatesStatus,
   rollbackOfficialUpdate,
@@ -13,11 +14,7 @@ import { AdminAlert, AdminButton, AdminPageHeader } from '../../components/Admin
 import { useI18n } from '../../i18n/index.tsx';
 import { CoreUpdateNoticeCard } from './CoreUpdateNoticeCard.tsx';
 import { PackageUpdatesList } from './PackageUpdatesList.tsx';
-import {
-  UpdateConfirmModals,
-  type ApplyConfirmState,
-  type RollbackConfirmState,
-} from './UpdateConfirmModals.tsx';
+import { UpdateConfirmModals, type ApplyConfirmState, type RollbackConfirmState } from './UpdateConfirmModals.tsx';
 import { UpdatePolicyCard } from './UpdatePolicyCard.tsx';
 import { invalidateUpdatesSummaryCache } from './UpdatesNoticeBanners.tsx';
 
@@ -47,36 +44,55 @@ export const UpdatesCenterPage: React.FC<UpdatesCenterPageProps> = ({
   const [applyConfirm, setApplyConfirm] = useState<ApplyConfirmState | null>(null);
   const [rollbackConfirm, setRollbackConfirm] = useState<RollbackConfirmState | null>(null);
 
+  const request = useRef(0);
+  const errorHandler = useRef(onApiError);
+  errorHandler.current = onApiError;
   const loadStatus = useCallback(
     async (refresh = false, signal?: AbortSignal) => {
+      const token = ++request.current;
       if (refresh) setRefreshing(true);
       else setLoading(true);
       setError('');
       try {
         const res = await getUpdatesStatus(refresh, signal);
-        if (signal?.aborted) return;
+        if (signal?.aborted || token !== request.current) return;
         setData(res);
+        if (refresh) invalidateUpdatesSummaryCache();
         setDraftPolicy(res.policy);
       } catch (cause) {
-        if (signal?.aborted) return;
-        setError(cause instanceof Error ? cause.message : __('Could not load official updates.'));
+        if (signal?.aborted || token !== request.current) return;
+        setData(null);
+        setError(__('Could not load official updates.'));
         if (cause instanceof ApiClientError && cause.status === 401) {
-          onApiError(cause, __('Your session has expired.'));
+          errorHandler.current(cause, __('Your session has expired.'));
         }
       } finally {
-        if (!signal?.aborted) {
+        if (!signal?.aborted && token === request.current) {
           setLoading(false);
           setRefreshing(false);
         }
       }
     },
-    [onApiError, __],
+    [__],
   );
 
   useEffect(() => {
     const controller = new AbortController();
     void loadStatus(false, controller.signal);
-    return () => controller.abort();
+    const refresh = () => {
+      setData(null);
+      setApplyConfirm(null);
+      setRollbackConfirm(null);
+      void loadStatus(false, controller.signal);
+    };
+    window.addEventListener('focus', refresh);
+    window.addEventListener('od:inventory', refresh);
+    return () => {
+      controller.abort();
+      ++request.current;
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('od:inventory', refresh);
+    };
   }, [loadStatus]);
 
   const executeApply = async (
@@ -110,10 +126,10 @@ export const UpdatesCenterPage: React.FC<UpdatesCenterPageProps> = ({
       if (cause instanceof ApiClientError) {
         const code = cause.bodyCode ?? cause.errorCode;
         if (
-          cause.status === 422
-          && (code === 'updates.local_modified_confirm'
-            || code === 'updates.permissions_confirm'
-            || code === 'updates.major_confirm')
+          cause.status === 422 &&
+          (code === 'updates.local_modified_confirm' ||
+            code === 'updates.permissions_confirm' ||
+            code === 'updates.major_confirm')
         ) {
           setApplyConfirm((prev) => ({
             item,
@@ -131,16 +147,20 @@ export const UpdatesCenterPage: React.FC<UpdatesCenterPageProps> = ({
                 : (prev?.newPublicAssets ?? item.permission_changes.new_public_assets),
             requiresLocalOverwrite:
               Boolean(prev?.requiresLocalOverwrite) || code === 'updates.local_modified_confirm',
-            requiresPermConfirm:
-              Boolean(prev?.requiresPermConfirm) || code === 'updates.permissions_confirm',
-            requiresMajorConfirm:
-              Boolean(prev?.requiresMajorConfirm) || code === 'updates.major_confirm',
+            requiresPermConfirm: Boolean(prev?.requiresPermConfirm) || code === 'updates.permissions_confirm',
+            requiresMajorConfirm: Boolean(prev?.requiresMajorConfirm) || code === 'updates.major_confirm',
             overwriteChecked: opts.overwrite,
             permsChecked: opts.confirmPerms,
             majorChecked: opts.confirmMajor,
           }));
           return;
         }
+        if (cause.status === 412) {
+          setData(null);
+          invalidateUpdatesSummaryCache();
+          await loadStatus();
+        }
+        if (cause.status === 401) errorHandler.current(cause, __('Your session has expired.'));
         setError(cause.message);
       } else {
         setError(__('Could not apply official package update.'));
@@ -188,10 +208,12 @@ export const UpdatesCenterPage: React.FC<UpdatesCenterPageProps> = ({
         csrfToken,
       );
       setRollbackConfirm(null);
-      setNotice(__('Rolled back {{name}} to v{{ver}}. Plugin SQLite database preserved.', {
-        name: item.name,
-        ver: res.version,
-      }));
+      setNotice(
+        __('Rolled back {{name}} to v{{ver}}. Plugin SQLite database preserved.', {
+          name: item.name,
+          ver: res.version,
+        }),
+      );
       invalidateUpdatesSummaryCache();
       onPackagesChanged?.();
       await loadStatus(false);
@@ -207,6 +229,12 @@ export const UpdatesCenterPage: React.FC<UpdatesCenterPageProps> = ({
           });
           return;
         }
+        if (cause.status === 412) {
+          setData(null);
+          invalidateUpdatesSummaryCache();
+          await loadStatus();
+        }
+        if (cause.status === 401) errorHandler.current(cause, __('Your session has expired.'));
         setError(cause.message);
       } else {
         setError(__('Could not roll back package.'));
@@ -229,6 +257,13 @@ export const UpdatesCenterPage: React.FC<UpdatesCenterPageProps> = ({
       invalidateUpdatesSummaryCache();
       await loadStatus(false);
     } catch (cause) {
+      if (cause instanceof ApiClientError && cause.status === 401)
+        errorHandler.current(cause, __('Your session has expired.'));
+      if (cause instanceof ApiClientError && cause.status === 412) {
+        setData(null);
+        invalidateUpdatesSummaryCache();
+        await loadStatus();
+      }
       setError(cause instanceof Error ? cause.message : __('Could not save update policy.'));
     } finally {
       setBusy(false);
@@ -246,42 +281,14 @@ export const UpdatesCenterPage: React.FC<UpdatesCenterPageProps> = ({
       ...data.policy,
       auto_update_packages: nextPackages,
     };
-    const previousData = data;
-    setDraftPolicy((prev) => (prev ? { ...prev, auto_update_packages: nextPackages } : nextSavedPolicy));
-    setData((prev) =>
-      prev
-        ? {
-            ...prev,
-            packages: prev.packages.map((pkg) =>
-              pkg.kind === item.kind && pkg.package_id === item.package_id
-                ? { ...pkg, auto_update_enabled: enabled }
-                : pkg,
-            ),
-          }
-        : prev,
-    );
-    setBusy(true);
-    setError('');
-    setNotice('');
-    try {
-      const saved = await saveUpdatesPolicy(nextSavedPolicy, csrfToken, data.policy_guard);
-      setData((prev) => (prev ? { ...prev, policy: saved } : prev));
-      setDraftPolicy((prev) =>
-        prev ? { ...prev, auto_update_packages: saved.auto_update_packages } : saved,
-      );
-      setNotice(__('Update policy saved.'));
-      invalidateUpdatesSummaryCache();
-    } catch (cause) {
-      setData(previousData);
-      setDraftPolicy((prev) =>
-        prev ? { ...prev, auto_update_packages: previousData.policy.auto_update_packages } : previousData.policy,
-      );
-      setError(cause instanceof Error ? cause.message : __('Could not save update policy.'));
-    } finally {
-      setBusy(false);
-    }
+    await handleSavePolicy(nextSavedPolicy);
   };
 
+  const fresh = data?.feed_status === 'fresh';
+  const available =
+    data && fresh
+      ? data.packages.filter((p) => p.update_available).length + Number(data.core_notice.update_available)
+      : 0;
   const errorText = error;
   const noticeText = notice;
   const degradedText = data?.degraded_error ?? '';
@@ -290,9 +297,10 @@ export const UpdatesCenterPage: React.FC<UpdatesCenterPageProps> = ({
   return (
     <section className="space-y-4" data-testid="updates-center-page">
       <AdminPageHeader
-        eyebrow={__('Utilities')}
-        title={__('Official Updates')}
-        description={__('Review verified OpenDash Core release notices, update official themes and plugins, or roll back safely.')}
+        title={__('Updates')}
+        description={__(
+          'Review verified OpenDash Core release notices, update official themes and plugins, or roll back safely.',
+        )}
         actions={
           <AdminButton
             variant="secondary"
@@ -302,64 +310,119 @@ export const UpdatesCenterPage: React.FC<UpdatesCenterPageProps> = ({
             onClick={() => void loadStatus(true)}
             data-testid="updates-refresh-btn"
           >
-            {refreshing ? __('Checking…') : __('Check now')}
+            {refreshing ? __('Checking…') : __('Check for updates')}
           </AdminButton>
         }
       />
 
+      {data && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-zinc-600">
+          <span>
+            {fresh ? __('Available updates: {{count}}', { count: available }) : __('Update status unknown')}
+          </span>
+          <span>
+            {__('Last checked: {{time}}', {
+              time: data.state.last_checked_at
+                ? new Date(data.state.last_checked_at).toLocaleString()
+                : __('Never'),
+            })}
+          </span>
+        </div>
+      )}
+      {fresh &&
+        data &&
+        (data.packages.some((p) => p.security_advisory && p.update_available) ||
+          (data.core_notice.security_advisory && data.core_notice.update_available)) && (
+          <AdminAlert tone="warning">{__('Security updates are available.')}</AdminAlert>
+        )}
+      {data && !hasInventory(data) && (
+        <AdminAlert tone="warning">
+          {data.inventory_status === 'unavailable'
+            ? __('Could not read installed packages.')
+            : __('Upgrade the server to view installed package updates.')}{' '}
+          <AdminButton variant="secondary" onClick={() => void loadStatus()}>
+            {__('Retry')}
+          </AdminButton>
+        </AdminAlert>
+      )}
+      {data?.inventory_warning && (
+        <AdminAlert tone="warning">{__('Some installed packages could not be verified.')}</AdminAlert>
+      )}
       {data?.safe_mode && (
         <AdminAlert tone="warning" data-testid="updates-safe-mode-banner">
-          {__('Safe Mode is active: official updates, policy edits, and rollbacks are paused until the site recovers.')}
+          {__(
+            'Safe Mode is active: official updates, policy edits, and rollbacks are paused until the site recovers.',
+          )}
         </AdminAlert>
       )}
       {data?.updates_disabled && (
         <AdminAlert tone="info" data-testid="updates-disabled-banner">
-          {__('Remote official updates checks are disabled via OPENDASH_UPDATES_DISABLED. Offline rollback remains available unless Safe Mode is active.')}
+          {__(
+            'Remote official updates checks are disabled via OPENDASH_UPDATES_DISABLED. Offline rollback remains available unless Safe Mode is active.',
+          )}
         </AdminAlert>
       )}
-      {degradedText && (
+      {data && (!fresh || degradedText) && (
         <AdminAlert tone="warning" data-testid="updates-degraded-banner">
-          {__('Could not reach the Official OpenDash update feed; showing local status only:')} {degradedText}
+          {__('Release information is unavailable or out of date. Check again before updating.')}
         </AdminAlert>
       )}
-      {noticeText && <AdminAlert tone="success" data-testid="updates-notice-alert">{noticeText}</AdminAlert>}
-      {errorText && <AdminAlert tone="error" data-testid="updates-error-alert">{errorText}</AdminAlert>}
+      {noticeText && (
+        <AdminAlert tone="success" data-testid="updates-notice-alert">
+          {noticeText}
+        </AdminAlert>
+      )}
+      {errorText && (
+        <AdminAlert tone="error" data-testid="updates-error-alert">
+          {errorText}
+        </AdminAlert>
+      )}
 
       {loading && !data ? (
-        <p role="status" className="text-sm text-zinc-600">{__('Loading official updates…')}</p>
+        <p role="status" className="text-sm text-zinc-600">
+          {__('Loading official updates…')}
+        </p>
       ) : data && draftPolicy ? (
         <div className="space-y-4">
-          <CoreUpdateNoticeCard core={data.core_notice} />
-          <UpdatePolicyCard
-            policy={draftPolicy}
-            state={data.state}
-            dirty={policyDirty}
-            busy={busy}
-            readOnly={data.safe_mode || !csrfToken}
-            onChangeCheckEnabled={(checked) =>
-              setDraftPolicy((prev) => (prev ? { ...prev, check_enabled: checked } : prev))
-            }
-            onDiscardPolicy={() =>
-              setDraftPolicy((prev) => (prev ? { ...prev, check_enabled: data.policy.check_enabled } : prev))
-            }
-            onSavePolicy={() => void handleSavePolicy({ ...data.policy, check_enabled: draftPolicy.check_enabled })}
-          />
-          <PackageUpdatesList
-            packages={data.packages}
-            safeMode={data.safe_mode}
-            updatesDisabled={data.updates_disabled}
-            busy={busy}
-            onRequestApply={handleRequestApply}
-            onRequestRollback={(item) =>
-              setRollbackConfirm({
-                item,
-                modifiedFiles: [],
-                requiresLocalOverwrite: false,
-                overwriteChecked: false,
-              })
-            }
-            onToggleAutoUpdate={(item, enabled) => void handleTogglePackageAutoUpdate(item, enabled)}
-          />
+          <CoreUpdateNoticeCard fresh={fresh} core={data.core_notice} />
+          {hasInventory(data) && (
+            <PackageUpdatesList
+              fresh={fresh}
+              canSave={!!data.policy_guard}
+              preferences={
+                <UpdatePolicyCard
+                  policy={draftPolicy}
+                  state={data.state}
+                  dirty={policyDirty}
+                  busy={busy}
+                  readOnly={data.safe_mode || !csrfToken || !data.policy_guard}
+                  onChangeCheckEnabled={(checked) =>
+                    setDraftPolicy((prev) => (prev ? { ...prev, check_enabled: checked } : prev))
+                  }
+                  onDiscardPolicy={() =>
+                    setDraftPolicy((prev) => (prev ? { ...prev, check_enabled: data.policy.check_enabled } : prev))
+                  }
+                  onSavePolicy={() =>
+                    void handleSavePolicy({ ...data.policy, check_enabled: draftPolicy.check_enabled })
+                  }
+                />
+              }
+              packages={data.packages}
+              safeMode={data.safe_mode || !csrfToken}
+              updatesDisabled={data.updates_disabled}
+              busy={busy}
+              onRequestApply={handleRequestApply}
+              onRequestRollback={(item) =>
+                setRollbackConfirm({
+                  item,
+                  modifiedFiles: [],
+                  requiresLocalOverwrite: false,
+                  overwriteChecked: false,
+                })
+              }
+              onToggleAutoUpdate={(item, enabled) => void handleTogglePackageAutoUpdate(item, enabled)}
+            />
+          )}
         </div>
       ) : null}
 

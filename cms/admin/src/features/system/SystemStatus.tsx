@@ -143,7 +143,7 @@ export function SystemStatus({ onApiError }: { onApiError: Handle }) {
         <div>
           <h2 className="m-0 text-base font-semibold">{title}</h2>
           <span className="text-zinc-600">
-            OpenDash CMS {version} · {mode}
+            OpenDash CMS <span data-testid="system-app-version">{version}</span> · {mode}
           </span>
         </div>
       </div>
@@ -213,10 +213,10 @@ export function SystemStatus({ onApiError }: { onApiError: Handle }) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-4">
         <div className="grid gap-1 text-xs text-zinc-600">
           {sources.map(({ label, source }) => (
-            <div key={label}>
+            <div key={label} role={source.failed?'alert':undefined}>
               {label} ·{' '}
               {source.failed ? (
-                <AdminButton size="sm" variant="ghost" onClick={source.load}>
+                <AdminButton data-testid="system-status-retry" size="sm" variant="ghost" onClick={source.load}>
                   {__('Retry')}
                 </AdminButton>
               ) : (

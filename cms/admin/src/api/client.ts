@@ -364,6 +364,14 @@ export async function requestJsonWithHeaders<T>(url: string, options: ApiRequest
 
   try {
     const parsed = JSON.parse(text) as T;
+    if (options.method && options.method !== 'GET' && /^\/api\/admin\/(themes|plugins|updates)(?:\/|$)/.test(url)) {
+      if (!url.startsWith('/api/admin/updates/')) window.dispatchEvent(new Event('od:inventory'));
+      if (typeof BroadcastChannel !== 'undefined') {
+        const channel = new BroadcastChannel('od:inventory');
+        channel.postMessage('changed');
+        channel.close();
+      }
+    }
     const data = isMetadataEndpoint(url) ? registerMetadataDisplay(parsed) : parsed;
     if (options.trackMetadata !== false) trackMetadataResponse(url, options.method ?? 'GET', data);
     return { data, headers: res.headers };

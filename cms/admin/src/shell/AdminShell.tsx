@@ -1,3 +1,5 @@
+import { useUpdateSummary,invalidateUpdatesSummaryCache } from '../features/updates/UpdatesNoticeBanners.tsx';
+import { updateCount } from '../api/updates.ts';
 import { metadataLabel } from '../i18n/metadata.ts';
 import {
   formatCmsVersionTag,
@@ -75,6 +77,21 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isAdmin = user?.role === 'admin';
+  const summary = useUpdateSummary(isAdmin && !totpSetupRequired, String(user?.id) + route.rawHash);
+  const updateBadge = summary ? updateCount(summary) : 0;
+  useEffect(() => {
+    invalidateUpdatesSummaryCache();
+    const reset = () => invalidateUpdatesSummaryCache();
+    const channel = isAdmin && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('od:inventory') : null;
+    if (channel) channel.onmessage = () => window.dispatchEvent(new Event('od:inventory'));
+    window.addEventListener('od:inventory', reset);
+    window.addEventListener('focus', reset);
+    return () => {
+      channel?.close();
+      window.removeEventListener('od:inventory', reset);
+      window.removeEventListener('focus', reset);
+    };
+  }, [user?.id]);
   const menuTree = buildMenuTree(cptTypes, isAdmin, cptTaxonomies, optionsPages, pluginPages, Boolean(user?.hub_mode_enabled), commerceEnabled);
   const visibleMenu = totpSetupRequired ? [] : menuTree.filter(item => !item.adminOnly || isAdmin);
   const activeOptionsPageMeta = route.view === 'options-page' && route.typeKey
@@ -275,6 +292,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                                 className={'flex min-h-[38px] sm:min-h-[30px] items-center rounded-md px-2 py-1.5 text-xs no-underline transition-colors ' +
                                   (isSubActive ? 'bg-zinc-200/80 font-semibold text-zinc-950' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-950')}>
                                 {metadataLabel(sub, 'label', sub.label)}
+                                {sub.hash === '#/system/updates' && updateBadge > 0 && <span data-testid="updates-badge" className="ml-auto rounded-full bg-od-accent px-2 text-xs text-white">{updateBadge}</span>}
                               </a>
                             );
                           })}

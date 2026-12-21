@@ -132,7 +132,7 @@ def assert_zero_overflow(page, label: str) -> None:
 
 
 def run_e2e() -> int:
-    exe_path = build_and_find_opendash_bin()
+    exe_path = Path(os.environ["OPENDASH_E2E_BINARY"]).resolve() if os.getenv("OPENDASH_E2E_BINARY") else build_and_find_opendash_bin()
     with tempfile.TemporaryDirectory(prefix="od-updates-e2e-") as tmp:
         root = Path(tmp).resolve()
         site_root = root / "site"
@@ -294,6 +294,7 @@ def run_e2e() -> int:
                 print("[e2e] 1. Open #/tools/updates & copy core command", flush=True)
                 page.goto(f"{base}/admin/#/tools/updates", wait_until="domcontentloaded")
                 expect(page.get_by_test_id("updates-core-card")).to_be_visible(timeout=15000)
+                expect(page).to_have_url(base + "/admin/#/system/updates")
                 page.get_by_test_id("updates-channel-select").select_option("linux_systemd")
                 expect(page.get_by_test_id("updates-upgrade-command")).to_contain_text("v9.9.9")
                 page.get_by_test_id("updates-copy-cmd-btn").click()
@@ -305,13 +306,14 @@ def run_e2e() -> int:
                 banner = page.get_by_test_id("dashboard-updates-banner")
                 expect(banner).to_be_visible(timeout=15000)
                 expect(banner).to_contain_text("9.9.9")
-                banner.locator('a[href="#/tools/updates"]').click()
+                banner.locator('a[href="#/system/updates"]').click()
                 expect(page.get_by_test_id("updates-center-page")).to_be_visible(timeout=15000)
 
                 assert_zero_overflow(page, "1440x900")
 
                 # Auto-Update opt-in toggle
                 print("[e2e] 3. Toggle auto-update policy", flush=True)
+                page.get_by_test_id("update-preferences").locator("summary").click()
                 auto_cb = page.get_by_test_id(f"update-auto-checkbox-plugin-{plugin_id}")
                 expect(auto_cb).to_be_visible(timeout=15000)
                 auto_cb.check()
@@ -327,6 +329,7 @@ def run_e2e() -> int:
 
                 # 1-Click Rollback 1.0.1 -> 1.0.0 via modal confirmation
                 print("[e2e] 5. Rollback plugin 1.0.1 -> 1.0.0", flush=True)
+                page.get_by_test_id("rollback-options").locator("summary").click()
                 rb_btn = page.get_by_test_id(f"update-rollback-btn-plugin-{plugin_id}")
                 expect(rb_btn).to_be_visible(timeout=15000)
                 rb_btn.click()

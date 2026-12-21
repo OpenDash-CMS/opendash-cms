@@ -43391,3 +43391,351 @@ msgstr ""
 #: admin:system.full_page_cache
 msgid "Why requests skipped the cache"
 msgstr ""
+
+#: admin:system.performance
+msgid "A change is being saved."
+msgstr ""
+
+#: admin:system.performance
+msgid "Active plugins"
+msgstr ""
+
+#: admin:system.performance
+msgid "All essential services are operational"
+msgstr ""
+
+#: admin:system.performance
+msgid "All up to date"
+msgstr ""
+
+#: admin:system.performance
+msgid "An enabled plugin requires dynamic pages."
+msgstr ""
+
+#: admin:system.performance
+msgid "Automatic checks"
+msgstr ""
+
+#: admin:system.performance
+msgid "Available updates: {{count}}"
+msgstr ""
+
+#: admin:system.performance
+msgid "Cache activity"
+msgstr ""
+
+#: admin:system.performance
+msgid "Cache settings"
+msgstr ""
+
+#: admin:system.performance
+msgid "Cache settings are unavailable."
+msgstr ""
+
+#: admin:system.performance
+msgid "Caches cleared. Activity counters were retained."
+msgstr ""
+
+#: admin:system.performance
+msgid "Check for updates"
+msgstr ""
+
+#: admin:system.performance
+msgid "Check the public URL and the trusted origin."
+msgstr ""
+
+#: admin:system.performance
+msgid "Clear cached HTML, templates, compositions and rendered content for this site."
+msgstr ""
+
+#: admin:system.performance
+msgid "Commerce requires dynamic pages."
+msgstr ""
+
+#: admin:system.performance
+msgid "Configure the public site URL."
+msgstr ""
+
+#: admin:system.performance
+msgid "Copy system report"
+msgstr ""
+
+#: admin:system.performance
+msgid "Could not complete the cache request."
+msgstr ""
+
+#: admin:system.performance
+msgid "Could not load cache settings."
+msgstr ""
+
+#: admin:system.performance
+msgid "Could not read installed packages."
+msgstr ""
+
+#: admin:system.performance
+msgid "Could not save cache settings."
+msgstr ""
+
+#: admin:system.performance
+msgid "Could not verify cache eligibility."
+msgstr ""
+
+#: admin:system.performance
+msgid "Current settings: {{seconds}} seconds, {{memory}} MiB."
+msgstr ""
+
+#: admin:system.performance
+msgid "Database"
+msgstr ""
+
+#: admin:system.performance
+msgid "Database unavailable"
+msgstr ""
+
+#: admin:system.performance
+msgid "Dev plugins"
+msgstr ""
+
+#: admin:system.performance
+msgid "Dev theme"
+msgstr ""
+
+#: admin:system.performance
+msgid "Developer information"
+msgstr ""
+
+#: admin:system.performance
+msgid "Development mode"
+msgstr ""
+
+#: admin:system.performance
+msgid "Development mode bypasses the cache."
+msgstr ""
+
+#: admin:system.performance
+msgid "Diagnostics"
+msgstr ""
+
+#: admin:system.performance
+msgid "Dynamic content cannot be shared."
+msgstr ""
+
+#: admin:system.performance
+msgid "Enabled by the server environment."
+msgstr ""
+
+#: admin:system.performance
+msgid "Filter installed packages"
+msgstr ""
+
+#: admin:system.performance
+msgid "Full Page Cache"
+msgstr ""
+
+#: admin:system.performance
+msgid "Hook subscriptions"
+msgstr ""
+
+#: admin:system.performance
+msgid "Incompatible"
+msgstr ""
+
+#: admin:system.performance
+msgid "Installed"
+msgstr ""
+
+#: admin:system.performance
+msgid "Installed themes & plugins"
+msgstr ""
+
+#: admin:system.performance
+msgid "Keep my changes"
+msgstr ""
+
+#: admin:system.performance
+msgid "Last checked: {{time}}"
+msgstr ""
+
+#: admin:system.performance
+msgid "Latest"
+msgstr ""
+
+#: admin:system.performance
+msgid "Lifetime"
+msgstr ""
+
+#: admin:system.performance
+msgid "Limited"
+msgstr ""
+
+#: admin:system.performance
+msgid "Maintenance is in progress."
+msgstr ""
+
+#: admin:system.performance
+msgid "Memory limit"
+msgstr ""
+
+#: admin:system.performance
+msgid "MiB"
+msgstr ""
+
+#: admin:system.performance
+msgid "Newer local version"
+msgstr ""
+
+#: admin:system.performance
+msgid "No installed packages to display."
+msgstr ""
+
+#: admin:system.performance
+msgid "No updates match this filter."
+msgstr ""
+
+#: admin:system.performance
+msgid "No verified updates to show."
+msgstr ""
+
+#: admin:system.performance
+msgid "Off"
+msgstr ""
+
+#: admin:system.performance
+msgid "Only items installed on this site are shown."
+msgstr ""
+
+#: admin:system.performance
+msgid "OpenDash CMS"
+msgstr ""
+
+#: admin:system.performance
+msgid "Performance"
+msgstr ""
+
+#: admin:system.performance
+msgid "Recovery"
+msgstr ""
+
+#: admin:system.performance
+msgid "Recovery is in progress."
+msgstr ""
+
+#: admin:system.performance
+msgid "Release information is unavailable or out of date. Check again before updating."
+msgstr ""
+
+#: admin:system.performance
+msgid "Restart the server to recover the cache."
+msgstr ""
+
+#: admin:system.performance
+msgid "Reuse public HTML for eligible anonymous requests."
+msgstr ""
+
+#: admin:system.performance
+msgid "Review system status"
+msgstr ""
+
+#: admin:system.performance
+msgid "Rollback options"
+msgstr ""
+
+#: admin:system.performance
+msgid "SQLite ready"
+msgstr ""
+
+#: admin:system.performance
+msgid "Safe Mode"
+msgstr ""
+
+#: admin:system.performance
+msgid "Safe Mode is active."
+msgstr ""
+
+#: admin:system.performance
+msgid "Safe Mode is active. Review recovery options."
+msgstr ""
+
+#: admin:system.performance
+msgid "Scripts"
+msgstr ""
+
+#: admin:system.performance
+msgid "Security updates are available."
+msgstr ""
+
+#: admin:system.performance
+msgid "Service status unknown"
+msgstr ""
+
+#: admin:system.performance
+msgid "Settings changed in another session. Review the current limits before saving again."
+msgstr ""
+
+#: admin:system.performance
+msgid "Settings saved."
+msgstr ""
+
+#: admin:system.performance
+msgid "Site information"
+msgstr ""
+
+#: admin:system.performance
+msgid "Some installed packages could not be verified."
+msgstr ""
+
+#: admin:system.performance
+msgid "Some requests exceeded cache limits."
+msgstr ""
+
+#: admin:system.performance
+msgid "Styles"
+msgstr ""
+
+#: admin:system.performance
+msgid "System overview"
+msgstr ""
+
+#: admin:system.performance
+msgid "System report"
+msgstr ""
+
+#: admin:system.performance
+msgid "Technical diagnostics"
+msgstr ""
+
+#: admin:system.performance
+msgid "This version supports the original OpenDash Starter theme only."
+msgstr ""
+
+#: admin:system.performance
+msgid "Update preferences"
+msgstr ""
+
+#: admin:system.performance
+msgid "Update status unknown"
+msgstr ""
+
+#: admin:system.performance
+msgid "Updates"
+msgstr ""
+
+#: admin:system.performance
+msgid "Upgrade the server to manage cache settings."
+msgstr ""
+
+#: admin:system.performance
+msgid "Upgrade the server to view installed package updates."
+msgstr ""
+
+#: admin:system.performance
+msgid "View release"
+msgstr ""
+
+#: admin:system.performance
+msgid "Warming up"
+msgstr ""
+
+#: admin:system.performance
+msgid "seconds"
+msgstr ""

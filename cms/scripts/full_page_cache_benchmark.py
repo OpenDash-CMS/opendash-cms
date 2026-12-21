@@ -257,7 +257,7 @@ def browser_check(api):
             cookies = next(h.cookiejar for h in api.opener.handlers if hasattr(h, "cookiejar"))
             ctx.add_cookies([dict(name=c.name, value=c.value, url=api.base) for c in cookies])
             page = ctx.new_page()
-            page.goto(api.base + "/admin/#/tools/health")
+            page.goto(api.base + "/admin/#/settings/performance")
             for width in (1280, 390):
                 page.set_viewport_size(dict(width=width, height=860))
                 page.get_by_test_id("full-page-cache").wait_for()

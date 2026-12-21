@@ -25,7 +25,7 @@ export function targetHrefForActivity(item: ActivityLogItem): string | null {
     || item.action === 'package.rolled_back'
     || item.action === 'updates.policy_updated'
   ) {
-    return '#/tools/updates';
+    return '#/system/updates';
   }
   return null;
 }

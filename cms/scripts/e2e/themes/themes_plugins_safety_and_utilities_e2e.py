@@ -423,9 +423,10 @@ def run_suite(binary: pathlib.Path, artifacts: pathlib.Path) -> dict[str, Any]:
                     assert pw_input.evaluate("el => el.checkValidity()") is False
 
                     page.goto(f"{base}/admin/#/tools/updates", wait_until="networkidle")
-                    page.wait_for_function("() => window.location.hash === '#/tools/updates'", timeout=15000)
+                    page.wait_for_function("() => window.location.hash === '#/system/updates'", timeout=15000)
                     expect(page.get_by_test_id("updates-center-page")).to_be_visible(timeout=15000)
-                    expect(page.get_by_test_id("updates-center-page")).to_contain_text("Official Updates")
+                    expect(page.get_by_test_id("updates-center-page")).to_contain_text("Updates")
+                    page.get_by_test_id("update-preferences").locator("summary").click()
                     expect(page.get_by_test_id("updates-save-policy-btn")).to_be_disabled()
                     expect(page.get_by_test_id("updates-discard-policy-btn")).to_be_disabled()
                     page.get_by_test_id("updates-check-enabled-checkbox").click()

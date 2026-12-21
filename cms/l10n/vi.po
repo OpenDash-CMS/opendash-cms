@@ -43432,3 +43432,351 @@ msgstr "Bộ đếm đặt lại khi khởi động lại máy chủ. Xóa bộ 
 #: admin:system.full_page_cache
 msgid "Why requests skipped the cache"
 msgstr "Lý do bỏ qua bộ nhớ đệm"
+
+#: admin:system.performance
+msgid "A change is being saved."
+msgstr "Đang lưu thay đổi."
+
+#: admin:system.performance
+msgid "Active plugins"
+msgstr "Plugin đang bật"
+
+#: admin:system.performance
+msgid "All essential services are operational"
+msgstr "Các dịch vụ thiết yếu đều hoạt động bình thường"
+
+#: admin:system.performance
+msgid "All up to date"
+msgstr "Tất cả đã được cập nhật"
+
+#: admin:system.performance
+msgid "An enabled plugin requires dynamic pages."
+msgstr "Một plugin đang bật yêu cầu trang động."
+
+#: admin:system.performance
+msgid "Automatic checks"
+msgstr "Kiểm tra tự động"
+
+#: admin:system.performance
+msgid "Available updates: {{count}}"
+msgstr "Bản cập nhật có sẵn: {{count}}"
+
+#: admin:system.performance
+msgid "Cache activity"
+msgstr "Hoạt động bộ nhớ đệm"
+
+#: admin:system.performance
+msgid "Cache settings"
+msgstr "Cài đặt bộ nhớ đệm"
+
+#: admin:system.performance
+msgid "Cache settings are unavailable."
+msgstr "Không thể truy cập cài đặt bộ nhớ đệm."
+
+#: admin:system.performance
+msgid "Caches cleared. Activity counters were retained."
+msgstr "Đã xóa bộ nhớ đệm và giữ lại số liệu hoạt động."
+
+#: admin:system.performance
+msgid "Check for updates"
+msgstr "Kiểm tra bản cập nhật"
+
+#: admin:system.performance
+msgid "Check the public URL and the trusted origin."
+msgstr "Kiểm tra URL công khai và nguồn tin cậy."
+
+#: admin:system.performance
+msgid "Clear cached HTML, templates, compositions and rendered content for this site."
+msgstr "Xóa bộ nhớ đệm HTML, mẫu, bố cục và nội dung đã kết xuất của trang này."
+
+#: admin:system.performance
+msgid "Commerce requires dynamic pages."
+msgstr "Tính năng thương mại cần trang động."
+
+#: admin:system.performance
+msgid "Configure the public site URL."
+msgstr "Cấu hình URL công khai của trang."
+
+#: admin:system.performance
+msgid "Copy system report"
+msgstr "Sao chép báo cáo hệ thống"
+
+#: admin:system.performance
+msgid "Could not complete the cache request."
+msgstr "Không thể hoàn thành yêu cầu bộ nhớ đệm."
+
+#: admin:system.performance
+msgid "Could not load cache settings."
+msgstr "Không thể tải cài đặt bộ nhớ đệm."
+
+#: admin:system.performance
+msgid "Could not read installed packages."
+msgstr "Không thể đọc danh sách gói đã cài."
+
+#: admin:system.performance
+msgid "Could not save cache settings."
+msgstr "Không thể lưu cài đặt bộ nhớ đệm."
+
+#: admin:system.performance
+msgid "Could not verify cache eligibility."
+msgstr "Không thể xác định khả năng lưu bộ nhớ đệm."
+
+#: admin:system.performance
+msgid "Current settings: {{seconds}} seconds, {{memory}} MiB."
+msgstr "Hiện tại: {{seconds}} giây, {{memory}} MiB."
+
+#: admin:system.performance
+msgid "Database"
+msgstr "Cơ sở dữ liệu"
+
+#: admin:system.performance
+msgid "Database unavailable"
+msgstr "Không thể truy cập cơ sở dữ liệu"
+
+#: admin:system.performance
+msgid "Dev plugins"
+msgstr "Plugin phát triển"
+
+#: admin:system.performance
+msgid "Dev theme"
+msgstr "Giao diện phát triển"
+
+#: admin:system.performance
+msgid "Developer information"
+msgstr "Thông tin nhà phát triển"
+
+#: admin:system.performance
+msgid "Development mode"
+msgstr "Chế độ phát triển"
+
+#: admin:system.performance
+msgid "Development mode bypasses the cache."
+msgstr "Chế độ phát triển bỏ qua bộ nhớ đệm."
+
+#: admin:system.performance
+msgid "Diagnostics"
+msgstr "Chẩn đoán"
+
+#: admin:system.performance
+msgid "Dynamic content cannot be shared."
+msgstr "Nội dung động không thể dùng chung."
+
+#: admin:system.performance
+msgid "Enabled by the server environment."
+msgstr "Được bật qua biến môi trường của máy chủ."
+
+#: admin:system.performance
+msgid "Filter installed packages"
+msgstr "Lọc gói đã cài"
+
+#: admin:system.performance
+msgid "Full Page Cache"
+msgstr "Bộ nhớ đệm toàn trang"
+
+#: admin:system.performance
+msgid "Hook subscriptions"
+msgstr "Số hook đã đăng ký"
+
+#: admin:system.performance
+msgid "Incompatible"
+msgstr "Không tương thích"
+
+#: admin:system.performance
+msgid "Installed"
+msgstr "Đã cài"
+
+#: admin:system.performance
+msgid "Installed themes & plugins"
+msgstr "Giao diện và plugin đã cài"
+
+#: admin:system.performance
+msgid "Keep my changes"
+msgstr "Giữ thay đổi của tôi"
+
+#: admin:system.performance
+msgid "Last checked: {{time}}"
+msgstr "Kiểm tra lần cuối: {{time}}"
+
+#: admin:system.performance
+msgid "Latest"
+msgstr "Mới nhất"
+
+#: admin:system.performance
+msgid "Lifetime"
+msgstr "Thời gian lưu"
+
+#: admin:system.performance
+msgid "Limited"
+msgstr "Hạn chế"
+
+#: admin:system.performance
+msgid "Maintenance is in progress."
+msgstr "Đang bảo trì."
+
+#: admin:system.performance
+msgid "Memory limit"
+msgstr "Giới hạn bộ nhớ"
+
+#: admin:system.performance
+msgid "MiB"
+msgstr "MiB"
+
+#: admin:system.performance
+msgid "Newer local version"
+msgstr "Phiên bản cục bộ mới hơn"
+
+#: admin:system.performance
+msgid "No installed packages to display."
+msgstr "Không có gói đã cài để hiển thị."
+
+#: admin:system.performance
+msgid "No updates match this filter."
+msgstr "Không có bản cập nhật phù hợp với bộ lọc."
+
+#: admin:system.performance
+msgid "No verified updates to show."
+msgstr "Không có bản cập nhật đã xác minh để hiển thị."
+
+#: admin:system.performance
+msgid "Off"
+msgstr "Tắt"
+
+#: admin:system.performance
+msgid "Only items installed on this site are shown."
+msgstr "Chỉ hiển thị các gói đã cài trên trang này."
+
+#: admin:system.performance
+msgid "OpenDash CMS"
+msgstr "OpenDash CMS"
+
+#: admin:system.performance
+msgid "Performance"
+msgstr "Hiệu năng"
+
+#: admin:system.performance
+msgid "Recovery"
+msgstr "Khôi phục"
+
+#: admin:system.performance
+msgid "Recovery is in progress."
+msgstr "Đang khôi phục."
+
+#: admin:system.performance
+msgid "Release information is unavailable or out of date. Check again before updating."
+msgstr "Thông tin phát hành không có sẵn hoặc đã cũ. Hãy kiểm tra lại trước khi cập nhật."
+
+#: admin:system.performance
+msgid "Restart the server to recover the cache."
+msgstr "Khởi động lại máy chủ để khôi phục bộ nhớ đệm."
+
+#: admin:system.performance
+msgid "Reuse public HTML for eligible anonymous requests."
+msgstr "Dùng lại HTML công khai cho yêu cầu đủ điều kiện của khách chưa đăng nhập."
+
+#: admin:system.performance
+msgid "Review system status"
+msgstr "Kiểm tra trạng thái hệ thống"
+
+#: admin:system.performance
+msgid "Rollback options"
+msgstr "Tùy chọn hoàn tác"
+
+#: admin:system.performance
+msgid "SQLite ready"
+msgstr "SQLite sẵn sàng"
+
+#: admin:system.performance
+msgid "Safe Mode"
+msgstr "Chế độ an toàn"
+
+#: admin:system.performance
+msgid "Safe Mode is active."
+msgstr "Chế độ an toàn đang bật."
+
+#: admin:system.performance
+msgid "Safe Mode is active. Review recovery options."
+msgstr "Chế độ an toàn đang bật. Xem các tùy chọn khôi phục."
+
+#: admin:system.performance
+msgid "Scripts"
+msgstr "Tập lệnh"
+
+#: admin:system.performance
+msgid "Security updates are available."
+msgstr "Có bản cập nhật bảo mật."
+
+#: admin:system.performance
+msgid "Service status unknown"
+msgstr "Chưa xác định trạng thái dịch vụ"
+
+#: admin:system.performance
+msgid "Settings changed in another session. Review the current limits before saving again."
+msgstr "Cài đặt đã thay đổi trong một phiên khác. Hãy xem giới hạn hiện tại trước khi lưu lại."
+
+#: admin:system.performance
+msgid "Settings saved."
+msgstr "Đã lưu cài đặt."
+
+#: admin:system.performance
+msgid "Site information"
+msgstr "Thông tin trang"
+
+#: admin:system.performance
+msgid "Some installed packages could not be verified."
+msgstr "Không thể xác minh một số gói đã cài."
+
+#: admin:system.performance
+msgid "Some requests exceeded cache limits."
+msgstr "Một số yêu cầu vượt giới hạn bộ nhớ đệm."
+
+#: admin:system.performance
+msgid "Styles"
+msgstr "Kiểu hiển thị"
+
+#: admin:system.performance
+msgid "System overview"
+msgstr "Tổng quan hệ thống"
+
+#: admin:system.performance
+msgid "System report"
+msgstr "Báo cáo hệ thống"
+
+#: admin:system.performance
+msgid "Technical diagnostics"
+msgstr "Chẩn đoán kỹ thuật"
+
+#: admin:system.performance
+msgid "This version supports the original OpenDash Starter theme only."
+msgstr "Phiên bản này chỉ hỗ trợ giao diện OpenDash Starter nguyên bản."
+
+#: admin:system.performance
+msgid "Update preferences"
+msgstr "Tùy chọn cập nhật"
+
+#: admin:system.performance
+msgid "Update status unknown"
+msgstr "Chưa xác định trạng thái cập nhật"
+
+#: admin:system.performance
+msgid "Updates"
+msgstr "Bản cập nhật"
+
+#: admin:system.performance
+msgid "Upgrade the server to manage cache settings."
+msgstr "Nâng cấp máy chủ để quản lý bộ nhớ đệm."
+
+#: admin:system.performance
+msgid "Upgrade the server to view installed package updates."
+msgstr "Nâng cấp máy chủ để xem bản cập nhật cho các gói đã cài."
+
+#: admin:system.performance
+msgid "View release"
+msgstr "Xem bản phát hành"
+
+#: admin:system.performance
+msgid "Warming up"
+msgstr "Đang tạo bộ nhớ đệm"
+
+#: admin:system.performance
+msgid "seconds"
+msgstr "giây"
