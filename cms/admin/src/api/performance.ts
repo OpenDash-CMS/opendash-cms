@@ -32,4 +32,3 @@ export function savePerformance(value: Limits | { enabled: boolean }, revision: 
     body: JSON.stringify(value), defaultErrorMessage: __('Could not save cache settings.'),
   });
 }
-

@@ -57,7 +57,7 @@ export const UpdatesCenterPage: React.FC<UpdatesCenterPageProps> = ({
         const res = await getUpdatesStatus(refresh, signal);
         if (signal?.aborted || token !== request.current) return;
         setData(res);
-        if (refresh) invalidateUpdatesSummaryCache();
+        invalidateUpdatesSummaryCache();
         setDraftPolicy(res.policy);
       } catch (cause) {
         if (signal?.aborted || token !== request.current) return;

@@ -43739,3 +43739,35 @@ msgstr ""
 #: admin:system.performance
 msgid "seconds"
 msgstr ""
+
+#: performance.changed
+msgid "Performance settings changed."
+msgstr ""
+
+#: performance.limits
+msgid "Invalid cache limits."
+msgstr ""
+
+#: performance.registry
+msgid "Registry unavailable."
+msgstr ""
+
+#: performance.invalid
+msgid "Invalid cache settings."
+msgstr ""
+
+#: performance.revision
+msgid "Invalid configuration revision."
+msgstr ""
+
+#: performance.interrupted
+msgid "Performance write interrupted."
+msgstr ""
+
+#: performance.paused
+msgid "Performance changes are paused."
+msgstr ""
+
+#: performance.required
+msgid "If-Match required."
+msgstr ""

@@ -43780,3 +43780,35 @@ msgstr "Đang tạo bộ nhớ đệm"
 #: admin:system.performance
 msgid "seconds"
 msgstr "giây"
+
+#: performance.changed
+msgid "Performance settings changed."
+msgstr "Cài đặt hiệu năng đã thay đổi."
+
+#: performance.limits
+msgid "Invalid cache limits."
+msgstr "Giới hạn bộ nhớ đệm không hợp lệ."
+
+#: performance.registry
+msgid "Registry unavailable."
+msgstr "Không thể truy cập danh sách gói."
+
+#: performance.invalid
+msgid "Invalid cache settings."
+msgstr "Cài đặt bộ nhớ đệm không hợp lệ."
+
+#: performance.revision
+msgid "Invalid configuration revision."
+msgstr "Phiên bản cấu hình không hợp lệ."
+
+#: performance.interrupted
+msgid "Performance write interrupted."
+msgstr "Quá trình lưu cài đặt hiệu năng bị gián đoạn."
+
+#: performance.paused
+msgid "Performance changes are paused."
+msgstr "Đang tạm dừng thay đổi hiệu năng."
+
+#: performance.required
+msgid "If-Match required."
+msgstr "Cần cung cấp If-Match."

@@ -44,6 +44,15 @@ export function SystemStatus({ onApiError }: { onApiError: Handle }) {
     recovery = useSource(getRecoveryStatus, onApiError),
     diag = useSource(getSystemDiagnostics, onApiError),
     updates = useSource(getUpdatesSummary, onApiError);
+  useEffect(() => {
+    const refresh = () => updates.load();
+    window.addEventListener('od:inventory', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.removeEventListener('od:inventory', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
   const [fallback, setFallback] = useState(''),
     [copied, setCopied] = useState(false);
   const h = health.value,

@@ -593,8 +593,8 @@ test('Site Tools active parent follows deep links and legacy restore alias', () 
     ['#/tools/restore', 'tools'],
     ['#/tools/search', 'tools'],
     ['#/tools/media-reconcile', 'tools'],
-    ['#/tools/health', 'system'],
-    ['#/tools/updates', 'system'],
+    ['#/tools/health', null],
+    ['#/tools/updates', null],
     ['#/settings/general', null],
     ['#/plugins', null],
     ['#/content-structure/content-types', null],
@@ -1017,6 +1017,7 @@ test('Settings IA and compact Site Tools routes (#/seo, #/redirects, #/settings/
 test('legacy system URLs redirect once and preserve role guards', () => {
   for (const [alias, target] of [['#/tools/health', '#/system/overview'], ['#/tools/updates', '#/system/updates'], ['#/system', '#/system/overview']]) {
     assert.equal(parseAdminRoute(alias).redirectHash, target);
+    assert.equal(resolveActiveParentId({route:parseAdminRoute(alias),isAdmin:true,activeOptionsPageMeta:null,pluginPages:[]}), 'system');
     assert.equal(parseAdminRoute(target).redirectHash, undefined);
     assert.equal(isRouteAllowed(parseAdminRoute(alias), 'editor'), false);
   }

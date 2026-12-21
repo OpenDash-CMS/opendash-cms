@@ -82,7 +82,12 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   useEffect(() => {
     invalidateUpdatesSummaryCache();
     const reset = () => invalidateUpdatesSummaryCache();
-    const channel = isAdmin && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('od:inventory') : null;
+    let channel: BroadcastChannel | undefined;
+    try {
+      if (isAdmin && typeof BroadcastChannel !== 'undefined') channel = new BroadcastChannel('od:inventory');
+    } catch {
+      // Focus and same-tab refresh remain available.
+    }
     if (channel) channel.onmessage = () => window.dispatchEvent(new Event('od:inventory'));
     window.addEventListener('od:inventory', reset);
     window.addEventListener('focus', reset);
