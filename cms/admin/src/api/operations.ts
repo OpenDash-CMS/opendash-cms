@@ -345,6 +345,9 @@ export interface FullPageCacheStats {
 }
 
 export interface SystemDiagnostics {
+  active_theme_name?: string | null;
+  enabled_plugin_count?: number | null;
+  page_cache_runtime?: import('./performance.ts').CacheRuntime;
   full_page_cache?: FullPageCacheStats;
   dev_mode: boolean;
   safe_mode: boolean;

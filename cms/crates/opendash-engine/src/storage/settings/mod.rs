@@ -4,6 +4,7 @@ mod extension_settings;
 mod general;
 mod general_bootstrap;
 mod locales;
+pub mod performance;
 mod public_site;
 mod reading;
 mod runtime_policies;

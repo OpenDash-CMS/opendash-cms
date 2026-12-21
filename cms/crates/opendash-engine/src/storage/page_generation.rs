@@ -5,9 +5,9 @@ use sqlx::{Connection, SqliteConnection, SqlitePool};
 use tokio::sync::{Mutex, OnceCell};
 
 #[derive(Default)]
-pub struct PageGeneration(OnceCell<Mutex<SqliteConnection>>);
+pub struct PageGeneration(OnceCell<Mutex<(SqliteConnection, u64)>>);
 impl PageGeneration {
-    pub async fn read(&self, db: &SqlitePool) -> Result<i64, sqlx::Error> {
+    pub async fn read(&self, db: &SqlitePool) -> Result<(u64, i64), sqlx::Error> {
         let observer = self
             .0
             .get_or_try_init(|| async {
@@ -19,13 +19,15 @@ impl PageGeneration {
                     .read_only(true);
                 SqliteConnection::connect_with(&options)
                     .await
-                    .map(Mutex::new)
+                    .map(|conn| Mutex::new((conn, 0)))
             })
             .await?;
         let mut conn = observer.lock().await;
-        sqlx::query_scalar("PRAGMA data_version")
-            .fetch_one(&mut *conn)
-            .await
+        let version = sqlx::query_scalar("PRAGMA data_version")
+            .fetch_one(&mut conn.0)
+            .await?;
+        conn.1 += 1;
+        Ok((conn.1, version))
     }
 }
 
@@ -85,15 +87,15 @@ mod tests {
             .await
             .unwrap();
         let observer = PageGeneration::default();
-        let v = observer.read(&db).await.unwrap();
+        let v = observer.read(&db).await.unwrap().1;
         let mut tx = db.begin().await.unwrap();
         sqlx::query("INSERT INTO sample VALUES (1)")
             .execute(&mut *tx)
             .await
             .unwrap();
-        assert_eq!(observer.read(&db).await.unwrap(), v);
+        assert_eq!(observer.read(&db).await.unwrap().1, v);
         tx.commit().await.unwrap();
-        assert_ne!(observer.read(&db).await.unwrap(), v);
+        assert_ne!(observer.read(&db).await.unwrap().1, v);
         assert!(read_page_scope(&db).await.is_err());
         drop(observer);
         db.close().await;

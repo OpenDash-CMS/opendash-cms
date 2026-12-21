@@ -1,5 +1,6 @@
 //! Site-local finalized HTML. Only the server can decide whether a render is shareable.
 pub mod audit;
+pub mod policy;
 use crate::cache::SiteCacheEpoch;
 use serde::Serialize;
 use std::{
@@ -9,9 +10,9 @@ use std::{
 };
 use tokio::sync::watch;
 
-const MAX_BYTES: usize = 32 * 1024 * 1024;
 const MAX_PAGE: usize = 512 * 1024;
 const MAX_PAGES: usize = 256;
+#[cfg(test)]
 const TTL: Duration = Duration::from_secs(60);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -64,7 +65,14 @@ struct Inner {
     pages: VecDeque<Page>,
     pending: HashMap<Key, Signal>,
     stats: Stats,
-    blocked: bool,
+    recovery: bool,
+    pending_commit: bool,
+    config_unavailable: bool,
+    poisoned: bool,
+    policy: policy::Policy,
+    window: policy::Window,
+    observation: Option<(u64, i64)>,
+    maintenance: u64,
 }
 impl Inner {
     fn sync(&mut self, now: Instant) -> u64 {
@@ -72,13 +80,19 @@ impl Inner {
         if self.epoch != epoch {
             self.reset(epoch)
         }
+        let ttl = Duration::from_secs(self.policy.ttl_seconds);
+        let had = !self.pages.is_empty();
         self.pages
-            .retain(|p| now.saturating_duration_since(p.created) < TTL);
+            .retain(|p| now.saturating_duration_since(p.created) < ttl);
+        if had && self.pages.is_empty() {
+            self.window = policy::Window::new(self.window.id.wrapping_add(1));
+        }
         self.stats.payload_bytes = self.pages.iter().map(|p| p.html.len()).sum();
         self.stats.entries = self.pages.len();
         epoch
     }
     fn reset(&mut self, epoch: u64) {
+        self.window = policy::Window::new(self.window.id.wrapping_add(1));
         self.epoch = epoch;
         self.pages.clear();
         self.stats.entries = 0;
@@ -97,6 +111,8 @@ impl Inner {
 }
 pub struct FullPageCache {
     inner: Mutex<Inner>,
+    pub writer: tokio::sync::Mutex<()>,
+    env_enabled: bool,
     pub generation: crate::storage::page_generation::PageGeneration,
 }
 impl Default for FullPageCache {
@@ -138,12 +154,14 @@ impl Leader {
         }
         let mut s = self.cache.lock();
         let now = Instant::now();
-        if s.sync(now) != self.key.epoch || s.blocked {
+        if s.sync(now) != self.key.epoch || s.blocked() {
             return Err(Dynamic);
         }
         let tx = s.pending.remove(&self.key).ok_or(Dynamic)?;
         self.done = true;
-        while s.pages.len() >= MAX_PAGES || s.stats.payload_bytes + html.len() > MAX_BYTES {
+        while s.pages.len() >= MAX_PAGES
+            || s.stats.payload_bytes + html.len() > s.policy.max_mib * 1024 * 1024
+        {
             if let Some(old) = s.pages.pop_front() {
                 s.stats.payload_bytes -= old.html.len();
                 s.stats.evictions += 1;
@@ -174,13 +192,15 @@ impl FullPageCache {
         }
         Self {
             inner: Mutex::new(inner),
+            writer: Default::default(),
+            env_enabled: enabled,
             generation: Default::default(),
         }
     }
     fn lock(&self) -> MutexGuard<'_, Inner> {
         self.inner.lock().unwrap_or_else(|e| {
             let mut s = e.into_inner();
-            s.blocked = true;
+            s.poisoned = true;
             s
         })
     }
@@ -188,7 +208,7 @@ impl FullPageCache {
         let s = self.lock();
         if !s.stats.enabled {
             Err(Disabled)
-        } else if s.blocked {
+        } else if s.blocked() {
             Err(Mode)
         } else {
             Ok(())
@@ -196,7 +216,7 @@ impl FullPageCache {
     }
     pub fn recovery(&self, blocked: bool) {
         let mut s = self.lock();
-        s.blocked = blocked;
+        s.recovery = blocked;
         s.reset(SiteCacheEpoch::global().bump());
     }
     pub fn clear(&self) -> u64 {
@@ -211,7 +231,22 @@ impl FullPageCache {
         s.stats.clone()
     }
     pub fn record(&self, result: Result<bool, Reason>) {
+        self.record_window(result, None, false)
+    }
+    pub fn record_window(&self, result: Result<bool, Reason>, window: Option<u64>, content: bool) {
         let mut s = self.lock();
+        if window.is_some() {
+            s.sync(Instant::now());
+            if window == Some(s.window.id) {
+                match result {
+                    Ok(true) => s.window.eligible_hits += 1,
+                    Ok(false) => s.window.eligible_misses += 1,
+                    Err(Capacity) => s.window.capacity_rejections += 1,
+                    Err(Dynamic) if content => s.window.content_rejections += 1,
+                    _ => (),
+                }
+            }
+        }
         match result {
             Ok(true) => s.stats.hits += 1,
             Ok(false) => s.stats.misses += 1,
@@ -222,18 +257,35 @@ impl FullPageCache {
         }
     }
     pub async fn lookup(self: &Arc<Self>, key: Key) -> Lookup {
+        self.lookup_window(key, &std::sync::OnceLock::new()).await
+    }
+    pub async fn lookup_window(
+        self: &Arc<Self>,
+        key: Key,
+        window: &std::sync::OnceLock<u64>,
+    ) -> Lookup {
         if let Err(r) = self.status() {
             return Lookup::Bypass(r);
         }
-        if key.origin.len() + key.path.len() + key.locale.len() + key.theme.len() + key.target.len()
-            > 4096
-        {
-            return Lookup::Bypass(Capacity);
-        }
         let mut rx = {
             let mut s = self.lock();
-            if s.sync(Instant::now()) != key.epoch || s.blocked {
+            if s.sync(Instant::now()) != key.epoch
+                || s.blocked()
+                || !s.stats.enabled
+                || s.observation.is_some_and(|(_, v)| v != key.generation)
+                || s.maintenance != key.maintenance
+            {
                 return Lookup::Bypass(Dynamic);
+            }
+            let _ = window.set(s.window.id);
+            if key.origin.len()
+                + key.path.len()
+                + key.locale.len()
+                + key.theme.len()
+                + key.target.len()
+                > 4096
+            {
+                return Lookup::Bypass(Capacity);
             }
             if let Some(html) = s.hit(&key) {
                 return Lookup::Hit(html);
@@ -261,7 +313,12 @@ impl FullPageCache {
             return Lookup::Bypass(reason);
         }
         let mut s = self.lock();
-        if s.sync(Instant::now()) != key.epoch || s.blocked {
+        if s.sync(Instant::now()) != key.epoch
+            || s.blocked()
+            || !s.stats.enabled
+            || s.observation.is_some_and(|(_, v)| v != key.generation)
+            || s.maintenance != key.maintenance
+        {
             return Lookup::Bypass(Dynamic);
         }
         s.hit(&key)
