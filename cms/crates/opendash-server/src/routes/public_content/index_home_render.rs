@@ -11,6 +11,11 @@ pub(crate) async fn render_index_home_response_for_locale(
     raw_query: Option<&str>,
     services: Option<&PublicRenderServices>,
 ) -> ApiResult<Response> {
+    if let Some(resp) =
+        super::page_cache::lookup(services, &canonical_path, locale, "index".into()).await
+    {
+        return Ok(resp);
+    }
     let page = query.page;
     let effective_schema = content_storage::load_effective_content_schema(db, "post").await?;
     let active_post_schema = effective_schema
@@ -289,7 +294,8 @@ pub(crate) async fn render_index_home_response_for_locale(
     .await?;
     let csp_policy = crate::routes::public::resolve_services_csp_policy(db, services).await;
     let mut resp = crate::routes::public::apply_preview_theme_response_headers(
-        crate::routes::public::rendered_layout_with_csp_policy(
+        crate::routes::public_content::page_cache::rendered(
+            services,
             content_render::finalize_document_commerce_shell(
                 content_render::finalize_document_blocks_js(
                     content_render::finalize_document_richtext(

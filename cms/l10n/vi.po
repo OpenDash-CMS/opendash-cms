@@ -43344,3 +43344,91 @@ msgstr "Sản phẩm đã xem gần đây"
 
 msgid "Exclude Current Product"
 msgstr "Loại trừ sản phẩm đang xem"
+
+#: admin:system.full_page_cache
+msgid "Cache disabled"
+msgstr "Đã tắt bộ nhớ đệm"
+
+#: admin:system.full_page_cache
+msgid "Site mode"
+msgstr "Chế độ hoạt động của website"
+
+#: admin:system.full_page_cache
+msgid "Request headers or query"
+msgstr "Header hoặc tham số truy vấn"
+
+#: admin:system.full_page_cache
+msgid "Origin mismatch"
+msgstr "Địa chỉ website không khớp"
+
+#: admin:system.full_page_cache
+msgid "Excluded route"
+msgstr "Đường dẫn bị loại trừ"
+
+#: admin:system.full_page_cache
+msgid "Commerce enabled"
+msgstr "Đã bật Commerce"
+
+#: admin:system.full_page_cache
+msgid "Dynamic or changed content"
+msgstr "Nội dung động hoặc vừa thay đổi"
+
+#: admin:system.full_page_cache
+msgid "Cache error"
+msgstr "Lỗi bộ nhớ đệm"
+
+#: admin:system.full_page_cache
+msgid "Cache limits"
+msgstr "Đã đạt giới hạn bộ nhớ đệm"
+
+#: admin:system.full_page_cache
+msgid "Wait timed out"
+msgstr "Hết thời gian chờ"
+
+#: admin:system.full_page_cache
+msgid "Eligible hit rate"
+msgstr "Tỷ lệ dùng bản lưu khi đủ điều kiện"
+
+#: admin:system.full_page_cache
+msgid "Hits across all requests"
+msgstr "Tỷ lệ dùng bản lưu trên tổng yêu cầu"
+
+#: admin:system.full_page_cache
+msgid "Cached pages"
+msgstr "Số trang đã lưu"
+
+#: admin:system.full_page_cache
+msgid "HTML in memory"
+msgstr "Dung lượng HTML trong RAM"
+
+#: admin:system.full_page_cache
+msgid "{{size}} MiB"
+msgstr "{{size}} MiB"
+
+#: admin:system.full_page_cache
+msgid "Cache hits"
+msgstr "Lượt dùng bản lưu"
+
+#: admin:system.full_page_cache
+msgid "Cache misses"
+msgstr "Lượt tạo bản lưu"
+
+#: admin:system.full_page_cache
+msgid "Bypassed requests"
+msgstr "Yêu cầu bỏ qua bộ nhớ đệm"
+
+#: admin:system.full_page_cache
+msgid "Evicted pages"
+msgstr "Trang bị loại do giới hạn"
+
+#: admin:system.full_page_cache
+msgid "Full page cache"
+msgstr "Bộ nhớ đệm toàn trang"
+
+#: admin:system.full_page_cache
+msgid "Counters reset when the server restarts. Clearing pages keeps the counters."
+msgstr "Bộ đếm đặt lại khi khởi động lại máy chủ. Xóa bộ nhớ đệm vẫn giữ số liệu."
+
+#: admin:system.full_page_cache
+msgid "Why requests skipped the cache"
+msgstr "Lý do bỏ qua bộ nhớ đệm"

@@ -138,6 +138,7 @@ async fn plugin_settings_http_routes_enforce_cas_no_store_redaction_and_secret_l
         coordinator,
         backup_registry: Arc::new(crate::backup::BackupRuntimeRegistry::new()),
         block_template_cache: crate::page::BlockTemplateCache::global().clone(),
+        full_page_cache: Default::default(),
         site_cache_epoch: Arc::clone(crate::cache::SiteCacheEpoch::global()),
         render_cache: Arc::new(crate::cache::ExtensionRenderCache::new()),
         catalog_registry: Arc::new(crate::l10n::CatalogRegistry::new_empty()),

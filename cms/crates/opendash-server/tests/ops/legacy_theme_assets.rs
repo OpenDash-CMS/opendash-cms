@@ -127,6 +127,7 @@ async fn format2_theme_package_and_readable_routes_retire_legacy_digest_route() 
         coordinator,
         backup_registry: Arc::new(BackupRuntimeRegistry::new()),
         block_template_cache: BlockTemplateCache::global().clone(),
+        full_page_cache: Default::default(),
         site_cache_epoch: Arc::clone(SiteCacheEpoch::global()),
         render_cache: Arc::new(ExtensionRenderCache::new()),
         catalog_registry: Arc::new(CatalogRegistry::new_empty()),

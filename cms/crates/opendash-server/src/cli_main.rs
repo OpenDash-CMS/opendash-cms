@@ -253,6 +253,10 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         coordinator,
         backup_registry: Arc::new(crate::backup::BackupRuntimeRegistry::new()),
         block_template_cache: crate::page::BlockTemplateCache::global().clone(),
+        full_page_cache: Arc::new(opendash_engine::page_cache::FullPageCache::new(
+            std::env::var_os("OPENDASH_FULL_PAGE_CACHE").as_deref()
+                == Some(std::ffi::OsStr::new("1")),
+        )),
         site_cache_epoch: Arc::clone(crate::cache::SiteCacheEpoch::global()),
         render_cache: Arc::new(crate::cache::ExtensionRenderCache::new()),
         catalog_registry: {

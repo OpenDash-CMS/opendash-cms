@@ -152,7 +152,7 @@ GROUPS: tuple[GroupSpec, ...] = (
     GroupSpec(
         name="site-media-seo",
         description="Settings, Menus, Permalinks, SEO, Sitemap, Contact, SMTP & Media/Video",
-        test_patterns=("site_media_seo", "seo_*"),
+        test_patterns=("site_media_seo", "seo_*", "full_page_cache"),
         unit_filters=(
             "media::",
             "media_video::",

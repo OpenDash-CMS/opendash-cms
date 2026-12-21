@@ -40,9 +40,9 @@ pub(crate) async fn build_public_render_services(
         crate::storage::commerce::CART_COOKIE_NAME,
     )
     .map(|raw| crate::auth::hash_token(&raw));
-    let commerce_enabled = crate::storage::settings::is_commerce_enabled(db)
-        .await
-        .unwrap_or(false);
+    let commerce = crate::storage::settings::is_commerce_enabled(db).await;
+    let commerce_read_failed = commerce.is_err();
+    let commerce_enabled = commerce.unwrap_or(false);
     let default_locale = if commerce_enabled {
         crate::storage::settings::get_default_locale_code(db)
             .await
@@ -59,6 +59,8 @@ pub(crate) async fn build_public_render_services(
         opendash_core::commerce::StorefrontSlugsV1::default()
     };
     Ok(PublicRenderServices {
+        visit: None,
+        commerce_read_failed,
         hooks,
         render_cache,
         origin_host: extract_origin_host(headers),

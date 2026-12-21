@@ -84,6 +84,7 @@ impl BlueprintSite {
             coordinator: coordinator.clone(),
             backup_registry: Arc::new(BackupRuntimeRegistry::new()),
             block_template_cache: BlockTemplateCache::global().clone(),
+            full_page_cache: Default::default(),
             site_cache_epoch: Arc::clone(SiteCacheEpoch::global()),
             render_cache: Arc::new(ExtensionRenderCache::new()),
             catalog_registry: Arc::new(CatalogRegistry::new_empty()),

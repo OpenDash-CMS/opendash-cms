@@ -414,6 +414,7 @@ pub(super) fn render_document(
 ) -> ApiResult<RenderedLayout> {
     let effective = document.for_render();
     let document = effective.as_ref();
+    crate::page_cache::audit::inspect(document);
     let vis_css = builder_visibility_css(document, scope);
     let block_css = serialize_scoped_block_css(state, document, scope, is_preview)?;
     let root_open = if pattern_document {
@@ -460,6 +461,9 @@ pub(super) fn render_document(
     let used_entry_content = env.used_entry_content;
     let has_popup = env.has_popup;
     let diagnostics = env.diagnostics;
+    if !diagnostics.is_empty() || has_popup || has_active_contact_form {
+        crate::page_cache::audit::reject();
+    }
     let mut slot_table = env.slot_table;
 
     let root_html = format!("{vis_css}{block_css}{root_open}{inner_html}{root_close}");

@@ -40,6 +40,8 @@ pub(super) use crate::{
 
 #[derive(Clone)]
 pub(crate) struct PublicRenderServices {
+    pub visit: Option<super::page_cache::Visit>,
+    pub commerce_read_failed: bool,
     pub hooks: Arc<crate::hooks::HookDispatcher>,
     pub render_cache: Arc<crate::cache::ExtensionRenderCache>,
     pub origin_host: String,
@@ -170,6 +172,14 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
     budget: &mut overrides::PublicCompositionBudget,
     cache: &crate::page::BlockTemplateCache,
 ) -> ApiResult<ResolvedPublicHtml> {
+    if active.is_none_or(|a| !a.is_render_source() || a.is_preview_theme)
+        || matches!(
+            &resolution,
+            TemplateResolution::CoreFallback | TemplateResolution::PluginFallback { .. }
+        )
+    {
+        opendash_engine::page_cache::audit::reject();
+    }
     let pre = match pre_inspected {
         Some(p) => p,
         None => {

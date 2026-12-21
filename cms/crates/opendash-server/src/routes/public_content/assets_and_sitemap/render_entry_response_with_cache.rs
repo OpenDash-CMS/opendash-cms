@@ -11,6 +11,19 @@ pub(crate) async fn render_entry_response_with_cache(
     cache: &crate::page::BlockTemplateCache,
     services: Option<&PublicRenderServices>,
 ) -> ApiResult<Response> {
+    if matches!(entry.content_type_key.as_str(), "post" | "page")
+        && entry.publication_status == "published"
+        && let Some(path) = canonical_path_override.as_deref()
+        && let Some(resp) = crate::routes::public_content::page_cache::lookup(
+            services,
+            path,
+            &entry.locale,
+            format!("{}:{}:{}", is_home, entry.content_type_key, entry.id),
+        )
+        .await
+    {
+        return Ok(resp);
+    }
     let db = db.clone();
     let list_pages = crate::public_context::parse_list_pages(raw_query);
     let list_base_path = canonical_path_override.as_deref().unwrap_or("/");
@@ -419,7 +432,8 @@ pub(crate) async fn render_entry_response_with_cache(
     .await?;
     let csp_policy = crate::routes::public::resolve_services_csp_policy(&db, services).await;
     let mut resp = crate::routes::public::apply_preview_theme_response_headers(
-        crate::routes::public::rendered_layout_with_csp_policy(
+        crate::routes::public_content::page_cache::rendered(
+            services,
             content_render::finalize_document_commerce_shell(
                 content_render::finalize_document_blocks_js(
                     content_render::finalize_document_richtext(

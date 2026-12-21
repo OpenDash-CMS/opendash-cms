@@ -4,7 +4,7 @@ import { getHealth, type HealthResponse } from '../../api/client.ts';
 import {
   clearSystemCache,
   getSystemDiagnostics, getRecoveryStatus, type RecoveryStatus,
-  type SystemDiagnostics,
+  type SystemDiagnostics, type FullPageCacheStats, type PageCacheBypass,
 } from '../../api/operations.ts';
 import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
 
@@ -53,7 +53,7 @@ export function SystemStatus({ csrfToken = null }: SystemStatusProps) {
     setCacheNotice(null);
     try {
       const res = await clearSystemCache(csrfToken);
-      setDiagnostics(prev => (prev ? { ...prev, cache_epoch: res.cache_epoch } : prev));
+      setDiagnostics(prev => (prev ? { ...prev, cache_epoch: res.cache_epoch, full_page_cache: res.full_page_cache } : prev));
       setCacheNotice(__("Cleared caches (epoch {{epoch}}).", { epoch: res.cache_epoch }));
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : String(reason));
@@ -131,6 +131,7 @@ export function SystemStatus({ csrfToken = null }: SystemStatusProps) {
               {clearing ? __("Clearing…") : __("Clear caches")}
             </AdminButton>
           </div>
+          {diagnostics.full_page_cache && <PageCacheStatus stats={diagnostics.full_page_cache} />}
           {cacheNotice && <AdminAlert tone="success">{cacheNotice}</AdminAlert>}
           <div className="grid gap-3 text-xs text-zinc-700 sm:grid-cols-2">
             <div className="min-w-0 break-words">
@@ -159,6 +160,55 @@ export function SystemStatus({ csrfToken = null }: SystemStatusProps) {
             </div>
           </div>
         </div>
+      )}
+    </section>
+  );
+}
+
+function PageCacheStatus({ stats }: { stats: FullPageCacheStats }) {
+  const { __ } = useI18n();
+  const eligible = stats.hits + stats.misses;
+  const rate = (total: number) => total ? ((100 * stats.hits / total).toFixed(1) + '%') : '—';
+  const reasons: Record<PageCacheBypass, string> = {
+    disabled: __("Cache disabled"), mode: __("Site mode"), request: __("Request headers or query"),
+    origin: __("Origin mismatch"), route: __("Excluded route"), commerce: __("Commerce enabled"),
+    extension: __("Theme or plugin"), dynamic: __("Dynamic or changed content"),
+    error: __("Cache error"), capacity: __("Cache limits"), timeout: __("Wait timed out"),
+  };
+  const metrics = [
+    [__("Eligible hit rate"), rate(eligible)],
+    [__("Hits across all requests"), rate(eligible + stats.bypasses)],
+    [__("Cached pages"), stats.entries],
+    [__("HTML in memory"), __("{{size}} MiB", { size: (stats.payload_bytes / 1048576).toFixed(2) })],
+    [__("Cache hits"), stats.hits], [__("Cache misses"), stats.misses],
+    [__("Bypassed requests"), stats.bypasses], [__("Evicted pages"), stats.evictions],
+  ] as const;
+  return (
+    <section className="space-y-3 rounded-lg border border-zinc-200 p-4" data-testid="full-page-cache">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="m-0 text-sm font-semibold text-zinc-900">{__("Full page cache")}</h3>
+        <AdminBadge tone={stats.enabled ? 'success' : 'neutral'}>{stats.enabled ? __("Enabled") : __("Disabled")}</AdminBadge>
+      </div>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {metrics.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-xs text-zinc-600">{label}</dt>
+            <dd className="m-0 font-semibold tabular-nums text-zinc-900">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-xs text-zinc-600">{__("Counters reset when the server restarts. Clearing pages keeps the counters.")}</p>
+      {stats.bypasses > 0 && (
+        <details className="text-xs text-zinc-700">
+          <summary className="cursor-pointer font-medium">{__("Why requests skipped the cache")}</summary>
+          <dl className="mt-2 space-y-1">
+            {(Object.keys(reasons) as PageCacheBypass[]).filter(key => stats.bypass_by_reason[key] > 0).map(key => (
+              <div className="flex justify-between gap-3" key={key}>
+                <dt>{reasons[key]}</dt><dd className="m-0 tabular-nums">{stats.bypass_by_reason[key]}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
       )}
     </section>
   );
