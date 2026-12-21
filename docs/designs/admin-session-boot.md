@@ -22,3 +22,17 @@ Run Tier 1, Admin production build and isolated Chrome at desktop and 390×844. 
 - Chrome passed [session_boot_e2e.py](../../cms/scripts/e2e/admin/session_boot_e2e.py) at 1440×900 and emulated 390×844. A DOM observer checked guest UI insertion across reload and retry. Tested a revoked cookie, delayed auth and plugins, network abort, HTTP 503, malformed payload, and simulated mandatory 2FA.
 - Additional auth_security_reset_2fa_sessions_e2e.py reached the final HTTP assertion and failed on three 401 responses from GET /api/admin/updates/summary on both the baseline main debug binary and this branch. An instrumented rerun also observed a 401 from /api/admin/users. No assertion exemptions added.
 - Focused drift review found no differences in S01.
+
+### S02 — Updates Summary across login and logout
+
+Owner requested the Updates Summary 401 fix on the same branch on 2026-12-21. During rapid sign-in and sign-out, a trace showed two concurrent Summary fetches on Dashboard login, with pending responses arriving after sign-out. Reuse one in-flight request across the sidebar, Dashboard and package hints. Bind background reads to an eligible admin session. Retire pending summary and package status reads before logout and on user change or unmount. Resume after failed logout only for the original active session. Keep refresh on route, focus, inventory and policy changes. Preserve the independent System Overview refresh and timeout, server permission checks and the strict HTTP assertions.
+
+Verification covers a held Summary, failed and successful logout, sign-in again, invalidation and mobile navigation. Rerun the original password reset, 2FA and sessions regression unmodified.
+
+### S02 verification · 2026-12-21
+
+- One focused Goldfish pass. Addressed the risk of reactivation by focus or inventory during logout and stale resume after a session change. No drift found in the scoped review.
+- All 17 Tier 1 checks, Admin typecheck and production build passed. The changed-file runner selected no Rust targets.
+- The unmodified auth_security_reset_2fa_sessions_e2e.py passed, including its unexpected HTTP error assertion. The S01 Summary failure did not recur.
+- session_boot_e2e.py passed on Chrome desktop and emulated mobile. A held fetch verified one request per Dashboard login, cancellation before logout, suppression during logout, recovery after HTTP 503, inventory refresh and re-login.
+- system_performance_e2e.py passed in English and Vietnamese at 1280 and 390 pixels, including editor access checks and restart.

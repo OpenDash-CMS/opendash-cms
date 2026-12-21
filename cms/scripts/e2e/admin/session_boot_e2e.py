@@ -106,6 +106,67 @@ def exercise(browser, base, password, width, height):
     print(f"PASS Chrome {width}x{height} guest, login, reload, delayed auth/plugins, retry, 2FA guard, revoked cookie")
 
 
+def check_update_session(browser, base, password, width, height):
+    ctx = browser.new_context(viewport={"width": width, "height": height}, is_mobile=width < 600,
+                              has_touch=width < 600)
+    page = ctx.new_page()
+    # Hold the background request until its actual fetch signal is cancelled.
+    page.add_init_script("""
+        const original = window.fetch;
+        window.notices = [];
+        window.fetch = function(url, options) {
+          if (url === '/api/admin/updates/summary') {
+            const signal = options.signal;
+            notices.push(signal);
+            return new Promise((resolve, reject) => {
+              signal.throwIfAborted();
+              signal.addEventListener('abort', () => reject(signal.reason), {once: true});
+            });
+          }
+          return original.apply(this, arguments);
+        };
+    """)
+    page.goto(base + "/admin/#/dashboard")
+
+    def login():
+        page.locator("#auth-username").fill("admin")
+        page.locator("#auth-password").fill(password)
+        page.locator("#auth-login").click()
+        expect(page.locator("#dashboard-main")).to_be_visible()
+
+    def logout():
+        if width < 600 and page.locator(".od-menu-toggle").get_attribute("aria-expanded") == "false":
+            page.locator(".od-menu-toggle").click()
+        page.locator("#auth-logout").click()
+
+    def signals():
+        return page.evaluate("notices.map(signal => signal?.aborted)")
+
+    login()
+    page.wait_for_function("notices.length > 0")
+    assert signals() == [False], signals()
+    held = []
+    page.route("**/auth/logout", lambda route: held.append(route), times=1)
+    with page.expect_request("**/auth/logout"):
+        logout()
+    page.evaluate("dispatchEvent(new Event('focus')); dispatchEvent(new Event('od:inventory'))")
+    assert signals() == [True], signals()
+    held[0].fulfill(status=503, json={})
+    page.wait_for_function("notices.length >= 2")
+    assert signals() == [True, False], signals()
+    page.evaluate("dispatchEvent(new Event('od:inventory'))")
+    assert signals() == [True, True, False], signals()
+    logout()
+    expect(page.locator("#auth-login")).to_be_visible()
+    page.evaluate("dispatchEvent(new Event('focus'))")
+    assert signals() == [True, True, True], signals()
+    login()
+    page.wait_for_function("notices.length >= 4")
+    assert signals() == [True, True, True, False], signals()
+    ctx.close()
+    print(f"PASS Chrome {width}x{height} shared Summary, logout cancellation, retry, inventory, re-login")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--binary", type=Path, default=Path(__file__).resolve().parents[3] / "target/debug/opendash")
@@ -121,6 +182,7 @@ def main():
             api.json("POST", "/auth/setup", {"username": "admin", "password": password})
             for size in [(1440, 900), (390, 844)]:
                 exercise(browser, api.base, password, *size)
+                check_update_session(browser, api.base, password, *size)
             browser.close()
 
 

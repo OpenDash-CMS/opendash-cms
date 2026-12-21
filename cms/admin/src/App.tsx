@@ -1,3 +1,4 @@
+import { pauseUpdateNotices } from './features/updates/UpdatesNoticeBanners.tsx';
 import { SessionBoot } from './auth/SessionBoot.tsx';
 import { AdminConfirmProvider } from './components/AdminConfirmProvider.tsx';
 import { UnfilteredHtmlProvider } from './auth/unfilteredHtmlContext.tsx';
@@ -528,6 +529,7 @@ const AppContent: React.FC = () => {
   };
   const performLogout = async () => {
     setIsProcessing(true);
+    const resumeNotices = pauseUpdateNotices();
     try {
       await api.logout(csrfToken);
       authSessionEpochRef.current += 1;
@@ -548,6 +550,7 @@ const AppContent: React.FC = () => {
       acceptedHashRef.current = '#/dashboard';
       setStatus(() => __("Signed out."), false);
     } catch (err) {
+      if (!(err instanceof api.ApiClientError && err.status === 401)) resumeNotices();
       handleApiError(err, __("Sign-out failed."));
     } finally {
       setIsProcessing(false);
