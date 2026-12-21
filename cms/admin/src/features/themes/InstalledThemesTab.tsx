@@ -46,7 +46,7 @@ export const InstalledThemesTab: React.FC<InstalledThemesTabProps> = ({
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <a
-            href="#/tools/updates"
+            href="#/system/updates"
             className="text-xs font-medium text-od-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
           >
             {__('Official updates')}

@@ -34,7 +34,7 @@ export const UpdatePolicyCard: React.FC<UpdatePolicyCardProps> = ({
   const checkedAtText = state.last_checked_at ? formatSiteDate(state.last_checked_at) : __('Never');
   const autoRunText = state.last_auto_run_at ? formatSiteDate(state.last_auto_run_at) : __('Never');
   const keyText = state.last_verified_key_id ?? __('None');
-  const errorText = state.last_error;
+  const errorText = state.last_error ? __('Could not load official updates.') : '';
 
   return (
     <AdminSubPanel
@@ -46,7 +46,7 @@ export const UpdatePolicyCard: React.FC<UpdatePolicyCardProps> = ({
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 id="updates-policy-heading" className="text-base font-semibold text-zinc-950">
-              {__('Update schedule & signature verification')}
+              {__('Automatic checks')}
             </h3>
             <AdminBadge tone={state.signature_verified ? 'success' : 'neutral'}>
               {state.signature_verified ? __('Ed25519 verified') : __('Unverified / offline')}

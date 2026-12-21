@@ -234,3 +234,7 @@ The explicit-site CLI holds SiteCoordinator from opening an existing database th
 ### Offline V1 database conversion
 
 The [migration CLI](../operations/v1-database-migrator.md) owns private plan, scratch, staging, reservation and receipt writes. Engine storage acquires a SiteCoordinator and mutation lease on each new staging root before opening the target. Source reads never acquire a write-capable coordinator. Build uses the compiled ledger on a fresh database and commits before rebuilding derived state. Verification runs against private copies. The command cannot activate a site.
+
+### Admin performance settings
+
+[Performance](../designs/admin-system-performance.md) uses a site mutation lease, then the cache writer mutex, then a short SQLite transaction for the private site option. The task owns admission across disconnect and publication. No render lock is held across I/O. Clear shares the writer mutex. Package consent cleanup runs inside the existing install/remove transaction. Guarded update preferences acquire admission before the package write gate.

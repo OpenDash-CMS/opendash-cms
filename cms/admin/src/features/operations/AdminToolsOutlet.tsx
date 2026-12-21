@@ -17,6 +17,7 @@ const HubPublisherPage = React.lazy(() =>
 );
 
 interface AdminToolsOutletProps {
+  system: boolean;
   sub: string;
   user: AuthUser | null;
   siteInstanceId: string;
@@ -29,7 +30,7 @@ interface AdminToolsOutletProps {
 }
 
 export const AdminToolsOutlet: React.FC<AdminToolsOutletProps> = ({
-  sub,
+  sub, system,
   user,
   siteInstanceId,
   csrfToken,
@@ -84,10 +85,10 @@ export const AdminToolsOutlet: React.FC<AdminToolsOutletProps> = ({
     if (sub === 'activity') {
       return <ActivityHistoryPage onApiError={onApiError} />;
     }
-    if (sub === 'health') {
-      return <SystemStatus csrfToken={csrfToken} />;
+    if (system && sub === 'overview') {
+      return <SystemStatus onApiError={onApiError} />;
     }
-    if (sub === 'updates') {
+    if (system && sub === 'updates') {
       return <UpdatesCenterPage csrfToken={csrfToken} onApiError={onApiError} onPackagesChanged={onPackagesChanged} />;
     }
     if (sub === 'hub-publisher') {

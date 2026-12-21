@@ -3,6 +3,7 @@ use axum::{Extension, http::HeaderValue, response::Response};
 
 pub async fn system_diagnostics(
     State(state): State<AppState>,
+    listener: Option<Extension<crate::routes::contact::ExpectedListenerOrigin>>,
     Extension(themes_root): Extension<crate::routes::themes::ThemeStoreRoot>,
     headers: HeaderMap,
 ) -> ApiResult<Response> {
@@ -78,6 +79,13 @@ pub async fn system_diagnostics(
         .await
         .ok()
         .flatten();
+    let active_theme_name = active_theme.as_ref().map(|a| a.manifest.name.clone());
+    let enabled_plugin_count = crate::storage::settings::performance::enabled_count(&state.db)
+        .await
+        .ok();
+    let snapshot =
+        crate::routes::settings::performance::snapshot(&state, listener.as_ref().map(|l| &l.0))
+            .await;
     let active_theme_assets = match active_theme {
         Some(active) => serde_json::json!({
             "theme_id": active.manifest.theme_id,
@@ -95,6 +103,7 @@ pub async fn system_diagnostics(
 
     let mut resp = Json(serde_json::json!({
         "dev_mode": dev_mode,
+ "active_theme_name":active_theme_name,"enabled_plugin_count":enabled_plugin_count,"page_cache_runtime":snapshot.runtime,
         "safe_mode": safe_mode,
         "dev_theme": dev_theme,
         "dev_plugins": dev_plugins,
@@ -117,6 +126,9 @@ pub async fn system_cache_clear(
     headers: HeaderMap,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &state.db).await?;
+    crate::routes::settings::performance::require_writable(&state)?;
+    let _lock = state.full_page_cache.writer.lock().await;
+    crate::routes::settings::performance::require_writable(&state)?;
     crate::page::BlockTemplateCache::global().clear();
     crate::template_sec::ThemeCompositionCache::global().clear();
     state.render_cache.clear();
@@ -150,5 +162,10 @@ pub fn mount_dx_routes(router: axum::Router<AppState>) -> axum::Router<AppState>
             delete(crate::routes::themes::theme_revision_delete),
         )
         .route("/api/admin/system/diagnostics", get(system_diagnostics))
-        .route("/api/admin/system/cache-clear", post(system_cache_clear))
+        .route(
+            "/api/admin/system/cache-clear",
+            post(system_cache_clear).layer(axum::middleware::map_response(
+                crate::routes::settings::performance::private,
+            )),
+        )
 }

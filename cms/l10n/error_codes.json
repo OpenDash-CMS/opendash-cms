@@ -1,5 +1,13 @@
 {
   "exact": [
+    ["performance.changed", "Cài đặt hiệu năng đã thay đổi.", "Performance settings changed."],
+    ["performance.limits", "Giới hạn bộ nhớ đệm không hợp lệ.", "Invalid cache limits."],
+    ["performance.registry", "Không thể truy cập danh sách gói.", "Registry unavailable."],
+    ["performance.invalid", "Cài đặt bộ nhớ đệm không hợp lệ.", "Invalid cache settings."],
+    ["performance.revision", "Phiên bản cấu hình không hợp lệ.", "Invalid configuration revision."],
+    ["performance.interrupted", "Quá trình lưu cài đặt hiệu năng bị gián đoạn.", "Performance write interrupted."],
+    ["performance.paused", "Đang tạm dừng thay đổi hiệu năng.", "Performance changes are paused."],
+    ["performance.required", "Cần cung cấp If-Match.", "If-Match required."],
     ["plugin.icon_manifest","Manifest plugin không hợp lệ hoặc trường ui_icons bị lặp.","Invalid plugin manifest or duplicate ui_icons field."],
     ["plugin.icon_limit","ui_icons yêu cầu schema 4 và tối đa 16 icon.","ui_icons requires schema 4 and at most 16 icons."],
     ["plugin.icon_invalid","Siêu dữ liệu, tên icon hoặc kích thước SVG của plugin không hợp lệ.","Invalid plugin icon metadata, name or SVG size."],

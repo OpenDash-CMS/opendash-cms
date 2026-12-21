@@ -7729,6 +7729,86 @@
       "consumer": "cms/admin/src/features/commerce/FlashSaleEditorForm.tsx",
       "kind": "metadata-sink",
       "source": "v.title"
+    },
+  {
+      "id": "65b41e550443a77ee4159a88",
+      "disposition": "finite-table",
+      "reason": "Metric labels are translated inline with __ in CacheMetrics.",
+      "consumer": "cms/admin/src/features/system/PerformancePage.tsx",
+      "kind": "metadata-sink",
+      "source": "m.title"
+    },
+    {
+      "id": "775e472898387536af7b43a2",
+      "disposition": "finite-table",
+      "reason": "Metric labels are translated inline with __ in CacheMetrics.",
+      "consumer": "cms/admin/src/features/system/PerformancePage.tsx",
+      "kind": "metadata-sink",
+      "source": "m.title"
+    },
+    {
+      "id": "0505a832b30b8e6e61ecf9c9",
+      "disposition": "technical",
+      "reason": "Untranslated product name in the technical summary.",
+      "consumer": "cms/admin/src/features/system/SystemStatus.tsx",
+      "kind": "jsx-text",
+      "source": "OpenDash CMS"
+    },
+    {
+      "id": "7858f0a9590fd7415aea359e",
+      "disposition": "technical",
+      "reason": "Untranslated product name in the technical summary.",
+      "consumer": "cms/admin/src/features/system/SystemStatus.tsx",
+      "kind": "jsx-text",
+      "source": "· Tailwind"
+    },
+    {
+      "id": "172a53e610572d499c64daf5",
+      "disposition": "authored",
+      "reason": "Display name provided by the package author or verified release.",
+      "consumer": "cms/admin/src/features/updates/PackageUpdatesList.tsx",
+      "kind": "metadata-sink",
+      "source": "p.name"
+    },
+    {
+      "id": "6edf7dfe00787c3f91b31711",
+      "disposition": "authored",
+      "reason": "Display name provided by the package author or verified release.",
+      "consumer": "cms/admin/src/features/updates/PackageUpdatesList.tsx",
+      "kind": "metadata-sink",
+      "source": "p.name"
+    },
+    {
+      "id": "227b88aeb328ea6d06023cf3",
+      "disposition": "typed-boundary",
+      "reason": "Internal eligibility reason mapped to localized guidance in PerformancePage.",
+      "consumer": "cms/crates/opendash-server/src/routes/public_content/page_cache.rs",
+      "kind": "rust-error",
+      "source": "Err(\"commerce\""
+    },
+    {
+      "id": "2946765a56208c1ef1c91aaa",
+      "disposition": "typed-boundary",
+      "reason": "Internal eligibility reason mapped to localized guidance in PerformancePage.",
+      "consumer": "cms/crates/opendash-server/src/routes/public_content/page_cache.rs",
+      "kind": "rust-error",
+      "source": "Err(\"check_failed\""
+    },
+    {
+      "id": "b19f4d7229a984c26f555451",
+      "disposition": "typed-boundary",
+      "reason": "Internal eligibility reason mapped to localized guidance in PerformancePage.",
+      "consumer": "cms/crates/opendash-server/src/routes/public_content/page_cache.rs",
+      "kind": "rust-error",
+      "source": "Err(\"extension\""
+    },
+    {
+      "id": "757709e8f49c921edaafdb2c",
+      "disposition": "typed-boundary",
+      "reason": "Internal eligibility reason mapped to localized guidance in PerformancePage.",
+      "consumer": "cms/crates/opendash-server/src/routes/public_content/page_cache.rs",
+      "kind": "rust-error",
+      "source": "Err(\"unsupported_theme\""
     }
   ]
 }

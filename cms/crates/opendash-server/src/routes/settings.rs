@@ -1,4 +1,5 @@
 //! Admin-only SITE-01/C3 API, with ETag/CAS and no-store responses.
+pub(crate) mod performance;
 use crate::l10n::host_extractors::{HostPath, HostQuery};
 use axum::{
     Json,

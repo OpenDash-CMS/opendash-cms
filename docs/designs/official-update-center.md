@@ -425,3 +425,7 @@ git diff --check
 
 #### Tầng 2 (Theo đợt release)
 - `python3 cms/scripts/run-tests.py --group all --release` *(giữ lịch theo đợt release gom nhiều tính năng theo `AGENTS.md`).*
+
+### Installed package scope
+
+[System → Updates](admin-system-performance.md) supersedes the old Utilities page and catalog union. Update and rollback require a current registered installation. The package installers remain separate. Old rollback metadata without a target generation cannot authorize a swap.

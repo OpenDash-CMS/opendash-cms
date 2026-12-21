@@ -383,7 +383,7 @@ test('RBAC blocks editor from contact, themes install, library, content-structur
     '#/tools/redirects',
     '#/tools/404-log',
     '#/tools/activity',
-    '#/tools/updates',
+    '#/tools/updates', '#/system', '#/system/updates', '#/system/overview', '#/settings/performance',
     '#/settings/seo',
     '#/plugins',
     '#/settings/general',
@@ -470,7 +470,7 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
       'tools',
       'users',
       'plugins',
-      'settings',
+      'settings', 'system',
     ],
   );
 
@@ -506,7 +506,7 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
     ['Redirects & 404', '#/redirects'],
     ['Utilities', '#/tools/activity'],
   ]);
-  assert.deepEqual(fullTree.filter(item => item.group === 'system').map(item => item.id), ['users', 'plugins', 'settings']);
+  assert.deepEqual(fullTree.filter(item => item.group === 'system').map(item => item.id), ['users', 'plugins', 'settings', 'system']);
   assert.deepEqual(schema.children, [
     { label: 'Content types', hash: '#/content-structure/content-types' },
     { label: 'Taxonomies', hash: '#/content-structure/taxonomies' },
@@ -524,7 +524,7 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
   const tools = fullTree.find(item => item.id === 'tools');
   assert.deepEqual(
     tools.children.map(c => c.hash),
-    ['#/tools/activity', '#/tools/backup', '#/tools/search', '#/tools/media-reconcile', '#/tools/health', '#/tools/updates'],
+    ['#/tools/activity', '#/tools/backup', '#/tools/search', '#/tools/media-reconcile'],
   );
 
   const plugins = fullTree.find(item => item.id === 'plugins');
@@ -542,7 +542,7 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
       ['Multilingual', '#/settings/multilingual'],
       ['Email notifications', '#/settings/smtp'],
       ['API & MCP', '#/settings/api'],
-      ['Commerce', '#/settings/commerce'],
+      ['Commerce', '#/settings/commerce'], ['Performance', '#/settings/performance'],
     ],
   );
   assert.equal(getAdminSubLabel('api', s => s, s => s), 'API & MCP');
@@ -593,8 +593,8 @@ test('Site Tools active parent follows deep links and legacy restore alias', () 
     ['#/tools/restore', 'tools'],
     ['#/tools/search', 'tools'],
     ['#/tools/media-reconcile', 'tools'],
-    ['#/tools/health', 'tools'],
-    ['#/tools/updates', 'tools'],
+    ['#/tools/health', null],
+    ['#/tools/updates', null],
     ['#/settings/general', null],
     ['#/plugins', null],
     ['#/content-structure/content-types', null],
@@ -1012,4 +1012,14 @@ test('Settings IA and compact Site Tools routes (#/seo, #/redirects, #/settings/
     }),
     '#/studio',
   );
+});
+
+test('legacy system URLs redirect once and preserve role guards', () => {
+  for (const [alias, target] of [['#/tools/health', '#/system/overview'], ['#/tools/updates', '#/system/updates'], ['#/system', '#/system/overview']]) {
+    assert.equal(parseAdminRoute(alias).redirectHash, target);
+    assert.equal(resolveActiveParentId({route:parseAdminRoute(alias),isAdmin:true,activeOptionsPageMeta:null,pluginPages:[]}), 'system');
+    assert.equal(parseAdminRoute(target).redirectHash, undefined);
+    assert.equal(isRouteAllowed(parseAdminRoute(alias), 'editor'), false);
+  }
+  assert.equal(parseAdminRoute('#/system/random').sub, 'invalid');
 });

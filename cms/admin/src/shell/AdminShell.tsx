@@ -1,3 +1,5 @@
+import { useUpdateSummary,invalidateUpdatesSummaryCache } from '../features/updates/UpdatesNoticeBanners.tsx';
+import { updateCount } from '../api/updates.ts';
 import { metadataLabel } from '../i18n/metadata.ts';
 import {
   formatCmsVersionTag,
@@ -75,6 +77,26 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isAdmin = user?.role === 'admin';
+  const summary = useUpdateSummary(isAdmin && !totpSetupRequired, String(user?.id) + route.rawHash);
+  const updateBadge = summary ? updateCount(summary) : 0;
+  useEffect(() => {
+    invalidateUpdatesSummaryCache();
+    const reset = () => invalidateUpdatesSummaryCache();
+    let channel: BroadcastChannel | undefined;
+    try {
+      if (isAdmin && typeof BroadcastChannel !== 'undefined') channel = new BroadcastChannel('od:inventory');
+    } catch {
+      // Focus and same-tab refresh remain available.
+    }
+    if (channel) channel.onmessage = () => window.dispatchEvent(new Event('od:inventory'));
+    window.addEventListener('od:inventory', reset);
+    window.addEventListener('focus', reset);
+    return () => {
+      channel?.close();
+      window.removeEventListener('od:inventory', reset);
+      window.removeEventListener('focus', reset);
+    };
+  }, [user?.id]);
   const menuTree = buildMenuTree(cptTypes, isAdmin, cptTaxonomies, optionsPages, pluginPages, Boolean(user?.hub_mode_enabled), commerceEnabled);
   const visibleMenu = totpSetupRequired ? [] : menuTree.filter(item => !item.adminOnly || isAdmin);
   const activeOptionsPageMeta = route.view === 'options-page' && route.typeKey
@@ -275,6 +297,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                                 className={'flex min-h-[38px] sm:min-h-[30px] items-center rounded-md px-2 py-1.5 text-xs no-underline transition-colors ' +
                                   (isSubActive ? 'bg-zinc-200/80 font-semibold text-zinc-950' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-950')}>
                                 {metadataLabel(sub, 'label', sub.label)}
+                                {sub.hash === '#/system/updates' && updateBadge > 0 && <span data-testid="updates-badge" className="ml-auto rounded-full bg-od-accent px-2 text-xs text-white">{updateBadge}</span>}
                               </a>
                             );
                           })}
@@ -396,7 +419,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 <section className={isAdmin && route.view === 'users' ? 'od-admin-card min-w-0 max-w-full overflow-x-clip' : 'hidden'} aria-label={__("Users")} aria-hidden={!isAdmin || route.view !== 'users'}>{usersContent}</section>
                 {user && route.view === 'reset-password' && <SignedInResetGuardCard username={user.username} onSignOut={onLogout} onBackToDashboard={() => navigate('#/dashboard')} />}
                 {user && route.view === 'profile' && <div className="od-admin-card min-w-0">{profileContent}</div>}
-                {isAdmin && route.view === 'tools' && <div className="od-admin-card min-w-0">{toolsContent}</div>}
+                {isAdmin && (route.view === 'tools' || route.view === 'system') && <div className="od-admin-card min-w-0">{toolsContent}</div>}
                 {isAdmin && route.view === 'content-structure' && <div className="od-admin-card min-w-0">{contentStructureContent ?? schemaSettingsContent}</div>}
                 {user && route.view === 'options-page' && <div className="od-admin-card min-w-0">{optionsPageContent}</div>}
                 {user && route.view === 'plugin-page' && <div className="od-admin-card min-w-0">{pluginPageContent}</div>}

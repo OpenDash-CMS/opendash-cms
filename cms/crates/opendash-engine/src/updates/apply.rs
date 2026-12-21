@@ -4,18 +4,14 @@
 use std::{path::PathBuf, time::Duration};
 
 use axum::http::StatusCode;
-use opendash_core::{
-    package_storage::{readable_stem, valid_package_slug},
-    updates::{
-        OfficialPackageKind, cms_satisfies_min_version_strict, format_policy_package_key,
-        is_auto_update_eligible, requires_major_upgrade_confirm,
-    },
+use opendash_core::updates::{
+    OfficialPackageKind, cms_satisfies_min_version_strict, format_policy_package_key,
+    is_auto_update_eligible, requires_major_upgrade_confirm,
 };
 
 pub(crate) use super::apply_stage::{
     AutoSkipOrApplied, build_candidate_changed_err, check_shared_preconditions,
-    find_unregistered_folder, promote_rollback_stage_dir, validate_and_prepare_draft,
-    write_stage_files,
+    promote_rollback_stage_dir, validate_and_prepare_draft, write_stage_files,
 };
 use super::helpers::{
     ApplyOfficialUpdateRequest, ApplyUpdateResponse, RollbackSnapshotV1, UpdatesActionError,
@@ -59,6 +55,7 @@ pub async fn apply_manual_update(
     match apply_inner(
         state,
         Some(&req),
+        req.expected_generation,
         req.kind,
         &req.package_id,
         Some(actor),
@@ -79,6 +76,7 @@ pub(crate) async fn apply_auto_update(
     state: &AppState,
     kind: OfficialPackageKind,
     package_id: &str,
+    generation: i64,
 ) -> Result<AutoSkipOrApplied, UpdatesActionError> {
     let _permit = state
         .updates_service
@@ -93,12 +91,13 @@ pub(crate) async fn apply_auto_update(
                 "Update serializer closed.",
             )
         })?;
-    apply_inner(state, None, kind, package_id, None, None).await
+    apply_inner(state, None, generation, kind, package_id, None, None).await
 }
 
 async fn apply_inner(
     state: &AppState,
     manual_req: Option<&ApplyOfficialUpdateRequest>,
+    generation: i64,
     kind: OfficialPackageKind,
     package_id: &str,
     actor: Option<&SessionContext>,
@@ -147,54 +146,41 @@ async fn apply_inner(
     let paths = state.coordinator.paths();
     let pkg_root = resolve_package_folder_root(paths, kind);
     let installed = find_installed_pkg(&state.db, kind.as_str(), package_id).await?;
-    let active_installed = installed.as_ref().filter(|p| p.availability != "removed");
-    let current_generation = installed.as_ref().map_or(0, |p| p.install_generation);
-
-    if let Some(req) = manual_req
-        && req.expected_generation != current_generation
-    {
+    let active_installed = installed.as_ref().filter(|p| {
+        generation > 0 && p.install_generation == generation && super::inventory::valid(state, p)
+    });
+    let Some(p) = active_installed else {
+        if manual_req.is_none() {
+            return Ok(AutoSkipOrApplied::Skipped);
+        }
         return Err(UpdatesActionError::simple(
             StatusCode::PRECONDITION_FAILED,
             "updates.generation_mismatch",
-            "Package installation state changed; refresh updates before retrying.",
+            "Package installation changed.",
+        ));
+    };
+    let current_generation = p.install_generation;
+    if snap.stale || load_updates_state(&state.db).await?.last_error.is_some() {
+        return Err(UpdatesActionError::simple(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "updates.unavailable",
+            "Refresh the release feed.",
         ));
     }
-
-    let unregistered_folder = if active_installed.is_none() {
-        find_unregistered_folder(paths, kind, package_id)?
-    } else {
-        None
-    };
-
-    if manual_req.is_none() && active_installed.is_none() && unregistered_folder.is_none() {
-        return Ok(AutoSkipOrApplied::Skipped);
+    if !super::inventory::newer(&release.version, &p.display_version) {
+        if manual_req.is_none() {
+            return Ok(AutoSkipOrApplied::Skipped);
+        }
+        return Err(UpdatesActionError::simple(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "updates.invalid_request",
+            "A newer version is required.",
+        ));
     }
-
-    let folder_slug = active_installed
-        .and_then(|p| p.folder_slug.clone())
-        .or_else(|| unregistered_folder.as_ref().map(|(s, _, _)| s.clone()))
-        .unwrap_or_else(|| {
-            if valid_package_slug(&release.slug) {
-                release.slug.clone()
-            } else {
-                readable_stem(package_id, "package")
-            }
-        });
-
-    let current_version = active_installed
-        .map(|p| p.display_version.clone())
-        .or_else(|| unregistered_folder.as_ref().map(|(_, v, _)| v.clone()));
-    let previous_source_origin = active_installed
-        .map(|p| p.source_origin.clone())
-        .or_else(|| unregistered_folder.as_ref().map(|_| "folder".to_owned()));
-    let before_manifest_json = active_installed
-        .map(|p| p.manifest_json.clone())
-        .or_else(|| {
-            unregistered_folder
-                .as_ref()
-                .and_then(|(_, _, v)| serde_json::to_string(v).ok())
-        });
-
+    let folder_slug = p.folder_slug.clone().expect("validated folder");
+    let current_version = Some(p.display_version.clone());
+    let previous_source_origin = Some(p.source_origin.clone());
+    let before_manifest_json = Some(p.manifest_json.clone());
     if let Some(ref cur_ver) = current_version {
         if manual_req.is_none()
             && !is_auto_update_eligible(cur_ver, &release.version).unwrap_or(false)
@@ -328,7 +314,34 @@ async fn apply_inner(
         .as_ref()
         .and_then(|p| p.content_digest.as_deref());
     let fresh_updated = fresh_installed.as_ref().map(|p| p.updated_at.as_str());
-    if fresh_gen != current_generation
+    check_shared_preconditions(state, kind, package_id, false).await?;
+    if manual_req.is_none() {
+        let policy = crate::storage::updates::load_updates_policy(&state.db).await?;
+        if !policy.check_enabled || !policy.auto_update_packages.contains(&pkg_key) {
+            return Ok(AutoSkipOrApplied::Skipped);
+        }
+    }
+    let trusted = state
+        .updates_service
+        .cached_snapshot()
+        .await
+        .is_some_and(|s| {
+            !s.stale
+                && s.index.sequence == snap.index.sequence
+                && s.index.packages.iter().any(|r| {
+                    r.kind == kind
+                        && r.package_id == package_id
+                        && r.version == release.version
+                        && r.content_digest == release.content_digest
+                })
+        });
+    if !trusted
+        || load_updates_state(&state.db).await?.last_error.is_some()
+        || !fresh_installed.as_ref().is_some_and(|p| {
+            super::inventory::valid(state, p)
+                && super::inventory::newer(&release.version, &p.display_version)
+        })
+        || fresh_gen != current_generation
         || fresh_digest != snap_db_content_digest.as_deref()
         || fresh_updated != snap_db_updated_at.as_deref()
     {
@@ -412,6 +425,7 @@ async fn apply_inner(
             previous_file_digests: prev_file_digests,
             was_registered: active_installed.is_some(),
             target_version: release.version.clone(),
+            target_generation: current_generation.checked_add(1),
             had_plugin_db_snapshot,
             plugin_db_schema_fingerprint,
             created_at: jiff::Timestamp::now().to_string(),
@@ -432,7 +446,7 @@ async fn apply_inner(
 
     let options = PublishPackageOptions {
         allow_official_public_asset_expansion: true,
-        allow_adopt_existing_folder: true,
+        allow_adopt_existing_folder: false,
         official_digest_update: Some((pkg_key, Some(release.content_digest.clone()))),
     };
     let committed = match publish_checked_with_gate(
@@ -456,7 +470,8 @@ async fn apply_inner(
         }
     };
 
-    if let Some((rb_root, stage_dir, final_dir, tx_stamp)) = staged_rollback
+    if current_generation.checked_add(1) == Some(committed.install_generation)
+        && let Some((rb_root, stage_dir, final_dir, tx_stamp)) = staged_rollback
         && let Err(err) = promote_rollback_stage_dir(&rb_root, &stage_dir, &final_dir, &tx_stamp)
     {
         eprintln!(

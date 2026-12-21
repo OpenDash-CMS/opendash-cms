@@ -15,11 +15,7 @@ use super::helpers::{
 use crate::{
     builtin_themes::is_builtin_theme_id,
     state::AppState,
-    storage::{
-        package_installations::{PackageDraft, plugin_draft, plugin_files, theme_draft},
-        plugin::scan_folder_plugins,
-        theme::scan_folder_themes,
-    },
+    storage::package_installations::{PackageDraft, plugin_draft, plugin_files, theme_draft},
 };
 
 #[derive(Debug)]
@@ -65,54 +61,6 @@ pub(crate) async fn check_shared_preconditions(
         ));
     }
     Ok(())
-}
-
-pub(crate) fn find_unregistered_folder(
-    paths: &crate::paths::SitePaths,
-    kind: OfficialPackageKind,
-    package_id: &str,
-) -> Result<Option<(String, String, serde_json::Value)>, UpdatesActionError> {
-    match kind {
-        OfficialPackageKind::Theme => {
-            let matches: Vec<_> = scan_folder_themes(&paths.themes_dir())
-                .into_iter()
-                .filter(|t| t.manifest.is_some() && t.theme_id == package_id)
-                .collect();
-            if matches.len() > 1 {
-                return Err(UpdatesActionError::simple(
-                    StatusCode::CONFLICT,
-                    "updates.invalid_request",
-                    "Multiple local folders declare the same package_id.",
-                ));
-            }
-            Ok(matches.into_iter().next().map(|t| {
-                let m_val = t
-                    .manifest
-                    .as_ref()
-                    .and_then(|m| serde_json::to_value(m).ok())
-                    .unwrap_or(serde_json::Value::Null);
-                (t.slug, t.display_version, m_val)
-            }))
-        }
-        OfficialPackageKind::Plugin => {
-            let matches: Vec<_> = scan_folder_plugins(&paths.plugins_dir())
-                .into_iter()
-                .filter(|p| p.manifest.as_ref().is_some_and(|m| m.id == package_id))
-                .collect();
-            if matches.len() > 1 {
-                return Err(UpdatesActionError::simple(
-                    StatusCode::CONFLICT,
-                    "updates.invalid_request",
-                    "Multiple local folders declare the same package_id.",
-                ));
-            }
-            Ok(matches.into_iter().next().and_then(|p| {
-                let m = p.manifest?;
-                let m_val = serde_json::to_value(&m).unwrap_or(serde_json::Value::Null);
-                Some((p.slug, m.version, m_val))
-            }))
-        }
-    }
 }
 
 pub(crate) fn build_candidate_changed_err(

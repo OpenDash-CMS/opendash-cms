@@ -1,214 +1,251 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
-import { getHealth, type HealthResponse } from '../../api/client.ts';
-import {
-  clearSystemCache,
-  getSystemDiagnostics, getRecoveryStatus, type RecoveryStatus,
-  type SystemDiagnostics, type FullPageCacheStats, type PageCacheBypass,
-} from '../../api/operations.ts';
-import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { ApiClientError, getHealth } from '../../api/client.ts';
+import { getSystemDiagnostics, getRecoveryStatus } from '../../api/operations.ts';
+import { getUpdatesSummary, hasInventory, updateCount } from '../../api/updates.ts';
+import { AdminAlert, AdminButton, AdminPageHeader } from '../../components/AdminPrimitives.tsx';
+import { CacheBadge } from './PerformancePage.tsx';
 
-interface SystemStatusProps {
-  csrfToken?: string | null;
-}
-
-export function SystemStatus({ csrfToken = null }: SystemStatusProps) {
-  const { __ } = useI18n();
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [diagnostics, setDiagnostics] = useState<SystemDiagnostics | null>(null);
-  const [recovery, setRecovery] = useState<RecoveryStatus | null>(null);
-  const [revision, setRevision] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [cacheNotice, setCacheNotice] = useState<string | null>(null);
-  const [clearing, setClearing] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError(null);
-    Promise.all([
-      getHealth(controller.signal),
-      getSystemDiagnostics(controller.signal),
-      getRecoveryStatus(controller.signal),
-    ])
-      .then(([result, diag, recoveryStatus]) => {
-        if (controller.signal.aborted) return;
-        setRecovery(recoveryStatus);
-        setHealth(result);
-        setDiagnostics(diag);
-        setError(null);
+type Handle = (e: unknown, msg: string) => void;
+function useSource<T>(get: (s: AbortSignal) => Promise<T>, onError: Handle) {
+  const [result, set] = useState<{ value?: T; failed?: boolean; db?: boolean; at?: string }>({});
+  const controller = useRef<AbortController | null>(null);
+  function load() {
+    controller.current?.abort();
+    const c = new AbortController();
+    controller.current = c;
+    set({});
+    const timer = window.setTimeout(() => {
+      c.abort();
+      set({ failed: true });
+    }, 5000);
+    get(c.signal)
+      .then((value) => {
+        if (!c.signal.aborted) set({ value, at: new Date().toLocaleTimeString() });
       })
-      .catch((reason: unknown) => {
-        if (!controller.signal.aborted) {
-          setError(reason instanceof Error ? reason.message : String(reason));
+      .catch((e) => {
+        if (!c.signal.aborted) {
+          set({ failed: true, db: e instanceof ApiClientError && e.errorCode === 'database.unavailable' });
+          if (e instanceof ApiClientError && e.status === 401) onError(e, e.message);
         }
-      }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [revision]);
-
-  const handleClearCache = async () => {
-    if (!csrfToken || clearing) return;
-    setClearing(true);
-    setCacheNotice(null);
-    try {
-      const res = await clearSystemCache(csrfToken);
-      setDiagnostics(prev => (prev ? { ...prev, cache_epoch: res.cache_epoch, full_page_cache: res.full_page_cache } : prev));
-      setCacheNotice(__("Cleared caches (epoch {{epoch}}).", { epoch: res.cache_epoch }));
-    } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : String(reason));
-    } finally {
-      setClearing(false);
-    }
-  };
-
-  return (
-    <section className="min-w-0 space-y-5" aria-labelledby="system-status-heading">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 id="system-status-heading" className="m-0 text-2xl font-bold leading-tight tracking-tight text-zinc-950">
-            {__("System status")}
-          </h2>
-        </div>
-        <AdminButton
-          variant="secondary"
-          size="sm"
-          loading={loading}
-          onClick={() => setRevision(value => value + 1)}
-          data-testid="system-status-retry"
-        >
-          {__("Refresh")}
-        </AdminButton>
-      </div>
-      {error && <AdminAlert tone="error">{__("Unable to connect: {{error}}", { error })}</AdminAlert>}
-      {(recovery || health) ? (
-        <div className="space-y-2.5 border-t border-zinc-200 pt-4 text-sm">
-          {recovery && (
-            <div className="flex flex-wrap items-center gap-2.5" data-testid="system-app-version">
-              <span className="font-medium text-zinc-900">
-                {__("Application version: {{version}}", { version: recovery.app_version })}
-              </span>
-              <AdminBadge tone={recovery.safe_mode ? 'warning' : 'success'}>
-                {recovery.safe_mode ? __("Safe mode") : __("Normal operation")}
-              </AdminBadge>
-            </div>
-          )}
-          {health ? (
-            <div className="flex flex-wrap items-center gap-2.5">
-              <AdminBadge tone="success">{__("Operational")}</AdminBadge>
-              <span className="text-zinc-700">
-                {__("HTTP: {{status}} / SQLite: {{database}}", { status: health.status, database: health.database })}
-              </span>
-            </div>
-          ) : loading ? (
-            <p role="status" className="text-sm text-zinc-500">{__("Checking /api/health…")}</p>
-          ) : null}
-        </div>
-      ) : loading ? (
-        <p role="status" className="text-sm text-zinc-500">{__("Checking /api/health…")}</p>
-      ) : null}
-
-      {diagnostics && (
-        <div className="min-w-0 space-y-3 border-t border-zinc-200 pt-4 text-sm" data-testid="system-diagnostics">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <AdminBadge tone={diagnostics.dev_mode ? 'warning' : 'neutral'}>
-                {diagnostics.dev_mode ? __("Dev mode") : __("Production mode")}
-              </AdminBadge>
-              {diagnostics.safe_mode && <AdminBadge tone="danger">{__("Safe mode")}</AdminBadge>}
-              <span className="font-mono text-xs text-zinc-500">
-                {__("Cache epoch: {{epoch}}", { epoch: diagnostics.cache_epoch })}
-              </span>
-            </div>
-            <AdminButton
-              variant="secondary"
-              size="sm"
-              loading={clearing}
-              disabled={!csrfToken}
-              onClick={() => void handleClearCache()}
-              data-testid="system-cache-clear"
-            >
-              {clearing ? __("Clearing…") : __("Clear caches")}
-            </AdminButton>
-          </div>
-          {diagnostics.full_page_cache && <PageCacheStatus stats={diagnostics.full_page_cache} />}
-          {cacheNotice && <AdminAlert tone="success">{cacheNotice}</AdminAlert>}
-          <div className="grid gap-3 text-xs text-zinc-700 sm:grid-cols-2">
-            <div className="min-w-0 break-words">
-              <strong>{__("Dev theme:")}</strong>{' '}
-              <span className="break-all font-mono">{diagnostics.dev_theme ?? __("None")}</span>
-            </div>
-            <div className="min-w-0 break-words">
-              <strong>{__("Dev plugins:")}</strong>{' '}
-              <span className="break-all font-mono">
-                {diagnostics.dev_plugins.length > 0 ? diagnostics.dev_plugins.join(', ') : __("None")}
-              </span>
-            </div>
-            <div className="min-w-0 break-words">
-              <strong>{__("Active theme assets:")}</strong>{' '}
-              <span>
-                {__("{{styles}} style(s), {{scripts}} script(s), Tailwind: {{tailwind}}", {
-                  styles: diagnostics.active_theme_assets.styles.length,
-                  scripts: diagnostics.active_theme_assets.scripts.length,
-                  tailwind: diagnostics.active_theme_assets.core_tailwind ? 'on' : 'off',
-                })}
-              </span>
-            </div>
-            <div className="min-w-0 break-words">
-              <strong>{__("Hook subscriptions:")}</strong>{' '}
-              <span>{diagnostics.hook_subscriptions.length}</span>
-            </div>
-          </div>
-        </div>
-      )}
-    </section>
-  );
+      })
+      .finally(() => window.clearTimeout(timer));
+    c.signal.addEventListener('abort', () => window.clearTimeout(timer), { once: true });
+  }
+  useEffect(() => {
+    load();
+    return () => controller.current?.abort();
+  }, []);
+  return { ...result, load };
 }
-
-function PageCacheStatus({ stats }: { stats: FullPageCacheStats }) {
+export function SystemStatus({ onApiError }: { onApiError: Handle }) {
   const { __ } = useI18n();
-  const eligible = stats.hits + stats.misses;
-  const rate = (total: number) => total ? ((100 * stats.hits / total).toFixed(1) + '%') : '—';
-  const reasons: Record<PageCacheBypass, string> = {
-    disabled: __("Cache disabled"), mode: __("Site mode"), request: __("Request headers or query"),
-    origin: __("Origin mismatch"), route: __("Excluded route"), commerce: __("Commerce enabled"),
-    extension: __("Theme or plugin"), dynamic: __("Dynamic or changed content"),
-    error: __("Cache error"), capacity: __("Cache limits"), timeout: __("Wait timed out"),
-  };
-  const metrics = [
-    [__("Eligible hit rate"), rate(eligible)],
-    [__("Hits across all requests"), rate(eligible + stats.bypasses)],
-    [__("Cached pages"), stats.entries],
-    [__("HTML in memory"), __("{{size}} MiB", { size: (stats.payload_bytes / 1048576).toFixed(2) })],
-    [__("Cache hits"), stats.hits], [__("Cache misses"), stats.misses],
-    [__("Bypassed requests"), stats.bypasses], [__("Evicted pages"), stats.evictions],
-  ] as const;
+  const health = useSource(getHealth, onApiError),
+    recovery = useSource(getRecoveryStatus, onApiError),
+    diag = useSource(getSystemDiagnostics, onApiError),
+    updates = useSource(getUpdatesSummary, onApiError);
+  useEffect(() => {
+    const refresh = () => updates.load();
+    window.addEventListener('od:inventory', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.removeEventListener('od:inventory', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
+  const [fallback, setFallback] = useState(''),
+    [copied, setCopied] = useState(false);
+  const h = health.value,
+    d = diag.value,
+    r = recovery.value,
+    u = updates.value;
+  const ok = h?.status === 'ok' && h.database === 'ready';
+  const safe = !!(h?.safe_mode || d?.safe_mode || r?.safe_mode || u?.safe_mode);
+  const dev = !!(h?.dev_mode || d?.dev_mode);
+  const unknown = __('Unknown');
+  const loading = __('Loading…');
+  const complete =
+    ok &&
+    d &&
+    r &&
+    typeof r.safe_mode === 'boolean' &&
+    typeof d.safe_mode === 'boolean' &&
+    typeof d.dev_mode === 'boolean' &&
+    (h.dev_mode === undefined || h.dev_mode === d.dev_mode);
+  const attention =
+    dev || !!r?.ready_marker?.recovery_safe_mode || d?.page_cache_runtime?.reasons.includes('recovery');
+  const title = health.db
+    ? __('Database unavailable')
+    : safe
+      ? __('Safe Mode')
+      : !complete
+        ? __('Service status unknown')
+        : attention
+          ? __('Review system status')
+          : __('All essential services are operational');
+  const count = u && hasInventory(u) && u.feed_status === 'fresh' ? updateCount(u) : undefined;
+  const version = r?.app_version && /^\d+\.\d+\.\d+$/.test(r.app_version) ? r.app_version : '—';
+  const mode = safe ? __('Safe Mode') : dev ? __('Dev mode') : complete ? __('Production mode') : unknown;
+  const http = health.db ? 'HTTP 503' : ok ? 'HTTP 200' : unknown;
+  const db = health.db ? __('Unavailable') : ok ? __('SQLite ready') : unknown;
+  const sources = [
+    { label: __('Application'), source: health },
+    { label: __('Recovery'), source: recovery },
+    { label: __('Diagnostics'), source: diag },
+    { label: __('Updates'), source: updates },
+  ];
+  function refresh() {
+    setCopied(false);
+    setFallback('');
+    sources.forEach((s) => s.source.load());
+  }
+  async function copy() {
+    const cache = d?.page_cache_runtime?.state;
+    const text = [
+      'OpenDash CMS ' + version,
+      http,
+      db,
+      mode,
+      __('Active plugins') + ' ' + (Number.isSafeInteger(d?.enabled_plugin_count) ? d?.enabled_plugin_count : '—'),
+      __('Full Page Cache') +
+        ' ' +
+        (cache && ['inactive', 'active', 'limited', 'warming_up', 'disabled'].includes(cache) ? cache : unknown),
+      __('Updates') + ' ' + (Number.isSafeInteger(count) ? count : unknown),
+      new Date().toISOString(),
+    ].join(' · ');
+    try {
+      await navigator.clipboard.writeText(text);
+      setFallback('');
+      setCopied(true);
+    } catch {
+      setCopied(false);
+      setFallback(text);
+    }
+  }
   return (
-    <section className="space-y-3 rounded-lg border border-zinc-200 p-4" data-testid="full-page-cache">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="m-0 text-sm font-semibold text-zinc-900">{__("Full page cache")}</h3>
-        <AdminBadge tone={stats.enabled ? 'success' : 'neutral'}>{stats.enabled ? __("Enabled") : __("Disabled")}</AdminBadge>
+    <section className="space-y-5 text-sm" data-testid="system-overview">
+      <AdminPageHeader
+        title={__('System overview')}
+        actions={
+          <AdminButton variant="secondary" onClick={refresh}>
+            {__('Refresh')}
+          </AdminButton>
+        }
+      />
+      <div className="flex items-center gap-3" aria-live="polite">
+        <span
+          aria-hidden
+          className={
+            'rounded-full p-3 ' +
+            (health.db
+              ? 'bg-red-50 text-red-700'
+              : !complete || safe || attention
+                ? 'bg-amber-50 text-amber-700'
+                : 'bg-emerald-50 text-emerald-700')
+          }
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="12" cy="12" r="10" />
+            <path d={health.db || !complete || safe || attention ? 'M12 6v8m0 2v2' : 'm7 12 3 3 7-7'} />
+          </svg>
+        </span>
+        <div>
+          <h2 className="m-0 text-base font-semibold">{title}</h2>
+          <span className="text-zinc-600">
+            OpenDash CMS <span data-testid="system-app-version">{version}</span> · {mode}
+          </span>
+        </div>
       </div>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {metrics.map(([label, value]) => (
+      {safe && (
+        <AdminAlert tone="warning">
+          <a href="#/tools/backup">{__('Safe Mode is active. Review recovery options.')}</a>
+        </AdminAlert>
+      )}
+      <dl className="grid gap-4 border-y border-zinc-200 py-5 sm:grid-cols-3">
+        {[
+          [__('Application'), http],
+          [__('Database'), db],
+          [
+            __('Updates'),
+            count == null
+              ? unknown
+              : count === 0
+                ? __('Up to date')
+                : __('Available updates: {{count}}', { count }),
+          ],
+        ].map(([label, v], i) => (
           <div key={label}>
-            <dt className="text-xs text-zinc-600">{label}</dt>
-            <dd className="m-0 font-semibold tabular-nums text-zinc-900">{value}</dd>
+            <dt className="text-zinc-600">{label}</dt>
+            <dd className="mx-0 mt-1 text-base font-semibold">
+              {i === 2 ? <a href="#/system/updates">{v} →</a> : v}
+            </dd>
           </div>
         ))}
       </dl>
-      <p className="text-xs text-zinc-600">{__("Counters reset when the server restarts. Clearing pages keeps the counters.")}</p>
-      {stats.bypasses > 0 && (
-        <details className="text-xs text-zinc-700">
-          <summary className="cursor-pointer font-medium">{__("Why requests skipped the cache")}</summary>
-          <dl className="mt-2 space-y-1">
-            {(Object.keys(reasons) as PageCacheBypass[]).filter(key => stats.bypass_by_reason[key] > 0).map(key => (
-              <div className="flex justify-between gap-3" key={key}>
-                <dt>{reasons[key]}</dt><dd className="m-0 tabular-nums">{stats.bypass_by_reason[key]}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
+      <h2 className="text-base font-semibold">{__('Site information')}</h2>
+      <dl className="divide-y divide-zinc-100">
+        {[
+          [__('Active theme'), d?.active_theme_name ?? '—'],
+          [__('Active plugins'), d?.enabled_plugin_count ?? '—'],
+          [
+            __('Full Page Cache'),
+            <span key="cache" className="flex flex-wrap gap-2">
+              <CacheBadge state={d?.page_cache_runtime?.state} />
+              <a href="#/settings/performance">{__('Performance')} →</a>
+            </span>,
+          ],
+        ].map(([label, v]) => (
+          <div key={String(label)} className="flex flex-wrap justify-between gap-2 py-3">
+            <dt>{label}</dt>
+            <dd className="m-0 break-all">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <details className="border-t border-zinc-200 pt-4">
+        <summary className="cursor-pointer font-semibold">{__('Technical diagnostics')}</summary>
+        <p>
+          {__('Cache epoch: {{epoch}}', { epoch: d?.cache_epoch ?? '—' })} · {mode}
+        </p>
+        <p>
+          {__('Styles')} {d?.active_theme_assets?.styles.length ?? '—'} · {__('Scripts')}{' '}
+          {d?.active_theme_assets?.scripts.length ?? '—'} · Tailwind{' '}
+          {d?.active_theme_assets ? (d.active_theme_assets.core_tailwind ? __('On') : __('Off')) : unknown}
+        </p>
+      </details>
+      <details>
+        <summary className="cursor-pointer font-semibold">{__('Developer information')}</summary>
+        <p>
+          {__('Dev theme')} {d?.dev_theme ?? '—'} · {__('Dev plugins')} {d?.dev_plugins?.join(', ') || '—'} ·{' '}
+          {__('Hook subscriptions')} {d?.hook_subscriptions?.length ?? '—'}
+        </p>
+      </details>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-4">
+        <div className="grid gap-1 text-xs text-zinc-600">
+          {sources.map(({ label, source }) => (
+            <div key={label} role={source.failed?'alert':undefined}>
+              {label} ·{' '}
+              {source.failed ? (
+                <AdminButton data-testid="system-status-retry" size="sm" variant="ghost" onClick={source.load}>
+                  {__('Retry')}
+                </AdminButton>
+              ) : (
+                (source.at ?? loading)
+              )}
+            </div>
+          ))}
+        </div>
+        <AdminButton variant="secondary" onClick={() => void copy()}>
+          {copied ? __('Copied') : __('Copy system report')}
+        </AdminButton>
+      </div>
+      {fallback && (
+        <textarea
+          aria-label={__('System report')}
+          readOnly
+          className="w-full"
+          value={fallback}
+          onFocus={(e) => e.currentTarget.select()}
+        />
       )}
     </section>
   );

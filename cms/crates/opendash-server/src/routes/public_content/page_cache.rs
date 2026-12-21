@@ -25,6 +25,7 @@ struct Context {
     origin: Result<String, Reason>,
     generation: Result<i64, Reason>,
     result: Mutex<Progress>,
+    window: OnceLock<u64>,
 }
 enum Progress {
     Unresolved,
@@ -33,12 +34,15 @@ enum Progress {
 }
 #[derive(Clone)]
 struct Candidate(Arc<str>);
+#[derive(Clone)]
+struct Oversized;
 
 fn request_origin(
     method: &Method,
     uri: &Uri,
     headers: &HeaderMap,
     listener: Option<&ExpectedListenerOrigin>,
+    trusted: Option<&str>,
 ) -> Result<String, Reason> {
     if method != Method::GET
         || uri.query().is_some()
@@ -60,7 +64,9 @@ fn request_origin(
     {
         return Err(Request);
     }
-    let expected = Url::parse(&listener.ok_or(Origin)?.0).map_err(|_| Origin)?;
+    // A tunnel can terminate HTTPS while the listener stays on loopback.
+    // Only deployment configuration may override the listener, never proxy headers.
+    let expected = resolve_origin(listener, trusted)?;
     let origin = expected.origin().ascii_serialization();
     if !matches!(expected.scheme(), "http" | "https")
         || headers.get_all(header::HOST).iter().count() != 1
@@ -106,6 +112,61 @@ fn starter_digest() -> &'static str {
         .0
     })
 }
+pub(crate) async fn site_check(
+    state: &AppState,
+    listener: Option<&ExpectedListenerOrigin>,
+) -> Result<(), &'static str> {
+    let expected = resolve_origin(
+        listener,
+        state.runtime_config.trusted_origin_normalized().as_deref(),
+    )
+    .map_err(|_| "origin_missing")?;
+    let scope = storage::page_generation::read_page_scope(&state.db)
+        .await
+        .map_err(|_| "check_failed")?
+        .ok_or("unsupported_theme")?;
+    match scope.commerce.as_deref().map(serde_json::from_str::<bool>) {
+        Some(Ok(true)) => return Err("commerce"),
+        Some(Err(_)) => return Err("check_failed"),
+        _ => (),
+    }
+    scope.public_origin.as_deref().ok_or("origin_missing")?;
+    check_origin(&scope, &expected.origin().ascii_serialization())
+        .map_err(|_| "origin_mismatch")?;
+    if scope.extensions {
+        return Err("extension");
+    }
+    if !supported(&scope, state) {
+        return Err("unsupported_theme");
+    }
+    Ok(())
+}
+fn resolve_origin(
+    listener: Option<&ExpectedListenerOrigin>,
+    trusted: Option<&str>,
+) -> Result<Url, Reason> {
+    let local = &listener.ok_or(Origin)?.0;
+    Url::parse(trusted.unwrap_or(local)).map_err(|_| Origin)
+}
+fn supported(scope: &storage::page_generation::PageScope, state: &AppState) -> bool {
+    scope.theme_id == crate::builtin_themes::STARTER_THEME_ID
+        && scope.digest == starter_digest()
+        && scope.matches_live_theme(&state.coordinator.paths().themes_dir())
+}
+fn check_origin(scope: &storage::page_generation::PageScope, origin: &str) -> Result<(), Reason> {
+    let configured = scope.public_origin.as_deref().ok_or(Origin)?;
+    let url = Url::parse(configured).map_err(|_| Origin)?;
+    if url.origin().ascii_serialization() != origin
+        || url.path() != "/"
+        || url.query().is_some()
+        || url.fragment().is_some()
+        || !url.username().is_empty()
+        || url.password().is_some()
+    {
+        return Err(Origin);
+    }
+    Ok(())
+}
 impl Visit {
     pub async fn begin(
         state: &AppState,
@@ -116,14 +177,18 @@ impl Visit {
     ) -> Self {
         let epoch = state.site_cache_epoch.current();
         let maintenance = state.coordinator.current_maintenance_epoch();
-        let origin = mode(state).and_then(|_| request_origin(method, uri, headers, listener));
+        state.full_page_cache.maintenance(maintenance);
+        let origin = mode(state).and_then(|_| {
+            request_origin(
+                method,
+                uri,
+                headers,
+                listener,
+                state.runtime_config.trusted_origin_normalized().as_deref(),
+            )
+        });
         let generation = match &origin {
-            Ok(_) => state
-                .full_page_cache
-                .generation
-                .read(&state.db)
-                .await
-                .map_err(|_| Error),
+            Ok(_) => state.full_page_cache.observe(&state.db).await,
             Err(r) => Err(*r),
         };
         Self(Arc::new(Context {
@@ -134,6 +199,7 @@ impl Visit {
             origin,
             generation,
             result: Mutex::new(Progress::Unresolved),
+            window: OnceLock::new(),
         }))
     }
     fn cache(&self) -> &Arc<FullPageCache> {
@@ -145,12 +211,7 @@ impl Visit {
     async fn fresh(&self) -> Result<(), Reason> {
         let c = &self.0;
         let state = &c.state;
-        let version = self
-            .cache()
-            .generation
-            .read(&state.db)
-            .await
-            .map_err(|_| Error)?;
+        let version = self.cache().observe(&state.db).await?;
         mode(state)?;
         if c.generation? != version
             || c.epoch != state.site_cache_epoch.current()
@@ -196,22 +257,8 @@ impl Visit {
         {
             return Err(Error);
         }
-        let configured = scope.public_origin.as_deref().ok_or(Origin)?;
-        let url = Url::parse(configured).map_err(|_| Origin)?;
-        if url.origin().ascii_serialization() != origin
-            || url.path() != "/"
-            || url.query().is_some()
-            || url.fragment().is_some()
-            || !url.username().is_empty()
-            || url.password().is_some()
-        {
-            return Err(Origin);
-        }
-        if scope.extensions
-            || scope.theme_id != crate::builtin_themes::STARTER_THEME_ID
-            || scope.digest != starter_digest()
-            || !scope.matches_live_theme(&c.state.coordinator.paths().themes_dir())
-        {
+        check_origin(&scope, &origin)?;
+        if scope.extensions || !supported(&scope, &c.state) {
             return Err(Extension);
         }
         self.fresh().await?;
@@ -231,6 +278,7 @@ impl Visit {
             &mut *self.0.result.lock().unwrap_or_else(|e| e.into_inner()),
             Progress::Unresolved,
         );
+        let mut content = false;
         let result = match step {
             Progress::Unresolved => Err(self.0.origin.as_ref().err().copied().unwrap_or(Route)),
             Progress::Done(r) => r,
@@ -240,7 +288,12 @@ impl Visit {
                     || !shareable(resp)
                     || !opendash_engine::page_cache::audit::accepted()
                 {
-                    Err(Dynamic)
+                    content = resp.status() == StatusCode::OK;
+                    if resp.extensions().get::<Oversized>().is_some() {
+                        Err(Capacity)
+                    } else {
+                        Err(Dynamic)
+                    }
                 } else {
                     self.fresh().await
                 };
@@ -254,7 +307,8 @@ impl Visit {
                 }
             }
         };
-        self.cache().record(result);
+        self.cache()
+            .record_window(result, self.0.window.get().copied(), content);
     }
 }
 fn shareable(response: &Response) -> bool {
@@ -294,7 +348,7 @@ pub(crate) async fn lookup(
             return None;
         }
     };
-    match visit.cache().lookup(key).await {
+    match visit.cache().lookup_window(key, &visit.0.window).await {
         Lookup::Build(leader) => {
             opendash_engine::page_cache::audit::start(index);
             visit.set(Progress::Building(leader));
@@ -324,6 +378,7 @@ pub(crate) fn rendered(
     form: bool,
     policy: &public::PublicCspPolicy,
 ) -> Response {
+    let oversized = html.len() > 512 * 1024;
     let eligible = services.is_some_and(|s| {
         !s.cart_used.load(std::sync::atomic::Ordering::Relaxed)
             && s.visit.as_ref().is_some_and(|v| {
@@ -337,6 +392,9 @@ pub(crate) fn rendered(
         && html.len() <= 512 * 1024;
     let candidate = eligible.then(|| Candidate(Arc::from(html.as_str())));
     let mut response = public::rendered_layout_with_csp_policy(html, form, policy);
+    if oversized {
+        response.extensions_mut().insert(Oversized);
+    }
     if let Some(c) = candidate {
         response.extensions_mut().insert(c);
     }
@@ -373,7 +431,8 @@ mod tests {
         let uri = Uri::from_static("/");
         let mut headers = HeaderMap::new();
         headers.insert(header::HOST, "example.org".parse().unwrap());
-        let check = |m: &Method, u: &Uri, h: &HeaderMap| request_origin(m, u, h, Some(&origin));
+        let check =
+            |m: &Method, u: &Uri, h: &HeaderMap| request_origin(m, u, h, Some(&origin), None);
         assert_eq!(check(&Method::GET, &uri, &headers), Ok(origin.0.clone()));
         assert_eq!(check(&Method::HEAD, &uri, &headers), Err(Request));
         assert_eq!(
@@ -402,6 +461,40 @@ mod tests {
         }
         headers.append(header::HOST, "example.org".parse().unwrap());
         assert_eq!(check(&Method::GET, &uri, &headers), Err(Origin));
+    }
+    #[test]
+    fn full_page_cache_trusted_https_origin_with_loopback_listener() {
+        let listener = ExpectedListenerOrigin("http://127.0.0.1:10015".into());
+        let public = "https://example.org";
+        let check = |host: &str, uri: &'static str, trusted| {
+            let mut headers = HeaderMap::new();
+            headers.insert(header::HOST, host.parse().unwrap());
+            headers.insert("x-forwarded-host", "example.org".parse().unwrap());
+            headers.insert("x-forwarded-proto", "https".parse().unwrap());
+            request_origin(
+                &Method::GET,
+                &Uri::from_static(uri),
+                &headers,
+                Some(&listener),
+                trusted,
+            )
+        };
+        assert_eq!(check("example.org", "/", Some(public)), Ok(public.into()));
+        assert_eq!(
+            check("example.org:443", "/", Some(public)),
+            Ok(public.into())
+        );
+        assert_eq!(check("example.org", "/", None), Err(Origin));
+        assert_eq!(check("127.0.0.1:10015", "/", Some(public)), Err(Origin));
+        assert_eq!(check("other.org", "/", Some(public)), Err(Origin));
+        assert_eq!(
+            check("example.org", "http://example.org/", Some(public)),
+            Err(Origin)
+        );
+        assert_eq!(
+            check("example.org", "https://other.org/", Some(public)),
+            Err(Origin)
+        );
     }
     #[test]
     fn full_page_cache_rejects_private_responses() {

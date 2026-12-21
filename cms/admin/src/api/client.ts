@@ -171,6 +171,9 @@ function responseError(
   oversizeMessage?: string,
   expectLifecycleConfirmation?: boolean,
 ): ApiClientError {
+  if (res.status === 503 && res.url.endsWith('/api/health') && text.trim() === 'Database unavailable') {
+    return new ApiClientError(503, defaultMessage, undefined, 'database.unavailable');
+  }
   let msg = text;
   let conflicts: PermalinkConflictItem[] | undefined;
   let confirmation: PluginLifecycleConfirmation | undefined;
@@ -283,6 +286,21 @@ export async function handleResponseText(
   return text;
 }
 
+function notifyPackageChange(url: string, method: ApiRequestOptions['method']) {
+  if (!method || method === 'GET' || typeof window === 'undefined' ||
+      !/^\/api\/admin\/(themes|plugins|updates)(?:\/|$)/.test(url)) return;
+  if (!url.startsWith('/api/admin/updates/')) window.dispatchEvent(new Event('od:inventory'));
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const channel = new BroadcastChannel('od:inventory');
+      channel.postMessage('changed');
+      channel.close();
+    }
+  } catch {
+    // A restricted browser still refreshes on focus.
+  }
+}
+
 export async function requestText(url: string, options: ApiRequestOptions): Promise<string> {
   const res = await fetch(url, {
     method: options.method ?? 'GET',
@@ -300,7 +318,9 @@ export async function requestText(url: string, options: ApiRequestOptions): Prom
     signal: options.signal,
     keepalive: options.keepalive,
   });
-  return handleResponseText(res, options.defaultErrorMessage, options.expectLifecycleConfirmation);
+  const text = await handleResponseText(res, options.defaultErrorMessage, options.expectLifecycleConfirmation);
+  notifyPackageChange(url, options.method);
+  return text;
 }
 
 /** Authenticated binary GET for private Admin media. Keep HTTP and session
@@ -361,6 +381,7 @@ export async function requestJsonWithHeaders<T>(url: string, options: ApiRequest
 
   try {
     const parsed = JSON.parse(text) as T;
+    notifyPackageChange(url, options.method);
     const data = isMetadataEndpoint(url) ? registerMetadataDisplay(parsed) : parsed;
     if (options.trackMetadata !== false) trackMetadataResponse(url, options.method ?? 'GET', data);
     return { data, headers: res.headers };

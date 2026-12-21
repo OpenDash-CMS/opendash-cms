@@ -20,6 +20,7 @@ export type AdminView =
   | 'users'
   | 'oauth-authorize'
   | 'profile'
+  | 'system'
   | 'tools'
   | 'settings'
   | 'content'
@@ -408,6 +409,12 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
     const sub = segs[1] === '404-log' ? '404-log' : 'redirects';
     return { view: 'tools', sub, rawHash: sub === '404-log' ? '#/redirects/404-log' : '#/redirects' };
   }
+  if (first === 'system' || (first === 'tools' && ['health', 'updates'].includes(segs[1]))) {
+    const sub = first === 'tools' && segs[1] === 'health' ? 'overview' : segs[1] ?? 'overview';
+    if (!['overview', 'updates'].includes(sub) || segs.length > 2) return { view: 'system', sub: 'invalid', rawHash: hash };
+    const canonical = '#/system/' + sub;
+    return { view: 'system', sub, rawHash: hash, redirectHash: first === 'tools' || !segs[1] ? canonical : undefined };
+  }
   if (first === 'tools') {
     const rawSub = segs[1];
     if (rawSub === 'redirects' || rawSub === '404-log') {
@@ -454,7 +461,7 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
       return { view: 'settings', sub: 'api', rawHash: `#/settings/${sub}`, redirectHash: '#/settings/api' };
     }
     const validSettingsSubs = new Set([
-      'general', 'permalinks', 'multilingual', 'smtp', 'api', 'commerce',
+      'general', 'permalinks', 'multilingual', 'smtp', 'api', 'commerce', 'performance',
     ]);
     if (!validSettingsSubs.has(sub)) {
       return { view: 'settings', sub: 'invalid', rawHash: hash };
@@ -510,6 +517,7 @@ export function isRouteAllowed(route: ParsedRoute, role: Role): boolean {
     route.view === 'plugins' ||
     route.view === 'users' ||
     route.view === 'oauth-authorize' ||
+    route.view === 'system' ||
     route.view === 'tools' ||
     route.view === 'settings' ||
     route.view === 'content-structure'
@@ -525,7 +533,7 @@ export function parseAdminView(hash: string, pathname: string = '/admin/'): Admi
 
 export function isViewAllowed(view: AdminView, role: Role): boolean {
   if (role === 'admin') return true;
-  return !['contact', 'themes', 'plugins', 'users', 'oauth-authorize', 'tools', 'settings', 'content-structure', 'patterns', 'studio'].includes(view);
+  return !['contact', 'themes', 'plugins', 'users', 'oauth-authorize', 'system', 'tools', 'settings', 'content-structure', 'patterns', 'studio'].includes(view);
 }
 
 let lastStudioReturnHash: string | null = null;

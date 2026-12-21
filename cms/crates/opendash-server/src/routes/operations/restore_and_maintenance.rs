@@ -170,7 +170,10 @@ pub async fn activate_recovery(
         return Err(ApiError::unauthorized("Mật khẩu Admin không chính xác."));
     }
 
-    state.full_page_cache.recovery(true);
+    {
+        let _lock = state.full_page_cache.writer.lock().await;
+        state.full_page_cache.recovery(true);
+    }
     crate::config::persist_clear_safe_mode(paths)?;
     state.recovery.set_safe_mode(false);
     state.plugin_manager.plugin_db().evict_all().await;
@@ -179,12 +182,16 @@ pub async fn activate_recovery(
         .await?;
     crate::storage::blueprint::clear_starter_previews();
     crate::storage::theme::refresh_theme_source_media(&state.db, &paths.themes_dir()).await?;
-    let _ = state
+    state
         .catalog_registry
         .reload_site_with_active_packages(&state.db, paths)
-        .await;
+        .await
+        .map_err(|_| ApiError::internal("Registry unavailable."))?;
     let smtp = crate::storage::smtp::get_smtp_settings(&state.db).await?;
 
+    let _lock = state.full_page_cache.writer.lock().await;
+    let policy = crate::storage::settings::performance::load(&state.db).await?;
+    state.full_page_cache.install(Some(policy));
     state.full_page_cache.recovery(false);
     Ok((
         StatusCode::OK,

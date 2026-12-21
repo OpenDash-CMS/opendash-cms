@@ -620,7 +620,18 @@ async fn official_plugin_and_theme_hotswap_guards_rollback_and_db_preservation()
         "vault-db rows should remain preserved: {items}"
     );
 
+    super::installed_only::reject_old_guard(&srv, &st_resp).await;
     // 7. Policy update + activity log verification.
+    let latest: Value = srv
+        .client
+        .get(format!("{}/api/admin/updates", srv.origin))
+        .header(header::COOKIE, &srv.cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
     let pol = srv
         .client
         .put(format!("{}/api/admin/updates/policy", srv.origin))
@@ -630,7 +641,7 @@ async fn official_plugin_and_theme_hotswap_guards_rollback_and_db_preservation()
         .json(&json!({
             "schema_version": 1,
             "check_enabled": true,
-            "auto_update_packages": ["plugin:vault-db"]
+            "policy_guard":latest["policy_guard"],"auto_update_packages": ["plugin:vault-db"]
         }))
         .send()
         .await

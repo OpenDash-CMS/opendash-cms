@@ -26,11 +26,10 @@ use crate::{
     storage::{
         package_installations::{
             PackageDraft, PublishPackageOptions, find as find_installed_pkg, plugin_draft,
-            plugin_files, publish_checked_with_gate, remove_unregistered_rollback_with_gate,
-            theme_draft,
+            plugin_files, publish_checked_with_gate, theme_draft,
         },
         theme::compute_canonical_file_map_digest,
-        updates::{compute_plugin_db_schema_fingerprint, is_package_active_or_enabled},
+        updates::compute_plugin_db_schema_fingerprint,
     },
 };
 
@@ -105,10 +104,10 @@ pub async fn rollback_official_update(
 
     let installed = find_installed_pkg(&state.db, req.kind.as_str(), &req.package_id)
         .await?
-        .filter(|p| p.availability != "removed")
+        .filter(|p| super::inventory::valid(state, p))
         .ok_or_else(|| {
             UpdatesActionError::simple(
-                StatusCode::CONFLICT,
+                StatusCode::PRECONDITION_FAILED,
                 "updates.rollback_unavailable",
                 "Package is not currently installed.",
             )
@@ -131,7 +130,7 @@ pub async fn rollback_official_update(
         ));
     };
 
-    if !snapshot.rollback_available
+    if !super::inventory::matches_snapshot(&snapshot, &installed)
         || snapshot.target_version != installed.display_version
         || !matches!(
             snapshot.previous_source_origin.as_deref(),
@@ -276,7 +275,7 @@ pub async fn rollback_official_update(
 
     let fresh_installed = find_installed_pkg(&state.db, req.kind.as_str(), &req.package_id)
         .await?
-        .filter(|p| p.availability != "removed")
+        .filter(|p| super::inventory::valid(state, p))
         .ok_or_else(|| {
             UpdatesActionError::simple(
                 StatusCode::PRECONDITION_FAILED,
@@ -284,7 +283,13 @@ pub async fn rollback_official_update(
                 "Package state changed before rollback commit.",
             )
         })?;
-    if fresh_installed.install_generation != installed.install_generation
+    check_shared_preconditions(state, req.kind, &req.package_id, true).await?;
+    if !super::inventory::valid(state, &fresh_installed)
+        || !read_rollback_snapshot(paths, req.kind, &req.package_id).is_some_and(|s| {
+            super::inventory::matches_snapshot(&s, &fresh_installed)
+                && s.previous_file_digests == snapshot.previous_file_digests
+        })
+        || fresh_installed.install_generation != installed.install_generation
         || fresh_installed.content_digest != installed.content_digest
         || fresh_installed.updated_at != installed.updated_at
     {
@@ -309,12 +314,12 @@ pub async fn rollback_official_update(
         ));
     }
 
-    let active_or_enabled = is_package_active_or_enabled(&state.db, req.kind, &req.package_id)
-        .await
-        .unwrap_or(false);
+    let active_or_enabled =
+        crate::storage::updates::is_package_active_or_enabled(&state.db, req.kind, &req.package_id)
+            .await?;
     let pkg_key = format_policy_package_key(req.kind, &req.package_id);
 
-    let (restored_version, next_generation) = if snapshot.was_registered || active_or_enabled {
+    let (restored_version, next_generation) = {
         let digest_record = if origin_for_registered == "zip" {
             Some(draft.content_digest.clone())
         } else {
@@ -337,28 +342,7 @@ pub async fn rollback_official_update(
         )
         .await?;
         (p.display_version, p.install_generation)
-    } else {
-        let p = remove_unregistered_rollback_with_gate(
-            &state.db,
-            &pkg_root,
-            req.kind.as_str(),
-            &req.package_id,
-            &snapshot.folder_slug,
-            fresh_installed.install_generation,
-            &old_files,
-            &pkg_key,
-            &gate,
-        )
-        .await?;
-        (
-            snapshot
-                .previous_version
-                .clone()
-                .unwrap_or_else(|| draft.display_version.clone()),
-            p.install_generation,
-        )
     };
-
     let plugin_db_schema_changed = if req.kind == OfficialPackageKind::Plugin
         && let Some(ref old_fp) = snapshot.plugin_db_schema_fingerprint
     {

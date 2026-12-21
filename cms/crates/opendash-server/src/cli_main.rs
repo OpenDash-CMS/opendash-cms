@@ -241,6 +241,10 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
             .await
             .map_err(|e| format!("{}: {}", e.0, e.1))?
     };
+    let full_page_cache = Arc::new(opendash_engine::page_cache::FullPageCache::new(
+        std::env::var_os("OPENDASH_FULL_PAGE_CACHE").as_deref() == Some(std::ffi::OsStr::new("1")),
+    ));
+    full_page_cache.install(storage::settings::performance::load(&db).await.ok());
     let state = AppState {
         db: db.clone(),
         ui_locale: Arc::new(std::sync::RwLock::new(i18n::encode_ui_locale_str(
@@ -253,10 +257,7 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         coordinator,
         backup_registry: Arc::new(crate::backup::BackupRuntimeRegistry::new()),
         block_template_cache: crate::page::BlockTemplateCache::global().clone(),
-        full_page_cache: Arc::new(opendash_engine::page_cache::FullPageCache::new(
-            std::env::var_os("OPENDASH_FULL_PAGE_CACHE").as_deref()
-                == Some(std::ffi::OsStr::new("1")),
-        )),
+        full_page_cache,
         site_cache_epoch: Arc::clone(crate::cache::SiteCacheEpoch::global()),
         render_cache: Arc::new(crate::cache::ExtensionRenderCache::new()),
         catalog_registry: {

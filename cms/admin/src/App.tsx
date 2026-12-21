@@ -45,6 +45,7 @@ import { DashboardPage } from './features/dashboard/DashboardPage.tsx';
 import { ThemesPanel } from './features/themes/ThemesPanel.tsx';
 import { ThemeCodeEditorPage } from './features/theme-editor/ThemeCodeEditorPage.tsx';
 import { ContactPanel } from './features/contact/ContactPanel.tsx';
+import { clearPerformanceDrafts } from './features/system/PerformancePage.tsx';
 import { AdminToolsOutlet } from './features/operations/AdminToolsOutlet.tsx';
 import { clearRedirectsDrafts, discardRedirectsDraft } from './features/operations/redirectsDraftStore.ts';
 import { useAdminPlugins } from './features/plugins/useAdminPlugins.ts';
@@ -95,7 +96,7 @@ const AppContent: React.FC = () => {
     onDiscardStudio: () => { lastStudioRouteRef.current = null; setStudioResetEpoch(v => v + 1); },
     onDiscardPermalink: discardPermalinkDraft,
     onDiscardReading: discardReadingDraft,
-    onDiscardTools: discardRedirectsDraft,
+    onDiscardTools: discardRedirectsDraft, onDiscardSettings: clearPerformanceDrafts,
   });
   const { setters, evaluateRouteLeave, requestLeaveConfirmation, checkAnyDirtySync, clearAllDirty } = dirtyNavigation;
   const { content: setContentDirty, schema: markSchemaDirty, permalink: markPermalinkDirty, reading: markReadingDirty,
@@ -411,11 +412,11 @@ const AppContent: React.FC = () => {
     const nextSiteId = res.site_instance_id ?? 'default-site';
     if (source === 'login') {
       if (nextSiteId !== siteInstanceIdRef.current) {
-        api.clearSiteContextCache(); editorDraftStore.clear(); clearRedirectsDrafts(); markToolsDirty(false);
+        api.clearSiteContextCache(); editorDraftStore.clear(); clearRedirectsDrafts(); clearPerformanceDrafts(); markToolsDirty(false);
         setLocaleState(EMPTY_ADMIN_LOCALE_STATE); setBuilderReset(v => v + 1);
         markStudioDirty(false); lastStudioRouteRef.current = null; markPatternsDirty(false);
       } else if (lastAuthenticatedUserId.current !== null && lastAuthenticatedUserId.current !== res.user.id) {
-        api.clearSiteContextCache(); editorDraftStore.clear(); clearRedirectsDrafts(); markToolsDirty(false);
+        api.clearSiteContextCache(); editorDraftStore.clear(); clearRedirectsDrafts(); clearPerformanceDrafts(); markToolsDirty(false);
         setBuilderReset(v => v + 1); markStudioDirty(false);
         lastStudioRouteRef.current = null; markPatternsDirty(false);
       } else {
@@ -539,7 +540,7 @@ const AppContent: React.FC = () => {
     try {
       await api.logout(csrfToken);
       authSessionEpochRef.current += 1;
-      editorDraftStore.clear(); clearAllDirty(); clearPermalinkDrafts(); clearReadingDrafts(); clearRedirectsDrafts();
+      editorDraftStore.clear(); clearAllDirty(); clearPermalinkDrafts(); clearReadingDrafts(); clearRedirectsDrafts(); clearPerformanceDrafts();
       clearSignedInIdentity();
       setLocaleState(EMPTY_ADMIN_LOCALE_STATE);
       setAuthUsername(''); setAuthPassword(''); setSetupEmail('');
@@ -564,7 +565,7 @@ const AppContent: React.FC = () => {
 
   const handleOwnAccountChanged = () => {
     authSessionEpochRef.current += 1;
-    editorDraftStore.quarantineAll(); clearRedirectsDrafts(); markToolsDirty(false);
+    editorDraftStore.quarantineAll(); clearRedirectsDrafts(); clearPerformanceDrafts(); markToolsDirty(false);
     clearSignedInIdentity(); setAuthPassword('');
     setStatus(() => __("Your account session has been revoked. Please sign in again."), false);
   };
@@ -751,7 +752,7 @@ const AppContent: React.FC = () => {
         />
       }
       toolsContent={
-        <AdminToolsOutlet
+        <AdminToolsOutlet system={route.view === 'system'}
           sub={route.sub}
           user={user}
           siteInstanceId={siteInstanceId}

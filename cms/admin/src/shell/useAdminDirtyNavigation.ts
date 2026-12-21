@@ -41,6 +41,7 @@ export interface DirtyNavigationDeps {
   onDiscardStudio: () => void;
   onDiscardPermalink: (siteId: string, userId: number) => void;
   onDiscardReading: (siteId: string, userId: number) => void;
+  onDiscardSettings: () => void;
   onDiscardTools: (siteId: string, userId: number) => void;
 }
 export function useAdminDirtyNavigation(deps: DirtyNavigationDeps) {
@@ -183,7 +184,7 @@ export function useAdminDirtyNavigation(deps: DirtyNavigationDeps) {
         if (leavingSchema) markDirty('schema', false);
         if (leavingTerm) markDirty('term', false);
         if (leavingPattern) markDirty('patterns', false);
-        if (leavingSettings) markDirty('settings', false);
+        if (leavingSettings) { depsRef.current.onDiscardSettings(); markDirty('settings', false); }
         if (leavingCommerce) markDirty('commerce', false);
         if (leavingContact) markDirty('contact', false);
         if (leavingUsers) markDirty('users', false);

@@ -23,7 +23,7 @@ use crate::{
         write_updates_activity_log,
     },
 };
-use opendash_engine::storage::updates::{load_updates_policy, save_updates_policy};
+use opendash_engine::storage::updates::load_updates_policy;
 
 #[derive(Debug, Deserialize, Default)]
 pub struct UpdatesStatusQuery {
@@ -37,6 +37,7 @@ pub struct PutUpdatesPolicyRequest {
     #[serde(default = "default_updates_schema_version")]
     pub schema_version: u8,
     pub check_enabled: bool,
+    pub policy_guard: Option<opendash_engine::updates::inventory::PolicyGuard>,
     #[serde(default)]
     pub auto_update_packages: Vec<String>,
 }
@@ -201,7 +202,8 @@ pub async fn updates_policy_put(
         check_enabled: input.check_enabled,
         auto_update_packages: input.auto_update_packages,
     };
-    let saved = save_updates_policy(&state.db, &state.coordinator, &next_policy).await?;
+    let saved =
+        opendash_engine::updates::inventory::save(&state, input.policy_guard, next_policy).await?;
     let ip_address = Some(extract_client_ip(&headers, connect_info.as_ref()).to_string());
     let meta_json = serde_json::json!({
         "check_enabled": saved.check_enabled,

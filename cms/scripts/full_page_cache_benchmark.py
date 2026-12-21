@@ -7,6 +7,7 @@ import concurrent.futures
 import contextlib
 import hashlib
 import http.client
+from http.cookiejar import DefaultCookiePolicy
 import json
 import math
 import os
@@ -22,11 +23,13 @@ from e2e_helpers import StdlibAPI, free_port, stop_server
 
 
 @contextlib.contextmanager
-def server(binary, site, port, enabled, *flags):
+def server(binary, site, port, enabled, *flags, public_origin=None, updates_disabled=False):
     base = f"http://127.0.0.1:{port}"
     env = {k: v for k, v in os.environ.items() if not k.startswith("OPENDASH_")}
     env.update(OPENDASH_SITE_ROOT=str(site), OPENDASH_DB_PATH=str(site / "database/opendash.sqlite"),
-               OPENDASH_PORT=str(port), OPENDASH_PUBLIC_ORIGIN=base, OPENDASH_FULL_PAGE_CACHE=str(int(enabled)))
+               OPENDASH_PORT=str(port), OPENDASH_PUBLIC_ORIGIN=public_origin or base, OPENDASH_FULL_PAGE_CACHE=str(int(enabled)))
+    if updates_disabled:
+        env["OPENDASH_UPDATES_DISABLED"] = "1"
     if "--dev" in flags:
         env.pop("OPENDASH_PUBLIC_ORIGIN")
     with (site / "server.log").open("ab") as log:
@@ -248,6 +251,42 @@ def verify_public_routes(api):
     conn.close()
 
 
+def verify_tunnel(binary, site, port, password):
+    """Reproduce the Panel topology using only local connections."""
+    site.mkdir()
+    public = "https://cache.example.org"
+    with server(binary, site, port, True, public_origin=public) as (api, _):
+        # Model the TLS terminator for this throwaway admin session only.
+        assert api.base == f"http://127.0.0.1:{port}"
+        jar = next(h.cookiejar for h in api.opener.handlers if hasattr(h, "cookiejar"))
+        jar.set_policy(DefaultCookiePolicy(secure_protocols=("https", "http"),
+                                           allowed_domains=("127.0.0.1",)))
+        setup(api, password)
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
+        try:
+            host = {"Host": urlsplit(public).netloc}
+            before = clear(api)
+            # setup() initially stores the local URL, which must not match.
+            read(conn, "/", host)
+            assert stats(api)["bypass_by_reason"]["origin"] == before["bypass_by_reason"]["origin"] + 1
+            path = "/api/admin/settings/public"
+            old = api.json("GET", path)
+            api.update(path, dict(public_origin=public, content_language=old["content_language"],
+                                  indexing_enabled=True))
+            for route in ("/", "/cache-page", "/cache-post-0"):
+                before = clear(api)
+                cold = read(conn, route, host)
+                for _ in range(4):
+                    assert read(conn, route, host)[:2] == cold[:2]
+                after = stats(api)
+                assert after["misses"] > before["misses"] and after["hits"] > before["hits"], after
+            read(conn, "/", {"X-Forwarded-Host": host["Host"], "X-Forwarded-Proto": "https"})
+            assert stats(api)["bypass_by_reason"]["origin"] == after["bypass_by_reason"]["origin"] + 1
+            print("Trusted HTTPS origin behind loopback PASS")
+        finally:
+            conn.close()
+
+
 def browser_check(api):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
@@ -257,7 +296,7 @@ def browser_check(api):
             cookies = next(h.cookiejar for h in api.opener.handlers if hasattr(h, "cookiejar"))
             ctx.add_cookies([dict(name=c.name, value=c.value, url=api.base) for c in cookies])
             page = ctx.new_page()
-            page.goto(api.base + "/admin/#/tools/health")
+            page.goto(api.base + "/admin/#/settings/performance")
             for width in (1280, 390):
                 page.set_viewport_size(dict(width=width, height=860))
                 page.get_by_test_id("full-page-cache").wait_for()
@@ -356,6 +395,7 @@ def main():
         with server(binary, secondary, port, True) as (api, _):
             setup(api, password)
             verify_public_routes(api)
+        verify_tunnel(binary, site / "tunnel", port, password)
         print("E2E PASS", flush=True)
         if args.benchmark:
             for run in range(1, args.rounds + 1):

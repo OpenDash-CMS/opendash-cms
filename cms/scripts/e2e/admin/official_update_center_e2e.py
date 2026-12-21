@@ -64,14 +64,14 @@ def make_plugin_zip_bytes(plugin_id: str, version: str, js_marker: str) -> bytes
             "api_version": 1,
             "manifest_schema": 4,
             "min_host_version": "0.1.1",
-            "name": "E2E Hello Official",
+            "name": plugin_id,
             "entrypoint": "plugin.js",
             "permissions": {},
             "routes": [
                 {
                     "id": "ping",
                     "method": "GET",
-                    "path": "/e2e-hello/ping",
+                    "path": "/e2e-hello/ping" if plugin_id == "e2e-hello-plugin" else f"/{plugin_id}/ping",
                     "access": "public",
                     "mount": "root",
                 }
@@ -99,14 +99,14 @@ def write_plugin_source_dir(dest: Path, plugin_id: str, version: str, js_marker:
                 "api_version": 1,
                 "manifest_schema": 4,
                 "min_host_version": "0.1.1",
-                "name": "E2E Hello Official",
+                "name": plugin_id,
                 "entrypoint": "plugin.js",
                 "permissions": {},
                 "routes": [
                     {
                         "id": "ping",
                         "method": "GET",
-                        "path": "/e2e-hello/ping",
+                        "path": "/e2e-hello/ping" if plugin_id == "e2e-hello-plugin" else f"/{plugin_id}/ping",
                         "access": "public",
                         "mount": "root",
                     }
@@ -131,8 +131,68 @@ def assert_zero_overflow(page, label: str) -> None:
     )
 
 
+def install_package(ctx, base, csrf, package, version):
+    result = ctx.request.post(base + "/api/admin/plugins", data=make_plugin_zip_bytes(package, version, version),
+                              headers={"Origin": base, "X-CSRF-Token": csrf, "Content-Type": "application/zip"})
+    assert result.status in (200, 201), result.text()
+
+
+def exercise_second_site(browser, root, env, binary, password):
+    # Consume the first site's signed feed with a disjoint installation set.
+    port = free_port()
+    site = root / "second"
+    (site / "database").mkdir(parents=True)
+    base = f"http://127.0.0.1:{port}"
+    proc = subprocess.Popen([str(binary), "--site", str(site)], cwd=site,
+                            env=dict(env, OPENDASH_PORT=str(port), OPENDASH_SITE_ROOT=str(site),
+                                     OPENDASH_DB_PATH=str(site / "database/opendash.sqlite")),
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        wait_for_health(base, proc)
+        ctx = browser.new_context()
+        api_json(ctx, "POST", base, "/auth/setup", {"username": "admin", "password": password}, expected=201)
+        csrf = admin_login(ctx, base, "admin", password, cms_locale="en")
+        install_package(ctx, base, csrf, "absent-one", "1.0.0")
+        status = api_json(ctx, "GET", base, "/api/admin/updates?refresh=true")
+        assert [p["package_id"] for p in status["packages"] if p["update_available"]] == ["absent-one"]
+        assert "absent-two" not in json.dumps(status) and "absent-theme" not in json.dumps(status)
+        ctx.close()
+    finally:
+        stop_server(proc)
+
+
+def check_reinstall(ctx, base, csrf):
+    path = "/api/admin/updates"
+    key = "plugin:inactive-one"
+    status = api_json(ctx, "GET", base, path)
+    policy = dict(status["policy"], policy_guard=status["policy_guard"])
+    policy["auto_update_packages"] = [key]
+    api_json(ctx, "PUT", base, path + "/policy", policy, csrf)
+    item = next(p for p in status["packages"] if p["package_id"] == "inactive-one")
+    payload = dict(kind="plugin", package_id="inactive-one", expected_generation=item["install_generation"],
+                   expected_version=item["latest_version"], expected_content_digest=item["content_digest"])
+    api_json(ctx, "POST", base, path + "/apply", payload, csrf)
+    latest = api_json(ctx, "GET", base, path)
+    before = next(p for p in latest["packages"] if p["package_id"] == "inactive-one")
+    assert not before["is_active"] and before["rollback_available"]
+    plugin = next(p for p in api_json(ctx, "GET", base, "/api/admin/plugins") if p["id"] == "inactive-one")
+    delete = ctx.request.delete(base + "/api/admin/plugins/inactive-one",
+                                headers={"Origin": base, "X-CSRF-Token": csrf,
+                                         "If-Match": '"%s"' % plugin["cas_version"]})
+    assert delete.ok, delete.text()
+    assert "inactive-one" not in json.dumps(api_json(ctx, "GET", base, path))
+    api_json(ctx, "POST", base, path + "/apply", payload, csrf, expected=412)
+    install_package(ctx, base, csrf, "inactive-one", "1.0.1")
+    api_json(ctx, "PUT", base, path + "/policy", dict(latest["policy"], policy_guard=latest["policy_guard"]),
+             csrf, expected=412)
+    after = next(p for p in api_json(ctx, "GET", base, path)["packages"] if p["package_id"] == "inactive-one")
+    assert not after["rollback_available"] and not after["auto_update_enabled"]
+    payload["expected_generation"] = after["install_generation"]
+    api_json(ctx, "POST", base, path + "/apply", payload, csrf, expected=422)
+
+
 def run_e2e() -> int:
-    exe_path = build_and_find_opendash_bin()
+    exe_path = Path(os.environ["OPENDASH_E2E_BINARY"]).resolve() if os.getenv("OPENDASH_E2E_BINARY") else build_and_find_opendash_bin()
     with tempfile.TemporaryDirectory(prefix="od-updates-e2e-") as tmp:
         root = Path(tmp).resolve()
         site_root = root / "site"
@@ -159,6 +219,18 @@ def run_e2e() -> int:
         port = free_port()
         base = f"http://127.0.0.1:{port}"
 
+        more = []
+        for package in ("inactive-one", "current-one", "current-two", "absent-one", "absent-two"):
+            write_plugin_source_dir(src_root / package, package, "1.0.1", "1.0.1")
+            more.append({"source": str(src_root / package), "security_advisory": package.startswith("absent")})
+
+        theme = src_root / "absent-theme"
+        theme.mkdir()
+        (theme / "theme.json").write_text(json.dumps({
+            "theme_id": theme.name, "name": theme.name, "version": "2.0.0"
+        }), encoding="utf-8")
+        (theme / "index.html").write_text("<h1>Absent</h1>", encoding="utf-8")
+
         feed_cfg_path = root / "feed-config.json"
         feed_cfg_path.write_text(
             json.dumps(
@@ -170,8 +242,8 @@ def run_e2e() -> int:
                         "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v9.9.9",
                         "changelog_highlights": ["Official Update Center E2E verification"],
                     },
-                    "themes": [],
-                    "plugins": [
+                    "themes": [{"source": str(theme), "security_advisory": True}],
+                    "plugins": [*more,
                         {
                             "source": str(plug_v101_dir),
                             "min_cms_version": "0.1.0",
@@ -251,6 +323,14 @@ def run_e2e() -> int:
                 )
                 csrf = admin_login(ctx, base, "admin", admin_pw, cms_locale="en")
 
+                exercise_second_site(browser, root, env, exe_path, admin_pw)
+                empty = api_json(ctx, "GET", base, "/api/admin/updates?refresh=true")
+                assert empty["inventory_status"] == "ready" and empty["feed_status"] == "fresh", empty
+                assert not any(x["kind"] == "plugin" for x in empty["packages"])
+                assert "absent-" not in json.dumps(empty)
+                for other in ("inactive-one", "current-one", "current-two"):
+                    install_package(ctx, base, csrf, other, "1.0.0" if other.startswith("inactive") else "1.0.1")
+
                 inst = ctx.request.post(
                     f"{base}/api/admin/plugins",
                     headers={
@@ -270,6 +350,12 @@ def run_e2e() -> int:
                     csrf,
                 )
 
+                status = api_json(ctx, "GET", base, "/api/admin/updates")
+                assert "absent-" not in json.dumps(status)
+                due = [p for p in status["packages"] if p["update_available"]]
+                assert len(due) == 2 and sum(p["is_active"] for p in due) == 1, due
+                summary = api_json(ctx, "GET", base, "/api/admin/updates/summary")
+                assert summary["package_updates_count"] == 2 and summary["core_update_available"], summary
                 page = ctx.new_page()
                 page.set_default_timeout(15000)
                 page.route("**/favicon.ico", lambda route: route.fulfill(status=204, body=b""))
@@ -294,29 +380,39 @@ def run_e2e() -> int:
                 print("[e2e] 1. Open #/tools/updates & copy core command", flush=True)
                 page.goto(f"{base}/admin/#/tools/updates", wait_until="domcontentloaded")
                 expect(page.get_by_test_id("updates-core-card")).to_be_visible(timeout=15000)
+                expect(page).to_have_url(base + "/admin/#/system/updates")
+                expect(page.get_by_test_id("updates-badge")).to_have_text("3", timeout=20000)
+                expect(page.locator('[data-testid^="update-apply-btn-"]')).to_have_count(2)
+                expect(page.get_by_test_id("updates-packages-section")).not_to_contain_text("absent-")
+                expect(page.get_by_test_id("updates-packages-section")).to_contain_text("Up to date (2)")
                 page.get_by_test_id("updates-channel-select").select_option("linux_systemd")
                 expect(page.get_by_test_id("updates-upgrade-command")).to_contain_text("v9.9.9")
                 page.get_by_test_id("updates-copy-cmd-btn").click()
                 expect(page.get_by_test_id("updates-copy-cmd-btn")).to_contain_text("Copied", timeout=5000)
 
-                # Verify Dashboard banner deep-links back to #/tools/updates cleanly.
+                # Verify Dashboard banner deep-links back to #/system/updates cleanly.
                 print("[e2e] 2. Verify dashboard banner deep-link", flush=True)
                 page.goto(f"{base}/admin/#/dashboard", wait_until="domcontentloaded")
                 banner = page.get_by_test_id("dashboard-updates-banner")
                 expect(banner).to_be_visible(timeout=15000)
                 expect(banner).to_contain_text("9.9.9")
-                banner.locator('a[href="#/tools/updates"]').click()
+                banner.locator('a[href="#/system/updates"]').click()
                 expect(page.get_by_test_id("updates-center-page")).to_be_visible(timeout=15000)
 
                 assert_zero_overflow(page, "1440x900")
 
                 # Auto-Update opt-in toggle
                 print("[e2e] 3. Toggle auto-update policy", flush=True)
+                page.get_by_test_id("update-preferences").locator("summary").click()
                 auto_cb = page.get_by_test_id(f"update-auto-checkbox-plugin-{plugin_id}")
                 expect(auto_cb).to_be_visible(timeout=15000)
-                auto_cb.check()
+                # Server-confirmed preference. Wait for the guarded PUT and subsequent GET.
+                with page.expect_response(lambda res: res.url.endswith("/api/admin/updates/policy")
+                                          and res.request.method == "PUT") as write:
+                    auto_cb.click()
+                assert write.value.ok, write.value.text()
                 expect(page.get_by_test_id("updates-notice-alert")).to_contain_text("Update policy saved", timeout=15000)
-                expect(auto_cb).to_be_checked()
+                expect(auto_cb).to_be_checked(timeout=15000)
 
                 # Apply official plugin update 1.0.0 -> 1.0.1
                 print("[e2e] 4. Apply plugin update 1.0.0 -> 1.0.1", flush=True)
@@ -327,6 +423,7 @@ def run_e2e() -> int:
 
                 # 1-Click Rollback 1.0.1 -> 1.0.0 via modal confirmation
                 print("[e2e] 5. Rollback plugin 1.0.1 -> 1.0.0", flush=True)
+                page.get_by_test_id("rollback-options").locator("summary").click()
                 rb_btn = page.get_by_test_id(f"update-rollback-btn-plugin-{plugin_id}")
                 expect(rb_btn).to_be_visible(timeout=15000)
                 rb_btn.click()
@@ -361,6 +458,8 @@ def run_e2e() -> int:
                 expect(page.get_by_test_id("updates-notice-alert")).to_contain_text("v1.0.1", timeout=20000)
                 ping_v2_again = ctx.request.get(f"{base}/e2e-hello/ping", timeout=10000).json()
                 assert ping_v2_again["ver"] == "1.0.1", ping_v2_again
+
+                check_reinstall(ctx, base, csrf)
 
                 # Mobile viewport responsiveness check (390x844)
                 print("[e2e] 7. Mobile viewport overflow check", flush=True)
