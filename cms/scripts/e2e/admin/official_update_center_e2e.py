@@ -155,7 +155,7 @@ def exercise_second_site(browser, root, env, binary, password):
         install_package(ctx, base, csrf, "absent-one", "1.0.0")
         status = api_json(ctx, "GET", base, "/api/admin/updates?refresh=true")
         assert [p["package_id"] for p in status["packages"] if p["update_available"]] == ["absent-one"]
-        assert "absent-two" not in json.dumps(status)
+        assert "absent-two" not in json.dumps(status) and "absent-theme" not in json.dumps(status)
         ctx.close()
     finally:
         stop_server(proc)
@@ -224,6 +224,13 @@ def run_e2e() -> int:
             write_plugin_source_dir(src_root / package, package, "1.0.1", "1.0.1")
             more.append({"source": str(src_root / package), "security_advisory": package.startswith("absent")})
 
+        theme = src_root / "absent-theme"
+        theme.mkdir()
+        (theme / "theme.json").write_text(json.dumps({
+            "theme_id": theme.name, "name": theme.name, "version": "2.0.0"
+        }), encoding="utf-8")
+        (theme / "index.html").write_text("<h1>Absent</h1>", encoding="utf-8")
+
         feed_cfg_path = root / "feed-config.json"
         feed_cfg_path.write_text(
             json.dumps(
@@ -235,7 +242,7 @@ def run_e2e() -> int:
                         "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v9.9.9",
                         "changelog_highlights": ["Official Update Center E2E verification"],
                     },
-                    "themes": [],
+                    "themes": [{"source": str(theme), "security_advisory": True}],
                     "plugins": [*more,
                         {
                             "source": str(plug_v101_dir),
@@ -320,6 +327,7 @@ def run_e2e() -> int:
                 empty = api_json(ctx, "GET", base, "/api/admin/updates?refresh=true")
                 assert empty["inventory_status"] == "ready" and empty["feed_status"] == "fresh", empty
                 assert not any(x["kind"] == "plugin" for x in empty["packages"])
+                assert "absent-" not in json.dumps(empty)
                 for other in ("inactive-one", "current-one", "current-two"):
                     install_package(ctx, base, csrf, other, "1.0.0" if other.startswith("inactive") else "1.0.1")
 
@@ -343,7 +351,7 @@ def run_e2e() -> int:
                 )
 
                 status = api_json(ctx, "GET", base, "/api/admin/updates")
-                assert "absent-one" not in json.dumps(status) and "absent-two" not in json.dumps(status)
+                assert "absent-" not in json.dumps(status)
                 due = [p for p in status["packages"] if p["update_available"]]
                 assert len(due) == 2 and sum(p["is_active"] for p in due) == 1, due
                 summary = api_json(ctx, "GET", base, "/api/admin/updates/summary")

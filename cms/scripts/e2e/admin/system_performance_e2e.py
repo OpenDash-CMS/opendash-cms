@@ -85,6 +85,10 @@ def exercise(ctx, base, csrf):
     expect(page.get_by_test_id("updates-core-card")).to_be_visible()
     expect(page.get_by_text("Uninstalled Canary")).to_have_count(0)
     expect(page.get_by_test_id("update-preferences")).to_have_count(0)
+    page.route("**" + PATH, lambda r: r.fulfill(status=404, json={}), times=1)
+    page.goto(base + "/admin/#/settings/performance")
+    expect(page.get_by_test_id("performance")).to_contain_text("Upgrade the server")
+    expect(page.get_by_role("switch")).to_have_count(0)
     for lang in ("en", "vi"):
         set_cms_locale(ctx, base, csrf, lang)
         for width in (1280, 390):
@@ -105,6 +109,12 @@ def exercise(ctx, base, csrf):
         expect(page.get_by_test_id("system-overview")).to_be_visible()
         page.go_forward()
         expect(page.get_by_test_id("updates-center-page")).to_be_visible()
+        drawer = page.locator('button[aria-controls="admin-navigation"]')
+        drawer.click()
+        expect(drawer).to_have_attribute("aria-expanded", "true")
+        page.locator('#admin-navigation a:not([data-menu-id])[href="#/system/overview"]').click()
+        expect(drawer).to_have_attribute("aria-expanded", "false")
+        expect(page.get_by_test_id("system-overview")).to_be_visible()
     assert not errors, errors
 
 
