@@ -143,17 +143,18 @@ pub async fn public_fallback_with_admin_bar(
         None
     } else {
         Some(
-            super::public_content::page_cache::Visit::begin(
+            Box::pin(super::public_content::page_cache::Visit::begin(
                 &state,
                 &method,
                 &uri,
                 &headers,
                 listener_origin.as_ref().map(|e| &e.0),
-            )
+            ))
             .await,
         )
     };
-    let handler = async {
+    // Pin the large renderer once, outside the optional task-local audit.
+    let handler = Box::pin(async {
         if matches!(
             method,
             axum::http::Method::POST
@@ -184,7 +185,7 @@ pub async fn public_fallback_with_admin_bar(
         }
         let db_ref = db.clone();
         let headers_ref = headers.clone();
-        let resp = crate::routes::seo::public_fallback(
+        let resp = Box::pin(crate::routes::seo::public_fallback(
             visit.clone(),
             State(db),
             State(hooks),
@@ -198,7 +199,7 @@ pub async fn public_fallback_with_admin_bar(
             headers,
             method,
             axum::extract::OriginalUri(uri),
-        )
+        ))
         .await?;
         if resp
             .extensions()
@@ -216,7 +217,7 @@ pub async fn public_fallback_with_admin_bar(
             )
             .await,
         )
-    };
+    });
     super::public_content::page_cache::complete(visit.as_ref(), &monitor, handler).await
 }
 
@@ -240,17 +241,18 @@ pub async fn public_page(
         None
     } else {
         Some(
-            super::public_content::page_cache::Visit::begin(
+            Box::pin(super::public_content::page_cache::Visit::begin(
                 &state,
                 &method,
                 &uri,
                 &headers,
                 listener_origin.as_ref().map(|e| &e.0),
-            )
+            ))
             .await,
         )
     };
-    let handler = async {
+    // Pin the large renderer once, outside the optional task-local audit.
+    let handler = Box::pin(async {
         let default_locale = settings::get_default_locale_code(&db).await?;
         let mut services = match build_public_render_services(
             &db,
@@ -299,7 +301,7 @@ pub async fn public_page(
             ),
             Err(err) => maybe_dev_error_overlay(err, &default_locale),
         }
-    };
+    });
     super::public_content::page_cache::complete(visit.as_ref(), &monitor, handler).await
 }
 
