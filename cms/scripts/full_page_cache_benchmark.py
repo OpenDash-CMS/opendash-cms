@@ -200,6 +200,52 @@ def mutations(api, conn):
     home(api)
 
 
+def verify_public_routes(api):
+    conn = http.client.HTTPConnection(urlsplit(api.base).netloc, timeout=30)
+    for _ in range(3):
+        read(conn, "/")
+    assert stats(api)["hits"]
+    api.update("/api/admin/seo/home", dict(title="Updated SEO title", description=None,
+                                          og_image_id=None, canonical_url=None, noindex=False))
+    assert b"Updated SEO title" in read(conn, "/")[0]
+    api.json("POST", "/api/admin/redirects", dict(source_path="/cache-link", target_url="/cache-page",
+                                                 status_code=301, enabled=True, note=""))
+    assert read(conn, "/cache-link", code=301)[1]["location"].endswith("/cache-page")
+    print("SEO redirect PASS")
+    loc = "/api/admin/locales"
+
+    def tag():
+        return {"If-Match": next(v for k, v in api.request("GET", loc)[1].items() if k.lower() == "etag")}
+
+    api.json("PUT", loc + "/multilingual", {"enabled": True}, headers=tag())
+    api.json("POST", loc, {"code": "en", "label": "English"}, headers=tag())
+    post_path = "/api/admin/content-types/post"
+    schema = api.json("GET", post_path + "/entry-table")["schema_token"]
+    api.json("POST", post_path + "/entries/composite", dict(
+        expected_schema_token=schema, title="English only", slug="my-post", locale="en",
+        publication_status="published", values={"body": "<p>English article</p>"}))
+    clear(api)
+    for _ in range(4):
+        assert b"English article" in read(conn, "/en/my-post")[0]
+        assert b"English article" not in read(conn, "/cache-post-0")[0]
+    assert stats(api)["entries"] >= 2
+    print("Locale isolation PASS", stats(api))
+    for theme in ["opendash-storefront", "opendash-starter"]:
+        selection = api.json("GET", "/api/admin/themes")["active"]["selection_version"]
+        api.json("PUT", "/api/admin/themes/active", {"theme_id": theme},
+                 headers={"If-Match": f'"theme-selection-{selection}"'})
+        old = stats(api)
+        for _ in range(4):
+            read(conn, "/")
+        new = stats(api)
+        if theme == "opendash-storefront":
+            assert new["hits"] == old["hits"] and new["entries"] == 0
+        else:
+            assert new["hits"] > old["hits"]
+    print("Theme switch PASS")
+    conn.close()
+
+
 def browser_check(api):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
@@ -302,6 +348,12 @@ def main():
         with server(binary, site, port, True) as (api, _):
             api.login("admin", password)
             assert baseline == smoke(api, page_id, True, args.browser)
+        # Keep locale, SEO and theme switching on a separate database to preserve the workload.
+        secondary = site / "route-checks"
+        secondary.mkdir()
+        with server(binary, secondary, port, True) as (api, _):
+            setup(api, password)
+            verify_public_routes(api)
         print("E2E PASS", flush=True)
         if args.benchmark:
             for run in range(1, args.rounds + 1):
