@@ -39,6 +39,7 @@ fn request_origin(
     uri: &Uri,
     headers: &HeaderMap,
     listener: Option<&ExpectedListenerOrigin>,
+    trusted: Option<&str>,
 ) -> Result<String, Reason> {
     if method != Method::GET
         || uri.query().is_some()
@@ -60,7 +61,10 @@ fn request_origin(
     {
         return Err(Request);
     }
-    let expected = Url::parse(&listener.ok_or(Origin)?.0).map_err(|_| Origin)?;
+    // A tunnel can terminate HTTPS while the listener stays on loopback.
+    // Only deployment configuration may override the listener, never proxy headers.
+    let local = &listener.ok_or(Origin)?.0;
+    let expected = Url::parse(trusted.unwrap_or(local)).map_err(|_| Origin)?;
     let origin = expected.origin().ascii_serialization();
     if !matches!(expected.scheme(), "http" | "https")
         || headers.get_all(header::HOST).iter().count() != 1
@@ -116,7 +120,15 @@ impl Visit {
     ) -> Self {
         let epoch = state.site_cache_epoch.current();
         let maintenance = state.coordinator.current_maintenance_epoch();
-        let origin = mode(state).and_then(|_| request_origin(method, uri, headers, listener));
+        let origin = mode(state).and_then(|_| {
+            request_origin(
+                method,
+                uri,
+                headers,
+                listener,
+                state.runtime_config.trusted_origin_normalized().as_deref(),
+            )
+        });
         let generation = match &origin {
             Ok(_) => state
                 .full_page_cache
@@ -373,7 +385,8 @@ mod tests {
         let uri = Uri::from_static("/");
         let mut headers = HeaderMap::new();
         headers.insert(header::HOST, "example.org".parse().unwrap());
-        let check = |m: &Method, u: &Uri, h: &HeaderMap| request_origin(m, u, h, Some(&origin));
+        let check =
+            |m: &Method, u: &Uri, h: &HeaderMap| request_origin(m, u, h, Some(&origin), None);
         assert_eq!(check(&Method::GET, &uri, &headers), Ok(origin.0.clone()));
         assert_eq!(check(&Method::HEAD, &uri, &headers), Err(Request));
         assert_eq!(
@@ -402,6 +415,40 @@ mod tests {
         }
         headers.append(header::HOST, "example.org".parse().unwrap());
         assert_eq!(check(&Method::GET, &uri, &headers), Err(Origin));
+    }
+    #[test]
+    fn full_page_cache_trusted_https_origin_with_loopback_listener() {
+        let listener = ExpectedListenerOrigin("http://127.0.0.1:10015".into());
+        let public = "https://example.org";
+        let check = |host: &str, uri: &'static str, trusted| {
+            let mut headers = HeaderMap::new();
+            headers.insert(header::HOST, host.parse().unwrap());
+            headers.insert("x-forwarded-host", "example.org".parse().unwrap());
+            headers.insert("x-forwarded-proto", "https".parse().unwrap());
+            request_origin(
+                &Method::GET,
+                &Uri::from_static(uri),
+                &headers,
+                Some(&listener),
+                trusted,
+            )
+        };
+        assert_eq!(check("example.org", "/", Some(public)), Ok(public.into()));
+        assert_eq!(
+            check("example.org:443", "/", Some(public)),
+            Ok(public.into())
+        );
+        assert_eq!(check("example.org", "/", None), Err(Origin));
+        assert_eq!(check("127.0.0.1:10015", "/", Some(public)), Err(Origin));
+        assert_eq!(check("other.org", "/", Some(public)), Err(Origin));
+        assert_eq!(
+            check("example.org", "http://example.org/", Some(public)),
+            Err(Origin)
+        );
+        assert_eq!(
+            check("example.org", "https://other.org/", Some(public)),
+            Err(Origin)
+        );
     }
     #[test]
     fn full_page_cache_rejects_private_responses() {
