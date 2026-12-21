@@ -3,6 +3,7 @@ import argparse
 import os
 from pathlib import Path
 import secrets
+import sqlite3
 import sys
 import tempfile
 
@@ -118,6 +119,30 @@ def exercise(ctx, base, csrf):
     assert not errors, errors
 
 
+def check_failed_commit(ctx, base, csrf, database):
+    # Fail only at COMMIT, after the runtime entered its pending state.
+    original = ctx.request.get(base + PATH)
+    with sqlite3.connect(database) as conn:
+        conn.executescript("""
+            CREATE TABLE fault_parent(id INTEGER PRIMARY KEY);
+            CREATE TABLE fault_child(id INTEGER REFERENCES fault_parent(id) DEFERRABLE INITIALLY DEFERRED);
+            CREATE TRIGGER commit_fault AFTER UPDATE ON site_global_option_values
+            WHEN NEW.option_key = '_full_page_cache_v1'
+            BEGIN INSERT INTO fault_child VALUES (1); END;
+        """)
+        try:
+            result = ctx.request.put(base + PATH, data={"enabled": False}, headers={
+                "Origin": base, "X-CSRF-Token": csrf, "If-Match": original.headers["etag"]})
+            assert result.status >= 500 and result.headers["cache-control"] == "no-store", result.status
+            after = ctx.request.get(base + PATH)
+            assert after.ok and after.headers["etag"] == original.headers["etag"]
+            assert after.json()["can_edit"] and after.json()["settings"] == original.json()["settings"]
+            assert not conn.execute("SELECT count(*) FROM fault_child").fetchone()[0]
+        finally:
+            conn.executescript("DROP TRIGGER commit_fault; DROP TABLE fault_child; DROP TABLE fault_parent;")
+    conn.close()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--binary", type=Path, default=Path(__file__).resolve().parents[3] / "target/debug/opendash")
@@ -134,6 +159,7 @@ def main():
             api_json(ctx, "POST", api.base, "/api/admin/users",
                      {"username": "editor", "role": "editor", "password": password}, csrf, expected=201)
             exercise(ctx, api.base, csrf)
+            check_failed_commit(ctx, api.base, csrf, site / "database/opendash.sqlite")
             editor = browser.new_context()
             admin_login(editor, api.base, "editor", password)
             for endpoint in [PATH, "/api/admin/updates", "/api/admin/updates/summary", "/api/admin/system/diagnostics"]:
