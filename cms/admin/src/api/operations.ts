@@ -330,7 +330,22 @@ export interface SystemHookSubscription {
   priority: number;
 }
 
+export type PageCacheBypass = 'disabled' | 'mode' | 'request' | 'origin' | 'route' | 'commerce'
+  | 'extension' | 'dynamic' | 'error' | 'capacity' | 'timeout';
+
+export interface FullPageCacheStats {
+  enabled: boolean;
+  entries: number;
+  payload_bytes: number;
+  hits: number;
+  misses: number;
+  evictions: number;
+  bypasses: number;
+  bypass_by_reason: Record<PageCacheBypass, number>;
+}
+
 export interface SystemDiagnostics {
+  full_page_cache?: FullPageCacheStats;
   dev_mode: boolean;
   safe_mode: boolean;
   dev_theme: string | null;
@@ -353,7 +368,7 @@ export function getSystemDiagnostics(signal?: AbortSignal): Promise<SystemDiagno
   });
 }
 
-export function clearSystemCache(csrfToken: string): Promise<{ cleared: boolean; cache_epoch: number }> {
+export function clearSystemCache(csrfToken: string): Promise<{ cleared: boolean; cache_epoch: number; full_page_cache?: FullPageCacheStats }> {
   return requestJson('/api/admin/system/cache-clear', {
     method: 'POST',
     csrfToken,

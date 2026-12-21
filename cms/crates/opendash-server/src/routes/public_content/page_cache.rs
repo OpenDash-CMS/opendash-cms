@@ -360,3 +360,61 @@ pub(crate) async fn complete(
     })
     .await
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn full_page_cache_origin_and_request_guards() {
+        let origin = ExpectedListenerOrigin("https://example.org".into());
+        let uri = Uri::from_static("/");
+        let mut headers = HeaderMap::new();
+        headers.insert(header::HOST, "example.org".parse().unwrap());
+        let check = |m: &Method, u: &Uri, h: &HeaderMap| request_origin(m, u, h, Some(&origin));
+        assert_eq!(check(&Method::GET, &uri, &headers), Ok(origin.0.clone()));
+        assert_eq!(check(&Method::HEAD, &uri, &headers), Err(Request));
+        assert_eq!(
+            check(&Method::GET, &Uri::from_static("/?"), &headers),
+            Err(Request)
+        );
+        assert_eq!(
+            check(
+                &Method::GET,
+                &Uri::from_static("http://example.org/"),
+                &headers
+            ),
+            Err(Origin)
+        );
+        for name in [
+            "cookie",
+            "authorization",
+            "if-none-match",
+            "range",
+            "cache-control",
+            "pragma",
+        ] {
+            let mut h = headers.clone();
+            h.insert(name, "".parse().unwrap());
+            assert_eq!(check(&Method::GET, &uri, &h), Err(Request));
+        }
+        headers.append(header::HOST, "example.org".parse().unwrap());
+        assert_eq!(check(&Method::GET, &uri, &headers), Err(Origin));
+    }
+    #[test]
+    fn full_page_cache_rejects_private_responses() {
+        let mut response = public::rendered_layout("test".into());
+        assert!(shareable(&response));
+        for (name, value) in [
+            (header::SET_COOKIE, "a=b"),
+            (header::CACHE_CONTROL, "private"),
+            (header::VARY, "Origin"),
+            (header::LOCATION, "/"),
+        ] {
+            response
+                .headers_mut()
+                .append(name.clone(), value.parse().unwrap());
+            assert!(!shareable(&response));
+            response.headers_mut().remove(name);
+        }
+    }
+}

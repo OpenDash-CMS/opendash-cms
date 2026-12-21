@@ -99,6 +99,7 @@ pub async fn system_diagnostics(
         "dev_theme": dev_theme,
         "dev_plugins": dev_plugins,
         "cache_epoch": cache_epoch,
+        "full_page_cache": state.full_page_cache.stats(),
         "hook_subscriptions": hook_subscriptions,
         "active_theme_assets": active_theme_assets,
     }))
@@ -119,10 +120,11 @@ pub async fn system_cache_clear(
     crate::page::BlockTemplateCache::global().clear();
     crate::template_sec::ThemeCompositionCache::global().clear();
     state.render_cache.clear();
-    let cache_epoch = crate::cache::SiteCacheEpoch::global().bump();
+    let cache_epoch = state.full_page_cache.clear();
     Ok(Json(serde_json::json!({
         "cleared": true,
         "cache_epoch": cache_epoch,
+        "full_page_cache": state.full_page_cache.stats(),
     }))
     .into_response())
 }

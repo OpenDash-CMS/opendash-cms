@@ -43303,3 +43303,91 @@ msgstr ""
 
 msgid "Exclude Current Product"
 msgstr ""
+
+#: admin:system.full_page_cache
+msgid "Cache disabled"
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "Site mode"
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "Request headers or query"
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "Origin mismatch"
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "Excluded route"
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "Commerce enabled"
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "Dynamic or changed content"
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "Cache error"
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "Cache limits"
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "Wait timed out"
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "Eligible hit rate"
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "Hits across all requests"
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "Cached pages"
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "HTML in memory"
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "{{size}} MiB"
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "Cache hits"
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "Cache misses"
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "Bypassed requests"
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "Evicted pages"
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "Full page cache"
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "Counters reset when the server restarts. Clearing pages keeps the counters."
+msgstr ""
+
+#: admin:system.full_page_cache
+msgid "Why requests skipped the cache"
+msgstr ""
