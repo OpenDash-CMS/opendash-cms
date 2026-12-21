@@ -30,6 +30,7 @@ pub mod operations_worker_process;
 pub mod package;
 pub mod package_fs;
 pub mod page;
+pub mod page_cache;
 pub mod paths;
 pub mod paths_resolve;
 pub mod plugin;

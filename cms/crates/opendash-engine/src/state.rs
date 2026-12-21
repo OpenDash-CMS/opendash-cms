@@ -19,6 +19,7 @@ pub struct AppState {
     pub coordinator: Arc<crate::operations::SiteCoordinator>,
     pub backup_registry: Arc<crate::backup::BackupRuntimeRegistry>,
     pub block_template_cache: Arc<crate::page::BlockTemplateCache>,
+    pub full_page_cache: Arc<crate::page_cache::FullPageCache>,
     pub site_cache_epoch: Arc<crate::cache::SiteCacheEpoch>,
     pub render_cache: Arc<crate::cache::ExtensionRenderCache>,
     pub catalog_registry: Arc<crate::l10n::CatalogRegistry>,

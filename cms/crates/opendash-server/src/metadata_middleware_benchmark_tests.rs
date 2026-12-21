@@ -70,6 +70,7 @@ async fn fixture() -> (std::path::PathBuf, AppState, Vec<Value>) {
         coordinator,
         backup_registry: Arc::new(crate::backup::BackupRuntimeRegistry::new()),
         block_template_cache: crate::page::BlockTemplateCache::global().clone(),
+        full_page_cache: Default::default(),
         site_cache_epoch: crate::cache::SiteCacheEpoch::global().clone(),
         render_cache: Arc::new(crate::cache::ExtensionRenderCache::new()),
         catalog_registry: registry,

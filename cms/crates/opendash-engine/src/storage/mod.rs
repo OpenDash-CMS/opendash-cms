@@ -30,6 +30,7 @@ pub mod options_pages;
 pub mod overrides;
 pub mod package_installations;
 pub mod page;
+pub mod page_generation;
 pub mod patterns;
 pub mod permalinks;
 pub mod plugin;

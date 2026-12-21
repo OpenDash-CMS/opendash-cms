@@ -170,6 +170,7 @@ pub async fn activate_recovery(
         return Err(ApiError::unauthorized("Mật khẩu Admin không chính xác."));
     }
 
+    state.full_page_cache.recovery(true);
     crate::config::persist_clear_safe_mode(paths)?;
     state.recovery.set_safe_mode(false);
     state.plugin_manager.plugin_db().evict_all().await;
@@ -184,6 +185,7 @@ pub async fn activate_recovery(
         .await;
     let smtp = crate::storage::smtp::get_smtp_settings(&state.db).await?;
 
+    state.full_page_cache.recovery(false);
     Ok((
         StatusCode::OK,
         Json(ActivateRecoveryResponse {
