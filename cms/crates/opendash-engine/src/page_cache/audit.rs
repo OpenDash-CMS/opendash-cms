@@ -38,7 +38,7 @@ pub fn accepted() -> bool {
         })
         .unwrap_or(false)
 }
-fn allowed(node: &BlockNode, index: bool) -> bool {
+fn allowed(node: &BlockNode, index: bool, in_loop: bool) -> bool {
     let known = match node.block_id.as_str() {
         "core/section"
         | "core/row"
@@ -49,7 +49,6 @@ fn allowed(node: &BlockNode, index: bool) -> bool {
         | "core/badge"
         | "core/button"
         | "core/heading"
-        | "core/list"
         | "core/text"
         | "core/template-part"
         | "core/entry-content"
@@ -69,17 +68,39 @@ fn allowed(node: &BlockNode, index: bool) -> bool {
             .props
             .get("date_format")
             .is_none_or(|d| d == "site_default" || d == "absolute"),
-        "core/archive-loop" | "core/archive-pagination" | "core/loop-item" => index,
+        "core/archive-loop" | "core/archive-pagination" => index,
+        "core/loop-item" => in_loop,
+        "core/list" => {
+            index
+                && node.props.get("type_key").is_none_or(|v| v == "post")
+                && node
+                    .props
+                    .get("sort")
+                    .is_some_and(|v| v == "published_at_desc")
+                && node.props.get("query_mode").is_some_and(|v| v == "dynamic")
+        }
         _ => false,
     };
-    known && node.children.iter().all(|n| allowed(n, index))
+    // Starter single-post renders a loop item inside entry-related as well.
+    let children_are_items = matches!(
+        node.block_id.as_str(),
+        "core/list" | "core/archive-loop" | "core/entry-related"
+    );
+    known
+        && node
+            .children
+            .iter()
+            .all(|n| allowed(n, index, children_are_items))
 }
 pub(crate) fn inspect(document: &BuilderDocument) {
     let _ = AUDIT.try_with(|a| {
         let mut audit = a.get();
         if audit.active && !audit.rejected {
             audit.seen = true;
-            audit.rejected = !document.blocks.iter().all(|n| allowed(n, audit.index));
+            audit.rejected = !document
+                .blocks
+                .iter()
+                .all(|n| allowed(n, audit.index, false));
             a.set(audit);
         }
     });
@@ -88,6 +109,19 @@ pub(crate) fn inspect(document: &BuilderDocument) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn loops_require_a_deterministic_parent() {
+        let mut node:BlockNode=serde_json::from_value(serde_json::json!({"id":"related","block_id":"core/entry-related","children":[{"id":"item","block_id":"core/loop-item"}]})).unwrap();
+        assert!(allowed(&node, false, false));
+        assert!(!allowed(&node.children[0], true, false));
+        node.block_id = "core/list".into();
+        node.props.insert("query_mode".into(), "dynamic".into());
+        node.props.insert("sort".into(), "random".into());
+        assert!(!allowed(&node, true, false));
+        node.props.insert("sort".into(), "published_at_desc".into());
+        assert!(allowed(&node, true, false));
+    }
+
     #[tokio::test]
     async fn nested_dynamic_blocks_permanently_disqualify_only_this_request() {
         let mut doc = BuilderDocument::empty();
