@@ -373,7 +373,7 @@ def run_e2e() -> int:
                 page.goto(f"{base}/admin/#/tools/updates", wait_until="domcontentloaded")
                 expect(page.get_by_test_id("updates-core-card")).to_be_visible(timeout=15000)
                 expect(page).to_have_url(base + "/admin/#/system/updates")
-                expect(page.get_by_test_id("updates-badge")).to_have_text("3")
+                expect(page.get_by_test_id("updates-badge")).to_have_text("3", timeout=20000)
                 expect(page.locator('[data-testid^="update-apply-btn-"]')).to_have_count(2)
                 expect(page.get_by_test_id("updates-packages-section")).not_to_contain_text("absent-")
                 expect(page.get_by_test_id("updates-packages-section")).to_contain_text("Up to date (2)")
@@ -382,7 +382,7 @@ def run_e2e() -> int:
                 page.get_by_test_id("updates-copy-cmd-btn").click()
                 expect(page.get_by_test_id("updates-copy-cmd-btn")).to_contain_text("Copied", timeout=5000)
 
-                # Verify Dashboard banner deep-links back to #/tools/updates cleanly.
+                # Verify Dashboard banner deep-links back to #/system/updates cleanly.
                 print("[e2e] 2. Verify dashboard banner deep-link", flush=True)
                 page.goto(f"{base}/admin/#/dashboard", wait_until="domcontentloaded")
                 banner = page.get_by_test_id("dashboard-updates-banner")
@@ -398,9 +398,13 @@ def run_e2e() -> int:
                 page.get_by_test_id("update-preferences").locator("summary").click()
                 auto_cb = page.get_by_test_id(f"update-auto-checkbox-plugin-{plugin_id}")
                 expect(auto_cb).to_be_visible(timeout=15000)
-                auto_cb.check()
+                # Server-confirmed preference. Wait for the guarded PUT and subsequent GET.
+                with page.expect_response(lambda res: res.url.endswith("/api/admin/updates/policy")
+                                          and res.request.method == "PUT") as write:
+                    auto_cb.click()
+                assert write.value.ok, write.value.text()
                 expect(page.get_by_test_id("updates-notice-alert")).to_contain_text("Update policy saved", timeout=15000)
-                expect(auto_cb).to_be_checked()
+                expect(auto_cb).to_be_checked(timeout=15000)
 
                 # Apply official plugin update 1.0.0 -> 1.0.1
                 print("[e2e] 4. Apply plugin update 1.0.0 -> 1.0.1", flush=True)

@@ -22,11 +22,13 @@ from e2e_helpers import StdlibAPI, free_port, stop_server
 
 
 @contextlib.contextmanager
-def server(binary, site, port, enabled, *flags):
+def server(binary, site, port, enabled, *flags, updates_disabled=False):
     base = f"http://127.0.0.1:{port}"
     env = {k: v for k, v in os.environ.items() if not k.startswith("OPENDASH_")}
     env.update(OPENDASH_SITE_ROOT=str(site), OPENDASH_DB_PATH=str(site / "database/opendash.sqlite"),
                OPENDASH_PORT=str(port), OPENDASH_PUBLIC_ORIGIN=base, OPENDASH_FULL_PAGE_CACHE=str(int(enabled)))
+    if updates_disabled:
+        env["OPENDASH_UPDATES_DISABLED"] = "1"
     if "--dev" in flags:
         env.pop("OPENDASH_PUBLIC_ORIGIN")
     with (site / "server.log").open("ab") as log:

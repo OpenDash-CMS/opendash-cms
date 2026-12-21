@@ -19,11 +19,12 @@ PATH = "/api/admin/settings/performance"
 def check_layout(page, name, width):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"), name
     if out := os.getenv("OD_SYSTEM_SHOTS"):
-        page.screenshot(path=str(Path(out) / f"{name}-{width}.png"), full_page=True)
+        page.screenshot(path=str(Path(out) / f"{name}-{width}.png"), full_page=True, animations="disabled")
 
 
-def exercise(ctx, base, csrf, api):
+def exercise(ctx, base, csrf):
     page = ctx.new_page()
+    expect.set_options(timeout=15000)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.add_init_script("Object.defineProperty(navigator,'clipboard',{value:undefined})")
@@ -92,6 +93,10 @@ def exercise(ctx, base, csrf, api):
                                    ("system/updates", "update-preferences")]:
                 page.goto(base + "/admin/?locale=" + lang + "#/" + path, wait_until="networkidle")
                 expect(page.get_by_test_id(selector)).to_be_visible()
+                if path == "system/overview":
+                    overview = page.get_by_test_id("system-overview")
+                    expect(overview).to_contain_text("HTTP 200")
+                    expect(overview).not_to_contain_text("Loading…" if lang == "en" else "Đang tải…")
                 if lang == "vi" and path == "settings/performance":
                     expect(page.get_by_test_id("performance")).to_contain_text("Hiệu năng")
                 check_layout(page, lang + "-" + selector, width)
@@ -111,14 +116,14 @@ def main():
     with tempfile.TemporaryDirectory(prefix="od-system-") as tmp, sync_playwright() as pw:
         site = Path(tmp).resolve()
         port = free_port()
-        with server(binary, site, port, False) as (api, _):
+        with server(binary, site, port, False, updates_disabled=True) as (api, _):
             setup(api, password)
             browser = pw.chromium.launch(channel="chrome", headless=True)
             ctx = browser.new_context()
             csrf = admin_login(ctx, api.base, "admin", password, cms_locale="en")
             api_json(ctx, "POST", api.base, "/api/admin/users",
                      {"username": "editor", "role": "editor", "password": password}, csrf, expected=201)
-            exercise(ctx, api.base, csrf, api)
+            exercise(ctx, api.base, csrf)
             editor = browser.new_context()
             admin_login(editor, api.base, "editor", password)
             for endpoint in [PATH, "/api/admin/updates", "/api/admin/updates/summary", "/api/admin/system/diagnostics"]:
@@ -132,7 +137,7 @@ def main():
                 expect(page.get_by_test_id("updates-badge")).to_have_count(0)
             assert not forbidden, forbidden
             browser.close()
-        with server(binary, site, port, False) as (api, _):
+        with server(binary, site, port, False, updates_disabled=True) as (api, _):
             api.login("admin", password)
             assert api.json("GET", PATH)["settings"] == {"enabled": True, "ttl_seconds": 25, "max_mib": 8}
     print("PASS system performance and restart")
