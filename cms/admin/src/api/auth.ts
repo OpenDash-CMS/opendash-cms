@@ -22,8 +22,9 @@ export interface AuthSecurityPolicyResponse {
   version: number;
 }
 
-export async function getAuthMe(): Promise<AuthResponse> {
+export async function getAuthMe(signal?: AbortSignal): Promise<AuthResponse> {
   return requestJson<AuthResponse>('/auth/me', {
+    signal,
     method: 'GET',
     defaultErrorMessage: __("You are not signed in."),
   });

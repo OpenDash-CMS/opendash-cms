@@ -1,3 +1,4 @@
+import { SessionBoot } from './auth/SessionBoot.tsx';
 import { AdminConfirmProvider } from './components/AdminConfirmProvider.tsx';
 import { UnfilteredHtmlProvider } from './auth/unfilteredHtmlContext.tsx';
 import { useAdminDirtyNavigation } from './shell/useAdminDirtyNavigation.ts';
@@ -450,17 +451,7 @@ const AppContent: React.FC = () => {
     if (res.user.role === 'admin') await loadPlugins();
   };
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const auth = await api.getAuthMe();
-        await activateAuthenticatedSession(auth, 'boot');
-      } catch {
-        setUser(null); setAuthUnfilteredPolicy(null); setCsrfToken(null); setTotpSetupRequired(false);
-        setStatus(() => __("Please sign in to use the builder."));
-      }
-    })();
-  }, []);
+  const [checkingSession, setCheckingSession] = useState(true);
 
   const handleSetup = async () => {
     if (!authUsername || !authPassword) {
@@ -595,6 +586,14 @@ const AppContent: React.FC = () => {
       || authSessionEpochRef.current !== requestEpoch) return;
     await refreshLocales();
   };
+
+  if (checkingSession) {
+    return <SessionBoot onResolve={auth => {
+      if (auth) void activateAuthenticatedSession(auth, 'boot');
+      else setStatus(() => __("Please sign in to use the builder."));
+      setCheckingSession(false);
+    }} />;
+  }
 
   if (route.view === 'oauth-authorize' && user && accountContextRole === 'admin') {
     return <OAuthAuthorizePage csrfToken={csrfToken} rawHash={route.rawHash} onBackToDashboard={() => navigateHash('#/dashboard')} />;
