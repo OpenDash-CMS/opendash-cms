@@ -101,15 +101,20 @@ def smoke(api, page_id, enabled, check_admin=False):
         before = clear(api)
         assert before["entries"] == before["payload_bytes"] == 0
         cold = read(conn, path)
-        warm = read(conn, path)
-        assert cold[:2] == warm[:2], (path, cold[1], warm[1])
+        # A background commit while rendering legitimately rejects a candidate.
+        # Verify every response, require a real hit and account for all attempts.
+        for _ in range(4):
+            warm = read(conn, path)
+            assert cold[:2] == warm[:2], (path, cold[1], warm[1])
         assert b'id="od-admin-bar"' not in cold[0] and cold[1]["cache-control"] == "no-store"
         signatures.append(hashlib.sha256(cold[0]).hexdigest())
         after = stats(api)
         print("smoke", enabled, path, len(warm[0]), after, flush=True)
         assert after["enabled"] == enabled
         if enabled:
-            assert after["hits"] == before["hits"] + 1 and after["misses"] == before["misses"] + 1
+            assert after["hits"] > before["hits"] and after["misses"] > before["misses"]
+            assert sum(after[k]-before[k] for k in ("hits", "misses", "bypasses")) == 5
+            assert after["bypasses"]-before["bypasses"] == after["bypass_by_reason"]["dynamic"]-before["bypass_by_reason"]["dynamic"]
         else:
             assert not after["entries"]
     home(api)
@@ -151,8 +156,11 @@ def smoke(api, page_id, enabled, check_admin=False):
         new = stats(api)
         assert new["hits"] == old["hits"] and new["bypass_by_reason"]["commerce"] == old["bypass_by_reason"]["commerce"] + 2
         api.json("POST", toggle, {"enabled": False})
-        read(conn, "/")
-        assert stats(api)["entries"] > 0
+        for _ in range(5):
+            assert b"Cache navigation" in read(conn, "/")[0]
+        restored = stats(api)
+        print("Commerce off", restored, flush=True)
+        assert restored["entries"] > 0 and restored["hits"] > new["hits"]
         if check_admin:
             browser_check(api)
     conn.close()
