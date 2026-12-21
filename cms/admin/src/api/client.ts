@@ -171,6 +171,9 @@ function responseError(
   oversizeMessage?: string,
   expectLifecycleConfirmation?: boolean,
 ): ApiClientError {
+  if (res.status === 503 && res.url.endsWith('/api/health') && text.trim() === 'Database unavailable') {
+    return new ApiClientError(503, defaultMessage, undefined, 'database.unavailable');
+  }
   let msg = text;
   let conflicts: PermalinkConflictItem[] | undefined;
   let confirmation: PluginLifecycleConfirmation | undefined;

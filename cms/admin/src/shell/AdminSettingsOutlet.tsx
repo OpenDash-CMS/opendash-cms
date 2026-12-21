@@ -2,6 +2,7 @@ import React from 'react';
 import { useI18n } from '../i18n/index.tsx';
 import type { AdminLocaleState } from '../api/locales.ts';
 import { AdminButton, AdminEmptyState, AdminPageHeader } from '../components/AdminPrimitives.tsx';
+import { PerformancePage } from '../features/system/PerformancePage.tsx';
 import { GeneralSettingsPanel } from '../features/system/GeneralSettingsPanel.tsx';
 import { MultilingualSettingsPage } from '../features/settings/MultilingualSettingsPage.tsx';
 import { PermalinkSettingsPage } from '../features/settings/PermalinkSettingsPage.tsx';
@@ -53,6 +54,10 @@ export const AdminSettingsOutlet: React.FC<AdminSettingsOutletProps> = ({
 }) => {
   const { __ } = useI18n();
 
+  if (sub === 'performance' && user) {
+    const scope = siteInstanceId + ':' + user.id;
+    return <PerformancePage key={scope} scope={scope} csrf={csrfToken} dirty={onSettingsDirty} onError={scopedTaxonomyApiError} />;
+  }
   if (sub === 'general') {
     return (
       <GeneralSettingsPanel

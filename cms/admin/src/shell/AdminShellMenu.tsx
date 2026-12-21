@@ -301,8 +301,6 @@ export function buildMenuTree(
         { label: __("Backup & restore"), hash: '#/tools/backup' },
         { label: __("Search index"), hash: '#/tools/search' },
         { label: __("Media reconciliation"), hash: '#/tools/media-reconcile' },
-        { label: __("System health"), hash: '#/tools/health' },
-        { label: __("Official updates"), hash: '#/tools/updates' },
         ...(hubMode ? [{ label: __("Hub publisher"), hash: '#/tools/hub-publisher' }] : []),
       ],
     },
@@ -345,6 +343,7 @@ export function buildMenuTree(
         { label: __("Email notifications"), hash: '#/settings/smtp' },
         { label: __("API & MCP"), hash: '#/settings/api' },
         { label: __("Commerce"), hash: '#/settings/commerce', adminOnly: true },
+        { label: __('Performance'), hash: '#/settings/performance', adminOnly: true },
         ...(isAdmin
           ? visibleOptionsPages
               .filter(page => page.parent_menu === 'settings')
@@ -361,6 +360,13 @@ export function buildMenuTree(
                 hash: `#/plugin-pages/${encodeURIComponent(p.plugin_id)}/${encodeURIComponent(p.local_key)}`,
               }))
           : []),
+      ],
+    },
+    {
+      id: 'system', label: __('System'), icon: 'system', hash: '#/system/overview', group: 'system', adminOnly: true,
+      children: [
+        { label: __('Overview'), hash: '#/system/overview', adminOnly: true },
+        { label: __('Updates'), hash: '#/system/updates', adminOnly: true },
       ],
     },
   ];
@@ -395,10 +401,10 @@ export function getAdminSubLabel(
     taxonomies: __("Taxonomies"), 'field-groups': __("Field groups"), 'options-pages': __("Options pages"),
     view: __("Options page"), themes: __("Themes"), editor: __("Theme code editor"),
     code: __("Plugin code editor"), menus: __("Menus"), definitions: __("Custom taxonomies"),
-    terms: _x("Terms", "shell.terms"), options: __("Theme options"), health: __("System health"),
+    terms: _x("Terms", "shell.terms"), options: __("Theme options"), performance: __("Performance"),
     'media-reconcile': __("Media reconciliation"), backup: __("Backup & restore"),
     redirects: __("Redirects"), '404-log': __("404 Monitor"), search: __("Search index"),
-    updates: __("Official updates"), 'hub-publisher': __("Hub publisher"), install: __("Install"), profile: __("My profile"),
+    updates: __("Updates"), 'hub-publisher': __("Hub publisher"), install: __("Install"), profile: __("My profile"),
     overview: __("Overview"), products: __("Products"), attributes: __("Attributes"), inventory: __("Inventory"),
     customers: __("Customers"), orders: __("Orders"), 'order-detail': __("Order details"),
     discounts: __("Discounts"), 'flash-sales': __("Flash sales"), reviews: __("Reviews"), settings: __("Store settings"), commerce: __("Commerce"),
@@ -504,6 +510,7 @@ export function resolveSelectedNavHash({
   if (route.view === 'studio') {
     return '#/studio';
   }
+  if (route.view === 'system') return '#/system/' + route.sub;
   if (route.view === 'tools') {
     return route.sub === 'redirects' || route.sub === '404-log' ? '#/redirects' : `#/tools/${route.sub}`;
   }
@@ -537,6 +544,7 @@ export function NavIcon({ name }: { name: string }) {
     plugins: <><path d="M9 3h6v5h5v5h-5v8H9v-8H4V8h5z" /></>,
     users: <><circle cx="9" cy="8" r="3" /><path d="M3 21v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 5v1" /></>,
     commerce: <><path d="M6 7h12l1 13H5L6 7z" /><path d="M9 7a3 3 0 0 1 6 0" /></>,
+    system: <><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 7h1M7 17h1"/></>,
     tools: <><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></>,
     settings: <><circle cx="12" cy="12" r="3" /><path d="m10 2-1 3-3 1-3-1-2 4 3 2v2l-3 2 2 4 3-1 3 1 1 3h4l1-3 3-1 3 1 2-4-3-2v-2l3-2-2-4-3 1-3-1-1-3z" /></>,
   };

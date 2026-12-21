@@ -396,7 +396,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 <section className={isAdmin && route.view === 'users' ? 'od-admin-card min-w-0 max-w-full overflow-x-clip' : 'hidden'} aria-label={__("Users")} aria-hidden={!isAdmin || route.view !== 'users'}>{usersContent}</section>
                 {user && route.view === 'reset-password' && <SignedInResetGuardCard username={user.username} onSignOut={onLogout} onBackToDashboard={() => navigate('#/dashboard')} />}
                 {user && route.view === 'profile' && <div className="od-admin-card min-w-0">{profileContent}</div>}
-                {isAdmin && route.view === 'tools' && <div className="od-admin-card min-w-0">{toolsContent}</div>}
+                {isAdmin && (route.view === 'tools' || route.view === 'system') && <div className="od-admin-card min-w-0">{toolsContent}</div>}
                 {isAdmin && route.view === 'content-structure' && <div className="od-admin-card min-w-0">{contentStructureContent ?? schemaSettingsContent}</div>}
                 {user && route.view === 'options-page' && <div className="od-admin-card min-w-0">{optionsPageContent}</div>}
                 {user && route.view === 'plugin-page' && <div className="od-admin-card min-w-0">{pluginPageContent}</div>}
