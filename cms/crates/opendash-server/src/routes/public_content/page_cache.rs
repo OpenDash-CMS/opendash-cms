@@ -120,7 +120,7 @@ impl Visit {
         let generation = match &origin {
             Ok(_) => state
                 .full_page_cache
-                .1
+                .generation
                 .read(&state.db)
                 .await
                 .map_err(|_| Error),
@@ -145,7 +145,12 @@ impl Visit {
     async fn fresh(&self) -> Result<(), Reason> {
         let c = &self.0;
         let state = &c.state;
-        let version = self.cache().1.read(&state.db).await.map_err(|_| Error)?;
+        let version = self
+            .cache()
+            .generation
+            .read(&state.db)
+            .await
+            .map_err(|_| Error)?;
         mode(state)?;
         if c.generation? != version
             || c.epoch != state.site_cache_epoch.current()
@@ -180,12 +185,19 @@ impl Visit {
             return Err(Commerce);
         }
         let db = &c.state.db;
-        let configured = storage::settings::get_public(db)
+        let scope = storage::page_generation::read_page_scope(db)
             .await
             .map_err(|_| Error)?
-            .public_origin
-            .ok_or(Origin)?;
-        let url = Url::parse(&configured).map_err(|_| Origin)?;
+            .ok_or(Dynamic)?;
+        if scope
+            .commerce
+            .as_deref()
+            .is_some_and(|s| !matches!(serde_json::from_str::<bool>(s), Ok(false)))
+        {
+            return Err(Error);
+        }
+        let configured = scope.public_origin.as_deref().ok_or(Origin)?;
+        let url = Url::parse(configured).map_err(|_| Origin)?;
         if url.origin().ascii_serialization() != origin
             || url.path() != "/"
             || url.query().is_some()
@@ -195,19 +207,10 @@ impl Visit {
         {
             return Err(Origin);
         }
-        if !storage::plugin::list_enabled_plugin_revision_digests(db)
-            .await
-            .map_err(|_| Error)?
-            .is_empty()
-        {
-            return Err(Extension);
-        }
-        let theme = storage::theme::load_active_theme_functions_snapshot(db)
-            .await
-            .map_err(|_| Error)?
-            .ok_or(Dynamic)?;
-        if theme.theme_id != crate::builtin_themes::STARTER_THEME_ID
-            || theme.revision_digest != starter_digest()
+        if scope.extensions
+            || scope.theme_id != crate::builtin_themes::STARTER_THEME_ID
+            || scope.digest != starter_digest()
+            || !scope.matches_live_theme(&c.state.coordinator.paths().themes_dir())
         {
             return Err(Extension);
         }
@@ -219,7 +222,7 @@ impl Visit {
             origin,
             path: path.to_string(),
             locale: locale.to_string(),
-            theme: theme.revision_digest,
+            theme: scope.digest,
             target,
         })
     }

@@ -95,10 +95,10 @@ impl Inner {
         Some(html)
     }
 }
-pub struct FullPageCache(
-    Mutex<Inner>,
-    pub crate::storage::page_generation::PageGeneration,
-);
+pub struct FullPageCache {
+    inner: Mutex<Inner>,
+    pub generation: crate::storage::page_generation::PageGeneration,
+}
 impl Default for FullPageCache {
     fn default() -> Self {
         Self::new(false)
@@ -172,10 +172,13 @@ impl FullPageCache {
         ] {
             inner.stats.bypass_by_reason.insert(r, 0);
         }
-        Self(Mutex::new(inner), Default::default())
+        Self {
+            inner: Mutex::new(inner),
+            generation: Default::default(),
+        }
     }
     fn lock(&self) -> MutexGuard<'_, Inner> {
-        self.0.lock().unwrap_or_else(|e| {
+        self.inner.lock().unwrap_or_else(|e| {
             let mut s = e.into_inner();
             s.blocked = true;
             s

@@ -84,3 +84,39 @@ pub(crate) fn inspect(document: &BuilderDocument) {
         }
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[tokio::test]
+    async fn nested_dynamic_blocks_permanently_disqualify_only_this_request() {
+        let mut doc = BuilderDocument::empty();
+        let mut node: BlockNode = serde_json::from_value(serde_json::json!({
+            "id":"frame","block_id":"core/section","children":[
+              {"id":"body","block_id":"core/text"}
+            ]
+        }))
+        .unwrap();
+        doc.blocks.push(node.clone());
+        scope(async {
+            start(false);
+            assert!(!accepted());
+            inspect(&doc);
+            assert!(accepted());
+            node.children[0].block_id = "core/contact-form".into();
+            doc.blocks.push(node);
+            inspect(&doc);
+            doc.blocks.pop();
+            inspect(&doc);
+            assert!(!accepted());
+        })
+        .await;
+        assert!(!accepted());
+        scope(async {
+            start(true);
+            inspect(&doc);
+            assert!(accepted());
+        })
+        .await;
+    }
+}
