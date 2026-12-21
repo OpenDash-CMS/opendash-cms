@@ -108,7 +108,8 @@ pub async fn put_entry_route(
     ))
 }
 
-pub async fn public_fallback(
+pub(crate) async fn public_fallback(
+    visit: Option<super::public_content::page_cache::Visit>,
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     State(render_cache): State<Arc<ExtensionRenderCache>>,
@@ -125,7 +126,7 @@ pub async fn public_fallback(
     if method != Method::GET && method != Method::HEAD {
         return Ok(StatusCode::NOT_FOUND.into_response());
     }
-    let services = match build_public_render_services(
+    let mut services = match build_public_render_services(
         &db,
         themes_root.as_ref().map(|Extension(r)| r.0.as_path()),
         hooks,
@@ -139,6 +140,7 @@ pub async fn public_fallback(
         Ok(s) => s,
         Err(resp) => return Ok(resp),
     };
+    services.visit = visit;
     Box::pin(public_fallback_with_services(
         state,
         (themes_root, telemetry, search_limiter, peer),

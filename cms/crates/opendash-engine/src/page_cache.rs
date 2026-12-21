@@ -1,4 +1,5 @@
 //! Site-local finalized HTML. Only the server can decide whether a render is shareable.
+pub mod audit;
 use crate::cache::SiteCacheEpoch;
 use serde::Serialize;
 use std::{

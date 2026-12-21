@@ -89,6 +89,8 @@ async fn preview_theme_route(
         opendash_core::commerce::StorefrontSlugsV1::default()
     };
     let services = crate::routes::public_content::PublicRenderServices {
+        visit: None,
+        commerce_read_failed: false,
         hooks: state.hooks.clone(),
         render_cache: state.render_cache.clone(),
         origin_host: crate::routes::public_content::extract_origin_host(&headers),

@@ -2,6 +2,7 @@ pub mod admin_bar;
 mod assets_and_sitemap;
 mod index_home_render;
 mod media_delivery;
+pub(crate) mod page_cache;
 mod pages_and_render;
 mod search_render;
 mod services;

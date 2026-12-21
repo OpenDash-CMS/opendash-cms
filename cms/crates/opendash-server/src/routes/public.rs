@@ -138,70 +138,93 @@ pub async fn public_fallback_with_admin_bar(
     axum::extract::OriginalUri(uri): axum::extract::OriginalUri,
     body: axum::body::Body,
 ) -> ApiResult<Response> {
-    if matches!(
-        method,
-        axum::http::Method::POST
-            | axum::http::Method::PUT
-            | axum::http::Method::PATCH
-            | axum::http::Method::DELETE
-    ) {
-        let peer_ref = peer.as_ref().map(|Extension(p)| p);
-        let limiter_ref = rate_limiter.as_ref().map(|Extension(l)| l);
-        let origin_ref = listener_origin.as_ref().map(|Extension(o)| o);
-        let theme_dir = themes_root.as_ref().map(|Extension(r)| r.0.as_path());
-        if let Some(resp) = crate::routes::extensions::try_dispatch_root_mutation(
-            &state,
-            theme_dir,
-            limiter_ref,
-            origin_ref,
-            peer_ref,
-            &method,
-            &headers,
-            &uri,
-            body,
-            &csp_policy,
+    let monitor = state.full_page_cache.clone();
+    let visit = if monitor.status() == Err(opendash_engine::page_cache::Reason::Disabled) {
+        None
+    } else {
+        Some(
+            super::public_content::page_cache::Visit::begin(
+                &state,
+                &method,
+                &uri,
+                &headers,
+                listener_origin.as_ref().map(|e| &e.0),
+            )
+            .await,
         )
-        .await?
+    };
+    let handler = async {
+        if matches!(
+            method,
+            axum::http::Method::POST
+                | axum::http::Method::PUT
+                | axum::http::Method::PATCH
+                | axum::http::Method::DELETE
+        ) {
+            let peer_ref = peer.as_ref().map(|Extension(p)| p);
+            let limiter_ref = rate_limiter.as_ref().map(|Extension(l)| l);
+            let origin_ref = listener_origin.as_ref().map(|Extension(o)| o);
+            let theme_dir = themes_root.as_ref().map(|Extension(r)| r.0.as_path());
+            if let Some(resp) = crate::routes::extensions::try_dispatch_root_mutation(
+                &state,
+                theme_dir,
+                limiter_ref,
+                origin_ref,
+                peer_ref,
+                &method,
+                &headers,
+                &uri,
+                body,
+                &csp_policy,
+            )
+            .await?
+            {
+                return Ok(resp);
+            }
+        }
+        let db_ref = db.clone();
+        let headers_ref = headers.clone();
+        let resp = crate::routes::seo::public_fallback(
+            visit.clone(),
+            State(db),
+            State(hooks),
+            State(render_cache),
+            State(csp_policy),
+            State(state),
+            themes_root,
+            telemetry,
+            search_limiter,
+            peer,
+            headers,
+            method,
+            axum::extract::OriginalUri(uri),
+        )
+        .await?;
+        if resp
+            .extensions()
+            .get::<crate::routes::extensions::PluginRouteResponseMarker>()
+            .is_some()
         {
             return Ok(resp);
         }
-    }
-    let db_ref = db.clone();
-    let headers_ref = headers.clone();
-    let resp = crate::routes::seo::public_fallback(
-        State(db),
-        State(hooks),
-        State(render_cache),
-        State(csp_policy),
-        State(state),
-        themes_root,
-        telemetry,
-        search_limiter,
-        peer,
-        headers,
-        method,
-        axum::extract::OriginalUri(uri),
-    )
-    .await?;
-    if resp
-        .extensions()
-        .get::<crate::routes::extensions::PluginRouteResponseMarker>()
-        .is_some()
-    {
-        return Ok(resp);
-    }
-    Ok(
-        crate::routes::public_content::admin_bar::maybe_inject_admin_bar(
-            resp,
-            &headers_ref,
-            &db_ref,
-            crate::routes::public_content::admin_bar::PublicAdminBarContext::default(),
+        Ok(
+            crate::routes::public_content::admin_bar::maybe_inject_admin_bar(
+                resp,
+                &headers_ref,
+                &db_ref,
+                crate::routes::public_content::admin_bar::PublicAdminBarContext::default(),
+            )
+            .await,
         )
-        .await,
-    )
+    };
+    super::public_content::page_cache::complete(visit.as_ref(), &monitor, handler).await
 }
 
 pub async fn public_page(
+    State(state): State<crate::state::AppState>,
+    method: axum::http::Method,
+    axum::extract::OriginalUri(uri): axum::extract::OriginalUri,
+    listener_origin: Option<Extension<crate::routes::contact::ExpectedListenerOrigin>>,
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     State(render_cache): State<Arc<ExtensionRenderCache>>,
@@ -212,53 +235,72 @@ pub async fn public_page(
     headers: HeaderMap,
     RawQuery(raw): RawQuery,
 ) -> ApiResult<Response> {
-    let default_locale = settings::get_default_locale_code(&db).await?;
-    let services = match build_public_render_services(
-        &db,
-        themes_root.as_ref().map(|Extension(r)| r.0.as_path()),
-        hooks,
-        render_cache,
-        csp_policy,
-        &headers,
-        raw.as_deref(),
-    )
-    .await
-    {
-        Ok(s) => s,
-        Err(resp) => return Ok(resp),
-    };
-    let peer_key = peer_rate_limit_key(peer.as_ref());
-    match render_home_for_locale(
-        &db,
-        themes_root,
-        &default_locale,
-        "/".to_owned(),
-        raw.as_deref(),
-        Some(&services),
-        search_limiter.as_ref().map(|Extension(l)| l),
-        &peer_key,
-    )
-    .await
-    {
-        Ok(resp) => Ok(
-            crate::routes::public_content::admin_bar::maybe_inject_admin_bar(
-                resp,
+    let monitor = state.full_page_cache.clone();
+    let visit = if monitor.status() == Err(opendash_engine::page_cache::Reason::Disabled) {
+        None
+    } else {
+        Some(
+            super::public_content::page_cache::Visit::begin(
+                &state,
+                &method,
+                &uri,
                 &headers,
-                &db,
-                crate::routes::public_content::admin_bar::PublicAdminBarContext {
-                    template_key: "index".to_owned(),
-                    template_label: "Home / Index".to_owned(),
-                    used_parts: vec![
-                        ("part:header".to_owned(), "Header".to_owned()),
-                        ("part:footer".to_owned(), "Footer".to_owned()),
-                    ],
-                    entry_edit: None,
-                },
+                listener_origin.as_ref().map(|e| &e.0),
             )
             .await,
-        ),
-        Err(err) => maybe_dev_error_overlay(err, &default_locale),
-    }
+        )
+    };
+    let handler = async {
+        let default_locale = settings::get_default_locale_code(&db).await?;
+        let mut services = match build_public_render_services(
+            &db,
+            themes_root.as_ref().map(|Extension(r)| r.0.as_path()),
+            hooks,
+            render_cache,
+            csp_policy,
+            &headers,
+            raw.as_deref(),
+        )
+        .await
+        {
+            Ok(s) => s,
+            Err(resp) => return Ok(resp),
+        };
+        services.visit = visit.clone();
+        let peer_key = peer_rate_limit_key(peer.as_ref());
+        match render_home_for_locale(
+            &db,
+            themes_root,
+            &default_locale,
+            "/".to_owned(),
+            raw.as_deref(),
+            Some(&services),
+            search_limiter.as_ref().map(|Extension(l)| l),
+            &peer_key,
+        )
+        .await
+        {
+            Ok(resp) => Ok(
+                crate::routes::public_content::admin_bar::maybe_inject_admin_bar(
+                    resp,
+                    &headers,
+                    &db,
+                    crate::routes::public_content::admin_bar::PublicAdminBarContext {
+                        template_key: "index".to_owned(),
+                        template_label: "Home / Index".to_owned(),
+                        used_parts: vec![
+                            ("part:header".to_owned(), "Header".to_owned()),
+                            ("part:footer".to_owned(), "Footer".to_owned()),
+                        ],
+                        entry_edit: None,
+                    },
+                )
+                .await,
+            ),
+            Err(err) => maybe_dev_error_overlay(err, &default_locale),
+        }
+    };
+    super::public_content::page_cache::complete(visit.as_ref(), &monitor, handler).await
 }
 
 pub(crate) async fn resolve_preview_theme_for_request(

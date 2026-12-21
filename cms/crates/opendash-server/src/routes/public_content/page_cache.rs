@@ -1,0 +1,362 @@
+//! The route still resolves publication, canonical paths and locale on every request.
+//! Only finalized anonymous HTML crosses requests. Never retain an HTTP response.
+use super::PublicRenderServices;
+use crate::{
+    routes::{contact::ExpectedListenerOrigin, public},
+    state::AppState,
+    storage,
+};
+use axum::{
+    http::{HeaderMap, Method, StatusCode, Uri, header},
+    response::Response,
+};
+use opendash_engine::page_cache::{FullPageCache, Key, Leader, Lookup, Reason, Reason::*};
+use std::sync::{Arc, Mutex, OnceLock};
+use url::Url;
+
+type Outcome = Result<bool, Reason>;
+#[derive(Clone)]
+pub(crate) struct Visit(Arc<Context>);
+struct Context {
+    state: AppState,
+    epoch: u64,
+    maintenance: u64,
+    path: String,
+    origin: Result<String, Reason>,
+    generation: Result<i64, Reason>,
+    result: Mutex<Progress>,
+}
+enum Progress {
+    Unresolved,
+    Building(Leader),
+    Done(Outcome),
+}
+#[derive(Clone)]
+struct Candidate(Arc<str>);
+
+fn request_origin(
+    method: &Method,
+    uri: &Uri,
+    headers: &HeaderMap,
+    listener: Option<&ExpectedListenerOrigin>,
+) -> Result<String, Reason> {
+    if method != Method::GET
+        || uri.query().is_some()
+        || uri.path().contains("//")
+        || uri.path().contains('\\')
+        || headers.keys().any(|h| {
+            matches!(
+                h.as_str(),
+                "cookie"
+                    | "range"
+                    | "authorization"
+                    | "proxy-authorization"
+                    | "pragma"
+                    | "upgrade"
+                    | "transfer-encoding"
+            ) || h.as_str().starts_with("if-")
+        })
+        || headers.contains_key(header::CACHE_CONTROL)
+    {
+        return Err(Request);
+    }
+    let expected = Url::parse(&listener.ok_or(Origin)?.0).map_err(|_| Origin)?;
+    let origin = expected.origin().ascii_serialization();
+    if !matches!(expected.scheme(), "http" | "https")
+        || headers.get_all(header::HOST).iter().count() != 1
+    {
+        return Err(Origin);
+    }
+    let host = headers[header::HOST].to_str().map_err(|_| Origin)?;
+    let authority = host
+        .parse::<axum::http::uri::Authority>()
+        .map_err(|_| Origin)?;
+    if host.contains('@')
+        || authority.host().is_empty()
+        || uri.authority().is_some_and(|a| a != &authority)
+        || uri.scheme_str().is_some_and(|s| s != expected.scheme())
+        || Url::parse(&format!("{}://{host}", expected.scheme()))
+            .map_err(|_| Origin)?
+            .origin()
+            != expected.origin()
+    {
+        return Err(Origin);
+    }
+    Ok(origin)
+}
+
+fn mode(state: &AppState) -> Result<(), Reason> {
+    state.full_page_cache.status()?;
+    if state.coordinator.is_maintenance_active()
+        || state.recovery.is_safe_mode()
+        || crate::dev_mode::DevOverlayConfig::global()
+            .as_ref()
+            .is_some_and(|d| d.is_dev_enabled())
+    {
+        return Err(Mode);
+    }
+    Ok(())
+}
+fn starter_digest() -> &'static str {
+    static DIGEST: OnceLock<String> = OnceLock::new();
+    DIGEST.get_or_init(|| {
+        storage::theme::compute_canonical_file_map_digest(
+            &crate::builtin_themes::builtin_starter_theme_files(),
+        )
+        .0
+    })
+}
+impl Visit {
+    pub async fn begin(
+        state: &AppState,
+        method: &Method,
+        uri: &Uri,
+        headers: &HeaderMap,
+        listener: Option<&ExpectedListenerOrigin>,
+    ) -> Self {
+        let epoch = state.site_cache_epoch.current();
+        let maintenance = state.coordinator.current_maintenance_epoch();
+        let origin = mode(state).and_then(|_| request_origin(method, uri, headers, listener));
+        let generation = match &origin {
+            Ok(_) => state
+                .full_page_cache
+                .1
+                .read(&state.db)
+                .await
+                .map_err(|_| Error),
+            Err(r) => Err(*r),
+        };
+        Self(Arc::new(Context {
+            state: state.clone(),
+            epoch,
+            maintenance,
+            path: uri.path().to_owned(),
+            origin,
+            generation,
+            result: Mutex::new(Progress::Unresolved),
+        }))
+    }
+    fn cache(&self) -> &Arc<FullPageCache> {
+        &self.0.state.full_page_cache
+    }
+    fn set(&self, next: Progress) {
+        *self.0.result.lock().unwrap_or_else(|e| e.into_inner()) = next;
+    }
+    async fn fresh(&self) -> Result<(), Reason> {
+        let c = &self.0;
+        let state = &c.state;
+        let version = self.cache().1.read(&state.db).await.map_err(|_| Error)?;
+        mode(state)?;
+        if c.generation? != version
+            || c.epoch != state.site_cache_epoch.current()
+            || c.maintenance != state.coordinator.current_maintenance_epoch()
+        {
+            return Err(Dynamic);
+        }
+        Ok(())
+    }
+    async fn key(
+        &self,
+        services: &PublicRenderServices,
+        path: &str,
+        locale: &str,
+        target: String,
+    ) -> Result<Key, Reason> {
+        let c = &self.0;
+        let origin = c.origin.clone()?;
+        let generation = c.generation?;
+        if c.path != path
+            || locale.is_empty()
+            || services.preview_theme.is_some()
+            || services.current_customer.is_some()
+            || services.cart_token_hash.is_some()
+        {
+            return Err(Route);
+        }
+        if services.commerce_read_failed {
+            return Err(Error);
+        }
+        if services.commerce_enabled {
+            return Err(Commerce);
+        }
+        let db = &c.state.db;
+        let configured = storage::settings::get_public(db)
+            .await
+            .map_err(|_| Error)?
+            .public_origin
+            .ok_or(Origin)?;
+        let url = Url::parse(&configured).map_err(|_| Origin)?;
+        if url.origin().ascii_serialization() != origin
+            || url.path() != "/"
+            || url.query().is_some()
+            || url.fragment().is_some()
+            || !url.username().is_empty()
+            || url.password().is_some()
+        {
+            return Err(Origin);
+        }
+        if !storage::plugin::list_enabled_plugin_revision_digests(db)
+            .await
+            .map_err(|_| Error)?
+            .is_empty()
+        {
+            return Err(Extension);
+        }
+        let theme = storage::theme::load_active_theme_functions_snapshot(db)
+            .await
+            .map_err(|_| Error)?
+            .ok_or(Dynamic)?;
+        if theme.theme_id != crate::builtin_themes::STARTER_THEME_ID
+            || theme.revision_digest != starter_digest()
+        {
+            return Err(Extension);
+        }
+        self.fresh().await?;
+        Ok(Key {
+            epoch: c.epoch,
+            maintenance: c.maintenance,
+            generation,
+            origin,
+            path: path.to_string(),
+            locale: locale.to_string(),
+            theme: theme.revision_digest,
+            target,
+        })
+    }
+    pub async fn finish(&self, resp: &mut Response) {
+        let step = std::mem::replace(
+            &mut *self.0.result.lock().unwrap_or_else(|e| e.into_inner()),
+            Progress::Unresolved,
+        );
+        let result = match step {
+            Progress::Unresolved => Err(self.0.origin.as_ref().err().copied().unwrap_or(Route)),
+            Progress::Done(r) => r,
+            Progress::Building(mut leader) => {
+                let candidate = resp.extensions_mut().remove::<Candidate>();
+                let check = if candidate.is_none()
+                    || !shareable(resp)
+                    || !opendash_engine::page_cache::audit::accepted()
+                {
+                    Err(Dynamic)
+                } else {
+                    self.fresh().await
+                };
+                match (check, candidate) {
+                    (Ok(()), Some(Candidate(html))) => leader.publish(html).map(|_| false),
+                    (r, _) => {
+                        let reason = r.err().unwrap_or(Dynamic);
+                        leader.reject(reason);
+                        Err(reason)
+                    }
+                }
+            }
+        };
+        self.cache().record(result);
+    }
+}
+fn shareable(response: &Response) -> bool {
+    let h = response.headers();
+    response.status() == StatusCode::OK
+        && h.get(header::CONTENT_TYPE)
+            .is_some_and(|v| v == "text/html; charset=utf-8")
+        && h.get(header::CACHE_CONTROL)
+            .is_some_and(|v| v == "no-store")
+        && h.get(header::VARY).is_some_and(|v| v == "Cookie")
+        && h.keys().all(|k| {
+            matches!(
+                k.as_str(),
+                "content-type"
+                    | "cache-control"
+                    | "vary"
+                    | "content-security-policy"
+                    | "x-content-type-options"
+                    | "referrer-policy"
+                    | "content-length"
+            ) && h.get_all(k).iter().count() == 1
+        })
+}
+pub(crate) async fn lookup(
+    services: Option<&PublicRenderServices>,
+    path: &str,
+    locale: &str,
+    target: String,
+) -> Option<Response> {
+    let svc = services?;
+    let visit = svc.visit.as_ref()?;
+    let index = target == "index";
+    let key = match visit.key(svc, path, locale, target).await {
+        Ok(key) => key,
+        Err(r) => {
+            visit.set(Progress::Done(Err(r)));
+            return None;
+        }
+    };
+    match visit.cache().lookup(key).await {
+        Lookup::Build(leader) => {
+            opendash_engine::page_cache::audit::start(index);
+            visit.set(Progress::Building(leader));
+            None
+        }
+        Lookup::Bypass(r) => {
+            visit.set(Progress::Done(Err(r)));
+            None
+        }
+        Lookup::Hit(html) => {
+            let policy = public::resolve_services_csp_policy(&visit.0.state.db, services).await;
+            if let Err(r) = visit.fresh().await {
+                visit.set(Progress::Done(Err(r)));
+                return None;
+            }
+            visit.set(Progress::Done(Ok(true)));
+            Some(public::apply_preview_theme_response_headers(
+                public::rendered_layout_with_csp_policy(html.to_string(), false, &policy),
+                services,
+            ))
+        }
+    }
+}
+pub(crate) fn rendered(
+    services: Option<&PublicRenderServices>,
+    html: String,
+    form: bool,
+    policy: &public::PublicCspPolicy,
+) -> Response {
+    let eligible = services.is_some_and(|s| {
+        !s.cart_used.load(std::sync::atomic::Ordering::Relaxed)
+            && s.visit.as_ref().is_some_and(|v| {
+                matches!(
+                    *v.0.result.lock().unwrap_or_else(|e| e.into_inner()),
+                    Progress::Building(_)
+                )
+            })
+    }) && !form
+        && !crate::document::contains_html_form_tag(&html)
+        && html.len() <= 512 * 1024;
+    let candidate = eligible.then(|| Candidate(Arc::from(html.as_str())));
+    let mut response = public::rendered_layout_with_csp_policy(html, form, policy);
+    if let Some(c) = candidate {
+        response.extensions_mut().insert(c);
+    }
+    response
+}
+
+pub(crate) async fn complete(
+    visit: Option<&Visit>,
+    monitor: &FullPageCache,
+    handler: impl Future<Output = crate::error::ApiResult<Response>>,
+) -> crate::error::ApiResult<Response> {
+    let Some(visit) = visit else {
+        let response = handler.await;
+        monitor.record(Err(Disabled));
+        return response;
+    };
+    opendash_engine::page_cache::audit::scope(async {
+        let mut result = handler.await;
+        match &mut result {
+            Ok(response) => visit.finish(response).await,
+            Err(_) => monitor.record(Err(Error)),
+        }
+        result
+    })
+    .await
+}
