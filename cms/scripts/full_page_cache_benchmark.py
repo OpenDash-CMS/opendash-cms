@@ -142,6 +142,7 @@ def smoke(api, page_id, enabled, check_admin=False):
         assert b"not-public" not in read(conn, "/")[0]
         clear(api)
         read(conn, "/")
+        mutations(api, conn)
         toggle = "/api/admin/commerce/toggle"
         api.json("POST", toggle, {"enabled": True})
         old = stats(api)
@@ -156,6 +157,39 @@ def smoke(api, page_id, enabled, check_admin=False):
             browser_check(api)
     conn.close()
     return signatures
+
+
+def mutations(api, conn):
+    menu = api.json("POST", "/api/admin/menus", {"menu_key": "cache_main", "title": "Cache navigation"})["menu"]
+    api.json("PUT", f'/api/admin/menus/{menu["id"]}', {
+        "title": menu["title"], "items": [{"client_key": "sample", "position": 0, "label": "Cache navigation",
+        "target_kind": "external", "external_url": "https://example.org/article"}]
+    }, headers={"If-Match": f'"v{menu["version"]}"'})
+    read(conn, "/")
+    assert b"Cache navigation" not in read(conn, "/")[0]
+    api.update("/api/admin/menu-slots/opendash-starter", {"assignments": {"primary": menu["id"]}})
+    assert b"Cache navigation" in read(conn, "/")[0]
+    api.update("/api/themes/opendash-starter/options", {"values": {
+        "contact_cta": {"url": "/cache-page", "label": "Updated contact label"}}})
+    assert b"Updated contact label" in read(conn, "/")[0]
+    page = create(api, "page", "studio-page", "draft")
+    path = f'/api/admin/content-types/page/entries/{page["id"]}'
+    builder = f'/api/admin/entries/page/{page["id"]}/builder'
+    for step in ("initial", "updated"):
+        text = {"id": "copy", "block_id": "core/text", "props": {"content": f"<p>Studio {step}</p>"}}
+        column = {"id": "col", "block_id": "core/column", "children": [text]}
+        row = {"id": "row", "block_id": "core/row", "props": {"columns": 1, "gap": 0}, "children": [column]}
+        doc = {"schema_version": 1, "blocks": [{"id": "section", "block_id": "core/section", "children": [row]}]}
+        current = api.json("GET", path)
+        api.json("PUT", builder, doc, headers={"If-Match": f'"v{current["version"]}"'})
+        if step == "initial":
+            current = api.json("GET", path)
+            api.json("POST", path + "/publication", {"status": "published"},
+                     headers={"If-Match": f'"v{current["version"]}"'})
+            home(api, page["id"])
+        assert f"Studio {step}".encode() in read(conn, "/")[0]
+        read(conn, "/")
+    home(api)
 
 
 def browser_check(api):
