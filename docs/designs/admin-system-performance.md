@@ -1,6 +1,8 @@
 # Admin System & Performance
 
-- **Status:** Proposed
+- **Status:** Approved
+- **Approved By:** Owner (Thiên Trần)
+- **Approval Evidence:** Owner, 2026-12-21 · “Mình duyệt spec nhé. Bạn triển khai trọn gói cả 4 slice, chạy Tier 1, E2E desktop/mobile rồi mở PR cho mình nhé.”
 - **Document ID:** admin-system-performance
 - **Author:** Aster · 2026-12-21 · baseline `d90a880f` · `feat/admin-system-performance`
 - **Owner direction:** “Mình duyệt prototype này.” Owner yêu cầu “trang System → Updates không được đưa ra các update các plugin và theme không được cài đặt trong admin nhé.” Đã ủy quyền tiếp nhận đề xuất hai vòng Goldfish. Phê duyệt UX tách khỏi phê duyệt hợp đồng kỹ thuật.

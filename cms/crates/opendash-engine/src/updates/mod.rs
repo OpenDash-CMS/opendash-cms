@@ -9,6 +9,7 @@ pub mod apply_stage;
 pub mod crypto;
 pub mod dto;
 pub mod helpers;
+pub mod inventory;
 pub mod rollback;
 pub mod scheduler;
 pub mod service;

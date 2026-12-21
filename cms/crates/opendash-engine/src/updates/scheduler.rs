@@ -9,10 +9,7 @@ use super::{
     apply::{AutoSkipOrApplied, apply_auto_update},
     helpers::{is_dev_overlay_active, write_updates_activity_log},
 };
-use crate::{
-    state::AppState,
-    storage::updates::{load_updates_policy, record_auto_run_timestamp},
-};
+use crate::{state::AppState, storage::updates::record_auto_run_timestamp};
 
 const INITIAL_DELAY: Duration = Duration::from_secs(60);
 const POLL_INTERVAL: Duration = Duration::from_secs(6 * 3600);
@@ -21,9 +18,17 @@ pub async fn run_scheduler_cycle_once(state: &AppState) {
     if state.updates_service.is_safe_mode() || state.updates_service.is_disabled() {
         return;
     }
-    let Ok(policy) = load_updates_policy(&state.db).await else {
-        return;
+    let guard = {
+        let _gate = crate::package_fs::gate().read().await;
+        let Ok(mut tx) = state.db.begin().await else {
+            return;
+        };
+        let Ok(i) = super::inventory::read(state, &mut tx).await else {
+            return;
+        };
+        i.guard
     };
+    let policy = guard.policy;
     if !policy.check_enabled {
         return;
     }
@@ -57,7 +62,10 @@ pub async fn run_scheduler_cycle_once(state: &AppState) {
         if !in_feed {
             continue;
         }
-        match apply_auto_update(state, kind, &package_id).await {
+        let Some(&generation) = guard.generations.get(raw_key) else {
+            continue;
+        };
+        match apply_auto_update(state, kind, &package_id, generation).await {
             Ok(AutoSkipOrApplied::Applied(_)) => {
                 applied_any = true;
             }

@@ -41,6 +41,7 @@ pub struct CoreNoticeDto {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PackageUpdateItemDto {
+    pub is_active: bool,
     pub kind: OfficialPackageKind,
     pub package_id: String,
     pub folder_slug: Option<String>,
@@ -83,6 +84,10 @@ pub struct UpdatesStateView {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct UpdatesStatusResponse {
+    pub inventory_status: &'static str,
+    pub feed_status: &'static str,
+    pub inventory_warning: bool,
+    pub policy_guard: Option<super::inventory::PolicyGuard>,
     pub policy: UpdatesPolicyV1,
     pub state: UpdatesStateView,
     pub safe_mode: bool,
@@ -95,6 +100,8 @@ pub struct UpdatesStatusResponse {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct UpdatesSummaryResponse {
+    pub inventory_status: &'static str,
+    pub feed_status: &'static str,
     pub core_update_available: bool,
     pub core_latest_version: Option<String>,
     pub core_security_advisory: bool,
@@ -166,6 +173,7 @@ pub struct RollbackSnapshotV1 {
     pub previous_file_digests: BTreeMap<String, String>,
     pub was_registered: bool,
     pub target_version: String,
+    pub target_generation: Option<i64>,
     pub had_plugin_db_snapshot: bool,
     pub plugin_db_schema_fingerprint: Option<String>,
     pub created_at: String,

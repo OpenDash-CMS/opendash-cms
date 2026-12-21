@@ -130,6 +130,9 @@ async fn updates_feed_ed25519_verification_tamper_rollback_expiry_and_core_notic
         .expect("refresh ok");
     assert_eq!(refresh_ok.status(), StatusCode::OK);
     let status: Value = refresh_ok.json().await.expect("status json");
+    assert_eq!(status["inventory_status"], "ready");
+    assert_eq!(status["feed_status"], "fresh");
+    assert!(!status.to_string().contains("hello-official"));
     assert_eq!(status["state"]["signature_verified"], json!(true));
     assert_eq!(status["state"]["last_verified_sequence"], json!(5));
     assert_eq!(status["core_notice"]["update_available"], json!(true));
@@ -160,6 +163,8 @@ async fn updates_feed_ed25519_verification_tamper_rollback_expiry_and_core_notic
             .contains("v9.9.9")
     );
 
+    super::installed_only::reject_orphan(&srv, &status, &index_v5["packages"][0]["content_digest"])
+        .await;
     // Summary uses cached RAM snapshot (even if mock now returns 502).
     mock.state.lock().unwrap().index_status_override = Some(StatusCode::BAD_GATEWAY);
     let summary_resp = srv
@@ -171,6 +176,7 @@ async fn updates_feed_ed25519_verification_tamper_rollback_expiry_and_core_notic
         .expect("summary");
     assert_eq!(summary_resp.status(), StatusCode::OK);
     let summary: Value = summary_resp.json().await.expect("summary json");
+    assert_eq!(summary["package_updates_count"], 0);
     assert_eq!(summary["core_update_available"], json!(true));
     assert_eq!(summary["core_latest_version"], json!("9.9.9"));
 

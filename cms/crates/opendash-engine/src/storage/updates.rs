@@ -237,3 +237,37 @@ pub async fn compute_plugin_db_schema_fingerprint(
     }
     Ok(Some(format!("{:x}", hasher.finalize())))
 }
+
+pub(crate) async fn registered_packages(
+    conn: &mut SqliteConnection,
+) -> ApiResult<Vec<super::package_installations::InstalledPackage>> {
+    Ok(sqlx::query_as(
+        "SELECT * FROM installed_packages WHERE availability!='removed' ORDER BY kind, package_id",
+    )
+    .fetch_all(conn)
+    .await?)
+}
+pub(crate) async fn write_policy(
+    conn: &mut SqliteConnection,
+    policy: &UpdatesPolicyV1,
+) -> ApiResult<()> {
+    upsert_global_option_in_conn(
+        conn,
+        UPDATES_POLICY_OPTION_KEY,
+        &serde_json::to_string(policy)?,
+    )
+    .await
+}
+pub(crate) async fn forget_package(
+    conn: &mut SqliteConnection,
+    kind: &str,
+    id: &str,
+) -> ApiResult<()> {
+    let mut policy = load_updates_policy_in_conn(conn).await?;
+    let key = format!("{kind}:{id}");
+    if policy.auto_update_packages.contains(&key) {
+        policy.auto_update_packages.retain(|k| k != &key);
+        write_policy(conn, &policy).await?;
+    }
+    Ok(())
+}

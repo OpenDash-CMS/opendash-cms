@@ -223,7 +223,7 @@ export const UpdatesCenterPage: React.FC<UpdatesCenterPageProps> = ({
     setError('');
     setNotice('');
     try {
-      const saved = await saveUpdatesPolicy(nextPolicy, csrfToken);
+      const saved = await saveUpdatesPolicy(nextPolicy, csrfToken, data?.policy_guard);
       setDraftPolicy(saved);
       setNotice(__('Update policy saved.'));
       invalidateUpdatesSummaryCache();
@@ -264,7 +264,7 @@ export const UpdatesCenterPage: React.FC<UpdatesCenterPageProps> = ({
     setError('');
     setNotice('');
     try {
-      const saved = await saveUpdatesPolicy(nextSavedPolicy, csrfToken);
+      const saved = await saveUpdatesPolicy(nextSavedPolicy, csrfToken, data.policy_guard);
       setData((prev) => (prev ? { ...prev, policy: saved } : prev));
       setDraftPolicy((prev) =>
         prev ? { ...prev, auto_update_packages: saved.auto_update_packages } : saved,

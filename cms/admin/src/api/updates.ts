@@ -23,6 +23,7 @@ export interface CoreNoticeDto {
 }
 
 export interface PackageUpdateItemDto {
+  is_active: boolean;
   kind: OfficialPackageKind;
   package_id: string;
   folder_slug: string | null;
@@ -68,7 +69,23 @@ export interface UpdatesStateView {
   signature_verified: boolean;
 }
 
-export interface UpdatesStatusResponse {
+interface UpdateSources {
+  inventory_status?: 'ready' | 'unavailable';
+  feed_status?: 'fresh' | 'stale' | 'unavailable';
+}
+
+export function hasInventory(value: UpdateSources): boolean {
+  return value.inventory_status === 'ready' && ['fresh', 'stale', 'unavailable'].includes(value.feed_status ?? '');
+}
+
+export function updateCount(value: UpdatesSummaryResponse): number {
+  if (value.feed_status !== 'fresh') return 0;
+  return Number(value.core_update_available) + (hasInventory(value) ? value.package_updates_count : 0);
+}
+
+export interface UpdatesStatusResponse extends UpdateSources {
+  inventory_warning?: boolean;
+  policy_guard?: {policy: UpdatesPolicyV1; generations: Record<string, number>} | null;
   policy: UpdatesPolicyV1;
   state: UpdatesStateView;
   safe_mode: boolean;
@@ -79,7 +96,7 @@ export interface UpdatesStatusResponse {
   packages: PackageUpdateItemDto[];
 }
 
-export interface UpdatesSummaryResponse {
+export interface UpdatesSummaryResponse extends UpdateSources {
   core_update_available: boolean;
   core_latest_version: string | null;
   core_security_advisory: boolean;
@@ -132,28 +149,34 @@ export async function getUpdatesStatus(
   signal?: AbortSignal,
 ): Promise<UpdatesStatusResponse> {
   const url = refresh ? '/api/admin/updates?refresh=true' : '/api/admin/updates';
-  return requestJson<UpdatesStatusResponse>(url, {
+  const result = await requestJson<UpdatesStatusResponse>(url, {
     signal,
     defaultErrorMessage: __('Could not load official updates.'),
   });
+  if (!hasInventory(result)) {
+    return { ...result, packages: [], policy_guard: null, policy: { ...result.policy, auto_update_packages: [] } };
+  }
+  return result;
 }
 
 export async function getUpdatesSummary(signal?: AbortSignal): Promise<UpdatesSummaryResponse> {
-  return requestJson<UpdatesSummaryResponse>('/api/admin/updates/summary', {
+  const result = await requestJson<UpdatesSummaryResponse>('/api/admin/updates/summary', {
     signal,
     defaultErrorMessage: __('Could not load update summary.'),
   });
+  return hasInventory(result) ? result : { ...result, package_updates_count: 0, rollback_available_count: 0 };
 }
 
 export async function saveUpdatesPolicy(
   policy: UpdatesPolicyV1,
   csrfToken: string,
+  policy_guard: UpdatesStatusResponse['policy_guard'],
 ): Promise<UpdatesPolicyV1> {
   return requestJson<UpdatesPolicyV1>('/api/admin/updates/policy', {
     method: 'PUT',
     csrfToken,
     contentType: 'application/json',
-    body: JSON.stringify(policy),
+    body: JSON.stringify({ ...policy, policy_guard }),
     defaultErrorMessage: __('Could not save update policy.'),
   });
 }

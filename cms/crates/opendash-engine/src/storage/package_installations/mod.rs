@@ -214,6 +214,12 @@ pub async fn save_in_tx_with_options(
     let next = current
         .checked_add(1)
         .ok_or_else(|| ApiError::conflict("Package generation exhausted"))?;
+    if previous
+        .as_ref()
+        .is_none_or(|p| p.availability == "removed")
+    {
+        super::updates::forget_package(conn, &draft.kind, &draft.package_id).await?;
+    }
     let collision: Option<String> = sqlx::query_scalar("SELECT package_id FROM installed_packages WHERE kind=? AND lower(folder_slug)=lower(?) AND package_id!=?").bind(&draft.kind).bind(&draft.folder_slug).bind(&draft.package_id).fetch_optional(&mut *conn).await?;
     if collision.is_some() {
         return Err(ApiError::conflict("Package folder identity conflict"));
@@ -239,6 +245,7 @@ pub async fn remove_in_tx(
         .checked_add(1)
         .ok_or_else(|| ApiError::conflict("Package generation exhausted"))?;
     let done=sqlx::query("UPDATE installed_packages SET folder_slug=NULL,manifest_json='{}',file_digests_json='{}',blocks_json='{}',content_digest=NULL,availability='removed',install_generation=?,last_transaction_id=?,updated_at=datetime('now') WHERE kind=? AND package_id=? AND install_generation=?").bind(next).bind(tx_id).bind(kind).bind(id).bind(expected).execute(&mut *conn).await?;
+    super::updates::forget_package(conn, kind, id).await?;
     if done.rows_affected() != 1 {
         return Err(ApiError::precondition_failed("Package generation changed"));
     }

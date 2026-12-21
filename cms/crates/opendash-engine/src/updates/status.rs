@@ -1,18 +1,11 @@
 //! Status and zero-I/O summary builders for Official OpenDash Update Center (`UpdatesV1`).
 
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    path::PathBuf,
+use opendash_core::updates::{
+    OfficialPackageKind, OfficialPackageReleaseV1, cms_satisfies_min_version_strict,
+    format_policy_package_key, is_auto_update_eligible, requires_major_upgrade_confirm,
+    upgrade_commands_for_version,
 };
-
-use opendash_core::{
-    package_storage::valid_package_slug,
-    updates::{
-        OfficialPackageKind, OfficialPackageReleaseV1, cms_satisfies_min_version_strict,
-        format_policy_package_key, is_auto_update_eligible, requires_major_upgrade_confirm,
-        upgrade_commands_for_version,
-    },
-};
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::{
     CachedFeedSnapshot, detect_deployment_channel,
@@ -26,14 +19,7 @@ use super::{
     },
 };
 use crate::{
-    builtin_themes::is_builtin_theme_id,
-    state::AppState,
-    storage::{
-        package_installations::InstalledPackage,
-        plugin::scan_folder_plugins,
-        theme::scan_folder_themes,
-        updates::{load_updates_policy, load_updates_state},
-    },
+    builtin_themes::is_builtin_theme_id, state::AppState, storage::updates::load_updates_state,
 };
 
 pub async fn build_updates_status(
@@ -41,7 +27,21 @@ pub async fn build_updates_status(
     feed_snapshot: Option<CachedFeedSnapshot>,
     degraded_error: Option<String>,
 ) -> Result<UpdatesStatusResponse, UpdatesActionError> {
-    let policy = load_updates_policy(&state.db).await?;
+    let _gate = crate::package_fs::gate().read().await;
+    let mut tx = state.db.begin().await?;
+    let inventory = super::inventory::read(state, &mut tx).await.ok();
+    drop(tx);
+    let inventory_warning = inventory.as_ref().is_some_and(|i| i.invalid);
+    let inventory_status = if inventory.is_some() {
+        "ready"
+    } else {
+        "unavailable"
+    };
+    let policy_guard = inventory.as_ref().map(|i| i.guard.clone());
+    let policy = policy_guard
+        .as_ref()
+        .map(|g| g.policy.clone())
+        .unwrap_or_default();
     let stored_state = load_updates_state(&state.db).await?;
     let current_cms = env!("CARGO_PKG_VERSION").to_owned();
     let channel = detect_deployment_channel(&state.runtime_config);
@@ -73,48 +73,14 @@ pub async fn build_updates_status(
     let cmd_version = latest_core.as_deref().unwrap_or(&current_cms);
     let upgrade_commands = upgrade_commands_for_version(cmd_version);
 
-    let mut registered: BTreeMap<(OfficialPackageKind, String), InstalledPackage> = BTreeMap::new();
-    let mut folder_only: BTreeMap<
-        (OfficialPackageKind, String),
-        (String, String, Option<String>, PathBuf),
-    > = BTreeMap::new();
     let paths = state.coordinator.paths();
-    let themes_root = paths.themes_dir();
-    let plugins_root = paths.plugins_dir();
-
-    for p in crate::storage::package_installations::list(&state.db, "theme").await? {
-        registered.insert((OfficialPackageKind::Theme, p.package_id.clone()), p);
-    }
-    for p in crate::storage::package_installations::list(&state.db, "plugin").await? {
-        registered.insert((OfficialPackageKind::Plugin, p.package_id.clone()), p);
-    }
-    for t in scan_folder_themes(&themes_root) {
-        let key = (OfficialPackageKind::Theme, t.theme_id.clone());
-        if !registered.contains_key(&key) && t.manifest.is_some() {
-            let name = t
-                .manifest
-                .as_ref()
-                .map_or_else(|| t.theme_id.clone(), |m| m.name.clone());
-            folder_only.insert(
-                key,
-                (
-                    t.slug.clone(),
-                    name,
-                    Some(t.display_version),
-                    themes_root.join(&t.slug),
-                ),
-            );
+    let feed_status = match &feed_snapshot {
+        None => "unavailable",
+        Some(s) if s.stale || degraded_error.is_some() || stored_state.last_error.is_some() => {
+            "stale"
         }
-    }
-    for p in scan_folder_plugins(&plugins_root) {
-        if let Some(m) = p.manifest {
-            let key = (OfficialPackageKind::Plugin, m.id.clone());
-            if !registered.contains_key(&key) {
-                folder_only.insert(key, (p.slug, m.name, Some(m.version), p.dir));
-            }
-        }
-    }
-
+        _ => "fresh",
+    };
     let mut feed_map: BTreeMap<(OfficialPackageKind, String), OfficialPackageReleaseV1> =
         BTreeMap::new();
     if let Some(ref snap) = feed_snapshot {
@@ -123,34 +89,20 @@ pub async fn build_updates_status(
         }
     }
 
-    let mut all_keys: BTreeSet<(OfficialPackageKind, String)> = BTreeSet::new();
-    all_keys.extend(registered.keys().cloned());
-    all_keys.extend(folder_only.keys().cloned());
-    all_keys.extend(feed_map.keys().cloned());
-
-    let mut items = Vec::with_capacity(all_keys.len());
-    for (kind, package_id) in all_keys {
-        let reg = registered.get(&(kind, package_id.clone()));
-        let fold = folder_only.get(&(kind, package_id.clone()));
-        let rel = feed_map.get(&(kind, package_id.clone()));
-        if reg.is_none() && fold.is_none() && rel.is_none() {
-            continue;
-        }
+    let mut items = Vec::new();
+    for (kind, p) in inventory.into_iter().flat_map(|i| i.packages) {
+        let package_id = p.package_id.clone();
+        let reg = Some(&p);
         let managed_by_core =
             kind == OfficialPackageKind::Theme && is_builtin_theme_id(&package_id);
-        let folder_slug = reg
-            .and_then(|r| r.folder_slug.clone())
-            .or_else(|| fold.map(|f| f.0.clone()))
-            .or_else(|| {
-                rel.map(|r| r.slug.clone())
-                    .filter(|s| valid_package_slug(s))
-            });
+        let rel = feed_map
+            .get(&(kind, package_id.clone()))
+            .filter(|_| !managed_by_core);
+        let folder_slug = p.folder_slug.clone();
         let folder_path = folder_slug
             .as_deref()
             .map(|slug| resolve_package_folder_root(paths, kind).join(slug));
-        let installed_version = reg
-            .map(|r| r.display_version.clone())
-            .or_else(|| fold.and_then(|f| f.2.clone()));
+        let installed_version = Some(p.display_version.clone());
         let name = rel
             .map(|r| r.name.clone())
             .or_else(|| {
@@ -160,23 +112,12 @@ pub async fn build_updates_status(
                         .and_then(|v| v.get("name").and_then(|s| s.as_str()).map(str::to_owned))
                 })
             })
-            .or_else(|| fold.map(|f| f.1.clone()))
             .unwrap_or_else(|| package_id.clone());
-        let source_origin = reg
-            .map(|r| r.source_origin.clone())
-            .or_else(|| fold.map(|_| "folder".to_owned()))
-            .unwrap_or_else(|| "available".to_owned());
-        let install_generation = reg.map_or(0, |r| r.install_generation);
+        let source_origin = p.source_origin.clone();
+        let install_generation = p.install_generation;
         let latest_version = rel.map(|r| r.version.clone());
-        let update_available = !managed_by_core
-            && match (&installed_version, &latest_version) {
-                (Some(cur), Some(lat)) => opendash_core::updates::SemverVersion::parse(lat)
-                    .ok()
-                    .zip(opendash_core::updates::SemverVersion::parse(cur).ok())
-                    .is_some_and(|(l, c)| l > c),
-                (None, Some(_)) => true,
-                _ => false,
-            };
+        let update_available =
+            rel.is_some_and(|r| super::inventory::newer(&r.version, &p.display_version));
         let compatible_with_cms = rel.is_none_or(|r| {
             cms_satisfies_min_version_strict(&current_cms, r.min_cms_version.as_deref())
                 .unwrap_or(false)
@@ -210,9 +151,8 @@ pub async fn build_updates_status(
                 _ => false,
             };
 
-        let rb = read_rollback_snapshot(paths, kind, &package_id).filter(|s| {
-            s.rollback_available && s.target_version == installed_version.as_deref().unwrap_or("")
-        });
+        let rb = read_rollback_snapshot(paths, kind, &package_id)
+            .filter(|s| !managed_by_core && super::inventory::matches_snapshot(s, &p));
         let plugin_db_schema_changed = if kind == OfficialPackageKind::Plugin
             && let Some(ref snap) = rb
             && let Some(ref old_fp) = snap.plugin_db_schema_fingerprint
@@ -228,6 +168,12 @@ pub async fn build_updates_status(
         };
 
         items.push(PackageUpdateItemDto {
+            is_active: crate::storage::updates::is_package_active_or_enabled(
+                &state.db,
+                kind,
+                &package_id,
+            )
+            .await?,
             kind,
             package_id: package_id.clone(),
             folder_slug,
@@ -247,7 +193,7 @@ pub async fn build_updates_status(
             local_modified,
             modified_files,
             permission_changes: PermissionDiffDto::default(),
-            security_advisory: rel.is_some_and(|r| r.security_advisory),
+            security_advisory: update_available && rel.is_some_and(|r| r.security_advisory),
             changelog_summary: rel.and_then(|r| r.changelog_summary.clone()),
             release_url: rel.and_then(|r| r.release_url.clone()),
             content_digest: rel.map(|r| r.content_digest.clone()),
@@ -258,6 +204,10 @@ pub async fn build_updates_status(
     }
 
     Ok(UpdatesStatusResponse {
+        policy_guard,
+        inventory_warning,
+        inventory_status,
+        feed_status,
         policy,
         state: UpdatesStateView {
             last_verified_sequence: stored_state.last_verified_sequence,
@@ -304,10 +254,18 @@ pub async fn build_updates_summary(
         .filter(|p| p.rollback_available)
         .count();
     Ok(UpdatesSummaryResponse {
-        core_update_available: status.core_notice.update_available,
+        inventory_status: status.inventory_status,
+        feed_status: status.feed_status,
+        core_update_available: status.feed_status == "fresh" && status.core_notice.update_available,
         core_latest_version: status.core_notice.latest_version,
-        core_security_advisory: status.core_notice.security_advisory,
-        package_updates_count,
+        core_security_advisory: status.feed_status == "fresh"
+            && status.core_notice.update_available
+            && status.core_notice.security_advisory,
+        package_updates_count: if status.feed_status == "fresh" {
+            package_updates_count
+        } else {
+            0
+        },
         rollback_available_count,
         safe_mode: status.safe_mode,
         updates_disabled: status.updates_disabled,
