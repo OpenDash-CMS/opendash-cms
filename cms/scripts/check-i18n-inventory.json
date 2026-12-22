@@ -723,6 +723,14 @@
       "producer": "cms/admin/src/i18n/tinyMceMessages.json#/messages"
     },
     {
+      "id": "b4dcf148a57a80cb0572f903",
+      "disposition": "technical",
+      "reason": "Single O is an aria-hidden logo glyph, not readable UI copy.",
+      "consumer": "cms/admin/src/auth/SessionBoot.tsx:38",
+      "kind": "jsx-text",
+      "source": "O"
+    },
+    {
       "id": "30f77938b1f08d8953af521b",
       "disposition": "technical",
       "reason": "Single O is an aria-hidden logo glyph, not readable UI copy.",

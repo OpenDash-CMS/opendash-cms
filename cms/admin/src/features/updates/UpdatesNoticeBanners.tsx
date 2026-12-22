@@ -10,32 +10,43 @@ import {
 import { AdminAlert, AdminBadge } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 
-// Limit sharing to requests in flight. Invalidations immediately detach old consumers.
-let summaryRequest: Promise<UpdatesSummaryResponse> | undefined;
-let statusRequest: Promise<UpdatesStatusResponse> | undefined;
-function summary() {
-  if (!summaryRequest) {
-    const current = getUpdatesSummary().finally(() => {
-      if (current === summaryRequest) summaryRequest = undefined;
-    });
-    summaryRequest = current;
-  }
-  return summaryRequest;
+// Each batch belongs to one admin session. An aborted batch stays paused during logout.
+class NoticeRequests {
+  readonly controller = new AbortController();
+  summary?: Promise<UpdatesSummaryResponse>;
+  status?: Promise<UpdatesStatusResponse>;
 }
-function status() {
-  if (!statusRequest) {
-    const current = getUpdatesStatus().finally(() => {
-      if (current === statusRequest) statusRequest = undefined;
-    });
-    statusRequest = current;
-  }
-  return statusRequest;
+
+let requests: NoticeRequests | undefined;
+
+// Layout setup precedes the passive effects of Dashboard and package hints.
+export function startUpdateNotices() {
+  requests = new NoticeRequests();
+  return () => {
+    requests?.controller.abort();
+    requests = undefined;
+  };
 }
-export function invalidateUpdatesSummaryCache() {
-  summaryRequest = undefined;
-  statusRequest = undefined;
+
+function refreshNotices() {
+  requests = new NoticeRequests();
   window.dispatchEvent(new Event('od:updates-summary'));
 }
+
+export function pauseUpdateNotices() {
+  const pending = requests;
+  pending?.controller.abort();
+  return () => {
+    if (pending && pending === requests) refreshNotices();
+  };
+}
+
+export function invalidateUpdatesSummaryCache() {
+  if (!requests || requests.controller.signal.aborted) return;
+  requests.controller.abort();
+  refreshNotices();
+}
+
 export function useUpdateSummary(enabled: boolean, scope: string) {
   const [state, set] = useState<{ scope: string; result: UpdatesSummaryResponse }>();
   useEffect(() => {
@@ -47,9 +58,13 @@ export function useUpdateSummary(enabled: boolean, scope: string) {
     function load() {
       const id = ++token;
       set(undefined);
-      void summary()
+      const batch = requests;
+      if (!batch || batch.controller.signal.aborted) return;
+      const { signal } = batch.controller;
+      batch.summary ??= getUpdatesSummary(signal).finally(() => { batch.summary = undefined; });
+      void batch.summary
         .then((result) => {
-          if (token === id) set({ scope, result });
+          if (!signal.aborted && token === id) set({ scope, result });
         })
         .catch(() => {});
     }
@@ -107,10 +122,14 @@ export const PackageUpdateNoticePill: React.FC<{
   useEffect(() => {
     let alive = true;
     setNextVersion(null);
+    const batch = requests;
+    if (!batch || batch.controller.signal.aborted) return;
+    const { signal } = batch.controller;
     if (info?.feed_status === 'fresh' && info.package_updates_count > 0) {
-      void status()
+      batch.status ??= getUpdatesStatus(false, signal).finally(() => { batch.status = undefined; });
+      void batch.status
         .then((data) => {
-          if (!alive || data.feed_status !== 'fresh') return;
+          if (!alive || signal.aborted || data.feed_status !== 'fresh') return;
           const item = data.packages.find(
             (p) => p.kind === kind && p.package_id === packageId && p.update_available && !p.managed_by_core,
           );

@@ -1,4 +1,4 @@
-import { useUpdateSummary,invalidateUpdatesSummaryCache } from '../features/updates/UpdatesNoticeBanners.tsx';
+import { useUpdateSummary, invalidateUpdatesSummaryCache, startUpdateNotices } from '../features/updates/UpdatesNoticeBanners.tsx';
 import { updateCount } from '../api/updates.ts';
 import { metadataLabel } from '../i18n/metadata.ts';
 import {
@@ -7,7 +7,7 @@ import {
   getSiteContextSnapshot,
   subscribeSiteContext,
 } from '../api/dashboard.ts';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { useI18n } from '../i18n/index.tsx';
 import type { AuthUser } from '../types.ts';
 import type { OwnedContentTypeWithSettings } from '../api/content.ts';
@@ -77,14 +77,18 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isAdmin = user?.role === 'admin';
-  const summary = useUpdateSummary(isAdmin && !totpSetupRequired, String(user?.id) + route.rawHash);
+  const noticesEnabled = isAdmin && !totpSetupRequired;
+  useLayoutEffect(() => {
+    if (noticesEnabled) return startUpdateNotices();
+  }, [noticesEnabled, user?.id]);
+  const summary = useUpdateSummary(noticesEnabled, String(user?.id) + route.rawHash);
   const updateBadge = summary ? updateCount(summary) : 0;
   useEffect(() => {
-    invalidateUpdatesSummaryCache();
+    if (!noticesEnabled) return;
     const reset = () => invalidateUpdatesSummaryCache();
     let channel: BroadcastChannel | undefined;
     try {
-      if (isAdmin && typeof BroadcastChannel !== 'undefined') channel = new BroadcastChannel('od:inventory');
+      if (typeof BroadcastChannel !== 'undefined') channel = new BroadcastChannel('od:inventory');
     } catch {
       // Focus and same-tab refresh remain available.
     }
@@ -96,7 +100,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
       window.removeEventListener('od:inventory', reset);
       window.removeEventListener('focus', reset);
     };
-  }, [user?.id]);
+  }, [noticesEnabled, user?.id]);
   const menuTree = buildMenuTree(cptTypes, isAdmin, cptTaxonomies, optionsPages, pluginPages, Boolean(user?.hub_mode_enabled), commerceEnabled);
   const visibleMenu = totpSetupRequired ? [] : menuTree.filter(item => !item.adminOnly || isAdmin);
   const activeOptionsPageMeta = route.view === 'options-page' && route.typeKey
