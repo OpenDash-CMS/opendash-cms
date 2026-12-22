@@ -77,16 +77,21 @@ def inventory_edges(page, base):
     url = base + P + "/media-info"
     page.route(base + "/inventory", lambda route: route.fulfill(content_type="text/html", body=html))
     page.route(url, lambda route: route.fulfill(json=info))
+    downloads = []
+    page.on("request", lambda r: downloads.append(r.url) if "/uploads/sample" in r.url else None)
+    page.route("**/guest-status?*", lambda route: route.fulfill(status=503, json={}), times=1)
     inspect("inventory")
     expect(page.locator("h3").filter(has_text="100/101")).to_be_visible()
     page.get_by_role("button", name="View files").click()
     expect(page.locator("details").filter(has_text="sample2.jpg")).to_have_count(33)
     expect(page.locator("details").filter(has_text=re.compile(r"sample[01].jpg"))).to_have_count(0)
-    expect(page.get_by_test_id("guest-snapshot")).to_be_visible()
+    expect(page.get_by_test_id("guest-snapshot")).to_contain_text("Unavailable")
+    assert not downloads, downloads
     expect(page.get_by_text("WEBP · 768 px").first).to_be_visible()
     page.get_by_label("Filter media").select_option("unknown")
     expect(page.locator("details").filter(has_text="clip.mp4")).to_have_count(1)
     assert not page.evaluate("window.executed")
+    assert not downloads, downloads
     page.unroute(url)
     page.route(url, lambda route: route.fulfill(status=503, json={}))
     inspect("inventory")
@@ -98,6 +103,30 @@ def inventory_edges(page, base):
         inspect(name)
         expect(page.get_by_text("Could not read this page.", exact=False)).to_be_visible()
     print("PASS keyboard, 100/101, 300 KB boundaries, inert script, metadata failure, 2 MiB cap, redirect")
+
+
+def cache_states(page, base):
+    url = base + P + "/v11/cache"
+    snapshot = page.request.get(url).json()
+    assert snapshot["settings"]["enabled"]
+    runtime = snapshot["runtime"]
+    for state, reason, label in [
+        ("inactive", "unsupported_theme", "original OpenDash Starter"),
+        ("inactive", "extension", "Check extension compatibility"),
+        ("inactive", "commerce", "Leave caching off"),
+        ("warming_up", None, "first eligible guest"),
+        ("limited", "capacity", "exceeded cache limits"),
+    ]:
+        view = dict(snapshot, runtime=dict(runtime, state=state, eligible_hits=0,
+                    eligible_misses=0, reasons=[reason] if reason else []))
+        page.route(url, lambda route: route.fulfill(json=view), times=1)
+        page.get_by_role("button", name="Refresh", exact=True).first.click()
+        expect(page.get_by_test_id("performance")).to_contain_text(label)
+        if state == "inactive":
+            expect(page.get_by_role("button", name="Warm now")).to_be_disabled()
+    page.get_by_role("button", name="Open Diagnostics").click()
+    expect(page.locator("#perf-diagnostics")).to_have_attribute("aria-selected", "true")
+    print("PASS runtime state, blocked warmup and Check page", flush=True)
 
 
 def admin(browser, api, password):
@@ -139,6 +168,8 @@ def admin(browser, api, password):
                         expect(page.get_by_role("switch", name="Defer video posters")).to_be_checked()
                     elif tab == "cache":
                         expect(page.get_by_role("button", name="Warm now")).to_be_enabled()
+                        if width == 1440:
+                            cache_states(page, api.base)
                     else:
                         page.get_by_label("Page URL", exact=True).fill(api.base + "/media-case")
                         page.get_by_role("button", name="Analyze page").click()
