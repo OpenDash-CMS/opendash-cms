@@ -269,6 +269,16 @@ pub fn build_router_with_telemetry(
             )),
         )
         .route(
+"/api/admin/settings/performance/media-info",
+ post(crate::routes::settings::media_info::batch)
+ .layer(DefaultBodyLimit::max(32768))
+ .layer(axum::middleware::map_response(crate::routes::settings::media_performance::private)),
+ ).route(
+"/api/admin/settings/performance/studio-target",
+ post(crate::routes::settings::media_info::resolve)
+ .layer(DefaultBodyLimit::max(32768))
+ .layer(axum::middleware::map_response(crate::routes::settings::media_performance::private)),
+ ).route(
 "/api/admin/settings/performance/guest-status",
  get(crate::routes::settings::guest_status::get)
  .layer(axum::middleware::map_response(crate::routes::settings::media_performance::private)),

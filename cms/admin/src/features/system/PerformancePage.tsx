@@ -153,7 +153,7 @@ export function PerformancePage({
         {tab === 'cache' ? (
           <CachePanel {...props} dirty={notify} />
         ) : tab === 'diagnostics' ? (
-          <PerformanceDiagnostics key={props.scope} onError={props.onError} dirty={keys.some(has)} />
+          <PerformanceDiagnostics csrf={props.csrf} key={props.scope} onError={props.onError} dirty={keys.some(has)} />
         ) : (
           <MediaPerformance {...props} key={tab} tab={tab === 'images' ? 'images' : 'videos'} dirty={notify} />
         )}

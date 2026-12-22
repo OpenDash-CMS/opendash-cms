@@ -16,12 +16,31 @@ pub struct Context {
     archive: Cell<Option<i64>>,
     poster: Cell<bool>,
     below: RefCell<Vec<String>>,
+    revision: Cell<Option<i64>>,
     pub taken: Cell<bool>,
     pub reserved: Cell<bool>,
     pub candidate: RefCell<String>,
     pub first: RefCell<String>,
 }
 tokio::task_local! {pub static POLICY:Context;}
+pub fn in_entry<T>(version: i64, render: impl FnOnce() -> T) -> T {
+    let previous = POLICY.try_with(|c| c.revision.replace(Some(version))).ok();
+    let result = render();
+    if let Some(old) = previous {
+        POLICY.with(|c| c.revision.set(old));
+    }
+    result
+}
+pub fn annotate_image(html: String, preview: bool) -> String {
+    if !preview && let Ok(Some(version)) = POLICY.try_with(|c| c.revision.get()) {
+        return html.replacen(
+            "<img ",
+            &format!(r#"<img data-od-role="image" data-od-revision="{version}" "#),
+            1,
+        );
+    }
+    html
+}
 pub fn images(preview: bool) -> Option<Images> {
     if preview {
         return None;

@@ -1,0 +1,58 @@
+"""Compare V1 and V1.1 with identical public pages. Never uses a live site."""
+import argparse
+import json
+import secrets
+import tempfile
+from pathlib import Path
+from urllib.request import urlopen
+
+from playwright.sync_api import sync_playwright
+from full_page_cache_benchmark import clear, free_port, server, setup
+from media_performance_benchmark import activate, fixture, sample, THEMES
+
+
+def configure(api):
+    path = "/api/admin/settings/performance/v11/videos"
+    current = api.json("GET", path)
+    api.update(path, {"change": current["settings"], "options": {"poster": True}})
+
+
+def measure(browser, api, version, out, runs):
+    for theme in THEMES:
+        activate(api, theme)
+        for width in (1440, 390):
+            for path in ("/media-case", "/"):
+                for run in range(runs):
+                    clear(api)
+                    for mode in ("cold", "warm"):
+                        row = sample(browser, api, width, run + 1, path, settle_ms=1800)
+                        row.update(theme=theme, version=version, mode=mode, path=path)
+                        print(json.dumps(row), file=out, flush=True)
+                print(version, theme, width, path, flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    for key in ("before", "after", "package", "output"):
+        parser.add_argument("--" + key, type=Path, required=True)
+    parser.add_argument("--runs", type=int, default=5)
+    args = parser.parse_args()
+    password = secrets.token_hex(20) + "Aa1!"
+    port = free_port()
+    with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw, args.output.open("w") as out:
+        site = Path(tmp).resolve()
+        browser = pw.chromium.launch(channel="chrome", headless=True)
+        for version in ("before", "after"):
+            with server(getattr(args, version).resolve(), site, port, True, updates_disabled=True) as (api, _):
+                if version == "before":
+                    setup(api, password)
+                    fixture(api, args.package)
+                else:
+                    api.login("admin", password)
+                    configure(api)
+                measure(browser, api, version, out, args.runs)
+        browser.close()
+
+
+if __name__ == "__main__":
+    main()

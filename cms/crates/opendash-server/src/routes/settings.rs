@@ -594,4 +594,5 @@ mod tests {
     }
 }
 pub(crate) mod guest_status;
+pub(crate) mod media_info;
 pub(crate) mod performance_v11;

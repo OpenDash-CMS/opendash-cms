@@ -341,4 +341,5 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 }
+pub mod media_inventory;
 pub(crate) mod v1_migration;

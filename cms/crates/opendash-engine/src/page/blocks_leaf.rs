@@ -138,6 +138,7 @@ fn render_image(
         fetchpriority,
         Some(node),
     );
+    let img_html = crate::media_policy::annotate_image(img_html, is_preview);
     let media_html = match link_props(&node.props, "link") {
         Some((url, _, new_tab, nofollow)) => {
             let target = if new_tab { " target=\"_blank\"" } else { "" };

@@ -1,3 +1,4 @@
+import { imageSelection } from '../api/performanceMedia.ts';
 import { useDiscardToast } from '../features/revisions/useDiscardToast.tsx';
 import { FieldUiSession, IncompleteFields } from '../fields/fieldUiState.ts';
 import { prepareFields, saveAfterComposition } from '../fields/usePendingInput.ts';
@@ -517,7 +518,7 @@ export const StudioWorkspace: React.FC<Props> = ({
       listPatterns(),
       builderApi.getBlockSchemas(),
     ])
-      .then(([builderRes, entryRes, patSettled, schemasRes]) => {
+      .then(async ([builderRes, entryRes, patSettled, schemasRes]) => {
         if (!alive || seq !== loadSeqRef.current || authorityRef.current !== reqAuthority) return;
         if (builderRes.status === 'rejected' && isTrashedConflict(builderRes.reason)) {
           setEntryTrashedBlocked(true);
@@ -544,16 +545,20 @@ export const StudioWorkspace: React.FC<Props> = ({
         if (schemasRes.status === 'rejected') throw schemasRes.reason;
         const serverDoc = entryTypeKey === 'pattern' ? opened.document ?? EMPTY_DOCUMENT
           : prepareBodyForStudio(typeof entryRec.values.body === 'string' ? entryRec.values.body : '', schemasRes.value);
+        const requestedImage = await imageSelection(`#/studio/entry/${entryTypeKey}/${entryId}`, opened.version, csrfToken, retainingEntryDraft);
+        if (!alive || seq !== loadSeqRef.current || authorityRef.current !== reqAuthority) return;
+        const selectedImage = requestedImage && visibleNodesInTree(serverDoc).find(n => n.node.id === requestedImage && n.node.block_id === 'core/image');
         setEntrySavedDoc(serverDoc);
         setEntryHadExistingDoc(opened.document !== null);
         if (!retainingEntryDraft) {
           setEntryVersion(opened.version);
           setEntryDoc(serverDoc);
-          setEntrySelectedNodeId(visibleNodesInTree(serverDoc)[0]?.node.id ?? null);
+          setEntrySelectedNodeId((selectedImage && selectedImage.node.id) || visibleNodesInTree(serverDoc)[0]?.node.id || null);
           resetHistory();
           setConflict(false);
           setEntryHasRetainedDraft(false);
-          setStatus(__("Editing {{title}}.", { title: entryRec.title }));
+          if(requestedImage !== undefined && !selectedImage) setStatus(__('The image changed. Review the latest page before editing.'), true);
+          else setStatus(__("Editing {{title}}.", { title: entryRec.title }));
         } else {
           setConflict(entryVersion !== opened.version);
           setEntryHasRetainedDraft(true);

@@ -132,11 +132,11 @@ new PerformanceObserver(list=>{for(const e of list.getEntries()){
  if(start<0||e.startTime-last>1000||e.startTime-start>5000){start=e.startTime;total=0}
  last=e.startTime;total+=e.value;metrics.cls=Math.max(metrics.cls,total)
 }}).observe({type:'layout-shift',buffered:true});
-new PerformanceObserver(list=>{for(const e of list.getEntries())metrics.lcp=e.startTime}).observe({type:'largest-contentful-paint',buffered:true})
+new PerformanceObserver(list=>{for(const e of list.getEntries()){metrics.lcp=e.startTime;metrics.element=e.element?.tagName||null}}).observe({type:'largest-contentful-paint',buffered:true})
 """
 
 
-def sample(browser, api, width, run, path="/media-case"):
+def sample(browser, api, width, run, path="/media-case", settle_ms=5000):
     import base64
 
     ctx = browser.new_context(
@@ -148,6 +148,7 @@ def sample(browser, api, width, run, path="/media-case"):
         page.add_init_script(OBSERVE)
         session = ctx.new_cdp_session(page)
         session.send("Network.enable")
+        session.send("Performance.enable")
         session.send(
             "Network.emulateNetworkConditions",
             dict(
@@ -186,11 +187,12 @@ def sample(browser, api, width, run, path="/media-case"):
         old = stats(api)
         response = page.goto(api.base + path, wait_until="commit")
         assert response.status == 200
-        page.wait_for_timeout(max(0, 5000 - page.evaluate("performance.now()")))
+        page.wait_for_timeout(max(0, settle_ms - page.evaluate("performance.now()")))
         result = page.evaluate("""()=>({...metrics,ttfb:performance.getEntriesByType('navigation')[0].responseStart,
         hero:document.querySelector('img[alt="Bench 0"]')?.getAttribute('loading'),players:document.querySelectorAll('[data-od-player]').length,
         videos:document.querySelectorAll('video').length,bg:!!document.querySelector('video[data-od-bg-policy][src]')})""")
         result.update(
+            cpu=next(m["value"] for m in session.send("Performance.getMetrics")["metrics"] if m["name"]=="TaskDuration"),
             run=run,
             width=width,
             encoded=sum(sizes.values()),
