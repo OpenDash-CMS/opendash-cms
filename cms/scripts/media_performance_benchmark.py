@@ -296,6 +296,52 @@ def check_invalidation(api, package):
     print("PASS Starter MISS HIT save MISS HIT", flush=True)
 
 
+def check_guards(browser, api):
+    url = api.base + "/media-case"
+    key = "/api/admin/settings/performance/media/videos"
+    original = api.json("GET", key)["settings"]
+    try:
+        api.update(key, dict(original, mobile=True))
+        for mode in ["mobile", "reduced", "no-js", "no-observer"]:
+            ctx = browser.new_context(
+                viewport={"width": 390 if mode == "mobile" else 1440, "height": 844},
+                java_script_enabled=mode != "no-js",
+                reduced_motion="reduce" if mode == "reduced" else "no-preference",
+            )
+            try:
+                page = ctx.new_page()
+                page.route("https://**", lambda r: r.abort())
+                if mode == "no-observer":
+                    page.add_init_script("window.IntersectionObserver=undefined")
+                page.goto(url, wait_until="networkidle")
+                clip = page.locator("video[controls]").first
+                assert clip.get_attribute("loading") == "lazy" and clip.get_attribute(
+                    "poster"
+                )
+                assert clip.get_attribute("src")
+                clip.scroll_into_view_if_needed()
+                page.wait_for_timeout(700)
+                bg = page.locator("video[data-od-bg-policy]").first
+                assert not bg.get_attribute("src"), mode
+                if mode == "no-js":
+                    assert page.locator('noscript a[href*="vimeo"]').count()
+                if mode == "mobile":
+                    page.set_viewport_size({"width": 1100, "height": 844})
+                    bg.scroll_into_view_if_needed()
+                    page.wait_for_selector(
+                        "video[data-od-bg-policy][src]", state="attached", timeout=5000
+                    )
+                    page.set_viewport_size({"width": 390, "height": 844})
+                    page.wait_for_selector(
+                        "video[data-od-bg-policy][src]", state="detached", timeout=5000
+                    )
+                print("PASS", mode, flush=True)
+            finally:
+                ctx.close()
+    finally:
+        api.update(key, original)
+
+
 def main():
     parser = argparse.ArgumentParser()
     for key in ("before", "after", "package", "output"):
@@ -333,6 +379,7 @@ def main():
         ):
             api.login("admin", password)
             check_invalidation(api, args.package)
+            check_guards(browser, api)
         browser.close()
 
 
