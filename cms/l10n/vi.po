@@ -44432,3 +44432,24 @@ msgstr "Phiên bản không hợp lệ."
 #: performance.generation
 msgid "Generation unavailable."
 msgstr "Không đọc được phiên bản dữ liệu."
+
+msgid "Check extension compatibility before caching public pages."
+msgstr "Kiểm tra tính tương thích của tiện ích trước khi lưu cache trang công khai."
+
+msgid "Leave caching off while the store is active."
+msgstr "Hãy tắt cache khi cửa hàng đang hoạt động."
+
+msgid "The site changed during warmup. Try again after publishing."
+msgstr "Dữ liệu thay đổi khi làm nóng. Thử lại sau khi xuất bản."
+
+msgid "Waiting for the first eligible guest request."
+msgstr "Đang chờ yêu cầu hợp lệ đầu tiên từ khách."
+
+msgid "Waiting for the first cache hit."
+msgstr "Đang chờ lần đầu tiên phục vụ từ cache."
+
+msgid "Check page"
+msgstr "Kiểm tra trang"
+
+msgid "Warmup requires an enabled, eligible site."
+msgstr "Cần bật cache và trang web phải đủ điều kiện để làm nóng."

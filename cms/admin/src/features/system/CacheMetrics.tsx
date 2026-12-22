@@ -1,18 +1,19 @@
+import type { CacheRuntime } from '../../api/performance.ts';
 import { cacheReasons } from './cacheReasons.ts';
 import type { FullPageCacheStats, PageCacheBypass } from '../../api/operations.ts';
 import { useI18n } from '../../i18n/index.tsx';
 
-export function CacheMetrics({ stats: s, limit }: { stats: FullPageCacheStats; limit?: number }) {
+export function CacheMetrics({ stats: s, limit, runtime }: { runtime?: CacheRuntime; stats: FullPageCacheStats; limit?: number }) {
   const { __ } = useI18n();
-  const n = s.hits + s.misses,
+  const hits = runtime?.eligible_hits ?? s.hits, n = hits + (runtime?.eligible_misses ?? s.misses),
     mib = s.payload_bytes / 1048576;
   return (
     <dl className="grid gap-4 border-t border-zinc-200 pt-4 sm:grid-cols-3" data-testid="full-page-cache">
       {[
         {
           title: __('Eligible hit rate'),
-          value: n ? ((100 * s.hits) / n).toFixed(1) + '%' : '—',
-          ratio: n ? s.hits / n : 0,
+          value: n ? ((100 * hits) / n).toFixed(1) + '%' : '—',
+          ratio: n ? hits / n : 0,
         },
         { title: __('Cached pages'), value: s.entries, ratio: s.entries / 256 },
         {
@@ -35,6 +36,7 @@ export function CacheActivity({ stats }: { stats: FullPageCacheStats }) {
   const { __ } = useI18n();
   const eligible = stats.hits + stats.misses;
   const rate = (total: number) => (total ? ((100 * stats.hits) / total).toFixed(1) + '%' : '—');
+  const total = eligible + stats.bypasses;
   const reasons = cacheReasons(__);
   const metrics = [
     [__('Hits across all requests'), rate(eligible + stats.bypasses)],
@@ -46,7 +48,12 @@ export function CacheActivity({ stats }: { stats: FullPageCacheStats }) {
   return (
     <section className="space-y-3 border-t border-zinc-200 pt-4">
       <h2 className="text-base font-semibold">{__('Cache activity')}</h2>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div aria-hidden="true" className="flex h-2 overflow-hidden rounded-full bg-zinc-100">
+        <span className="bg-emerald-600" style={{ flexGrow: stats.hits }} />
+        <span className="bg-amber-500" style={{ flexGrow: stats.misses }} />
+        <span className="bg-zinc-400" style={{ flexGrow: total - eligible }} />
+      </div>
+      <dl className="grid grid-cols-2 gap-3">
         {metrics.map(([label, value]) => (
           <div key={label}>
             <dt className="text-xs text-zinc-600">{label}</dt>

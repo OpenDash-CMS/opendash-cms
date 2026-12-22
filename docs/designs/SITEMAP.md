@@ -11,7 +11,7 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 
 | Design Document | Date | Author | Status | Components | Description |
 | --- | --- | --- | --- | --- | --- |
-| [Performance V1.1.1](performance-v1-1-1.md) | 2026-12-22 | Aster | Draft | Admin, Studio, Engine, Server | Trạng thái Cache, Smart, Diagnostics, retry warm và đo poster. |
+| [Performance V1.1.1](performance-v1-1-1.md) | 2026-12-22 | Aster | Approved | Admin, Studio, Engine, Server | Trạng thái Cache, Smart, Diagnostics, retry warm và đo poster. |
 | [Performance V1.1](performance-v1-1.md) | 2026-12-22 | Aster | [Implemented](../verification/performance-v1-1/README.md) | Admin, Studio, Engine, Server | Ảnh chính, poster, warmup, Admin Bar và Diagnostics. |
 | [Performance V1 — Media](performance-media.md) | 2026-12-22 | Aster | [Implemented](../verification/performance-media/README.md) | Admin, Studio, Core, Engine, Server | Tải ảnh, video, embed và chẩn đoán trang công khai. |
 | [Admin session bootstrap](admin-session-boot.md) | 2026-12-21 | Aster | Implemented | Admin | Chờ xác minh phiên trước khi hiện form đăng nhập. |

@@ -1,9 +1,11 @@
 # Performance V1.1.1 — Trạng thái cache, ảnh nổi bật và Diagnostics
 
-- **Status:** Draft
+- **Status:** Approved
+- **Approved By:** Owner (Thiên Trần)
+- **Approval Evidence:** “Mình duyệt spec Performance V1.1.1 nhé. Bạn triển khai trọn gói cả 5 slice, chạy Tier 1, E2E desktop/mobile, benchmark trước và sau trên cả 3 theme rồi mở PR cho mình nhé.”
 - **Document ID:** performance-v1-1-1
 - **Author:** Aster · feat/performance-v1-1-1 · nền 95ec8f28 · 22/12/2026
-- **Owner direction:** Owner đã duyệt phạm vi năm slice, tách bản vá Gốm Làng Mộc và duyệt prototype Diagnostics, Cache. Spec chờ duyệt riêng.
+- **Owner direction:** Owner đã duyệt phạm vi năm slice, tách bản vá Gốm Làng Mộc và duyệt prototype Diagnostics, Cache. Spec đã được duyệt sau hai vòng Goldfish.
 - **Goldfish Review:** [Hai vòng đã hoàn tất](../verification/performance-v1-1-1/goldfish_review_report.md). Đã tiếp nhận toàn bộ đề xuất, không còn phát hiện mở.
 - **Migration:** Không đổi schema, ABI, phiên bản dependency, mặc định hay cài đặt site.
 - **UX baseline:** SHA-256 của prototype đã duyệt, theo thứ tự index.html, app.js, review.css, v11.css

@@ -17,3 +17,13 @@ export function cacheReasons(__: ReturnType<typeof useI18n>['__']) {
   };
   return reasons;
 }
+
+export function detailLabel(__: ReturnType<typeof useI18n>['__'], detail?: string) {
+  switch (detail) {
+    case 'unsupported_theme': return __('This version supports the original OpenDash Starter theme only.');
+    case 'extension': return __('Check extension compatibility before caching public pages.');
+    case 'commerce': return __('Leave caching off while the store is active.');
+    case 'generation_changed': return __('The site changed during warmup. Try again after publishing.');
+    default: return '';
+  }
+}

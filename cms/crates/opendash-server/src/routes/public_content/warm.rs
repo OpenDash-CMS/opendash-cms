@@ -227,12 +227,12 @@ async fn worker(state: AppState, listener: ExpectedListenerOrigin) {
                 Box::pin(render(&state, &listener, path, stamp)),
             )
             .await
-            .unwrap_or(Err(Reason::Timeout));
+            .unwrap_or(Err(Reason::Timeout.into()));
             let label = if path == "/" { "home" } else { "updated" };
             let result = match outcome {
                 Ok(hit) => json!({"target":label,"outcome":if hit{"cached"}else{"created"}}),
-                Err(r) => {
-                    json!({"target":label,"outcome":if matches!(r,Reason::Timeout|Reason::Error){"failed"}else{"skipped"},"reason":r})
+                Err(Failure { reason: r, detail }) => {
+                    json!({"detail":detail,"target":label,"outcome":if matches!(r,Reason::Timeout|Reason::Error){"failed"}else{"skipped"},"reason":r})
                 }
             };
             results.push(result);
@@ -269,14 +269,27 @@ pub fn valid_path(path: &str) -> bool {
             .iter()
             .any(|p| path.to_ascii_lowercase().contains(p))
 }
+#[derive(Debug)]
+pub struct Failure {
+    pub reason: Reason,
+    pub detail: Option<&'static str>,
+}
+impl From<Reason> for Failure {
+    fn from(reason: Reason) -> Self {
+        Self {
+            reason,
+            detail: None,
+        }
+    }
+}
 pub async fn guest_key(
     state: &AppState,
     listener: &ExpectedListenerOrigin,
     path: &str,
-) -> Result<Key, Reason> {
+) -> Result<Key, Failure> {
     use storage::permalinks::PublicRouteTarget;
     if !valid_path(path) {
-        return Err(Reason::Route);
+        return Err(Reason::Route.into());
     }
     let cache = &state.full_page_cache;
     page_cache::mode(state)?;
@@ -290,11 +303,14 @@ pub async fn guest_key(
         .1;
     page_cache::site_check(state, Some(listener))
         .await
-        .map_err(|s| match s {
-            "commerce" => Reason::Commerce,
-            "unsupported_theme" | "extension" => Reason::Extension,
-            "check_failed" => Reason::Error,
-            _ => Reason::Origin,
+        .map_err(|s| Failure {
+            detail: matches!(s, "commerce" | "extension" | "unsupported_theme").then_some(s),
+            reason: match s {
+                "commerce" => Reason::Commerce,
+                "unsupported_theme" | "extension" => Reason::Extension,
+                "check_failed" => Reason::Error,
+                _ => Reason::Origin,
+            },
         })?;
     let scope = storage::page_generation::read_page_scope(&state.db)
         .await
@@ -317,7 +333,7 @@ pub async fn guest_key(
         {
             ReadingPageState::Published(id) => Some(id),
             ReadingPageState::Unconfigured => None,
-            _ => return Err(Reason::Route),
+            _ => return Err(Reason::Route.into()),
         };
         (locale, id, true)
     } else {
@@ -326,7 +342,7 @@ pub async fn guest_key(
             .map_err(|_| Reason::Error)?
             .ok_or(Reason::Route)?;
         if route.redirect || route.canonical_path != path {
-            return Err(Reason::Route);
+            return Err(Reason::Route.into());
         }
         match route.target {
             PublicRouteTarget::Entry {
@@ -334,7 +350,7 @@ pub async fn guest_key(
                 locale,
                 is_home,
             } => (locale, Some(id), is_home),
-            _ => return Err(Reason::Route),
+            _ => return Err(Reason::Route.into()),
         }
     };
     let target = if let Some(id) = id {
@@ -343,7 +359,7 @@ pub async fn guest_key(
             .map_err(|_| Reason::Error)?
             .ok_or(Reason::Route)?;
         if !matches!(e.content_type_key.as_str(), "page" | "post") || e.locale != locale {
-            return Err(Reason::Route);
+            return Err(Reason::Route.into());
         }
         format!("{home}:{}:{id}", e.content_type_key)
     } else {
@@ -365,13 +381,13 @@ async fn render(
     listener: &ExpectedListenerOrigin,
     path: &str,
     stamp: (u64, i64, u64),
-) -> Result<bool, Reason> {
+) -> Result<bool, Failure> {
     let key = guest_key(state, listener, path).await?;
     if (key.epoch, key.generation, key.maintenance) != stamp {
-        return Err(Reason::Dynamic);
+        return Err(Reason::Dynamic.into());
     }
     if *state.coordinator.shutdown_rx().borrow() {
-        return Err(Reason::Dynamic);
+        return Err(Reason::Dynamic.into());
     }
     state.full_page_cache.maintenance(key.maintenance);
     let visit = Visit::warm(state, key.clone());
@@ -426,7 +442,7 @@ async fn render(
         Default::default(),
         async {
             let mut resp = Box::pin(handler).await.map_err(|_| Reason::Error)?;
-            visit.finish(&mut resp).await
+            visit.finish(&mut resp).await.map_err(Failure::from)
         },
     ))
     .await

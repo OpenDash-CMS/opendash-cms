@@ -37,8 +37,10 @@ if (root) {
         signal:controller.signal, credentials:'same-origin', redirect:'error',cache:'no-store',
       });
       if(!response.ok)throw Error();
-      const {state,reason}=await response.json();
-      if(!controller.signal.aborted) status.textContent=(labels[state]||labels.unavailable)+(state==='bypass'?' · '+reason:'');
+      const {state,reason,detail}=await response.json();
+      const hints=vi ? {unsupported_theme:'Chỉ hỗ trợ Starter tích hợp',extension:'Kiểm tra tiện ích',commerce:'Cửa hàng đang bật'}
+        : {unsupported_theme:'Built-in Starter required',extension:'Check extension compatibility',commerce:'Commerce enabled'};
+      if(!controller.signal.aborted) status.textContent=(labels[state]||labels.unavailable)+(state==='bypass'?' · '+(hints[detail]||reason):'');
     } catch {
       if(!controller.signal.aborted)status.textContent=labels.unavailable;
     }

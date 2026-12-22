@@ -44391,3 +44391,24 @@ msgstr ""
 #: performance.generation
 msgid "Generation unavailable."
 msgstr ""
+
+msgid "Check extension compatibility before caching public pages."
+msgstr ""
+
+msgid "Leave caching off while the store is active."
+msgstr ""
+
+msgid "The site changed during warmup. Try again after publishing."
+msgstr ""
+
+msgid "Waiting for the first eligible guest request."
+msgstr ""
+
+msgid "Waiting for the first cache hit."
+msgstr ""
+
+msgid "Check page"
+msgstr ""
+
+msgid "Warmup requires an enabled, eligible site."
+msgstr ""
