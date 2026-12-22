@@ -7,7 +7,7 @@ from pathlib import Path
 import zipfile
 
 from playwright.sync_api import sync_playwright
-from full_page_cache_benchmark import clear, free_port, server, setup
+from full_page_cache_benchmark import clear, free_port, home, server, setup
 from media_performance_benchmark import activate, fixture, sample, THEMES
 
 
@@ -31,9 +31,12 @@ def configure(api):
     api.update(path, {"change": current["settings"], "options": {"poster": True}})
 
 
-def measure(browser, api, version, out, runs):
+def measure(browser, api, version, out, runs, page_id):
     for theme in THEMES:
         activate(api, theme)
+        # This package's index fails the document-envelope check on V1.
+        # Use the same published static homepage on both binaries.
+        home(api, page_id if theme == "gom-lang-moc" else None)
         for width in (1440, 390):
             for path in ("/media-case", "/"):
                 for run in range(runs):
@@ -59,13 +62,13 @@ def main():
         for version in ("before", "after"):
             with server(getattr(args, version).resolve(), site, port, True, updates_disabled=True) as (api, _):
                 if version == "before":
-                    setup(api, password)
+                    page_id = setup(api, password)
                     fixture(api, args.package, "performance.mp4")
                     featured_post(api, args.package)
                 else:
                     api.login("admin", password)
                     configure(api)
-                measure(browser, api, version, out, args.runs)
+                measure(browser, api, version, out, args.runs, page_id)
         browser.close()
 
 
