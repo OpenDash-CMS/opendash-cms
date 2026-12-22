@@ -73,3 +73,10 @@ pub fn picture(mut input:ResponsivePictureInput<'_>,preview:bool,node:Option<&Bl
  let attributes=apply(&mut input,preview,node,deferred);
  opendash_core::media::render_picture_with_delivery(&input,preview,attributes)
 }
+
+pub fn video_attrs(node:Option<&BlockNode>,classes:&str,preview:bool,budget:&mut crate::template_sec::RenderBudget)->Option<&'static str>{
+ let p=videos(preview)?;
+ if excluded(&p.exclude,"video","",classes)||node.is_some_and(|n|skip(n,&p.exclude,"video","od-video")){return None}
+ Some(if matches!(p.preload,crate::storage::settings::media_performance::Preload::None){"preload=\"none\""}
+ else if p.video {budget.needs_blocks_js=true;"preload=\"none\" data-od-near=\"1\""}else{"preload=\"metadata\""})
+}

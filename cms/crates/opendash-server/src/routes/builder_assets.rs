@@ -45,14 +45,14 @@ pub async fn serve_asset(
     RawQuery(raw_query): RawQuery,
 ) -> Response {
     let clean_path = path.trim_start_matches('/');
-    if clean_path == "opendash-blocks.js" {
+    if matches!(clean_path,"opendash-blocks.js"|"opendash-media.js") {
         return Response::builder()
             .status(StatusCode::OK)
             .header(header::CONTENT_TYPE, "text/javascript; charset=utf-8")
             .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
             .header(header::CACHE_CONTROL, "public, max-age=3600")
             .body(axum::body::Body::from(
-                crate::builtin_themes::PUBLIC_BLOCKS_JS,
+                if clean_path=="opendash-media.js"{opendash_engine::builtin_themes::PUBLIC_MEDIA_JS}else{crate::builtin_themes::PUBLIC_BLOCKS_JS},
             ))
             .unwrap_or_else(|_| Response::new(axum::body::Body::empty()));
     }

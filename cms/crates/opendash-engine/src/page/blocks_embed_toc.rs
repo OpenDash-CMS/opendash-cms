@@ -155,7 +155,15 @@ pub(super) fn render_embed(
         ""
     };
 
-    let media_html = if let Some(pid) = poster_id {
+    let policy=crate::media_policy::videos(is_preview).filter(|v|!crate::media_policy::skip(node,&v.exclude,"iframe","od-embed h-full w-full border-0"));
+    let player=safe_url.strip_prefix("https://www.youtube-nocookie.com/embed/").is_some_and(|id|(6..=32).contains(&id.len())&&id.bytes().all(|b|b.is_ascii_alphanumeric()||matches!(b,b'-'|b'_')))
+        ||safe_url.strip_prefix("https://player.vimeo.com/video/").is_some_and(|id|!id.is_empty()&&id.bytes().all(|b|b.is_ascii_digit()));
+    let media_html = if player && policy.as_ref().is_some_and(|v|v.click||poster_id.is_some()){
+        let img=poster_id.map(|pid|super::media_render::render_responsive_image_html(pid,title,"h-full w-full object-cover","100vw",hydration_media,false)).unwrap_or_else(||format!("<span>{}</span>",escape_html(title)));
+        let icon=register_core_icon_in_budget(budget,"play",Some("w-6 h-6")).map_err(ApiError::bad_request)?.unwrap_or_default();
+        budget.needs_blocks_js=true;
+        format!(r#"<button type="button" class="flex h-full w-full items-center justify-center gap-2 bg-od-surface-alt" data-od-player="{}" data-od-embed-title="{}" aria-label="{}: {}">{img}<span class="absolute bottom-4 rounded-full bg-od-contrast p-3 text-od-contrast-text">{icon}</span></button><noscript><a href="{}" rel="noreferrer">{}</a></noscript>"#,escape_html(&safe_url),escape_html(title),escape_html(&l10n.embed_play_label),escape_html(title),escape_html(&safe_url),escape_html(title))
+    }else if let Some(pid) = poster_id {
         let img = super::media_render::render_responsive_image_html(
             pid,
             title,
@@ -190,8 +198,9 @@ pub(super) fn render_embed(
             escape_html(host),
         )
     } else {
+        let lazy=if policy.is_some_and(|v|!v.iframe){""}else{" loading=\"lazy\""};
         let iframe_html = format!(
-            "<iframe src=\"{}\" title=\"{}\" sandbox=\"allow-scripts allow-same-origin allow-presentation allow-popups\" allow=\"autoplay; encrypted-media; picture-in-picture; fullscreen\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen class=\"h-full w-full border-0\"></iframe>",
+            "<iframe src=\"{}\" title=\"{}\" sandbox=\"allow-scripts allow-same-origin allow-presentation allow-popups\" allow=\"autoplay; encrypted-media; picture-in-picture; fullscreen\"{lazy} referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen class=\"h-full w-full border-0\"></iframe>",
             escape_html(&safe_url),
             escape_html(title),
         );

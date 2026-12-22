@@ -81,6 +81,9 @@ pub(super) fn build_background_media_layers(
                 "<video class=\"{video_class} pointer-events-none absolute inset-0 z-0 h-full w-full object-cover\" src=\"{}\" muted loop playsinline preload=\"metadata\" aria-hidden=\"true\"></video>",
                 escape_html(&url),
             )
+        } else if let Some(policy)=crate::media_policy::videos(false).filter(|v|!crate::media_policy::skip(node,&v.exclude,"video",video_class)){
+            budget.needs_blocks_js=true;
+            format!(r#"<video class="{video_class} pointer-events-none absolute inset-0 z-0 h-full w-full object-cover" data-od-src="{}" muted loop playsinline preload="none" aria-hidden="true" data-od-bg-policy="1" data-od-lazy="{}" data-od-mobile="{}" data-od-pause="{}" data-od-motion="{}" data-od-none="{}"></video>"#,escape_html(&url),policy.background,policy.mobile,policy.pause,policy.motion,matches!(policy.preload,crate::storage::settings::media_performance::Preload::None))
         } else {
             budget.needs_blocks_js = true;
             format!(

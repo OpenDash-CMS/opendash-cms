@@ -161,6 +161,7 @@ fn render_image(
 }
 
 fn render_video(
+    budget:&mut RenderBudget,
     node: &BlockNode,
     hydration_media: &BTreeMap<String, crate::storage::fields::HydratedMediaRow>,
     is_preview: bool,
@@ -182,8 +183,9 @@ fn render_video(
         str_prop(&node.props, "radius", "lg"),
         false,
     ));
+    let preload=crate::media_policy::video_attrs(Some(node),&vid_cls.join(" "),is_preview,budget).unwrap_or("preload=\"metadata\"");
     let mut attrs = format!(
-        "src=\"{}\" preload=\"metadata\" playsinline class=\"{}\"",
+        "src=\"{}\" {preload} playsinline class=\"{}\"",
         escape_html(&video_url),
         vid_cls.join(" "),
     );
@@ -261,7 +263,7 @@ pub(super) fn render_native_leaf(
             is_preview,
             native_parent,
         ))),
-        "core/video" => Ok(Some(render_video(node, hydration_media, is_preview))),
+        "core/video" => Ok(Some(render_video(budget,node, hydration_media, is_preview))),
         "core/button" => Ok(Some(render_button(
             node, fields, leaf_opts, is_preview, budget,
         )?)),

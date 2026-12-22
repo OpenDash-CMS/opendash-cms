@@ -17,6 +17,11 @@ fn prefix12_sha256(bytes: &[u8]) -> String {
     full[..12].to_owned()
 }
 
+pub const PUBLIC_MEDIA_JS:&[u8]=include_bytes!("../../opendash-server/src/builtin_themes/opendash-media.js");
+pub fn public_media_js_version_hash()->&'static str{
+ static HASH:OnceLock<String>=OnceLock::new();
+ HASH.get_or_init(||prefix12_sha256(PUBLIC_MEDIA_JS))
+}
 pub fn public_blocks_js_version_hash() -> &'static str {
     static HASH: OnceLock<String> = OnceLock::new();
     HASH.get_or_init(|| prefix12_sha256(PUBLIC_BLOCKS_JS))
