@@ -269,6 +269,10 @@ pub fn build_router_with_telemetry(
             )),
         )
         .route(
+"/api/admin/settings/performance/guest-status",
+ get(crate::routes::settings::guest_status::get)
+ .layer(axum::middleware::map_response(crate::routes::settings::media_performance::private)),
+ ).route(
 "/api/admin/settings/performance/warm",
  get(crate::routes::public_content::warm::get).post(crate::routes::public_content::warm::post)
  .layer(DefaultBodyLimit::max(1024))

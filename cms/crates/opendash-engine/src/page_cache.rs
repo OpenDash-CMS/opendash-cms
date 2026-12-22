@@ -217,6 +217,16 @@ impl FullPageCache {
             s
         })
     }
+    /// A toolbar observation must not touch recency, counters or observation windows.
+    pub fn peek(&self, key: &Key) -> bool {
+        let s = self.lock();
+        !s.blocked()
+            && s.stats.enabled
+            && s.epoch == key.epoch
+            && s.pages.iter().any(|p| {
+                &p.key == key && p.created.elapsed() < Duration::from_secs(s.policy.ttl_seconds)
+            })
+    }
     pub fn status(&self) -> Result<(), Reason> {
         let s = self.lock();
         if !s.stats.enabled {

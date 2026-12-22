@@ -263,6 +263,16 @@ function CachePanel({
       active.current = null;
     };
   }, []);
+  const requested = useRef(false);
+  useEffect(() => {
+    if (requested.current || !data?.can_clear || busy || !csrf) return;
+    const query = new URLSearchParams(location.hash.split('?')[1]);
+    if (query.get('confirm') !== 'clear') return;
+    requested.current = true;
+    history.replaceState(history.state, '', '#/settings/performance?tab=cache');
+    void confirm(__('Clear cached HTML, templates, compositions and rendered content for this site.'))
+      .then(ok => { if (ok) void run('clear'); });
+  }, [busy, data, csrf]);
   const locked = busy || !csrf || !data?.can_edit;
   const stats = data?.stats ?? legacy;
   const values: Draft = draft ?? {

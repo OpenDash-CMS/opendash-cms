@@ -593,4 +593,5 @@ mod tests {
         assert_eq!(parse_if_match(&headers).unwrap(), 42);
     }
 }
+pub(crate) mod guest_status;
 pub(crate) mod performance_v11;

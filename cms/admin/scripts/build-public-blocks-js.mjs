@@ -41,7 +41,7 @@ async function main() {
     }
   }
 
-  for (const [entry,out,limit] of [[source,target,16384],[join(sourceDir,'media.js'),join(dirname(target),'opendash-media.js'),4096]]) {
+  for (const [entry,out,limit] of [[source,target,16384],[join(sourceDir,'media.js'),join(dirname(target),'opendash-media.js'),4096],[join(sourceDir,'admin-cache.js'),join(dirname(target),'opendash-admin-cache.js'),4096]]) {
   const result = await esbuild.build({
     entryPoints: [entry],
     bundle: true,
