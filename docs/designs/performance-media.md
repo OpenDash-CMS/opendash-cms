@@ -32,6 +32,10 @@ Chọn chính sách tại renderer sở hữu markup. Thay HTML toàn trang bằ
 
 ### Slice S01 — Chính sách, lưu cấu hình và giao diện
 
+- **Dependencies:** Không.
+- **File Ownership:** E/storage/settings, S/routes/settings, A/features/system và A/api/performance.ts
+- **Rollback:** Dùng binary cũ, giữ hai option riêng trong bản sao SQLite.
+
 - A/features/system/PerformancePage.tsx tách shell và bốn tab Cache, Images, Videos & embeds, Diagnostics theo thứ tự này. Giữ #/settings/performance mặc định Cache, hỗ trợ ?tab=images|videos|diagnostics|cache, phục hồi back/forward, giá trị lạ về Cache. Chỉ admin. Giữ shell, sidebar, typography, nhóm hàng phẳng, preview bên phải 306 px, xuống dưới khi viewport ≤1120 px. Bốn tab đủ đọc ở 320 px, phím mũi tên/Home/End, focus rõ, aria-selected, switch có nhãn và mô tả, vùng chạm ≥44 px, footer cố định không che nội dung, thông báo aria-live. Dịch EN/VI qua i18n và catalog, không thêm literal chưa phân loại.
 - Images và Videos có minh họa bằng tài nguyên nội bộ, ghi rõ ví dụ, cập nhật theo draft, phân biệt đầu màn hình và dưới nếp gấp. Preview hiển thị hero, vùng cuộn, responsive, WebP, mobile và trạng thái chờ click theo draft, kèm chú thích override từng block. Không nhúng tài nguyên thật. Advanced settings chứa decode/preload và loại trừ. Cache giữ trạng thái, nguồn cấu hình, giới hạn, thống kê cửa sổ, bypass reasons, Refresh và Clear page cache có xác nhận, không xóa draft. Diagnostics không có footer lưu.
 - Mỗi tab có draft riêng trong bộ nhớ, đánh dấu tab bẩn kèm tên truy cập. Restore defaults xác nhận và chỉ đổi draft tab, Discard phục hồi bản đã lưu, Save settings chỉ gửi tab hiện tại, khóa chống submit lặp. Giữ draft khi đổi tab, cảnh báo rời trang qua dirty navigation, bảo toàn khi 401 cùng tài khoản/site và 412, xóa khi đăng xuất chủ động hoặc đổi danh tính/site. 412 hiển thị bản mới và cho chọn reload hoặc giữ thay đổi sau so sánh, không tự ghi đè. Bỏ response cũ theo session epoch và số request. Không giả lập kết quả lưu hoặc clear.
@@ -43,9 +47,13 @@ Chọn chính sách tại renderer sở hữu markup. Thay HTML toàn trang bằ
 - Hai key riêng _performance_images_v1, _performance_videos_v1 trong site_global_option_values. Chỉ storage đọc/ghi SQL. Bảo vệ khỏi generic options, import hoặc plugin ghi trực tiếp, xác minh contract backup/restore và inventory writer. Bản ghi {schema_version:1,revision:u64,settings}. Thiếu key = revision 0, mặc định như dưới cho cả site mới và nâng cấp. Lỗi DB, JSON hỏng hoặc version tương lai không tự sửa, khóa tab tương ứng và cho retry. Trang public dùng hành vi cũ cho policy lỗi và bỏ cache HTML liên quan. Không rollback nội dung hay xóa option khi downgrade.
 - Tái sử dụng admission, lease, worker chống hủy giữa commit như PUT Cache. BEGIN IMMEDIATE, đọc lại revision trong transaction, so sánh cấu hình chuẩn hóa, no-op không ghi/clear/log. Sau commit thay đổi thật ghi activity settings.performance_updated gồm tab, revision và tên trường, không ghi selector, cookie, URL hay nội dung trang. Lỗi log không đảo commit. Tích hợp hàng rào cache ở S04 trước khi bật route.
 
-**Acceptance Criteria** — Mỗi tab lưu độc lập, reset đúng nguồn cấu hình. Draft an toàn khi đổi tab, lỗi quyền hoặc xung đột phiên bản.
+- **Acceptance Criteria:** Mỗi tab lưu độc lập, reset đúng nguồn cấu hình. Draft an toàn khi đổi tab, lỗi quyền hoặc xung đột phiên bản.
 
 ### Slice S02 — Chính sách ảnh và Studio
+
+- **Dependencies:** S01.
+- **File Ownership:** C/media, E/page, E/field_hydrate, S/builtin_blocks/image và Studio
+- **Rollback:** Quay lại renderer và catalog cùng phiên bản, giữ bản sao AST trước nâng cấp.
 
 - Images settings chính xác gồm lazy, hero, responsive, webp, dimensions mặc định true, bg false, decode "auto"|"async" mặc định auto, exclude mảng chuỗi rỗng. Videos dùng cùng hợp đồng exclude. UI một selector mỗi dòng, trim, bỏ trống và trùng giữ thứ tự. Giới hạn 32 mục, mỗi mục tối đa 64 byte ASCII, chỉ tên thẻ img/video/iframe hoặc .class, #id với tên [A-Za-z_][A-Za-z0-9_-]*. Không nhận tổ hợp, wildcard, URL, mã JS. Đối chiếu đúng token cuối đã biết tại renderer của phần tử hoặc wrapper block trực tiếp, không tìm ancestor tùy ý. Hiển thị cú pháp và lỗi dòng. Exclude giữ hành vi cũ toàn bộ phần tử kể cả lazy vốn có, không ép eager.
 - Kiểu thuần Rust ở C/media, không I/O. Mỗi public render lấy snapshot cả hai policy một lần trước render, truyền trong context đến E/page/media_render.rs, blocks_leaf, blocks_chrome_menu (kể cả as_picture_input của logo), blocks_media_share, blocks_entry, blocks_entry_field_complex, loop_list_card, blocks_layout và blocks_interactive. Dùng metadata hydration có sẵn, không query theo ảnh. Thứ tự ưu tiên an toàn/preview → loại trừ → explicit của tác giả → ngữ cảnh deferred (slide sau, tab ẩn) → hero → global. Không lưu trạng thái hero trên process. Duyệt theo thứ tự cây hiển thị của tài liệu chính, bỏ header/logo/nav, footer, loop, block ẩn, thumbnail và poster phụ. Hero là ảnh chính đầu tiên có vai trò cover/hero hoặc ảnh nội dung đầu tiên ở section hiển thị đầu tiên, không tự đo viewport bằng UA. Nếu không xác định được giữ ảnh đầu có thể thấy ở auto, không gán high tùy tiện.
@@ -58,9 +66,13 @@ Chọn chính sách tại renderer sở hữu markup. Thay HTML toàn trang bằ
 - Tại E/field_hydrate/media_and_links.rs lấy byte_size gốc nullable qua batch storage của HydratedMediaRow, không thêm query mỗi ảnh. Tạo bộ candidate public riêng song song dữ liệu cũ, truyền riêng qua provenance SafeMediaObject không serialize byte vào payload công khai. So từng WebP cùng width/height và crop, byte dương nhỏ hơn nghiêm ngặt. Thiếu cặp hay không phủ đầy đủ descriptor fallback kể cả kích thước lớn nhất thì bỏ source WebP thay vì upscale thumbnail. Khi responsive off không sinh source variant. Preview, exclude và lỗi policy giữ bộ cũ. dimensions chỉ thêm cặp dương đúng tỷ lệ nếu biết và chưa có, không xóa kích thước tác giả. decode auto giữ mặc định của renderer, async chỉ trên ảnh tương thích.
 - bg opt-in chỉ với ảnh nền Core do renderer sở hữu, ngoài vùng đầu, qua lớp ảnh trang trí absolute, alt rỗng, giữ cover/position/overlay, pointer-events none, không xuất trùng CSS URL. Trường hợp không tương đương giữ CSS gốc.
 
-**Acceptance Criteria** — HTML Core đúng thứ tự ưu tiên, không mất fallback. AST cũ roundtrip không đổi. Preview không đổi cách tải.
+- **Acceptance Criteria:** HTML Core đúng thứ tự ưu tiên, không mất fallback. AST cũ roundtrip không đổi. Preview không đổi cách tải.
 
 ### Slice S03 — Video, nền và embed
+
+- **Dependencies:** S02.
+- **File Ownership:** A/public-blocks, S/routes/builder_assets và E/page
+- **Rollback:** Khôi phục renderer và bundle cũ cùng lúc.
 
 - Videos settings gồm video, background, pause, motion, iframe, click = true, mobile = false (true nghĩa là tắt video nền khi khung nhìn ≤767 CSS px), preload "auto"|"metadata"|"none" mặc định auto, exclude như S02. Chính sách video tự phát của tác giả giữ muted/playsinline và giới hạn trình duyệt. Không tự bật âm, không tự phát video có controls do khách điều khiển.
 - E/page/blocks_leaf.rs, blocks_entry_field_complex.rs và blocks_section.rs chỉ đánh dấu video URL đã kiểm tra thuộc block Core. Lazy bật → video controls giữ poster, kích thước, src và preload=none, không autoplay ngoài tầm nhìn. A/public-blocks dùng IntersectionObserver rootMargin 300px cho phép preload gần vùng nhìn, auto tương ứng metadata, none chờ thao tác, không tự play. Đây là gợi ý native, đo request thực trên Chrome. Khi lazy tắt áp dụng preload từ đầu. Giữ controls hoạt động khi JS lỗi và khi click sớm. Poster local hợp lệ hoặc màu nền ổn định nếu thiếu, không tạo ảnh từ video ở server.
@@ -70,9 +82,13 @@ Chọn chính sách tại renderer sở hữu markup. Thay HTML toàn trang bằ
 - E/page/blocks_embed_toc.rs và A/public-blocks/embed.js giữ allowlist URL/provider, nonce, sandbox, referrer policy, title, permission và giới hạn budget. Poster chủ động tiếp tục click-to-play. Với click bật, YouTube/Vimeo thiếu poster dùng nút có icon Core, title đã escape và nền cục bộ, không gọi oEmbed, DNS hay thumbnail ngoài trước click. Enter/Space thay duy nhất một iframe, chuyển focus, có link an toàn dự phòng khi không JS.
 - Validate lại HTTPS, origin chính xác và đường dẫn player theo cùng quy tắc server trước tạo iframe kể cả DOM bị sửa. Không innerHTML. Không được bỏ bước đồng ý của site. Click tắt và không poster → iframe trực tiếp lazy nếu iframe bật, bỏ thuộc tính lazy nếu tắt. Khi click, tải ngay bất kể iframe lazy. Preview giữ placeholder. Dùng pipeline public-blocks có sẵn và needs_blocks_js, không thêm runtime thứ hai.
 
-**Acceptance Criteria** — Player chỉ được tạo sau tương tác khi click-to-play bật. Video nền tuân thủ mobile và reduced motion. Video thường vẫn phát được khi JS lỗi.
+- **Acceptance Criteria:** Player chỉ được tạo sau tương tác khi click-to-play bật. Video nền tuân thủ mobile và reduced motion. Video thường vẫn phát được khi JS lỗi.
 
 ### Slice S04 — Tích hợp theme, cache và tính nhất quán
+
+- **Dependencies:** S03.
+- **File Ownership:** S/routes/public_content, E/media_policy, E/page_cache và opendash-template-sec
+- **Rollback:** Khởi động lại bằng binary trước nâng cấp để bỏ HTML trong RAM.
 
 - Điểm tạo snapshot là render công khai sau khi quyết định MISS/BYPASS, trước tạo HTML. Mở rộng render context typed từ S/routes/public.rs và các đường public content tương ứng, đi qua E/content_render, E/page, giữ context absent cho preview. Dùng cùng policy cho Core khi plugin/theme tùy biến khiến FPC bypass hoặc FPC tắt. Không nhìn cookie để đổi chính sách khách, không phân nhánh UA trong HTML. Không tối ưu lần hai khi HIT.
 - Với crates/opendash-template-sec/src/template_sec/image_nonces.rs, truyền policy thuần dữ liệu từ host cùng SafeMediaObject theo request, không cho template tự tạo provenance. Phân biệt tham số truyền thật theo positional/keyword với default trước extract_str_arg, giữ loading/decoding/fetchpriority/sizes/class/picture_class do tác giả chỉ định. Không suy hero từ thứ tự gọi helper, theme đánh dấu explicit. Không thay ABI od_image, giữ trần 128, substitution vị trí an toàn và budget. Theme và plugin hưởng tự động ở block Core hoặc helper hỗ trợ, phần HTML khác chỉ được thống kê. Không phát sinh quyền đọc media private.
@@ -82,9 +98,13 @@ Chọn chính sách tại renderer sở hữu markup. Thay HTML toàn trang bằ
 - Media lỗi chỉ render fallback với HTML không được publish. Truyền lỗi qua cờ trong kết quả render, gọi E/page_cache::audit::reject() trong HTTP future có audit scope trước Visit::finish, không dựa vào task-local trong worker. Không dùng POST riêng từ trình duyệt để clear sau PUT.
 - Kiểm tra E/page_cache.rs, page_cache/policy.rs và S/routes/public_content/page_cache.rs cho race HIT/leader/follower, admission bị chặn và publish sau epoch. Bổ sung inventory mutation, tài liệu API/theme và hướng dẫn rollback. Đổi mặc định bằng Restore defaults khác với quay về hành vi cũ. Khôi phục vận hành bằng bản binary trước và backup trước nâng cấp, không xóa dữ liệu người dùng.
 
-**Acceptance Criteria** — Không trả HTML cũ cho request mới sau khi lưu thành công. Theme bypass vẫn có chính sách media. Không thay đổi quyền truy cập hay điều kiện cache.
+- **Acceptance Criteria:** Không trả HTML cũ cho request mới sau khi lưu thành công. Theme bypass vẫn có chính sách media. Không thay đổi quyền truy cập hay điều kiện cache.
 
 ### Slice S05 — Diagnostics và bằng chứng
+
+- **Dependencies:** S04.
+- **File Ownership:** A/api/client.ts, PerformanceDiagnostics.tsx, cms/scripts và docs/verification
+- **Rollback:** Gỡ tab chẩn đoán cùng helper đọc HTML, không có báo cáo lưu trên máy chủ.
 
 - Phân tích theo yêu cầu, admin-only, không lưu báo cáo. Dùng browser cùng origin với trang công khai, một GET ẩn danh qua helper riêng trong A/api/client.ts. Không gửi CSRF, credentials, bearer, referrer hay custom headers, redirect error, mode same-origin, cache no-store. Không gọi server fetch URL. Nếu public origin khác Admin thì báo không hỗ trợ. Dùng public origin cấu hình đáng tin, so sánh scheme/host/port sau URL parse.
 - Chỉ nhận URL tuyệt đối HTTP(S) ≤2048 ký tự, path public, không userinfo, fragment, query, dấu gạch chéo ngược, mã hóa phân cách, dot segments hay prefix hệ thống. Chỉ nhận / hoặc permalink trang public khớp namespace fallback đã đối chiếu S/app.rs.
@@ -95,7 +115,7 @@ Chọn chính sách tại renderer sở hữu markup. Thay HTML toàn trang bằ
 - External embeds là số iframe HTTP(S) khác origin cộng trigger data-od-embed-trigger của provider ngoài chưa phát, tách tổng theo iframe trực tiếp/iframe lazy/trigger không tính trùng. Chỉ cảnh báo player trực tiếp khi đúng provider và iframe thiếu loading lazy, không suy đã truyền byte. Hero lazy cần marker S02 và loading lazy, ghi nguồn theo marker hợp lệ, không có marker thì chỉ đếm chung. Bỏ template, noscript, inline CSS/JS, không gọi đây là byte truyền mạng hay LCP thực.
 - Recommendations chỉ xuất khi có bằng chứng, phân biệt block override, liên kết đúng tab nhưng không tự sửa. Dùng HTML đã lưu, cảnh báo draft chưa áp dụng. Không suy HIT từ tốc độ. Có empty, partial coverage, error, loading, success và trạng thái không có khuyến nghị.
 
-**Acceptance Criteria** — Báo cáo chỉ dựa vào HTML công khai cùng origin, không phát request phụ và không dùng số minh họa. Có số đo đối chứng theo từng fixture trước PR.
+- **Acceptance Criteria:** Báo cáo chỉ dựa vào HTML công khai cùng origin, không phát request phụ và không dùng số minh họa. Có số đo đối chứng theo từng fixture trước PR.
 
 ### Verification Plan
 

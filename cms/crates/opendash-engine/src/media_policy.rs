@@ -206,7 +206,7 @@ pub fn video_attrs(
             "preload=\"none\""
         } else if p.video {
             budget.needs_blocks_js = true;
-            "preload=\"none\" data-od-near=\"1\""
+            "loading=\"lazy\" preload=\"none\" data-od-near=\"1\""
         } else {
             "preload=\"metadata\""
         },

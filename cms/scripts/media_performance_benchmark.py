@@ -266,6 +266,7 @@ def check_invalidation(api, package):
     )
     url = api.base + "/" + slug
     key = "/api/admin/settings/performance/media/images"
+    urlopen(url).read()  # Warm route resolution after publishing the fixture.
     clear(api)
 
     def pair():
