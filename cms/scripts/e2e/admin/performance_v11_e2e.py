@@ -1,5 +1,6 @@
 """Performance V1.1 on a disposable site and isolated browser profiles."""
 import argparse
+import re
 import secrets
 import sys
 import tempfile
@@ -61,7 +62,25 @@ def validate_cache(api):
 
 def admin(browser, api, password):
     ctx = browser.new_context()
+    base = api.base + P
+    assert ctx.request.get(base + "/warm").status == 401
     csrf = admin_login(ctx, api.base, "admin", password, cms_locale="en")
+    headers = {"Origin": api.base, "X-CSRF-Token": csrf}
+    assert ctx.request.post(base + "/warm", data={}, headers={"Origin": api.base}).status == 403
+    assert ctx.request.post(base + "/media-info", data={"paths": ["https://example.org/a.png"]}, headers=headers).status == 400
+    assert ctx.request.get(base + "/guest-status?path=%2Fadmin").status == 400
+    images = base + "/v11/images"
+    read = ctx.request.get(images)
+    assert read.status == 200 and read.headers["cache-control"] == "private, no-store"
+    update = {"change": read.json()["settings"], "options": {"smart": False}}
+    assert ctx.request.put(images, data=update, headers=headers).status == 428
+    tag = {"If-Match": read.headers["etag"]}
+    saved = ctx.request.put(images, data=update, headers=headers | tag)
+    assert saved.status == 200 and saved.json()["option_revision"] == 1
+    assert ctx.request.put(images, data=update, headers=headers | tag).status == 412
+    update["options"]["smart"] = True
+    assert ctx.request.put(images, data=update, headers=headers | {"If-Match": saved.headers["etag"]}).ok
+    print("PASS auth, CSRF, path, metadata guard, stale option revision", flush=True)
     page = ctx.new_page()
     page.set_default_timeout(15000)
     errors = []
@@ -89,7 +108,14 @@ def admin(browser, api, password):
                         page.get_by_label("Filter media").select_option("all")
                         page.locator("details").filter(has_text="bench0.jpg").first.locator("summary").click()
                         if width == 1440:
-                            expect(page.get_by_role("button", name="Open Studio").first).to_be_visible()
+                            launch = page.get_by_role("button", name="Open Studio").first
+                            expect(launch).to_be_visible()
+                            with page.expect_response("**/studio-target") as resolved:
+                                launch.click()
+                            assert resolved.value.ok, resolved.value.text()
+                            expect(page).to_have_url(re.compile(r"#/studio/entry/page/[0-9]+"))
+                            expect(page.get_by_text("Image priority", exact=True).first).to_be_visible(timeout=20000)
+                            page.goto(f"{api.base}/admin/?locale=en#/settings/performance?tab=diagnostics", wait_until="networkidle")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"), (lang, width, tab)
             print("PASS", lang, width, flush=True)
     set_cms_locale(ctx, api.base, csrf, "en")
@@ -97,6 +123,12 @@ def admin(browser, api, password):
     bar = page.locator("[data-od-cache]")
     bar.locator("summary").click()
     expect(bar.locator("[role=status]")).not_to_have_text("…")
+    epoch = api.json("GET", "/api/admin/system/diagnostics")["cache_epoch"]
+    bar.locator("[data-clear]").click()
+    page.get_by_role("button", name="Cancel", exact=True).click()
+    assert api.json("GET", "/api/admin/system/diagnostics")["cache_epoch"] == epoch
+    page.goto(api.base + "/media-case")
+    bar.locator("summary").click()
     bar.locator("[data-check]").click()
     expect(page.get_by_role("heading", name="Media inventory")).to_be_visible()
     expect(page.get_by_label("Page URL", exact=True)).to_have_value(api.base + "/media-case")
@@ -120,7 +152,7 @@ def posters(browser, api):
             if case == "no-js":
                 assert page.locator("noscript a[href*='uploads']").count()
             elif case == "no-observer":
-                expect(video).to_have_attribute("poster", __import__("re").compile(".+"))
+                expect(video).to_have_attribute("poster", re.compile(".+"))
             else:
                 poster = video.get_attribute("data-od-poster")
                 assert poster, video.evaluate("e=>e.outerHTML")

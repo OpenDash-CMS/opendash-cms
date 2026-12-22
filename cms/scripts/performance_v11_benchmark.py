@@ -4,11 +4,25 @@ import json
 import secrets
 import tempfile
 from pathlib import Path
-from urllib.request import urlopen
+import zipfile
 
 from playwright.sync_api import sync_playwright
 from full_page_cache_benchmark import clear, free_port, server, setup
 from media_performance_benchmark import activate, fixture, sample, THEMES
+
+
+def featured_post(api, package):
+    with zipfile.ZipFile(package) as archive:
+        data = archive.read("assets/alt.jpg")
+    image = api.json("POST", "/api/admin/media", data,
+                     headers={"X-File-Name": "home-cover.jpg"}, content_type="image/jpeg")
+    root = "/api/admin/content-types/post"
+    api.json("POST", root + "/entries/composite", {
+        "expected_schema_token": api.json("GET", root + "/entry-table")["schema_token"],
+        "title": "Featured cover", "slug": "featured-cover", "publication_status": "published",
+        "locale": api.json("GET", "/api/admin/settings/public")["content_language"],
+        "values": {"featured_image": image["id"], "body": "<p>Featured</p>"},
+    })
 
 
 def configure(api):
@@ -47,6 +61,7 @@ def main():
                 if version == "before":
                     setup(api, password)
                     fixture(api, args.package)
+                    featured_post(api, args.package)
                 else:
                     api.login("admin", password)
                     configure(api)

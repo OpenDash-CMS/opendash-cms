@@ -189,6 +189,8 @@ def sample(browser, api, width, run, path="/media-case", settle_ms=5000):
         assert response.status == 200
         page.wait_for_timeout(max(0, settle_ms - page.evaluate("performance.now()")))
         result = page.evaluate("""()=>({...metrics,ttfb:performance.getEntriesByType('navigation')[0].responseStart,
+        high:document.querySelectorAll('img[fetchpriority="high"]').length,
+        deferredPoster:document.querySelectorAll('video[data-od-poster]').length,
         hero:document.querySelector('img[alt="Bench 0"]')?.getAttribute('loading'),players:document.querySelectorAll('[data-od-player]').length,
         videos:document.querySelectorAll('video').length,bg:!!document.querySelector('video[data-od-bg-policy][src]')})""")
         result.update(
