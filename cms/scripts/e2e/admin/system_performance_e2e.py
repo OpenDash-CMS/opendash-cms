@@ -63,6 +63,7 @@ def exercise(ctx, base, csrf):
     assert ctx.request.get(base + PATH).json()["settings"] == {"ttl_seconds": 25, "max_mib": 8, "enabled": True}
     with page.expect_response("**/api/admin/system/cache-clear") as response:
         page.get_by_test_id("system-cache-clear").click()
+        page.get_by_role("button", name="Confirm", exact=True).click()
     assert response.value.ok and response.value.headers["cache-control"] == "no-store"
     # Independent sources, explicit DB failure and clipboard fallback.
     page.route("**/api/health", lambda r: r.fulfill(status=503, body="Database unavailable"), times=1)
@@ -103,7 +104,7 @@ def exercise(ctx, base, csrf):
                     expect(overview).to_contain_text("HTTP 200")
                     expect(overview).not_to_contain_text("Loading…" if lang == "en" else "Đang tải…")
                 if lang == "vi" and path == "settings/performance":
-                    expect(page.get_by_test_id("performance")).to_contain_text("Hiệu năng")
+                    expect(page.get_by_role("heading", name="Hiệu năng", exact=True)).to_be_visible()
                 check_layout(page, lang + "-" + selector, width)
                 print("PASS", lang, width, path, flush=True)
         page.go_back()

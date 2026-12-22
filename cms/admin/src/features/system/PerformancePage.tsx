@@ -1,6 +1,7 @@
+import { PerformanceDiagnostics } from './PerformanceDiagnostics.tsx';
 import { MediaPerformance, mediaDrafts, type PanelProps } from './MediaPerformance.tsx';
-import {useAdminConfirm} from '../../components/AdminConfirmProvider.tsx';
-import type {CacheChange} from '../../api/performance.ts';
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
+import type { CacheChange } from '../../api/performance.ts';
 import { useEffect, useCallback, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import { ApiClientError } from '../../api/client.ts';
@@ -25,10 +26,11 @@ import {
   ADMIN_CONTROL_CLASS,
 } from '../../components/AdminPrimitives.tsx';
 
-type Draft = { reset?: boolean; enabled?:boolean; ttl_seconds: string; max_mib: string; revision: number };
+type Draft = { reset?: boolean; enabled?: boolean; ttl_seconds: string; max_mib: string; revision: number };
 const drafts = new Map<string, Draft>();
 export function clearPerformanceDrafts() {
-  drafts.clear(); mediaDrafts.clear();
+  drafts.clear();
+  mediaDrafts.clear();
 }
 export function CacheBadge({ state }: { state?: CacheRuntime['state'] }) {
   const { __ } = useI18n();
@@ -75,29 +77,88 @@ function Reasons({ data }: { data: PerformanceSettings }) {
     </AdminAlert>
   ) : null;
 }
-export function PerformancePage({initialTab,navigate,...props}:PanelProps & {initialTab?:string;navigate:(hash:string)=>void}){
- const {__}=useI18n();
- const tabs={cache:__('Cache'),images:__('Images'),videos:__('Videos & embeds'),diagnostics:__('Diagnostics')};
- const keys=Object.keys(tabs);
- const tab=initialTab&&keys.includes(initialTab)?initialTab:'cache';
- const jump=(k:string)=>navigate('#/settings/performance?tab='+k);
- const has=(k:string)=>k==='cache'?drafts.has(props.scope):mediaDrafts.has(props.scope+':'+k);
- const [,refresh]=useState(0);
- const notify=useCallback(()=>{props.dirty(keys.some(has));refresh(n=>n+1)},[props.scope,props.dirty]);
- useEffect(()=>{props.dirty(keys.some(has))},[tab,props.dirty]);
- return <div className="space-y-5">
- <AdminPageHeader title={__('Performance')} description={__('Control how your site caches pages and loads media.')}/>
- <div role="tablist" aria-label={__('Performance')} className="flex flex-wrap gap-x-3 border-b border-zinc-200 sm:gap-x-6">
- {Object.entries(tabs).map(([k,label],i)=><AdminButton key={k} role="tab" id={'perf-'+k} aria-controls="perf-panel" aria-selected={k===tab} tabIndex={k===tab?0:-1} variant="ghost"
- className={'!h-11 !rounded-none !px-0 !text-xs sm:!text-sm '+(k===tab?'!border-b-2 !border-od-accent !text-od-accent':'')}
- onClick={()=>jump(k)} onKeyDown={e=>{
- const index=({ArrowLeft:(i+3)%4,ArrowRight:(i+1)%4,Home:0,End:3} as Record<string,number>)[e.key];
- if(index!==undefined){e.preventDefault();jump(keys[index]);document.getElementById('perf-'+keys[index])?.focus()}
- }}>{label}{has(k)&&<span className="h-1.5 w-1.5 rounded-full bg-amber-600" aria-label={__('Unsaved changes')} role="img"/>}</AdminButton>)}
- </div>
- <div role="tabpanel" id="perf-panel" aria-labelledby={'perf-'+tab}>
- {tab==='cache'?<CachePanel {...props} dirty={notify}/>:tab==='diagnostics'?null:<MediaPerformance {...props} key={tab} tab={tab==='images'?'images':'videos'} dirty={notify}/>}
- </div></div>
+export function PerformancePage({
+  initialTab,
+  navigate,
+  ...props
+}: PanelProps & { initialTab?: string; navigate: (hash: string) => void }) {
+  const { __ } = useI18n();
+  const tabs = {
+    cache: __('Cache'),
+    images: __('Images'),
+    videos: __('Videos & embeds'),
+    diagnostics: __('Diagnostics'),
+  };
+  const keys = Object.keys(tabs);
+  const tab = initialTab && keys.includes(initialTab) ? initialTab : 'cache';
+  const jump = (k: string) => navigate('#/settings/performance?tab=' + k);
+  const has = (k: string) => (k === 'cache' ? drafts.has(props.scope) : mediaDrafts.has(props.scope + ':' + k));
+  const [, refresh] = useState(0);
+  const notify = useCallback(() => {
+    props.dirty(keys.some(has));
+    refresh((n) => n + 1);
+  }, [props.scope, props.dirty]);
+  useEffect(() => {
+    props.dirty(keys.some(has));
+  }, [tab, props.dirty]);
+  return (
+    <div className="space-y-5">
+      <AdminPageHeader
+        title={__('Performance')}
+        description={__('Control how your site caches pages and loads media.')}
+      />
+      <div
+        role="tablist"
+        aria-label={__('Performance')}
+        className="flex flex-wrap gap-x-3 border-b border-zinc-200 sm:gap-x-6"
+      >
+        {Object.entries(tabs).map(([k, label], i) => (
+          <AdminButton
+            key={k}
+            role="tab"
+            id={'perf-' + k}
+            aria-controls="perf-panel"
+            aria-selected={k === tab}
+            tabIndex={k === tab ? 0 : -1}
+            variant="ghost"
+            className={
+              '!h-11 !rounded-none !px-0 !text-xs sm:!text-sm ' +
+              (k === tab ? '!border-b-2 !border-od-accent !text-od-accent' : '')
+            }
+            onClick={() => jump(k)}
+            onKeyDown={(e) => {
+              const index = (
+                { ArrowLeft: (i + 3) % 4, ArrowRight: (i + 1) % 4, Home: 0, End: 3 } as Record<string, number>
+              )[e.key];
+              if (index !== undefined) {
+                e.preventDefault();
+                jump(keys[index]);
+                document.getElementById('perf-' + keys[index])?.focus();
+              }
+            }}
+          >
+            {label}
+            {has(k) && (
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-amber-600"
+                aria-label={__('Unsaved changes')}
+                role="img"
+              />
+            )}
+          </AdminButton>
+        ))}
+      </div>
+      <div role="tabpanel" id="perf-panel" aria-labelledby={'perf-' + tab}>
+        {tab === 'cache' ? (
+          <CachePanel {...props} dirty={notify} />
+        ) : tab === 'diagnostics' ? (
+          <PerformanceDiagnostics key={props.scope} onError={props.onError} dirty={keys.some(has)} />
+        ) : (
+          <MediaPerformance {...props} key={tab} tab={tab === 'images' ? 'images' : 'videos'} dirty={notify} />
+        )}
+      </div>
+    </div>
+  );
 }
 function CachePanel({
   scope,
@@ -111,7 +172,7 @@ function CachePanel({
   onError: (e: unknown, msg: string) => void;
 }) {
   const { __ } = useI18n();
-  const confirm=useAdminConfirm();
+  const confirm = useAdminConfirm();
   const [data, setData] = useState<PerformanceSettings>();
   const [legacy, setLegacy] = useState<FullPageCacheStats>();
   const [draft, setDraft] = useState<Draft | undefined>(() => drafts.get(scope));
@@ -225,7 +286,9 @@ function CachePanel({
           onChange={(e) => {
             const next = { ...values, [name]: e.target.value };
             updateDraft(
-              !conflict && !draft?.reset && draft?.enabled===undefined &&
+              !conflict &&
+                !draft?.reset &&
+                draft?.enabled === undefined &&
                 next.ttl_seconds === String(data?.settings.ttl_seconds) &&
                 next.max_mib === String(data?.settings.max_mib)
                 ? undefined
@@ -239,9 +302,11 @@ function CachePanel({
   );
   return (
     <section className="space-y-5 text-sm" data-testid="performance">
-      <div className="flex justify-end"><AdminButton variant="secondary" disabled={busy} onClick={() => void run()}>
-            {__('Refresh')}
-          </AdminButton></div>
+      <div className="flex justify-end">
+        <AdminButton variant="secondary" disabled={busy} onClick={() => void run()}>
+          {__('Refresh')}
+        </AdminButton>
+      </div>
       <div aria-live="polite">
         {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
         {error && <AdminAlert tone="error">{error}</AdminAlert>}
@@ -260,12 +325,16 @@ function CachePanel({
             <AdminButton
               role="switch"
               aria-label={__('Full Page Cache')}
-              aria-checked={draft?.enabled??data.settings.enabled}
-              variant={(draft?.enabled??data.settings.enabled) ? 'primary' : 'secondary'}
-              disabled={locked || (!!draft && !draft.reset && draft.enabled===undefined)}
-              onClick={() => draft ? updateDraft({...draft,reset:false,enabled:!(draft.enabled??data.settings.enabled)}) : void run({ enabled: !data.settings.enabled })}
+              aria-checked={draft?.enabled ?? data.settings.enabled}
+              variant={(draft?.enabled ?? data.settings.enabled) ? 'primary' : 'secondary'}
+              disabled={locked || (!!draft && !draft.reset && draft.enabled === undefined)}
+              onClick={() =>
+                draft
+                  ? updateDraft({ ...draft, reset: false, enabled: !(draft.enabled ?? data.settings.enabled) })
+                  : void run({ enabled: !data.settings.enabled })
+              }
             >
-              {(draft?.enabled??data.settings.enabled) ? __('On') : __('Off')}
+              {(draft?.enabled ?? data.settings.enabled) ? __('On') : __('Off')}
             </AdminButton>
           </div>
           <Reasons data={data} />
@@ -278,7 +347,17 @@ function CachePanel({
           onSubmit={(e) => {
             e.preventDefault();
             if (!locked && draft && !conflict)
-              void run(draft.reset||draft.enabled!==undefined?{cache:{ttl_seconds:Number(draft.ttl_seconds),max_mib:Number(draft.max_mib),...(draft.reset?{reset_enabled:true}:{enabled:draft.enabled})}}:{ ttl_seconds: Number(draft.ttl_seconds), max_mib: Number(draft.max_mib) });
+              void run(
+                draft.reset || draft.enabled !== undefined
+                  ? {
+                      cache: {
+                        ttl_seconds: Number(draft.ttl_seconds),
+                        max_mib: Number(draft.max_mib),
+                        ...(draft.reset ? { reset_enabled: true } : { enabled: draft.enabled }),
+                      },
+                    }
+                  : { ttl_seconds: Number(draft.ttl_seconds), max_mib: Number(draft.max_mib) },
+              );
           }}
         >
           <h2 className="text-base font-semibold">{__('Cache settings')}</h2>
@@ -293,11 +372,40 @@ function CachePanel({
             </AdminAlert>
           )}
           <div className="flex flex-wrap gap-2">
-            {data.defaults&&<AdminButton type="button" variant="secondary" disabled={locked} onClick={async()=>{
- const d=data.defaults!;
- if(await confirm(__('Restore defaults for this tab?')+' '+(d.enabled?__('On'):__('Off'))+' · '+d.enabled_source+' · '+d.ttl_seconds+' s / '+d.max_mib+' MiB'))updateDraft({reset:true,enabled:d.enabled,revision:values.revision,ttl_seconds:String(d.ttl_seconds),max_mib:String(d.max_mib)})
- }}>{__('Restore defaults')}</AdminButton>}
- <AdminButton type="submit" disabled={locked || !draft || conflict}>
+            {data.defaults && (
+              <AdminButton
+                type="button"
+                variant="secondary"
+                disabled={locked}
+                onClick={async () => {
+                  const d = data.defaults!;
+                  if (
+                    await confirm(
+                      __('Restore defaults for this tab?') +
+                        ' ' +
+                        (d.enabled ? __('On') : __('Off')) +
+                        ' · ' +
+                        d.enabled_source +
+                        ' · ' +
+                        d.ttl_seconds +
+                        ' s / ' +
+                        d.max_mib +
+                        ' MiB',
+                    )
+                  )
+                    updateDraft({
+                      reset: true,
+                      enabled: d.enabled,
+                      revision: values.revision,
+                      ttl_seconds: String(d.ttl_seconds),
+                      max_mib: String(d.max_mib),
+                    });
+                }}
+              >
+                {__('Restore defaults')}
+              </AdminButton>
+            )}
+            <AdminButton type="submit" disabled={locked || !draft || conflict}>
               {__('Save settings')}
             </AdminButton>
             <AdminButton
@@ -337,7 +445,9 @@ function CachePanel({
             variant="secondary"
             data-testid="system-cache-clear"
             disabled={busy || !csrf || !data.can_clear}
-            onClick={async()=>{if(await confirm(__('Clear caches')+'?'))void run('clear')}}
+            onClick={async () => {
+              if (await confirm(__('Clear caches') + '?')) void run('clear');
+            }}
           >
             {__('Clear caches')}
           </AdminButton>

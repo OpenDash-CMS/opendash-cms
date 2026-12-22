@@ -414,3 +414,22 @@ if (typeof window !== 'undefined') {
     void refreshMetadataResponses(url => requestJson(url, { defaultErrorMessage: __('Could not refresh metadata.'), trackMetadata: false }));
   });
 }
+
+// Isolated from requestJson so no session or CSRF headers reach a public page.
+export async function inspectPublicPage(url: string,signal:AbortSignal){
+ const response=await fetch(url,{credentials:'omit',redirect:'error',mode:'same-origin',referrerPolicy:'no-referrer',cache:'no-store',signal});
+ const reader=response.body?.getReader();
+ if(!reader)throw new Error();
+ try{
+ if(response.status!==200||!/^text\/html\s*(?:;\s*charset\s*=\s*(?:utf-8|"utf-8"))?\s*$/i.test(response.headers.get('content-type')||''))throw new Error();
+ let bytes=0,html='';
+ const decoder=new TextDecoder('utf-8',{fatal:true});
+ for(;;){
+ const {done,value}=await reader.read();
+ if(done)return {bytes,html:html+decoder.decode()};
+ bytes+=value.byteLength;
+ if(bytes>2097152)throw new Error();
+ html+=decoder.decode(value,{stream:true});
+ }
+ }finally{void reader.cancel().catch(()=>{})}
+}

@@ -7817,6 +7817,86 @@
       "consumer": "cms/crates/opendash-server/src/routes/public_content/page_cache.rs",
       "kind": "rust-error",
       "source": "Err(\"unsupported_theme\""
-    }
+    },
+      {
+        "id": "a67c20591456d78abb86bc2c",
+        "disposition": "typed-boundary",
+        "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
+        "consumer": "cms/crates/opendash-engine/src/storage/settings/media_performance.rs",
+        "kind": "rust-error",
+        "source": "ApiError::bad_request(\"Invalid media section.\""
+      },
+      {
+        "id": "d85cdab3ff2644669b802a41",
+        "disposition": "typed-boundary",
+        "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
+        "consumer": "cms/crates/opendash-engine/src/storage/settings/media_performance.rs",
+        "kind": "rust-error",
+        "source": "ApiError::bad_request(\"Invalid media settings.\""
+      },
+      {
+        "id": "289523d7da354ea7d3644dab",
+        "disposition": "typed-boundary",
+        "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
+        "consumer": "cms/crates/opendash-engine/src/storage/settings/media_performance.rs",
+        "kind": "rust-error",
+        "source": "ApiError::bad_request(\"Invalid media selector.\""
+      },
+      {
+        "id": "b40ba80d17a7ce1858b784da",
+        "disposition": "typed-boundary",
+        "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
+        "consumer": "cms/crates/opendash-engine/src/storage/settings/media_performance.rs",
+        "kind": "rust-error",
+        "source": "ApiError::bad_request(\"Too many selectors.\""
+      },
+      {
+        "id": "064440e8af8e008f4fc73924",
+        "disposition": "typed-boundary",
+        "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
+        "consumer": "cms/crates/opendash-engine/src/storage/settings/media_performance.rs",
+        "kind": "rust-error",
+        "source": "ApiError::precondition_failed(\"Media settings changed.\""
+      },
+      {
+        "id": "d4bb2b788929085a5671b862",
+        "disposition": "typed-boundary",
+        "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
+        "consumer": "cms/crates/opendash-server/src/routes/settings/media_performance.rs",
+        "kind": "rust-error",
+        "source": "ApiError::internal(\"Invalid revision.\""
+      },
+      {
+        "id": "a75afc826762d770100d7281",
+        "disposition": "typed-boundary",
+        "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
+        "consumer": "cms/crates/opendash-server/src/routes/settings/media_performance.rs",
+        "kind": "rust-error",
+        "source": "ApiError::internal(\"Invalid configuration.\""
+      },
+      {
+        "id": "eef493aebf6df12965a3450c",
+        "disposition": "typed-boundary",
+        "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
+        "consumer": "cms/crates/opendash-server/src/routes/settings/media_performance.rs",
+        "kind": "rust-error",
+        "source": "ApiError::bad_request(\"Invalid media settings.\""
+      },
+      {
+        "id": "021718da12c7e0bb7a9f68b7",
+        "disposition": "typed-boundary",
+        "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
+        "consumer": "cms/crates/opendash-server/src/routes/settings/media_performance.rs",
+        "kind": "rust-error",
+        "source": "ApiError::bad_request(\"Invalid media revision.\""
+      },
+      {
+        "id": "893c26d941a0732a3375f4e6",
+        "disposition": "typed-boundary",
+        "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
+        "consumer": "cms/crates/opendash-server/src/routes/settings/media_performance.rs",
+        "kind": "rust-error",
+        "source": "ApiError::internal(\"Media write interrupted.\""
+      }
   ]
 }

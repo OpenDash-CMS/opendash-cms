@@ -192,3 +192,57 @@ pub async fn snapshot(db: &SqlitePool) -> (Option<Images>, Option<Videos>) {
     }
     (i, v)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::page_cache::{Key, Lookup};
+    use std::sync::Arc;
+    #[tokio::test]
+    async fn save_blocks_old_leader_and_isolates_invalid_records() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+        sqlx::query("CREATE TABLE site_global_option_values(option_key TEXT PRIMARY KEY,value_json TEXT NOT NULL,updated_at TEXT)").execute(&db).await.unwrap();
+        let cache = Arc::new(FullPageCache::new(true));
+        let key = Key {
+            epoch: cache.clear(),
+            generation: 1,
+            maintenance: 0,
+            origin: "https://example.org".into(),
+            path: "/".into(),
+            locale: "en".into(),
+            theme: "starter".into(),
+            target: "index".into(),
+        };
+        let Lookup::Build(old) = cache.lookup(key).await else {
+            panic!("expected cold cache")
+        };
+        let (images, videos) = snapshot(&db).await;
+        assert!(videos.is_some());
+        let mut images = images.unwrap();
+        images.lazy = false;
+        let value = Settings::Images(images);
+        let (record, fields) = save(&db, "images", 0, value.clone(), &cache).await.unwrap();
+        assert_eq!(record.revision, 1);
+        assert_eq!(fields, ["lazy"]);
+        assert!(old.publish(Arc::from("stale")).is_err());
+        assert_eq!(cache.stats().entries, 0);
+        assert!(save(&db, "images", 0, value.clone(), &cache).await.is_err());
+        assert!(
+            save(&db, "images", 1, value, &cache)
+                .await
+                .unwrap()
+                .1
+                .is_empty()
+        );
+        sqlx::query("UPDATE site_global_option_values SET value_json='{}'")
+            .execute(&db)
+            .await
+            .unwrap();
+        let (i, v) = snapshot(&db).await;
+        assert!(i.is_none() && v.is_some());
+    }
+}

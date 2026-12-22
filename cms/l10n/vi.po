@@ -43812,3 +43812,383 @@ msgstr "Đang tạm dừng thay đổi hiệu năng."
 #: performance.required
 msgid "If-Match required."
 msgstr "Cần cung cấp If-Match."
+
+#: performance.media
+msgid "Media settings are unavailable."
+msgstr "Không thể truy cập cài đặt nội dung đa phương tiện."
+
+#: performance.media
+msgid "Use high priority only for an important image. Lazy loading cannot use high priority."
+msgstr "Chỉ ưu tiên cao cho ảnh quan trọng. Ảnh tải chậm không thể dùng mức ưu tiên cao."
+
+#: performance.media
+msgid "Review the latest settings before saving again."
+msgstr "Xem lại cài đặt mới nhất trước khi lưu lại."
+
+#: performance.media
+msgid "Lazy load images"
+msgstr "Tải chậm hình ảnh"
+
+#: performance.media
+msgid "Load offscreen images as visitors scroll closer."
+msgstr "Tải ảnh ngoài màn hình khi người xem cuộn đến gần."
+
+#: performance.media
+msgid "Prioritize the main image"
+msgstr "Ưu tiên ảnh chính"
+
+#: performance.media
+msgid "Load the first eligible hero image early."
+msgstr "Tải sớm ảnh chính đầu tiên đủ điều kiện."
+
+#: performance.media
+msgid "Lazy load background images"
+msgstr "Tải chậm ảnh nền"
+
+#: performance.media
+msgid "Defer supported backgrounds outside the first section."
+msgstr "Trì hoãn tải ảnh nền được hỗ trợ sau phần đầu tiên."
+
+#: performance.media
+msgid "Responsive images"
+msgstr "Ảnh thích ứng"
+
+#: performance.media
+msgid "Choose a size that fits the screen and layout."
+msgstr "Chọn kích thước phù hợp với màn hình và bố cục."
+
+#: performance.media
+msgid "Serve WebP images"
+msgstr "Phân phối ảnh WebP"
+
+#: performance.media
+msgid "Use smaller WebP variants when available."
+msgstr "Dùng phiên bản WebP nhỏ hơn khi có."
+
+#: performance.media
+msgid "Reserve image space"
+msgstr "Dành chỗ cho ảnh"
+
+#: performance.media
+msgid "Add known dimensions to reduce layout shifts."
+msgstr "Thêm kích thước đã biết để hạn chế xê dịch bố cục."
+
+#: performance.media
+msgid "Lazy load videos"
+msgstr "Tải chậm video"
+
+#: performance.media
+msgid "Show a poster and load videos near the screen."
+msgstr "Hiện ảnh đại diện và tải video khi gần màn hình."
+
+#: performance.media
+msgid "Lazy load background videos"
+msgstr "Tải chậm video nền"
+
+#: performance.media
+msgid "Wait until the section is near the screen."
+msgstr "Chờ đến khi phần này gần màn hình."
+
+#: performance.media
+msgid "Pause offscreen backgrounds"
+msgstr "Tạm dừng video nền ngoài màn hình"
+
+#: performance.media
+msgid "Videos played by visitors keep playing."
+msgstr "Video do người xem phát vẫn tiếp tục chạy."
+
+#: performance.media
+msgid "Disable backgrounds on mobile"
+msgstr "Tắt video nền trên thiết bị di động"
+
+#: performance.media
+msgid "Show a still image on small screens."
+msgstr "Hiển thị ảnh tĩnh trên màn hình nhỏ."
+
+#: performance.media
+msgid "Respect reduced motion"
+msgstr "Tôn trọng tùy chọn giảm chuyển động"
+
+#: performance.media
+msgid "Skip video downloads for reduced motion. Autoplay stays off even if downloads are allowed."
+msgstr "Bỏ qua tải video khi người xem chọn giảm chuyển động. Video vẫn không tự phát nếu cho phép tải."
+
+#: performance.media
+msgid "Lazy load iframes"
+msgstr "Tải chậm iframe"
+
+#: performance.media
+msgid "Defer supported offscreen embeds."
+msgstr "Hoãn tải nội dung nhúng được hỗ trợ ngoài màn hình."
+
+#: performance.media
+msgid "Click to play YouTube and Vimeo"
+msgstr "Nhấn để phát YouTube và Vimeo"
+
+#: performance.media
+msgid "Wait for a click before loading the external player."
+msgstr "Chờ người xem nhấn trước khi tải trình phát bên ngoài."
+
+#: performance.media
+msgid "Async"
+msgstr "Bất đồng bộ"
+
+#: performance.media
+msgid "Metadata"
+msgstr "Siêu dữ liệu"
+
+#: performance.media
+msgid "Image loading"
+msgstr "Cách tải ảnh"
+
+#: performance.media
+msgid "Video playback"
+msgstr "Phát video"
+
+#: performance.media
+msgid "Image delivery"
+msgstr "Phân phối hình ảnh"
+
+#: performance.media
+msgid "Embedded content"
+msgstr "Nội dung nhúng"
+
+#: performance.media
+msgid "Advanced settings"
+msgstr "Cài đặt nâng cao"
+
+#: performance.media
+msgid "Image decoding"
+msgstr "Giải mã ảnh"
+
+#: performance.media
+msgid "Video preload"
+msgstr "Tải trước video"
+
+#: performance.media
+msgid "Exclude media"
+msgstr "Loại trừ nội dung đa phương tiện"
+
+#: performance.media
+msgid "One selector per line, up to 32. Use img, video, iframe, .class or #id. Excluded media keeps its original behavior."
+msgstr "Mỗi dòng một bộ chọn, tối đa 32. Dùng img, video, iframe, .class hoặc #id. Nội dung bị loại trừ giữ nguyên cách tải ban đầu."
+
+#: performance.media
+msgid "Too many selectors."
+msgstr "Quá nhiều bộ chọn."
+
+#: performance.media
+msgid "Invalid selector on line {{line}}."
+msgstr "Bộ chọn không hợp lệ ở dòng {{line}}."
+
+#: performance.media
+msgid "Current settings"
+msgstr "Cài đặt hiện tại"
+
+#: performance.media
+msgid "Restore defaults for this tab?"
+msgstr "Khôi phục mặc định cho thẻ này?"
+
+#: performance.media
+msgid "Loading preview"
+msgstr "Xem trước cách tải"
+
+#: performance.media
+msgid "Example"
+msgstr "Ví dụ"
+
+#: performance.media
+msgid "First screen"
+msgstr "Màn hình đầu tiên"
+
+#: performance.media
+msgid "On scroll"
+msgstr "Khi cuộn"
+
+#: performance.media
+msgid "High priority"
+msgstr "Ưu tiên cao"
+
+#: performance.media
+msgid "Click to play"
+msgstr "Nhấn để phát"
+
+#: performance.media
+msgid "Player loads"
+msgstr "Tải trình phát"
+
+#: performance.media
+msgid "WebP when smaller"
+msgstr "WebP khi nhỏ hơn"
+
+#: performance.media
+msgid "Original format"
+msgstr "Định dạng gốc"
+
+#: performance.media
+msgid "Default size"
+msgstr "Kích thước mặc định"
+
+#: performance.media
+msgid "Still image only"
+msgstr "Chỉ ảnh tĩnh"
+
+#: performance.media
+msgid "Load near the screen"
+msgstr "Tải khi gần màn hình"
+
+#: performance.media
+msgid "Load immediately"
+msgstr "Tải ngay"
+
+#: performance.media
+msgid "Applies to public pages. Individual block settings take priority."
+msgstr "Áp dụng cho trang công khai. Cài đặt của từng khối được ưu tiên."
+
+#: performance.media
+msgid "Diagnostics require the public site and Admin to share an origin."
+msgstr "Trang công khai và trang quản trị cần cùng giao thức, tên miền và cổng để chẩn đoán."
+
+#: performance.media
+msgid "Enter a public page URL without a query or fragment."
+msgstr "Nhập URL trang công khai không có truy vấn hoặc đoạn neo."
+
+#: performance.media
+msgid "Page check timed out. Try again."
+msgstr "Kiểm tra trang quá thời gian. Vui lòng thử lại."
+
+#: performance.media
+msgid "Could not read this page. Use a direct HTML URL up to 2 MiB."
+msgstr "Không thể đọc trang. Dùng URL trực tiếp đến trang HTML tối đa 2 MiB."
+
+#: performance.media
+msgid "Check a public page"
+msgstr "Kiểm tra trang công khai"
+
+#: performance.media
+msgid "Checks saved HTML only. This visit may appear in analytics and bypass the page cache."
+msgstr "Chỉ kiểm tra HTML đã lưu. Lượt truy cập có thể xuất hiện trong thống kê và bỏ qua bộ nhớ đệm trang."
+
+#: performance.media
+msgid "Unsaved changes are excluded."
+msgstr "Không tính các thay đổi chưa lưu."
+
+#: performance.media
+msgid "Page URL"
+msgstr "URL trang"
+
+#: performance.media
+msgid "Analyze page"
+msgstr "Phân tích trang"
+
+#: performance.media
+msgid "Decoded HTML bytes"
+msgstr "Số byte HTML sau giải nén"
+
+#: performance.media
+msgid "Lazy images"
+msgstr "Ảnh tải chậm"
+
+#: performance.media
+msgid "Missing dimensions"
+msgstr "Thiếu kích thước"
+
+#: performance.media
+msgid "Videos"
+msgstr "Video"
+
+#: performance.media
+msgid "Iframes"
+msgstr "Khung nhúng"
+
+#: performance.media
+msgid "Stylesheets"
+msgstr "Bảng định kiểu"
+
+#: performance.media
+msgid "External scripts"
+msgstr "Tập lệnh bên ngoài"
+
+#: performance.media
+msgid "External embeds"
+msgstr "Nội dung nhúng bên ngoài"
+
+#: performance.media
+msgid "Direct frames"
+msgstr "Khung tải trực tiếp"
+
+#: performance.media
+msgid "Lazy frames"
+msgstr "Khung tải chậm"
+
+#: performance.media
+msgid "Waiting for click"
+msgstr "Chờ nhấn"
+
+#: performance.media
+msgid "No Core hero marker found."
+msgstr "Không tìm thấy dấu nhận diện ảnh chính từ Core."
+
+#: performance.media
+msgid "Recommendations"
+msgstr "Đề xuất"
+
+#: performance.media
+msgid "Review the lazy hero override in Studio."
+msgstr "Kiểm tra cài đặt tải chậm riêng của ảnh chính trong Studio."
+
+#: performance.media
+msgid "Review hero exclusions."
+msgstr "Kiểm tra các quy tắc loại trừ ảnh chính."
+
+#: performance.media
+msgid "Review lazy loading on the main image."
+msgstr "Kiểm tra tải chậm trên ảnh chính."
+
+#: performance.media
+msgid "Check dimensions on images without reserved space."
+msgstr "Kiểm tra kích thước ảnh chưa được dành chỗ."
+
+#: performance.media
+msgid "Consider click to play for direct players."
+msgstr "Cân nhắc dùng chế độ nhấn để phát cho trình phát tải trực tiếp."
+
+#: performance.media
+msgid "No recommendations for this HTML."
+msgstr "Không có đề xuất cho HTML này."
+
+#: performance.media
+msgid "Cache"
+msgstr "Bộ nhớ đệm"
+
+#: performance.media
+msgid "Videos & embeds"
+msgstr "Video và nội dung nhúng"
+
+#: performance.media
+msgid "Control how your site caches pages and loads media."
+msgstr "Quản lý bộ nhớ đệm trang và cách tải nội dung đa phương tiện."
+
+#: performance.media
+msgid "Loading behavior"
+msgstr "Cách tải"
+
+#: performance.media
+msgid "Eager"
+msgstr "Tải ngay"
+
+#: performance.media
+msgid "Lazy"
+msgstr "Tải chậm"
+
+#: performance.media
+msgid "Fetch priority"
+msgstr "Mức ưu tiên tải"
+
+#: performance.media
+msgid "High"
+msgstr "Cao"
+
+#: performance.media
+msgid "Low"
+msgstr "Thấp"

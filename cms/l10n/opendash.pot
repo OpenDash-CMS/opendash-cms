@@ -43771,3 +43771,383 @@ msgstr ""
 #: performance.required
 msgid "If-Match required."
 msgstr ""
+
+#: performance.media
+msgid "Media settings are unavailable."
+msgstr ""
+
+#: performance.media
+msgid "Use high priority only for an important image. Lazy loading cannot use high priority."
+msgstr ""
+
+#: performance.media
+msgid "Review the latest settings before saving again."
+msgstr ""
+
+#: performance.media
+msgid "Lazy load images"
+msgstr ""
+
+#: performance.media
+msgid "Load offscreen images as visitors scroll closer."
+msgstr ""
+
+#: performance.media
+msgid "Prioritize the main image"
+msgstr ""
+
+#: performance.media
+msgid "Load the first eligible hero image early."
+msgstr ""
+
+#: performance.media
+msgid "Lazy load background images"
+msgstr ""
+
+#: performance.media
+msgid "Defer supported backgrounds outside the first section."
+msgstr ""
+
+#: performance.media
+msgid "Responsive images"
+msgstr ""
+
+#: performance.media
+msgid "Choose a size that fits the screen and layout."
+msgstr ""
+
+#: performance.media
+msgid "Serve WebP images"
+msgstr ""
+
+#: performance.media
+msgid "Use smaller WebP variants when available."
+msgstr ""
+
+#: performance.media
+msgid "Reserve image space"
+msgstr ""
+
+#: performance.media
+msgid "Add known dimensions to reduce layout shifts."
+msgstr ""
+
+#: performance.media
+msgid "Lazy load videos"
+msgstr ""
+
+#: performance.media
+msgid "Show a poster and load videos near the screen."
+msgstr ""
+
+#: performance.media
+msgid "Lazy load background videos"
+msgstr ""
+
+#: performance.media
+msgid "Wait until the section is near the screen."
+msgstr ""
+
+#: performance.media
+msgid "Pause offscreen backgrounds"
+msgstr ""
+
+#: performance.media
+msgid "Videos played by visitors keep playing."
+msgstr ""
+
+#: performance.media
+msgid "Disable backgrounds on mobile"
+msgstr ""
+
+#: performance.media
+msgid "Show a still image on small screens."
+msgstr ""
+
+#: performance.media
+msgid "Respect reduced motion"
+msgstr ""
+
+#: performance.media
+msgid "Skip video downloads for reduced motion. Autoplay stays off even if downloads are allowed."
+msgstr ""
+
+#: performance.media
+msgid "Lazy load iframes"
+msgstr ""
+
+#: performance.media
+msgid "Defer supported offscreen embeds."
+msgstr ""
+
+#: performance.media
+msgid "Click to play YouTube and Vimeo"
+msgstr ""
+
+#: performance.media
+msgid "Wait for a click before loading the external player."
+msgstr ""
+
+#: performance.media
+msgid "Async"
+msgstr ""
+
+#: performance.media
+msgid "Metadata"
+msgstr ""
+
+#: performance.media
+msgid "Image loading"
+msgstr ""
+
+#: performance.media
+msgid "Video playback"
+msgstr ""
+
+#: performance.media
+msgid "Image delivery"
+msgstr ""
+
+#: performance.media
+msgid "Embedded content"
+msgstr ""
+
+#: performance.media
+msgid "Advanced settings"
+msgstr ""
+
+#: performance.media
+msgid "Image decoding"
+msgstr ""
+
+#: performance.media
+msgid "Video preload"
+msgstr ""
+
+#: performance.media
+msgid "Exclude media"
+msgstr ""
+
+#: performance.media
+msgid "One selector per line, up to 32. Use img, video, iframe, .class or #id. Excluded media keeps its original behavior."
+msgstr ""
+
+#: performance.media
+msgid "Too many selectors."
+msgstr ""
+
+#: performance.media
+msgid "Invalid selector on line {{line}}."
+msgstr ""
+
+#: performance.media
+msgid "Current settings"
+msgstr ""
+
+#: performance.media
+msgid "Restore defaults for this tab?"
+msgstr ""
+
+#: performance.media
+msgid "Loading preview"
+msgstr ""
+
+#: performance.media
+msgid "Example"
+msgstr ""
+
+#: performance.media
+msgid "First screen"
+msgstr ""
+
+#: performance.media
+msgid "On scroll"
+msgstr ""
+
+#: performance.media
+msgid "High priority"
+msgstr ""
+
+#: performance.media
+msgid "Click to play"
+msgstr ""
+
+#: performance.media
+msgid "Player loads"
+msgstr ""
+
+#: performance.media
+msgid "WebP when smaller"
+msgstr ""
+
+#: performance.media
+msgid "Original format"
+msgstr ""
+
+#: performance.media
+msgid "Default size"
+msgstr ""
+
+#: performance.media
+msgid "Still image only"
+msgstr ""
+
+#: performance.media
+msgid "Load near the screen"
+msgstr ""
+
+#: performance.media
+msgid "Load immediately"
+msgstr ""
+
+#: performance.media
+msgid "Applies to public pages. Individual block settings take priority."
+msgstr ""
+
+#: performance.media
+msgid "Diagnostics require the public site and Admin to share an origin."
+msgstr ""
+
+#: performance.media
+msgid "Enter a public page URL without a query or fragment."
+msgstr ""
+
+#: performance.media
+msgid "Page check timed out. Try again."
+msgstr ""
+
+#: performance.media
+msgid "Could not read this page. Use a direct HTML URL up to 2 MiB."
+msgstr ""
+
+#: performance.media
+msgid "Check a public page"
+msgstr ""
+
+#: performance.media
+msgid "Checks saved HTML only. This visit may appear in analytics and bypass the page cache."
+msgstr ""
+
+#: performance.media
+msgid "Unsaved changes are excluded."
+msgstr ""
+
+#: performance.media
+msgid "Page URL"
+msgstr ""
+
+#: performance.media
+msgid "Analyze page"
+msgstr ""
+
+#: performance.media
+msgid "Decoded HTML bytes"
+msgstr ""
+
+#: performance.media
+msgid "Lazy images"
+msgstr ""
+
+#: performance.media
+msgid "Missing dimensions"
+msgstr ""
+
+#: performance.media
+msgid "Videos"
+msgstr ""
+
+#: performance.media
+msgid "Iframes"
+msgstr ""
+
+#: performance.media
+msgid "Stylesheets"
+msgstr ""
+
+#: performance.media
+msgid "External scripts"
+msgstr ""
+
+#: performance.media
+msgid "External embeds"
+msgstr ""
+
+#: performance.media
+msgid "Direct frames"
+msgstr ""
+
+#: performance.media
+msgid "Lazy frames"
+msgstr ""
+
+#: performance.media
+msgid "Waiting for click"
+msgstr ""
+
+#: performance.media
+msgid "No Core hero marker found."
+msgstr ""
+
+#: performance.media
+msgid "Recommendations"
+msgstr ""
+
+#: performance.media
+msgid "Review the lazy hero override in Studio."
+msgstr ""
+
+#: performance.media
+msgid "Review hero exclusions."
+msgstr ""
+
+#: performance.media
+msgid "Review lazy loading on the main image."
+msgstr ""
+
+#: performance.media
+msgid "Check dimensions on images without reserved space."
+msgstr ""
+
+#: performance.media
+msgid "Consider click to play for direct players."
+msgstr ""
+
+#: performance.media
+msgid "No recommendations for this HTML."
+msgstr ""
+
+#: performance.media
+msgid "Cache"
+msgstr ""
+
+#: performance.media
+msgid "Videos & embeds"
+msgstr ""
+
+#: performance.media
+msgid "Control how your site caches pages and loads media."
+msgstr ""
+
+#: performance.media
+msgid "Loading behavior"
+msgstr ""
+
+#: performance.media
+msgid "Eager"
+msgstr ""
+
+#: performance.media
+msgid "Lazy"
+msgstr ""
+
+#: performance.media
+msgid "Fetch priority"
+msgstr ""
+
+#: performance.media
+msgid "High"
+msgstr ""
+
+#: performance.media
+msgid "Low"
+msgstr ""
