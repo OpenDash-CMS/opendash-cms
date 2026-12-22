@@ -87,6 +87,8 @@ def exercise(ctx, base, csrf):
     expect(page.get_by_test_id("updates-core-card")).to_be_visible()
     expect(page.get_by_text("Uninstalled Canary")).to_have_count(0)
     expect(page.get_by_test_id("update-preferences")).to_have_count(0)
+    # A pre-Performance server lacks both the V1.1 endpoint and its V1 fallback.
+    page.route("**" + PATH + "/v11/cache", lambda r: r.fulfill(status=404, json={}), times=1)
     page.route("**" + PATH, lambda r: r.fulfill(status=404, json={}), times=1)
     page.goto(base + "/admin/#/settings/performance")
     expect(page.get_by_test_id("performance")).to_contain_text("Upgrade the server")

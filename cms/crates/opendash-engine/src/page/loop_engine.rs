@@ -273,24 +273,34 @@ pub(super) fn render_loop_item_iterations(
         let entry_json = super::theme_block_context::loop_entry_value(entry);
         let mut children_html = String::new();
         for child in &loop_item.children {
-            children_html.push_str(&render_loop_subtree_node(
-                child,
-                &loop_item.id,
-                scope,
-                state,
-                entry,
-                entry_schema,
-                &entry_json,
-                idx,
-                loop_count,
-                is_clone,
-                is_preview,
-                allow_editable,
-                NativeParentInfo::default(),
-                cache,
-                budget,
-                context,
-                None,
+            let featured = !is_preview
+                && idx == 0
+                && loop_count == 1
+                && child.block_id == "core/entry-featured-image";
+            children_html.push_str(&crate::media_policy::list_image(
+                featured,
+                entry.id,
+                || {
+                    render_loop_subtree_node(
+                        child,
+                        &loop_item.id,
+                        scope,
+                        state,
+                        entry,
+                        entry_schema,
+                        &entry_json,
+                        idx,
+                        loop_count,
+                        is_clone,
+                        is_preview,
+                        allow_editable,
+                        NativeParentInfo::default(),
+                        cache,
+                        budget,
+                        context,
+                        None,
+                    )
+                },
             )?);
         }
 

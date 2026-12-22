@@ -89,6 +89,7 @@ export function MediaInventory({ data, csrf }: { data: ReturnType<typeof invento
     setFilter('all');
     setMessage('');
     const paths = [...new Set(data.rows.map((row) => row.path).filter(Boolean))];
+    setLoading(false);
     if (paths.length && csrf) {
       setLoading(true);
       void metadata(paths, csrf, c.signal)
@@ -113,7 +114,7 @@ export function MediaInventory({ data, csrf }: { data: ReturnType<typeof invento
   const visible = data.rows.filter(
     (row) =>
       filter === 'all' ||
-      (filter === 'large'
+      (filter === 'unknown' ? !info[row.path] : filter === 'large'
         ? large(row)
         : filter === 'video'
           ? row.kind === 'video'
@@ -145,7 +146,7 @@ export function MediaInventory({ data, csrf }: { data: ReturnType<typeof invento
       setMessage(__('Could not match this image to the current block. Review image settings.'));
   }
   return (
-    <section className="min-w-0 space-y-3 border-t border-zinc-200 pt-4">
+    <section className="min-w-0 space-y-3 rounded-lg border border-zinc-200 p-4">
       {hero && (
         <p className="break-words">
           {hero.loading === 'lazy' ? __('Main image is lazy loaded') : __('Main image candidate')} ·{' '}
@@ -161,7 +162,7 @@ export function MediaInventory({ data, csrf }: { data: ReturnType<typeof invento
       {!!big.length && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 p-3 text-amber-900">
           <span>
-            {__('Images over 300 KB')} · {big.length}
+            {__('Originals over 300 KB')} · {big.length}
           </span>
           <AdminButton
             type="button"
@@ -187,8 +188,9 @@ export function MediaInventory({ data, csrf }: { data: ReturnType<typeof invento
           onChange={(e) => setFilter(e.target.value)}
         >
           <option value="all">{__('All media')}</option>
-          <option value="large">{__('Over 300 KB · images')}</option>
-          <option value="video">{__('Video')}</option>
+          <option value="large">{__('Originals over 300 KB')}</option>
+          <option value="video">{__('Videos')}</option>
+          <option value="unknown">{__('Unknown size')}</option>
           <option value="lazy">{__('Lazy images')}</option>
         </select>
       </div>
@@ -198,24 +200,32 @@ export function MediaInventory({ data, csrf }: { data: ReturnType<typeof invento
         {loading ? __('Reading media details…') : __('Unknown sizes') + ' · ' + unknown}
         {message && <p>{message}</p>}
       </div>
-      {!visible.length && <p>{__('No matching files.')}</p>}
+      {!visible.length && !loading && <p>{data.total ? __('No matching files.') : __('No media found.')}</p>}
       <div className="divide-y divide-zinc-200">
         {visible.map((row, i) => {
           const f = info[row.path];
+          const v = f?.variant;
           return (
             <details key={filter + i} className="group py-3">
-              <summary className="flex cursor-pointer flex-wrap items-center gap-3">
+              <summary className="grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-3 lg:grid-cols-[auto_minmax(0,1fr)_1fr_1fr_auto]">
                 {f?.thumb && /^\/media\/[a-f0-9]{64}\/thumbnail\?v=\d+$/.test(f.thumb) ? (
-                  <img alt="" loading="lazy" src={f.thumb} className="h-10 w-14 rounded object-cover" />
+                  <img alt="" loading="lazy" onError={() => setInfo(prev => ({ ...prev, [row.path]: {...prev[row.path], thumb: undefined} }))} src={f.thumb} className="h-10 w-14 rounded object-cover" />
                 ) : (
                   <span className="flex h-10 w-14 items-center justify-center rounded bg-zinc-100 text-xs">
                     {row.kind === 'video' ? __('Video') : row.kind === 'poster' ? __('Poster') : __('Image')}
                   </span>
                 )}
-                <span className="min-w-0 flex-1 break-all font-medium">{title(row)}</span>
-                <span className="text-xs text-zinc-600">
-                  {f ? (f.bytes / 1000).toFixed(1) + ' KB' : '—'} · {row.loading} ▾
+                <span className="min-w-0 break-all font-medium">{title(row)}
+                  <small className="block text-zinc-600">{row.kind === 'image' ? __('Image') : row.kind === 'poster' ? __('Poster') : __('Video')}
+                  {row.hero && ' · ' + __('Main image candidate')}</small>
                 </span>
+                <span className="col-span-2 text-xs lg:col-span-1">{__('Original')} · {f ? (f.bytes/1000).toFixed(1)+' KB' : '—'}
+                  <small className="block text-zinc-600">{f?.width && f.height ? f.width+' × '+f.height : ''}</small>
+                </span>
+                <span className="col-span-2 text-xs lg:col-span-1">{__('Available variant')} · {v ? (v.bytes/1000).toFixed(1)+' KB' : '—'}
+                  <small className="block text-zinc-600">{v ? v.format.toUpperCase()+' · '+v.width+' px' : !row.path ? __('External or unknown source') : f ? __('No variant') : __('Unknown size')}</small>
+                </span>
+                <span className="text-xs text-zinc-600">{row.loading} ▾</span>
               </summary>
               <div className="mt-3 space-y-2 rounded-lg bg-zinc-50 p-3">
                 <p>
@@ -225,6 +235,8 @@ export function MediaInventory({ data, csrf }: { data: ReturnType<typeof invento
                 <p>
                   {__('Source size')} · {f ? f.bytes + ' B' : '—'}
                 </p>
+                <p>{__('Library metadata only. The browser may choose another file.')}</p>
+                {v && <p>{__('Available variant')} · {v.bytes + ' B'} · {v.width} × {v.height}</p>}
                 {row.missing && <p>{__('Missing dimensions')}</p>}
                 {row.hero && (
                   <p>

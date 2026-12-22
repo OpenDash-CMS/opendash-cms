@@ -23,6 +23,67 @@ pub struct Context {
     pub first: RefCell<String>,
 }
 tokio::task_local! {pub static POLICY:Context;}
+tokio::task_local! {
+    pub static STARTER_INDEX: bool;
+    pub(crate) static FEATURED_PART: bool;
+    static FEATURED_ENTRY: i64;
+}
+
+// Only the unmodified bundled index and part can enter this scope. The
+// bundled index references this part once. Never infer the role from IDs.
+pub(crate) fn starter_list(doc: &BuilderDocument) -> bool {
+    if !STARTER_INDEX.try_with(|v| *v).unwrap_or(false)
+        || !POLICY
+            .try_with(|c| c.smart.get() && !c.reserved.get() && !c.taken.get())
+            .unwrap_or(false)
+        || images(false).is_none_or(|p| !p.hero)
+    {
+        return false;
+    }
+    let mut nodes = doc.blocks.as_slice();
+    for kind in [
+        "core/section",
+        "core/row",
+        "core/column",
+        "core/list",
+        "core/loop-item",
+        "core/entry-featured-image",
+    ] {
+        let Some(n) = nodes.first() else { return false };
+        if n.block_id != kind
+            || n.meta
+                .as_ref()
+                .and_then(|m| m.visibility.as_ref())
+                .is_some_and(|v| !v.is_empty())
+        {
+            return false;
+        }
+        if kind == "core/list"
+            && (n.props.get("limit").and_then(|v| v.as_i64()) != Some(1)
+                || [
+                    ("query_mode", "dynamic"),
+                    ("type_key", "post"),
+                    ("sort", "published_at_desc"),
+                    ("pagination_mode", "none"),
+                ]
+                .iter()
+                .any(|(k, v)| n.props.get(*k).and_then(|x| x.as_str()) != Some(*v)))
+        {
+            return false;
+        }
+        nodes = &n.children;
+    }
+    true
+}
+
+pub(crate) fn list_image<T>(eligible: bool, id: i64, render: impl FnOnce() -> T) -> T {
+    if eligible && FEATURED_PART.try_with(|v| *v).unwrap_or(false) {
+        FEATURED_ENTRY.sync_scope(id, render)
+    } else {
+        render()
+    }
+}
+
 pub fn in_entry<T>(version: i64, render: impl FnOnce() -> T) -> T {
     let previous = POLICY.try_with(|c| c.revision.replace(Some(version))).ok();
     let result = render();
@@ -245,7 +306,16 @@ pub fn archive<T>(node: &BlockNode, entry: i64, render: impl FnOnce() -> T) -> T
 pub fn featured<T>(node: &BlockNode, id: i64, render: impl FnOnce() -> T) -> T {
     let prev = POLICY
         .try_with(|c| {
-            if c.archive.get() == Some(id)
+            if (c.archive.get() == Some(id)
+                || (FEATURED_ENTRY.try_with(|e| *e == id).unwrap_or(false)
+                    && !c.reserved.get()
+                    && !c.taken.get()
+                    && !["loading", "fetchpriority"].iter().any(|k| {
+                        node.props
+                            .get(*k)
+                            .and_then(|v| v.as_str())
+                            .is_some_and(|v| v != "auto")
+                    })))
                 && node
                     .meta
                     .as_ref()
@@ -267,6 +337,7 @@ pub fn featured<T>(node: &BlockNode, id: i64, render: impl FnOnce() -> T) -> T {
 }
 pub fn fallback(node: &BlockNode, preview: bool, class: &str, loading: &str) -> String {
     if !preview
+        && FEATURED_ENTRY.try_with(|_| ()).is_err()
         && POLICY
             .try_with(|c| *c.candidate.borrow() == node.id)
             .unwrap_or(false)
@@ -404,6 +475,32 @@ mod tests {
                 assert!(!render(7).contains("high"));
             });
         }).await;
+    }
+    #[test]
+    fn featured_entry_scope_requires_a_matching_id_and_respects_low() {
+        let mut image: BlockNode = serde_json::from_value(
+            serde_json::json!({"id":"photo","block_id":"core/entry-featured-image","props":{}}),
+        )
+        .unwrap();
+        POLICY.sync_scope(Context::default(), || {
+            FEATURED_PART.sync_scope(true, || {
+                list_image(true, 7, || {
+                    for id in [8, 7] {
+                        featured(&image, id, || {
+                            assert_eq!(POLICY.with(|p| *p.candidate.borrow() == image.id), id == 7);
+                            assert!(!fallback(&image, false, "", "lazy").contains("high"));
+                        });
+                    }
+                    image
+                        .props
+                        .insert("fetchpriority".into(), serde_json::json!("low"));
+                    featured(&image, 7, || {
+                        assert!(POLICY.with(|p| p.candidate.borrow().is_empty()))
+                    });
+                });
+                assert!(FEATURED_ENTRY.try_with(|_| ()).is_err());
+            });
+        });
     }
     #[test]
     fn exclude_normalizes_only_simple_tokens() {

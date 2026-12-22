@@ -44432,3 +44432,69 @@ msgstr "Phiên bản không hợp lệ."
 #: performance.generation
 msgid "Generation unavailable."
 msgstr "Không đọc được phiên bản dữ liệu."
+
+msgid "Check extension compatibility before caching public pages."
+msgstr "Kiểm tra tính tương thích của tiện ích trước khi lưu cache trang công khai."
+
+msgid "Leave caching off while the store is active."
+msgstr "Hãy tắt cache khi cửa hàng đang hoạt động."
+
+msgid "The site changed during warmup. Try again after publishing."
+msgstr "Dữ liệu thay đổi khi làm nóng. Thử lại sau khi xuất bản."
+
+msgid "Waiting for the first eligible guest request."
+msgstr "Đang chờ yêu cầu hợp lệ đầu tiên từ khách."
+
+msgid "Waiting for the first cache hit."
+msgstr "Đang chờ lần đầu tiên phục vụ từ cache."
+
+msgid "Check page"
+msgstr "Kiểm tra trang"
+
+msgid "Warmup requires an enabled, eligible site."
+msgstr "Cần bật cache và trang web phải đủ điều kiện để làm nóng."
+
+msgid "Guest cache before analysis"
+msgstr "Cache khách trước khi phân tích"
+
+msgid "Not cached"
+msgstr "Chưa lưu cache"
+
+msgid "Bypassed"
+msgstr "Bỏ qua"
+
+msgid "HTML details"
+msgstr "Chi tiết HTML"
+
+msgid "Originals over 300 KB"
+msgstr "Ảnh gốc trên 300 KB"
+
+msgid "Unknown size"
+msgstr "Chưa rõ dung lượng"
+
+msgid "No media found."
+msgstr "Không tìm thấy đa phương tiện."
+
+msgid "Available variant"
+msgstr "Biến thể có sẵn"
+
+msgid "External or unknown source"
+msgstr "Nguồn ngoài hoặc không xác định"
+
+msgid "No variant"
+msgstr "Không có biến thể"
+
+msgid "Library metadata only. The browser may choose another file."
+msgstr "Đây là dữ liệu thư viện. Trình duyệt có thể chọn tệp khác."
+
+msgid "Open Diagnostics"
+msgstr "Mở Chẩn đoán"
+
+msgid "Check whether a public URL is cached for guests."
+msgstr "Kiểm tra xem URL công khai đã có bản cache cho khách chưa."
+
+msgid "Clear all caches"
+msgstr "Xóa toàn bộ cache"
+
+msgid "Eligible requests since"
+msgstr "Yêu cầu đủ điều kiện từ"

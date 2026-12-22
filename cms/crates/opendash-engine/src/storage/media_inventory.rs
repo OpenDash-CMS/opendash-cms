@@ -6,7 +6,15 @@ use sqlx::SqlitePool;
 use std::collections::BTreeMap;
 
 #[derive(Serialize)]
+pub struct Variant {
+    pub bytes: i64,
+    pub width: i64,
+    pub height: i64,
+    pub format: String,
+}
+#[derive(Serialize)]
 pub struct File {
+    pub variant: Option<Variant>,
     #[serde(skip)]
     pub id: String,
     pub filename: String,
@@ -55,6 +63,7 @@ pub async fn public_info(db: &SqlitePool, paths: Vec<String>) -> ApiResult<BTree
                 info.insert(
                     path.clone(),
                     File {
+                        variant: None,
                         id: id.clone(),
                         filename: filename.clone(),
                         mime: mime.clone(),
@@ -64,6 +73,31 @@ pub async fn public_info(db: &SqlitePool, paths: Vec<String>) -> ApiResult<BTree
                         thumb: thumb.map(|_| format!("/media/{id}/thumbnail?v={version}")),
                     },
                 );
+            }
+        }
+    }
+    // Only read variants for public originals, in the same read snapshot.
+    let ids: Vec<_> = info.values().map(|f| &f.id).collect();
+    if !ids.is_empty() {
+        let variants = sqlx::query_as::<_, (String,i64,i64,i64,String)>(
+            "SELECT media_id, byte_size, width, height, format FROM (
+              SELECT v.media_id, v.byte_size, v.width, v.height, v.format,
+                row_number() OVER(PARTITION BY v.media_id ORDER BY v.byte_size,v.spec,v.format) AS rank
+              FROM media_variants v JOIN media_assets a ON a.id=v.media_id
+              WHERE v.media_id IN (SELECT value FROM json_each(?))
+                AND a.lifecycle_state='active' AND a.mime_type LIKE 'image/%'
+                AND v.version=a.version AND a.variants_ready_version=a.version
+                AND v.width>0 AND v.height>0 AND v.byte_size>0
+             ) WHERE rank=1 LIMIT 100")
+           .bind(serde_json::to_string(&ids)?).fetch_all(&mut *tx).await?;
+        for (id, bytes, width, height, format) in variants {
+            for file in info.values_mut().filter(|f| f.id == id) {
+                file.variant = Some(Variant {
+                    bytes,
+                    width,
+                    height,
+                    format: format.clone(),
+                });
             }
         }
     }

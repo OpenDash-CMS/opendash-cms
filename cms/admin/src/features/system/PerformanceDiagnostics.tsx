@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import { AdminButton, AdminAlert, ADMIN_CONTROL_CLASS } from '../../components/AdminPrimitives.tsx';
 import { getPublicSiteSettings } from '../../api/settings.ts';
-import { inspectPublicPage } from '../../api/client.ts';
+import { cacheReasons, detailLabel } from './cacheReasons.ts';
+import type { PageCacheBypass } from '../../api/operations.ts';
+import { inspectPublicPage, requestJson } from '../../api/client.ts';
 import type { PanelProps } from './MediaPerformance.tsx';
 
 const reserved =
@@ -34,7 +36,8 @@ export function diagnosticURL(value: string, origin: string) {
   }
 }
 
-function analyze(html: string, bytes: number, url: string) {
+type Guest = { state: 'cached' | 'not_cached' | 'warming' | 'disabled' | 'bypass' | 'unavailable'; detail?: string; reason?: PageCacheBypass };
+function analyze(html: string, bytes: number, url: string, guest: Guest, time: string) {
   const fragment = document.implementation.createHTMLDocument('').createElement('template');
   fragment.innerHTML = html;
   const all = (q: string) =>
@@ -76,7 +79,7 @@ function analyze(html: string, bytes: number, url: string) {
   return {
     media: inventory(all('img,video'), url),
     url,
-    time: new Date().toLocaleString(),
+    time, guest,
     bytes,
     images: images.length,
     lazy: images.filter(lazy).length,
@@ -151,12 +154,23 @@ export function PerformanceDiagnostics({
     active.current?.abort();
     const c = new AbortController();
     active.current = c;
-    const timer = setTimeout(() => c.abort(), 5000);
+    let timer: ReturnType<typeof setTimeout> | undefined;
     setBusy(true);
     setError('');
     try {
+      const time = new Date().toLocaleString();
+      const peek = new AbortController();
+      c.signal.addEventListener('abort', () => peek.abort(), { once: true });
+      timer = setTimeout(() => peek.abort(), 2000);
+      const guest = await requestJson<Guest>(
+        '/api/admin/settings/performance/guest-status?path=' + encodeURIComponent(new URL(href).pathname),
+        { signal: peek.signal, defaultErrorMessage: __('Unavailable') },
+      ).catch((): Guest => ({ state: 'unavailable' }));
+      clearTimeout(timer);
+      if (c.signal.aborted) return;
+      timer = setTimeout(() => c.abort(), 5000);
       const { html, bytes } = await inspectPublicPage(href, c.signal);
-      if (active.current === c && !c.signal.aborted) setResult(analyze(html, bytes, href));
+      if (active.current === c && !c.signal.aborted) setResult(analyze(html, bytes, href, guest, time));
     } catch {
       if (active.current === c)
         setError(
@@ -179,6 +193,8 @@ export function PerformanceDiagnostics({
     }
   }, [origin, initial, url]);
   const r = result;
+  const states = { cached: __('Cached'), not_cached: __('Not cached'), warming: __('Warming up'),
+    disabled: __('Disabled'), bypass: __('Bypassed'), unavailable: __('Unavailable') };
   return (
     <section className="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 text-sm">
       <h2 className="text-lg font-semibold">{__('Check a public page')}</h2>
@@ -196,8 +212,14 @@ export function PerformanceDiagnostics({
           <input
             className={ADMIN_CONTROL_CLASS}
             value={url}
-            onChange={(e) => setURL(e.target.value)}
-            disabled={busy}
+            onChange={(e) => {
+              active.current?.abort();
+              active.current = null;
+              setBusy(false);
+              setResult(undefined);
+              setError('');
+              setURL(e.target.value);
+            }}
           />
         </label>
         <AdminButton type="submit" disabled={!origin || busy}>
@@ -208,9 +230,17 @@ export function PerformanceDiagnostics({
         {error && <AdminAlert tone="error">{error}</AdminAlert>}
         {r && (
           <div className="space-y-4" data-testid="media-report">
-            <p className="break-all">
-              {r.url} · {r.time}
-            </p>
+            <section className="space-y-2 rounded-lg border border-zinc-200 p-4" data-testid="guest-snapshot">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-semibold">{__('Guest cache before analysis')}</h3>
+                <span className="rounded bg-zinc-100 px-2 py-1">{states[r.guest.state] || __('Unavailable')}</span>
+              </div>
+              <p className="break-all">{r.url} · {r.time}</p>
+              <p>{detailLabel(__, r.guest.detail) || (r.guest.reason && cacheReasons(__)[r.guest.reason])}</p>
+              <a className="underline" href="#/settings/performance?tab=cache">{__('Cache')}</a>
+            </section>
+            <MediaInventory data={r.media} csrf={csrf} />
+            <details><summary className="cursor-pointer font-semibold">{__('HTML details')}</summary>
             <dl className="grid grid-cols-2 gap-4 border-y border-zinc-200 py-4 md:grid-cols-4">
               {[
                 [__('Decoded HTML bytes'), r.bytes],
@@ -253,7 +283,7 @@ export function PerformanceDiagnostics({
                 {__('Consider click to play for direct players.')}
               </a>
             )}
-            <MediaInventory data={r.media} csrf={csrf} />
+            </details>
           </div>
         )}
       </div>

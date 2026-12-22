@@ -77,6 +77,8 @@ def exercise(ctx, base, csrf):
     requests = []
 
     def fixture(route):
+        if "/api/admin/settings/performance/guest-status?" in route.request.url:
+            return route.continue_()
         requests.append(route.request)
         route.fulfill(
             content_type="text/html; charset=utf-8",
@@ -120,6 +122,7 @@ def exercise(ctx, base, csrf):
     field.fill(base + "/demo")
     run.click()
     report = page.get_by_test_id("media-report")
+    report.locator("summary").filter(has_text="HTML details").click()
     expect(report).to_contain_text("Review the lazy hero override in Studio.")
     expect(report).to_contain_text("Consider click to play")
     assert not page.evaluate("!!window.ran")

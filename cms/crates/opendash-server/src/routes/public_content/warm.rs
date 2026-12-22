@@ -108,8 +108,10 @@ async fn schedule(
         return Ok(StatusCode::CONFLICT.into_response());
     }
     let mut updated = None;
+    let mut auto_revision = None;
     if let Some(change) = change {
         let (_, extra) = performance_v11::load(&state.db, "cache").await?;
+        auto_revision = Some(extra.revision);
         let Options::Cache { warm: true, scope } = extra.options else {
             return Ok(StatusCode::NO_CONTENT.into_response());
         };
@@ -158,6 +160,12 @@ async fn schedule(
     q.id += 1;
     q.stamp = stamp;
     q.updated = updated;
+    q.auto_revision = auto_revision;
+    q.source_entry = match change {
+        Some(Change::Entry(id)) => Some(id),
+        _ => None,
+    };
+    q.retry_key = None;
     q.due = Some(if change.is_none() {
         now
     } else {
@@ -224,15 +232,17 @@ async fn worker(state: AppState, listener: ExpectedListenerOrigin) {
             }
             let outcome = timeout(
                 Duration::from_secs(5),
-                Box::pin(render(&state, &listener, path, stamp)),
+                Box::pin(render(&state, &listener, path, stamp, id)),
             )
             .await
-            .unwrap_or(Err(Reason::Timeout));
+            .unwrap_or(Err(Reason::Timeout.into()));
             let label = if path == "/" { "home" } else { "updated" };
             let result = match outcome {
                 Ok(hit) => json!({"target":label,"outcome":if hit{"cached"}else{"created"}}),
-                Err(r) => {
-                    json!({"target":label,"outcome":if matches!(r,Reason::Timeout|Reason::Error){"failed"}else{"skipped"},"reason":r})
+                Err(Failure {
+                    reason: r, detail, ..
+                }) => {
+                    json!({"detail":detail,"target":label,"outcome":if matches!(r,Reason::Timeout|Reason::Error){"failed"}else{"skipped"},"reason":r})
                 }
             };
             results.push(result);
@@ -240,6 +250,7 @@ async fn worker(state: AppState, listener: ExpectedListenerOrigin) {
             if q.id != id {
                 break;
             }
+            q.retry_key = None;
             if let Some(s) = q.status.as_mut() {
                 s["done"] = json!(results.len());
                 s["results"] = json!(results);
@@ -269,14 +280,29 @@ pub fn valid_path(path: &str) -> bool {
             .iter()
             .any(|p| path.to_ascii_lowercase().contains(p))
 }
+#[derive(Debug)]
+pub struct Failure {
+    retryable: bool,
+    pub reason: Reason,
+    pub detail: Option<&'static str>,
+}
+impl From<Reason> for Failure {
+    fn from(reason: Reason) -> Self {
+        Self {
+            reason,
+            retryable: false,
+            detail: None,
+        }
+    }
+}
 pub async fn guest_key(
     state: &AppState,
     listener: &ExpectedListenerOrigin,
     path: &str,
-) -> Result<Key, Reason> {
+) -> Result<Key, Failure> {
     use storage::permalinks::PublicRouteTarget;
     if !valid_path(path) {
-        return Err(Reason::Route);
+        return Err(Reason::Route.into());
     }
     let cache = &state.full_page_cache;
     page_cache::mode(state)?;
@@ -290,11 +316,15 @@ pub async fn guest_key(
         .1;
     page_cache::site_check(state, Some(listener))
         .await
-        .map_err(|s| match s {
-            "commerce" => Reason::Commerce,
-            "unsupported_theme" | "extension" => Reason::Extension,
-            "check_failed" => Reason::Error,
-            _ => Reason::Origin,
+        .map_err(|s| Failure {
+            retryable: false,
+            detail: matches!(s, "commerce" | "extension" | "unsupported_theme").then_some(s),
+            reason: match s {
+                "commerce" => Reason::Commerce,
+                "unsupported_theme" | "extension" => Reason::Extension,
+                "check_failed" => Reason::Error,
+                _ => Reason::Origin,
+            },
         })?;
     let scope = storage::page_generation::read_page_scope(&state.db)
         .await
@@ -317,7 +347,7 @@ pub async fn guest_key(
         {
             ReadingPageState::Published(id) => Some(id),
             ReadingPageState::Unconfigured => None,
-            _ => return Err(Reason::Route),
+            _ => return Err(Reason::Route.into()),
         };
         (locale, id, true)
     } else {
@@ -326,7 +356,7 @@ pub async fn guest_key(
             .map_err(|_| Reason::Error)?
             .ok_or(Reason::Route)?;
         if route.redirect || route.canonical_path != path {
-            return Err(Reason::Route);
+            return Err(Reason::Route.into());
         }
         match route.target {
             PublicRouteTarget::Entry {
@@ -334,7 +364,7 @@ pub async fn guest_key(
                 locale,
                 is_home,
             } => (locale, Some(id), is_home),
-            _ => return Err(Reason::Route),
+            _ => return Err(Reason::Route.into()),
         }
     };
     let target = if let Some(id) = id {
@@ -343,7 +373,7 @@ pub async fn guest_key(
             .map_err(|_| Reason::Error)?
             .ok_or(Reason::Route)?;
         if !matches!(e.content_type_key.as_str(), "page" | "post") || e.locale != locale {
-            return Err(Reason::Route);
+            return Err(Reason::Route.into());
         }
         format!("{home}:{}:{id}", e.content_type_key)
     } else {
@@ -360,21 +390,100 @@ pub async fn guest_key(
         target,
     })
 }
+mod retry;
 async fn render(
     state: &AppState,
     listener: &ExpectedListenerOrigin,
     path: &str,
     stamp: (u64, i64, u64),
-) -> Result<bool, Reason> {
+    id: u64,
+) -> Result<bool, Failure> {
     let key = guest_key(state, listener, path).await?;
-    if (key.epoch, key.generation, key.maintenance) != stamp {
-        return Err(Reason::Dynamic);
+    retry::run(
+        key,
+        stamp,
+        |key| attempt(state, key, id),
+        |key| revalidate(state, listener, path, id, key),
+    )
+    .await
+}
+async fn revalidate(
+    state: &AppState,
+    listener: &ExpectedListenerOrigin,
+    path: &str,
+    id: u64,
+    mut key: Key,
+) -> Result<Key, Failure> {
+    let cache = &state.full_page_cache;
+    let (revision, entry) = {
+        let q = cache.warm.lock().await;
+        let Some(revision) = q.auto_revision.filter(|_| q.id == id) else {
+            return Err(changed());
+        };
+        (revision, q.source_entry)
+    };
+    let version = cache
+        .generation
+        .read(&state.db)
+        .await
+        .map_err(|_| Reason::Error)?
+        .1;
+    sleep(Duration::from_millis(200)).await;
+    let (_, extra) = performance_v11::load(&state.db, "cache")
+        .await
+        .map_err(|_| Reason::Error)?;
+    if extra.revision != revision || !matches!(extra.options, Options::Cache { warm: true, .. }) {
+        return Err(Reason::Dynamic.into());
     }
+    if let Some(entry) = entry {
+        if storage::public_content::get_published_by_id(&state.db, entry)
+            .await
+            .map_err(|_| Reason::Error)?
+            .is_none()
+        {
+            return Err(Reason::Route.into());
+        }
+    }
+    let fresh = guest_key(state, listener, path).await?;
+    key.generation = version;
+    if fresh.generation != version {
+        return Err(changed());
+    }
+    if key != fresh {
+        return Err(Reason::Dynamic.into());
+    }
+    {
+        let mut q = cache.warm.lock().await;
+        if q.id != id {
+            return Err(Reason::Dynamic.into());
+        }
+        q.retry_key = Some(fresh.clone());
+    }
+    Ok(fresh)
+}
+fn changed() -> Failure {
+    Failure {
+        retryable: false,
+        reason: Reason::Dynamic,
+        detail: Some("generation_changed"),
+    }
+}
+fn check_stamp(key: &Key, stamp: (u64, i64, u64)) -> Result<(), Failure> {
+    if (key.epoch, key.maintenance) != (stamp.0, stamp.2) {
+        return Err(Reason::Dynamic.into());
+    }
+    if key.generation != stamp.1 {
+        return Err(changed());
+    }
+    Ok(())
+}
+async fn attempt(state: &AppState, key: Key, id: u64) -> Result<bool, Failure> {
+    let path = key.path.as_str();
     if *state.coordinator.shutdown_rx().borrow() {
-        return Err(Reason::Dynamic);
+        return Err(Reason::Dynamic.into());
     }
     state.full_page_cache.maintenance(key.maintenance);
-    let visit = Visit::warm(state, key.clone());
+    let visit = Visit::warm(state, key.clone(), id);
     let root = state.coordinator.paths().themes_dir();
     let mut svc = super::build_public_render_services(
         &state.db,
@@ -426,7 +535,16 @@ async fn render(
         Default::default(),
         async {
             let mut resp = Box::pin(handler).await.map_err(|_| Reason::Error)?;
-            visit.finish(&mut resp).await
+            visit.finish(&mut resp).await.map_err(|r| {
+                if visit.generation_changed() {
+                    Failure {
+                        retryable: true,
+                        ..changed()
+                    }
+                } else {
+                    r.into()
+                }
+            })
         },
     ))
     .await

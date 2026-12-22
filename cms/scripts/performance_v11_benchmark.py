@@ -1,4 +1,4 @@
-"""Compare V1 and V1.1 with identical public pages. Never uses a live site."""
+"""Compare V1.1 and V1.1.1 with identical public pages. Never uses a live site."""
 import argparse
 import json
 import secrets
@@ -43,7 +43,7 @@ def measure(browser, api, version, out, runs, page_id):
                     clear(api)
                     for mode in ("cold", "warm"):
                         row = sample(browser, api, width, run + 1, path, settle_ms=4000)
-                        row.update(theme=theme, version=version, mode=mode, path=path)
+                        row.update(theme=theme, version=version, mode=mode, path=path, browser=browser.version)
                         print(json.dumps(row), file=out, flush=True)
                 print(version, theme, width, path, flush=True)
 
@@ -67,7 +67,7 @@ def main():
                     featured_post(api, args.package)
                 else:
                     api.login("admin", password)
-                    configure(api)
+                configure(api)
                 measure(browser, api, version, out, args.runs, page_id)
         browser.close()
 

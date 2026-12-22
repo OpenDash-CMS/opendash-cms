@@ -111,6 +111,10 @@ impl Inner {
 }
 #[derive(Default)]
 pub struct WarmQueue {
+    /// None for manual runs. The throttle timestamp is not a trigger.
+    pub auto_revision: Option<u64>,
+    pub source_entry: Option<i64>,
+    pub retry_key: Option<Key>,
     pub running: bool,
     pub status: Option<serde_json::Value>,
     pub manual: Option<Instant>,

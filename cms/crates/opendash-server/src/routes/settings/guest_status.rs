@@ -21,17 +21,22 @@ pub async fn get(
     let cache = &state.full_page_cache;
     let key = match warm::guest_key(&state, &listener, &target.path).await {
         Ok(k) => k,
-        Err(reason) => {
+        Err(warm::Failure { reason, detail, .. }) => {
             return Ok(Json(
-                json!({"state":match reason{Reason::Disabled=>"disabled",Reason::Error=>"unavailable",_=>"bypass"},"reason":reason}),
+                json!({"state":match reason{Reason::Disabled=>"disabled",Reason::Error=>"unavailable",_=>"bypass"},"reason":reason,"detail":detail}),
             ));
         }
     };
     let warming = {
         let q = cache.warm.lock().await;
         q.running
-            && q.stamp == (key.epoch, key.generation, key.maintenance)
-            && (key.path == "/" || q.updated.as_ref() == Some(&key.path))
+            && match &q.retry_key {
+                Some(retry) => retry == &key,
+                None => {
+                    q.stamp == (key.epoch, key.generation, key.maintenance)
+                        && (key.path == "/" || q.updated.as_ref() == Some(&key.path))
+                }
+            }
     };
     let cached = cache.peek(&key);
     let current = cache.generation.read(&state.db).await.ok().map(|(_, v)| v)

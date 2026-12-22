@@ -72,14 +72,16 @@ function Reasons({ data }: { data: PerformanceSettings }) {
     dev: __('Development mode bypasses the cache.'),
     origin_missing: __('Configure the public site URL.'),
     origin_mismatch: __('Check the public URL and the trusted origin.'),
-    commerce: __('Commerce requires dynamic pages.'),
-    extension: __('An enabled plugin requires dynamic pages.'),
+    commerce: __('Leave caching off while the store is active.'),
+    extension: __('Check extension compatibility before caching public pages.'),
     unsupported_theme: __('This version supports the original OpenDash Starter theme only.'),
     check_failed: __('Could not verify cache eligibility.'),
     content: __('Dynamic content cannot be shared.'),
     capacity: __('Some requests exceeded cache limits.'),
   };
-  const reasons = Array.from(new Set([...data.blocked_by, ...data.runtime.reasons]));
+  const reasons = Array.from(new Set([...data.blocked_by, ...data.runtime.reasons.filter(k => k === 'check_failed'), ...data.runtime.reasons]));
+  if (data.runtime.state === 'warming_up') return <p role="status">{data.runtime.eligible_misses
+    ? __('Waiting for the first cache hit.') : __('Waiting for the first eligible guest request.')}</p>;
   return reasons.length ? (
     <AdminAlert tone="warning">
       {reasons.map((k) => labels[k] ?? __('Unknown')).join(' ')}{' '}
@@ -162,7 +164,7 @@ export function PerformancePage({
       </div>
       <div role="tabpanel" id="perf-panel" aria-labelledby={'perf-' + tab}>
         {tab === 'cache' ? (
-          <CachePanel {...props} dirty={notify} />
+          <CachePanel {...props} dirty={notify} checkPage={() => jump('diagnostics')} />
         ) : tab === 'diagnostics' ? (
           <PerformanceDiagnostics
             csrf={props.csrf}
@@ -183,11 +185,13 @@ export function PerformancePage({
   );
 }
 function CachePanel({
+  checkPage,
   scope,
   csrf,
   dirty,
   onError,
 }: {
+  checkPage: () => void;
   scope: string;
   csrf: string | null;
   dirty: (d: boolean) => void;
@@ -340,12 +344,10 @@ function CachePanel({
     </label>
   );
   return (
-    <section className="space-y-5 text-sm" data-testid="performance">
-      <div className="flex justify-end">
-        <AdminButton variant="secondary" disabled={busy} onClick={() => void run()}>
-          {__('Refresh')}
-        </AdminButton>
-      </div>
+    <section className="grid gap-6 text-sm lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" data-testid="performance">
+      <div className="min-w-0 space-y-4">
+      {!data && error && <h2>{__('Full Page Cache')} · {__('Unavailable')}</h2>}
+      <section className="space-y-4 rounded-lg border border-zinc-200 p-4">
       <div aria-live="polite">
         {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
         {error && <AdminAlert tone="error">{error}</AdminAlert>}
@@ -385,7 +387,14 @@ function CachePanel({
           <Reasons data={data} />
         </>
       )}
-      {stats && <CacheMetrics stats={stats} limit={data?.settings.max_mib} />}
+      {stats && <CacheMetrics runtime={data?.runtime} stats={stats} limit={data?.settings.max_mib} />}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <small className="text-zinc-600">{data && __('Eligible requests since') + ' ' + new Date(data.runtime.observed_since).toLocaleString()}</small>
+        <AdminButton variant="secondary" disabled={busy} onClick={() => void run()}>
+          {__('Refresh')}
+        </AdminButton>
+      </div>
+      </section>
       {data && (
         <form
           className="space-y-3 border-t border-zinc-200 pt-5"
@@ -405,7 +414,6 @@ function CachePanel({
               );
           }}
         >
-          {data.options && <Warmup csrf={csrf} enabled={data.settings.enabled && !locked} refresh={data} />}
           {values.options && (
             <fieldset
               className="space-y-3 border-b border-zinc-200 pb-5"
@@ -442,6 +450,7 @@ function CachePanel({
               </label>
             </fieldset>
           )}
+          {data.options && <Warmup csrf={csrf} enabled={data.settings.enabled && !locked && ['warming_up','active','limited'].includes(data.runtime.state)} refresh={data} />}
           <h2 className="text-base font-semibold">{__('Cache settings')}</h2>
           {field('ttl_seconds', __('Lifetime'), 60, __('seconds'))}
           {field('max_mib', __('Memory limit'), 32, __('MiB'))}
@@ -519,9 +528,17 @@ function CachePanel({
           </div>
         </form>
       )}
+      </div>
+      <aside className="min-w-0 space-y-5">
       {stats && <CacheActivity stats={stats} />}
+      <section className="space-y-3 rounded-lg border border-zinc-200 p-4">
+        <h2 className="text-base font-semibold">{__('Check page')}</h2>
+        <p className="text-zinc-600">{__('Check whether a public URL is cached for guests.')}</p>
+        <AdminButton variant="secondary" onClick={checkPage}>{__('Open Diagnostics')}</AdminButton>
+      </section>
       {data && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-4">
+        <div className="space-y-3 rounded-lg border border-zinc-200 p-4">
+          <h2 className="text-base font-semibold">{__('Clear caches')}</h2>
           <p className="max-w-lg text-zinc-600">
             {__('Clear cached HTML, templates, compositions and rendered content for this site.')}
           </p>
@@ -533,10 +550,11 @@ function CachePanel({
               if (await confirm(__('Clear caches') + '?')) void run('clear');
             }}
           >
-            {__('Clear caches')}
+            {__('Clear all caches')}
           </AdminButton>
         </div>
       )}
+      </aside>
     </section>
   );
 }

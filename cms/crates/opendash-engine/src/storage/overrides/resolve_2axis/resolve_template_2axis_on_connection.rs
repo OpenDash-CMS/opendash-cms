@@ -474,11 +474,16 @@ pub(in crate::storage) async fn render_public_part(
         let mut next = stack.to_vec();
         next.push(canonical);
         let scope = part_scope_prefix(key, budget.expansions);
+        let featured = key == "home-featured" && crate::media_policy::starter_list(&document);
         return Ok(Some(
-            Box::pin(render_public_builder(
-                db, &document, None, depth, &next, ctx, budget, &scope,
-            ))
-            .await?,
+            crate::media_policy::FEATURED_PART
+                .scope(
+                    featured,
+                    Box::pin(render_public_builder(
+                        db, &document, None, depth, &next, ctx, budget, &scope,
+                    )),
+                )
+                .await?,
         ));
     }
     Box::pin(render_public_theme_segment(

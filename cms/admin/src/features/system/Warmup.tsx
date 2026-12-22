@@ -1,5 +1,5 @@
 import type { PageCacheBypass } from '../../api/operations.ts';
-import { cacheReasons } from './cacheReasons.ts';
+import { cacheReasons, detailLabel } from './cacheReasons.ts';
 import { useEffect, useRef, useState } from 'react';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { ApiClientError, requestJson } from '../../api/client.ts';
@@ -13,7 +13,7 @@ type Job = {
   results?: {
     target: string;
     outcome: 'cached' | 'created' | 'skipped' | 'failed';
-    reason?: PageCacheBypass;
+    reason?: PageCacheBypass; detail?: string;
   }[];
 };
 
@@ -94,7 +94,7 @@ export function Warmup({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-medium">{__('Warm now')}</h3>
-          <p className="text-xs text-zinc-600">{__('Prepare the homepage using saved settings.')}</p>
+          <p className="text-xs text-zinc-600">{enabled ? __('Prepare the homepage using saved settings.') : __('Warmup requires an enabled, eligible site.')}</p>
         </div>
         <AdminButton
           type="button"
@@ -111,7 +111,7 @@ export function Warmup({
         {job?.results?.map((r) => (
           <p key={r.target}>
             {r.target === 'home' ? __('Homepage') : __('Updated page')} · {names[r.outcome]}{' '}
-            {r.reason && reasons[r.reason]}
+            {detailLabel(__, r.detail) || (r.reason && reasons[r.reason])}
           </p>
         ))}
         {error && (

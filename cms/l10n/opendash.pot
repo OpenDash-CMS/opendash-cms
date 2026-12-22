@@ -44391,3 +44391,69 @@ msgstr ""
 #: performance.generation
 msgid "Generation unavailable."
 msgstr ""
+
+msgid "Check extension compatibility before caching public pages."
+msgstr ""
+
+msgid "Leave caching off while the store is active."
+msgstr ""
+
+msgid "The site changed during warmup. Try again after publishing."
+msgstr ""
+
+msgid "Waiting for the first eligible guest request."
+msgstr ""
+
+msgid "Waiting for the first cache hit."
+msgstr ""
+
+msgid "Check page"
+msgstr ""
+
+msgid "Warmup requires an enabled, eligible site."
+msgstr ""
+
+msgid "Guest cache before analysis"
+msgstr ""
+
+msgid "Not cached"
+msgstr ""
+
+msgid "Bypassed"
+msgstr ""
+
+msgid "HTML details"
+msgstr ""
+
+msgid "Originals over 300 KB"
+msgstr ""
+
+msgid "Unknown size"
+msgstr ""
+
+msgid "No media found."
+msgstr ""
+
+msgid "Available variant"
+msgstr ""
+
+msgid "External or unknown source"
+msgstr ""
+
+msgid "No variant"
+msgstr ""
+
+msgid "Library metadata only. The browser may choose another file."
+msgstr ""
+
+msgid "Open Diagnostics"
+msgstr ""
+
+msgid "Check whether a public URL is cached for guests."
+msgstr ""
+
+msgid "Clear all caches"
+msgstr ""
+
+msgid "Eligible requests since"
+msgstr ""

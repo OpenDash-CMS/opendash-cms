@@ -8,6 +8,7 @@ export type MediaInfo = {
   width: number;
   height: number;
   thumb?: string;
+  variant?: { bytes: number; width: number; height: number; format: string } | null;
 };
 type Source = { path: string; occurrence: number; role: string; media_path: string; revision: string };
 type Destination = { target: string; block_id: string; revision: string };
