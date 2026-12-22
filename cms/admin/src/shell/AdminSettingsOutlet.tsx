@@ -56,7 +56,7 @@ export const AdminSettingsOutlet: React.FC<AdminSettingsOutletProps> = ({
 
   if (sub === 'performance' && user) {
     const scope = siteInstanceId + ':' + user.id;
-    return <PerformancePage key={scope} scope={scope} csrf={csrfToken} dirty={onSettingsDirty} onError={scopedTaxonomyApiError} />;
+    return <PerformancePage initialTab={initialTab} navigate={onNavigateHash} key={scope} scope={scope} csrf={csrfToken} dirty={onSettingsDirty} onError={scopedTaxonomyApiError} />;
   }
   if (sub === 'general') {
     return (

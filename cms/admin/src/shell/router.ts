@@ -466,11 +466,11 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
     if (!validSettingsSubs.has(sub)) {
       return { view: 'settings', sub: 'invalid', rawHash: hash };
     }
-    const rawTab = sub === 'general' || sub === 'permalinks' ? params.get('tab')?.trim() : undefined;
+    const rawTab = sub === 'general' || sub === 'permalinks' || sub === 'performance' ? params.get('tab')?.trim() : undefined;
     if (sub === 'general' && rawTab === 'public') {
       return { view: 'settings', sub: 'general', rawHash: '#/settings/general?tab=public', redirectHash: '#/settings/general' };
     }
-    const tab = sub === 'general'
+    const tab = sub === 'performance' ? rawTab : sub === 'general'
       ? (rawTab === 'general' || rawTab === 'security' ? rawTab : undefined)
       : sub === 'permalinks'
         ? (rawTab === 'posts' || rawTab === 'cpts' || rawTab === 'taxonomies' || rawTab === 'ecommerce' ? rawTab : undefined)

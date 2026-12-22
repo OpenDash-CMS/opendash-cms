@@ -11,7 +11,7 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 
 | Design Document | Date | Author | Status | Components | Description |
 | --- | --- | --- | --- | --- | --- |
-| [Performance V1 — Media](performance-media.md) | 2026-12-22 | Aster | Draft | Admin, Studio, Core, Engine, Server | Tải ảnh, video, embed và chẩn đoán trang công khai. |
+| [Performance V1 — Media](performance-media.md) | 2026-12-22 | Aster | Approved | Admin, Studio, Core, Engine, Server | Tải ảnh, video, embed và chẩn đoán trang công khai. |
 | [Admin session bootstrap](admin-session-boot.md) | 2026-12-21 | Aster | Implemented | Admin | Chờ xác minh phiên trước khi hiện form đăng nhập. |
 | [Admin System & Performance](admin-system-performance.md) | 2026-12-21 | Aster | Implemented | Admin, Engine, Server | Settings → Performance, System → Overview và Updates chỉ cho gói đã cài. [Kiểm chứng](../verification/admin-system-performance.md) |
 | [Full Page Cache](full-page-cache.md) | 2026-12-21 | Aster | Implemented | Server, Engine, Admin | Cache HTML trong RAM cho khách ẩn danh, mặc định tắt. [Kiểm chứng](../verification/full-page-cache.md) |

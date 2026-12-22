@@ -1,9 +1,11 @@
 # Performance V1 — Tải media trên trang công khai
 
-- **Status:** Draft
+- **Status:** Approved
+- **Approved By:** Owner (Thiên Trần)
+- **Approval Evidence:** “Mình duyệt spec Performance V1 nhé. Bạn triển khai trọn gói cả 5 slice, chạy Tier 1, E2E desktop/mobile, benchmark trước và sau trên cả 3 theme rồi mở PR cho mình nhé.”
 - **Document ID:** performance-media
 - **Author:** Aster · 2026-12-22 · feat/performance-media
-- **Owner direction:** “Mình duyệt phạm vi V1 nhé” và “Mình duyệt prototype này nhé.” Owner giao tự tiếp nhận đề xuất hai vòng Goldfish. Chờ duyệt spec kỹ thuật trước khi code.
+- **Owner direction:** “Mình duyệt phạm vi V1 nhé” và “Mình duyệt prototype này nhé.” Owner giao tự tiếp nhận đề xuất hai vòng Goldfish.
 - **UX baseline:** prototype/index.html trong worktree, SHA-256 859ae6aec3f644f57c71787a1bd0c27eb951f0a39f326d0cfde75eedd5c2006d. Hợp đồng bên dưới đủ dùng độc lập với demo. Không phát hành server demo, dữ liệu mẫu hay localStorage của prototype.
 - **Goldfish Review:** Hai vòng độc lập theo ba vai trò trên nền main `807ffe6e`. Đã tiếp nhận mọi đề xuất. Xem biên bản cuối tài liệu.
 - **Migration:** Không thêm bảng, dependency, plugin ABI, worker hay dịch vụ bên ngoài.

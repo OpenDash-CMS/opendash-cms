@@ -86,6 +86,7 @@ pub struct Runtime {
 }
 #[derive(Serialize)]
 pub struct Snapshot {
+    pub defaults: serde_json::Value,
     pub settings: serde_json::Value,
     pub revision: u64,
     pub enabled_source: &'static str,
@@ -185,6 +186,7 @@ impl FullPageCache {
             blocked_by,
             stats: s.stats.clone(),
             revision: p.revision,
+            defaults: serde_json::json!({"enabled":self.env_enabled,"enabled_source":if self.env_enabled {"environment"}else{"default"},"ttl_seconds":60,"max_mib":32}),
             settings: serde_json::json!({"enabled":s.stats.enabled,"ttl_seconds":p.ttl_seconds,"max_mib":p.max_mib}),
             enabled_source: if p.enabled.is_some() {
                 "site"
