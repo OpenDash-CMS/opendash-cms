@@ -30,8 +30,13 @@ pub async fn get(
     let warming = {
         let q = cache.warm.lock().await;
         q.running
-            && q.stamp == (key.epoch, key.generation, key.maintenance)
-            && (key.path == "/" || q.updated.as_ref() == Some(&key.path))
+            && match &q.retry_key {
+                Some(retry) => retry == &key,
+                None => {
+                    q.stamp == (key.epoch, key.generation, key.maintenance)
+                        && (key.path == "/" || q.updated.as_ref() == Some(&key.path))
+                }
+            }
     };
     let cached = cache.peek(&key);
     let current = cache.generation.read(&state.db).await.ok().map(|(_, v)| v)

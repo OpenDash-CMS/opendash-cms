@@ -19,6 +19,8 @@ type Outcome = Result<bool, Reason>;
 pub(crate) struct Visit(Arc<Context>);
 struct Context {
     warm: Option<Key>,
+    job: Option<u64>,
+    changed: OnceLock<()>,
     state: AppState,
     epoch: u64,
     maintenance: u64,
@@ -169,7 +171,7 @@ fn check_origin(scope: &storage::page_generation::PageScope, origin: &str) -> Re
     Ok(())
 }
 impl Visit {
-    pub(super) fn warm(state: &AppState, key: Key) -> Self {
+    pub(super) fn warm(state: &AppState, key: Key, job: u64) -> Self {
         Self(Arc::new(Context {
             state: state.clone(),
             epoch: key.epoch,
@@ -178,6 +180,8 @@ impl Visit {
             origin: Ok(key.origin.clone()),
             generation: Ok(key.generation),
             warm: Some(key),
+            job: Some(job),
+            changed: OnceLock::new(),
             result: Mutex::new(Progress::Unresolved),
             window: OnceLock::new(),
         }))
@@ -207,6 +211,8 @@ impl Visit {
         };
         Self(Arc::new(Context {
             warm: None,
+            job: None,
+            changed: OnceLock::new(),
             state: state.clone(),
             epoch,
             maintenance,
@@ -223,15 +229,26 @@ impl Visit {
     fn set(&self, next: Progress) {
         *self.0.result.lock().unwrap_or_else(|e| e.into_inner()) = next;
     }
+    pub(super) fn generation_changed(&self) -> bool {
+        self.0.changed.get().is_some()
+    }
     async fn fresh(&self) -> Result<(), Reason> {
+        self.validate(false).await
+    }
+    async fn validate(&self, final_check: bool) -> Result<(), Reason> {
         let c = &self.0;
         let state = &c.state;
         let version = self.cache().observe(&state.db).await?;
         mode(state)?;
-        if c.generation? != version
-            || c.epoch != state.site_cache_epoch.current()
+        if c.epoch != state.site_cache_epoch.current()
             || c.maintenance != state.coordinator.current_maintenance_epoch()
         {
+            return Err(Dynamic);
+        }
+        if c.generation? != version {
+            if final_check && c.job.is_some() && !*state.coordinator.shutdown_rx().borrow() {
+                let _ = c.changed.set(());
+            }
             return Err(Dynamic);
         }
         Ok(())
@@ -314,10 +331,22 @@ impl Visit {
                         Err(Dynamic)
                     }
                 } else {
-                    self.fresh().await
+                    self.validate(true).await
                 };
                 match (check, candidate) {
-                    (Ok(()), Some(Candidate(html))) => leader.publish(html).map(|_| false),
+                    (Ok(()), Some(Candidate(html))) => {
+                        if let Some(id) = self.0.job {
+                            let q = self.cache().warm.lock().await;
+                            if q.id != id || *self.0.state.coordinator.shutdown_rx().borrow() {
+                                leader.reject(Dynamic);
+                                Err(Dynamic)
+                            } else {
+                                leader.publish(html).map(|_| false)
+                            }
+                        } else {
+                            leader.publish(html).map(|_| false)
+                        }
+                    }
                     (r, _) => {
                         let reason = r.err().unwrap_or(Dynamic);
                         leader.reject(reason);
