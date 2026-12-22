@@ -44453,3 +44453,36 @@ msgstr "Kiểm tra trang"
 
 msgid "Warmup requires an enabled, eligible site."
 msgstr "Cần bật cache và trang web phải đủ điều kiện để làm nóng."
+
+msgid "Guest cache before analysis"
+msgstr "Cache khách trước khi phân tích"
+
+msgid "Not cached"
+msgstr "Chưa lưu cache"
+
+msgid "Bypassed"
+msgstr "Bỏ qua"
+
+msgid "HTML details"
+msgstr "Chi tiết HTML"
+
+msgid "Originals over 300 KB"
+msgstr "Ảnh gốc trên 300 KB"
+
+msgid "Unknown size"
+msgstr "Chưa rõ dung lượng"
+
+msgid "No media found."
+msgstr "Không tìm thấy đa phương tiện."
+
+msgid "Available variant"
+msgstr "Biến thể có sẵn"
+
+msgid "External or unknown source"
+msgstr "Nguồn ngoài hoặc không xác định"
+
+msgid "No variant"
+msgstr "Không có biến thể"
+
+msgid "Library metadata only. The browser may choose another file."
+msgstr "Đây là dữ liệu thư viện. Trình duyệt có thể chọn tệp khác."
