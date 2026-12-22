@@ -30,3 +30,32 @@ Chrome kiểm tra EN/VI ở 1440, 390, 320 và 720 CSS px. 720 px là kiểm tra
 - S03 thêm chunk có điều kiện để giữ bundle chính dưới 16 KiB. Lượt thử đầu dùng preload none vẫn tải poster ở xa. Chrome hỗ trợ loading lazy trên video nên bản đo cuối thêm gợi ý native này. Trình duyệt cũ có thể vẫn tải poster.
 - S05 phân tích HTML trên trình duyệt. Không gửi session tới URL công khai, không gắn nội dung vào DOM sống. Không suy ra HIT từ thời gian.
 - Chưa kiểm chứng toàn bộ ma trận phụ trong spec, gồm mọi biến thể preview và template bên thứ ba, lỗi thiết bị, mất mạng, toàn bộ tổ hợp accessibility và từng dạng AST cũ. Tier 2 thuộc đợt phát hành.
+
+## Kết quả trước → sau
+
+[168 mẫu JSONL](measurements.jsonl) · 12 cặp × 7 mẫu × 2 phiên bản. Cả 12 ca đạt ngưỡng byte, request ngoài, LCP và CLS theo spec. Phần lớn byte tiết kiệm trong fixture đến từ hoãn tải tài nguyên ngoài màn hình. Không ngoại suy mức giảm LCP sang môi trường khác.
+
+| Theme, chiều rộng, FPC | Byte mã hóa | Request ngoài | LCP ms | CLS p75 | Kết quả |
+|---|---:|---:|---:|---:|---|
+| opendash-starter 1440 OFF | 716190 → 518966 | 1 → 0 | 1764 → 1500 | 0.00003 → 0.00000 | PASS |
+| opendash-starter 1440 ON | 716190 → 518966 | 1 → 0 | 3168 → 1164 | 0.00000 → 0.00000 | PASS |
+| opendash-starter 390 OFF | 681735 → 484511 | 1 → 0 | 1704 → 1124 | 0.00000 → 0.00000 | PASS |
+| opendash-starter 390 ON | 681735 → 484511 | 1 → 0 | 1684 → 1192 | 0.00000 → 0.00000 | PASS |
+| opendash-storefront 1440 OFF | 786913 → 589689 | 1 → 0 | 1596 → 1196 | 0.00000 → 0.00000 | PASS |
+| opendash-storefront 1440 ON | 786913 → 589689 | 1 → 0 | 1948 → 1236 | 0.00000 → 0.00000 | PASS |
+| opendash-storefront 390 OFF | 753785 → 555234 | 1 → 0 | 1616 → 1144 | 0.00000 → 0.00000 | PASS |
+| opendash-storefront 390 ON | 752458 → 555234 | 1 → 0 | 1800 → 1340 | 0.00000 → 0.00000 | PASS |
+| gom-lang-moc 1440 OFF | 916453 → 719229 | 1 → 0 | 2164 → 1364 | 0.00026 → 0.00026 | PASS |
+| gom-lang-moc 1440 ON | 916453 → 719229 | 1 → 0 | 1636 → 1392 | 0.00018 → 0.00018 | PASS |
+| gom-lang-moc 390 OFF | 881998 → 684774 | 1 → 0 | 2320 → 1772 | 0.00000 → 0.00000 | PASS |
+| gom-lang-moc 390 ON | 881998 → 684774 | 1 → 0 | 1820 → 1376 | 0.00000 → 0.00000 | PASS |
+
+Cả 84 lượt bản mới đều có ảnh chính eager, hai video, một nút phát và không có request ngoài trước thao tác. Cả 12 lần bấm thử đều tạo iframe, video nền có src sau cuộn và video thường chuyển sang metadata. Một mẫu Starter có thêm bypass route cho tài nguyên phụ.
+
+## Tái lập
+
+Chạy với hai binary debug có sẵn và gói theme Gốm Làng Mộc 0.2.2 từ bản đóng gói main-4a1ec9c2 của Theme Studio. Dùng Python có Playwright và Chrome cài sẵn. Không đưa gói theme hoặc dữ liệu site vào repo.
+
+```bash
+python3 cms/scripts/media_performance_benchmark.py --before "$BASE" --after "$B" --package "$PKG" --output measurements.jsonl
+```
