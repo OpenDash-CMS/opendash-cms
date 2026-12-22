@@ -10,8 +10,9 @@ use minijinja::{
 use opendash_core::{
     field_schema::valid_sha256_media_id,
     media::{
-        ResponsivePictureInput, render_responsive_picture_html, valid_media_render_url,
-        valid_media_srcset,
+        ResponsivePictureInput,
+        loading::{Delivery, Images, excluded},
+        render_picture_with_delivery, valid_media_render_url, valid_media_srcset,
     },
 };
 
@@ -193,6 +194,7 @@ impl Object for SafeMediaObject {
 
 #[derive(Debug, Clone, Default)]
 pub struct ImageNonceTable {
+    pub policy: Option<Images>,
     pub(super) entries: Vec<(String, String)>,
 }
 
@@ -260,6 +262,7 @@ pub(crate) fn install_image_function(
     html_bytes_used: usize,
     overflowed: &Arc<AtomicBool>,
 ) {
+    let policy = existing.policy.clone();
     let existing_count = existing.entries.len();
     let local = local.clone();
     let overflowed = overflowed.clone();
@@ -302,24 +305,45 @@ pub(crate) fn install_image_function(
             if safe_media.kind != "image" {
                 return Ok(String::new());
             }
-            let html = render_responsive_picture_html(
-                &ResponsivePictureInput {
-                    url: &safe_media.url,
-                    width: safe_media.width,
-                    height: safe_media.height,
-                    webp_srcset: safe_media.webp_srcset.as_deref(),
-                    fallback_srcset: safe_media.fallback_srcset.as_deref(),
-                    sizes: &sizes,
-                    class: &class,
-                    picture_class: &picture_class,
-                    alt: &alt,
-                    loading: &loading,
-                    decoding: &decoding,
-                    fetchpriority: &fetchpriority,
-                },
-                safe_media.is_preview,
-            )
-            .ok_or_else(|| filter_invalid_op("od_image: invalid image attribute"))?;
+            let mut input = ResponsivePictureInput {
+                url: &safe_media.url,
+                width: safe_media.width,
+                height: safe_media.height,
+                webp_srcset: safe_media.webp_srcset.as_deref(),
+                fallback_srcset: safe_media.fallback_srcset.as_deref(),
+                sizes: &sizes,
+                class: &class,
+                picture_class: &picture_class,
+                alt: &alt,
+                loading: &loading,
+                decoding: &decoding,
+                fetchpriority: &fetchpriority,
+            };
+            let mut delivery = Delivery::default();
+            if let Some(p) = policy
+                .as_ref()
+                .filter(|p| !safe_media.is_preview && !excluded(&p.exclude, "img", "", &class))
+            {
+                if !p.responsive {
+                    input.fallback_srcset = None;
+                }
+                if !p.webp || !p.responsive {
+                    input.webp_srcset = None;
+                }
+                if !p.dimensions {
+                    input.width = None;
+                    input.height = None;
+                }
+                if pos.len() <= 4 && !kwargs.has("loading") {
+                    if fetchpriority == "high" {
+                        input.loading = "eager"
+                    } else {
+                        delivery.omit_loading = !p.lazy
+                    }
+                }
+            }
+            let html = render_picture_with_delivery(&input, safe_media.is_preview, delivery)
+                .ok_or_else(|| filter_invalid_op("od_image: invalid image attribute"))?;
 
             let mut table = local.lock().unwrap_or_else(|e| e.into_inner());
             if existing_count.saturating_add(table.len()) >= MAX_IMAGES_PER_REQUEST {

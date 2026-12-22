@@ -32,6 +32,11 @@ pub(crate) async fn render_canonical_archive(
     raw: Option<String>,
     services: Option<PublicRenderServices>,
 ) -> ApiResult<Response> {
+    opendash_engine::media_policy::ensure(
+        &db,
+        services.as_ref().is_none_or(|s| s.preview_theme.is_some()),
+    )
+    .await;
     if type_key == "post"
         && matches!(
             seo::reading_page_state_for_locale(&db, Some(&locale), false).await?,
@@ -252,6 +257,7 @@ pub(crate) async fn render_canonical_archive(
         &locale,
     )?;
     let mut budget = overrides::PublicCompositionBudget::default();
+    budget.render_budget.image_nonces.policy = opendash_engine::media_policy::images(false);
     budget.render_budget.richtext_nonces.extend(richtext_nonces);
     budget
         .render_budget

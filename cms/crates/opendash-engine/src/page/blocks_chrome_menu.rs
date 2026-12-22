@@ -89,9 +89,7 @@ pub(super) fn render_site_brand(
                 "eager",
                 "",
             );
-            if let Some(pic) =
-                crate::media_policy::picture(input,is_preview,None,false)
-            {
+            if let Some(pic) = crate::media_policy::picture(input, is_preview, None, false) {
                 logo_html =
                     format!("<span class=\"od-brand-logo inline-flex items-center\">{pic}</span>");
             }

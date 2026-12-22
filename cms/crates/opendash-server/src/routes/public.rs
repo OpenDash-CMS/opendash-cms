@@ -218,7 +218,12 @@ pub async fn public_fallback_with_admin_bar(
             .await,
         )
     });
-    super::public_content::page_cache::complete(visit.as_ref(), &monitor, handler).await
+    super::public_content::page_cache::complete(
+        visit.as_ref(),
+        &monitor,
+        opendash_engine::media_policy::POLICY.scope(Default::default(), handler),
+    )
+    .await
 }
 
 pub async fn public_page(
@@ -302,7 +307,12 @@ pub async fn public_page(
             Err(err) => maybe_dev_error_overlay(err, &default_locale),
         }
     });
-    super::public_content::page_cache::complete(visit.as_ref(), &monitor, handler).await
+    super::public_content::page_cache::complete(
+        visit.as_ref(),
+        &monitor,
+        opendash_engine::media_policy::POLICY.scope(Default::default(), handler),
+    )
+    .await
 }
 
 pub(crate) async fn resolve_preview_theme_for_request(

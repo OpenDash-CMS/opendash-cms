@@ -279,7 +279,7 @@ pub async fn resolve_entries_by_ids_in_conn(
 
 #[derive(sqlx::FromRow)]
 struct MediaHydrationMetadata {
-    byte_size:i64,
+    byte_size: i64,
     id: String,
     kind: String,
     mime_type: String,
@@ -328,7 +328,7 @@ pub async fn load_media_hydration_map_in_conn(
             out.insert(
                 row.id.clone(),
                 HydratedMediaRow {
-                    original_bytes:Some(row.byte_size),
+                    original_bytes: Some(row.byte_size),
                     id: row.id,
                     kind: row.kind,
                     mime_type: row.mime_type,

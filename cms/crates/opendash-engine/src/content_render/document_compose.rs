@@ -213,8 +213,14 @@ pub fn finalize_document_blocks_js(mut html: String, needs_blocks_js: bool) -> A
     html = inject_tailwind_runtime_if_needed(html);
     let mut injected = String::new();
     if needs_blocks_js {
-        if html.contains(" data-od-bg-policy=")||html.contains(" data-od-near=")||html.contains(" data-od-player="){
-            injected.push_str(&format!(r#"<script src="/assets/opendash-media.js?v={}" defer></script>"#,crate::builtin_themes::public_media_js_version_hash()));
+        if html.contains(" data-od-bg-policy=")
+            || html.contains(" data-od-near=")
+            || html.contains(" data-od-player=")
+        {
+            injected.push_str(&format!(
+                r#"<script src="/assets/opendash-media.js?v={}" defer></script>"#,
+                crate::builtin_themes::public_media_js_version_hash()
+            ));
         }
         injected.push_str(&format!(
             "<script src=\"/assets/opendash-blocks.js?v={}\" defer></script>",

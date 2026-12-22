@@ -190,9 +190,13 @@ pub fn render_responsive_picture_html(
     input: &ResponsivePictureInput<'_>,
     allow_admin_preview: bool,
 ) -> Option<String> {
-    render_picture_with_delivery(input,allow_admin_preview,Default::default())
+    render_picture_with_delivery(input, allow_admin_preview, Default::default())
 }
-pub fn render_picture_with_delivery(input:&ResponsivePictureInput<'_>,allow_admin_preview:bool,delivery:super::loading::Delivery)->Option<String>{
+pub fn render_picture_with_delivery(
+    input: &ResponsivePictureInput<'_>,
+    allow_admin_preview: bool,
+    delivery: super::loading::Delivery,
+) -> Option<String> {
     if !valid_media_render_url(input.url, allow_admin_preview)
         || !valid_image_sizes_attr(input.sizes)
         || (!input.class.is_empty() && !crate::icons::valid_icon_class_attr(input.class))
@@ -230,7 +234,7 @@ pub fn render_picture_with_delivery(input:&ResponsivePictureInput<'_>,allow_admi
         img.push_str(&format!(" width=\"{w}\" height=\"{h}\""));
     }
     img.push_str(&delivery.attributes(input.loading));
-    img.push_str(&format!(" decoding=\"{}\"",input.decoding));
+    img.push_str(&format!(" decoding=\"{}\"", input.decoding));
     if !input.fetchpriority.is_empty() {
         img.push_str(&format!(" fetchpriority=\"{}\"", input.fetchpriority));
     }

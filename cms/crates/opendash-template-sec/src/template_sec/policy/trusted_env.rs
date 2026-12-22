@@ -304,6 +304,7 @@ pub fn render_trusted_template_with_images_and_config(
         return Err("HTML render vượt quá giới hạn 8 MiB.");
     }
     let image_nonces = ImageNonceTable {
+        policy: None,
         entries: local_images
             .lock()
             .unwrap_or_else(|e| e.into_inner())

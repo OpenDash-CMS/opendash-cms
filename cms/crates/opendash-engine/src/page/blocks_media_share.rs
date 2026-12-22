@@ -158,8 +158,15 @@ pub(super) fn render_gallery(
         ""
     };
     let sizes = if crate::media_policy::images(is_preview).is_some() {
-        format!("(min-width: 1024px) {}vw, (min-width: 768px) {}vw, {}vw",100/d,100/t,100/m)
-    }else{"(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw".to_string()};
+        format!(
+            "(min-width: 1024px) {}vw, (min-width: 768px) {}vw, {}vw",
+            100 / d,
+            100 / t,
+            100 / m
+        )
+    } else {
+        "(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw".to_string()
+    };
     let use_lightbox = lightbox && !is_preview;
     if use_lightbox {
         budget.needs_blocks_js = true;

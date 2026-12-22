@@ -58,7 +58,7 @@ pub struct HydratedMediaVariantRow {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HydratedMediaRow {
     #[serde(skip)]
-    pub original_bytes:Option<i64>,
+    pub original_bytes: Option<i64>,
     pub id: String,
     pub kind: String,
     pub mime_type: String,

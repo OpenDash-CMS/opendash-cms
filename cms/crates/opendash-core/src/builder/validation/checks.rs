@@ -82,8 +82,13 @@ impl<'a> ValidationWalk<'a> {
                 return Err(BuilderError::Invalid("Invalid Builder block_id"));
             }
             validate_node_meta(node.meta.as_ref())?;
-            if node.block_id=="core/image" && node.props.get("loading").and_then(|v|v.as_str())==Some("lazy") && node.props.get("fetchpriority").and_then(|v|v.as_str())==Some("high"){
-                return Err(BuilderError::Invalid("Lazy loading cannot use high fetch priority"));
+            if node.block_id == "core/image"
+                && node.props.get("loading").and_then(|v| v.as_str()) == Some("lazy")
+                && node.props.get("fetchpriority").and_then(|v| v.as_str()) == Some("high")
+            {
+                return Err(BuilderError::Invalid(
+                    "Lazy loading cannot use high fetch priority",
+                ));
             }
             if node.block_id == "core/section" {
                 let tag = node

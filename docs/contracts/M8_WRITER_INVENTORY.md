@@ -238,3 +238,5 @@ The [migration CLI](../operations/v1-database-migrator.md) owns private plan, sc
 ### Admin performance settings
 
 [Performance](../designs/admin-system-performance.md) uses a site mutation lease, then the cache writer mutex, then a short SQLite transaction for the private site option. The task owns admission across disconnect and publication. No render lock is held across I/O. Clear shares the writer mutex. Package consent cleanup runs inside the existing install/remove transaction. Guarded update preferences acquire admission before the package write gate.
+
+[Media delivery](../designs/performance-media.md) uses the same admission and publication sequence for PUT on each of the images and videos endpoints. Each private site option (`_performance_images_v1`, `_performance_videos_v1`) has an independent revision. Identical values skip publication. An effective change reinstalls the existing page cache configuration under a fresh epoch, including when caching is disabled. SQLite backups preserve both records. Older binaries ignore the options.

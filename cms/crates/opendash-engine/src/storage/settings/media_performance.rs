@@ -7,24 +7,7 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use sqlx::{SqliteConnection, SqlitePool};
 
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct Images {
-    pub lazy: bool,
-    pub hero: bool,
-    pub responsive: bool,
-    pub webp: bool,
-    pub dimensions: bool,
-    pub bg: bool,
-    pub decode: Decode,
-    pub exclude: Vec<String>,
-}
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
-#[serde(rename_all = "lowercase")]
-pub enum Decode {
-    Auto,
-    Async,
-}
+pub use opendash_core::media::loading::{Decode, Images};
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Preload {
@@ -190,4 +173,22 @@ pub async fn save(
     cache.install(super::performance::load(db).await.ok());
     result.map_err(|_| unavailable())?;
     Ok((r, fields))
+}
+
+pub async fn snapshot(db: &SqlitePool) -> (Option<Images>, Option<Videos>) {
+    let Ok(mut tx) = db.begin().await else {
+        return (None, None);
+    };
+    let i = match read(&mut tx, "images").await.map(|r| r.settings) {
+        Ok(Settings::Images(i)) => Some(i),
+        _ => None,
+    };
+    let v = match read(&mut tx, "videos").await.map(|r| r.settings) {
+        Ok(Settings::Videos(v)) => Some(v),
+        _ => None,
+    };
+    if tx.commit().await.is_err() {
+        return (None, None);
+    }
+    (i, v)
 }
