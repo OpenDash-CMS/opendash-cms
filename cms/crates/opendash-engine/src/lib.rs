@@ -29,6 +29,7 @@ pub mod operations;
 pub mod operations_worker_process;
 pub mod package;
 pub mod package_fs;
+pub mod media_policy;
 pub mod page;
 pub mod page_cache;
 pub mod paths;

@@ -493,7 +493,7 @@ pub(super) fn render_slide(
         .replace("{n}", &(idx + 1).to_string())
         .replace("{total}", &total.to_string());
     let bg = build_background_media_layers(
-        &node.props,
+        node,
         "--od-slide",
         "od-slide-bg-video",
         "od-slide-overlay",

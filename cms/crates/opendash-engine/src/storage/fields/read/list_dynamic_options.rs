@@ -279,6 +279,7 @@ pub async fn resolve_entries_by_ids_in_conn(
 
 #[derive(sqlx::FromRow)]
 struct MediaHydrationMetadata {
+    byte_size:i64,
     id: String,
     kind: String,
     mime_type: String,
@@ -307,7 +308,7 @@ pub async fn load_media_hydration_map_in_conn(
     for chunk in ids.chunks(HYDRATE_SQL_CHUNK) {
         let raw_json = serde_json::to_string(chunk)?;
         let rows = sqlx::query_as::<_, MediaHydrationMetadata>(
-            "SELECT id, kind, mime_type, version, width, height,
+            "SELECT id, kind, mime_type, version, width, height, byte_size,
                     extension, original_relative_path, thumbnail_relative_path
                FROM media_assets
               WHERE lifecycle_state = 'active'
@@ -327,6 +328,7 @@ pub async fn load_media_hydration_map_in_conn(
             out.insert(
                 row.id.clone(),
                 HydratedMediaRow {
+                    original_bytes:Some(row.byte_size),
                     id: row.id,
                     kind: row.kind,
                     mime_type: row.mime_type,

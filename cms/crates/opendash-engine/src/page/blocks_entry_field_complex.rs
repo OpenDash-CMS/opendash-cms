@@ -48,7 +48,7 @@ pub(super) fn render_image_markup_for_media(
         "lazy",
         "",
     );
-    if let Some(pic) = opendash_core::media::render_responsive_picture_html(&pic_input, is_preview)
+    if let Some(pic) = crate::media_policy::picture(pic_input,is_preview,None,false)
     {
         return Some(pic);
     }

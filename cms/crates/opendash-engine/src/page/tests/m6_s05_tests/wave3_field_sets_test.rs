@@ -45,6 +45,7 @@ fn wave3_heading_button_text_countdown_banner_and_reveal_render() {
         hydration_media: BTreeMap::from([(
             media_id.clone(),
             crate::storage::fields::HydratedMediaRow {
+                original_bytes: None,
                 location: None,
                 id: media_id.clone(),
                 kind: "image".into(),

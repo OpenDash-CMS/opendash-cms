@@ -131,7 +131,9 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
       ? __("Tag options are restricted by the current template policy.")
       : undefined;
   const labeledFields = contextualPolicy.fields.map(field =>
-    field.key === 'tag' && tagHint
+    node.block_id === 'core/image' && field.key === 'fetchpriority'
+      ? inheritMetadataDisplay({...field, instructions: __('Use high priority only for an important image. Lazy loading cannot use high priority.')}, field)
+      : field.key === 'tag' && tagHint
       ? inheritMetadataDisplay({ ...field, instructions: tagHint }, field)
       : field,
   );

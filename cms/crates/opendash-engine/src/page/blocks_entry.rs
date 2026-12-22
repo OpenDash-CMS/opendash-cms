@@ -168,7 +168,7 @@ pub(super) fn render_entry_featured_image(
                 if in_loop { "lazy" } else { "eager" },
                 "",
             );
-            opendash_core::media::render_responsive_picture_html(&input, is_preview).or_else(|| {
+            crate::media_policy::picture(input,is_preview,(!in_loop).then_some(node),false).or_else(|| {
                 valid_media_render_url(media.url.trim(), is_preview).then(|| {
                     format!(
                         "<img src=\"{}\" alt=\"{}\" class=\"{img_cls}\" loading=\"{}\" decoding=\"async\">",

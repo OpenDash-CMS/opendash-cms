@@ -90,7 +90,7 @@ pub(super) fn render_site_brand(
                 "",
             );
             if let Some(pic) =
-                opendash_core::media::render_responsive_picture_html(&input, is_preview)
+                crate::media_policy::picture(input,is_preview,None,false)
             {
                 logo_html =
                     format!("<span class=\"od-brand-logo inline-flex items-center\">{pic}</span>");

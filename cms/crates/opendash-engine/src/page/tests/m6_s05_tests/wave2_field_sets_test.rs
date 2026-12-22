@@ -242,6 +242,7 @@ fn wave2_slide_background_slider_gallery_video_and_legacy_direct_render() {
             (
                 img_id.clone(),
                 crate::storage::fields::HydratedMediaRow {
+                    original_bytes: None,
                     location: None,
                     id: img_id.clone(),
                     kind: "image".into(),
@@ -255,6 +256,7 @@ fn wave2_slide_background_slider_gallery_video_and_legacy_direct_render() {
             (
                 vid_id.clone(),
                 crate::storage::fields::HydratedMediaRow {
+                    original_bytes: None,
                     location: None,
                     id: vid_id.clone(),
                     kind: "video".into(),

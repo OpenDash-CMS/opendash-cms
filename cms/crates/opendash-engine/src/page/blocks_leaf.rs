@@ -127,7 +127,7 @@ fn render_image(
     } else {
         ""
     };
-    let img_html = super::media_render::render_responsive_image_html_with_priority(
+    let img_html = super::media_render::image(
         id,
         alt,
         &img_cls.join(" "),
@@ -136,6 +136,7 @@ fn render_image(
         is_preview,
         "lazy",
         fetchpriority,
+        Some(node),
     );
     let media_html = match link_props(&node.props, "link") {
         Some((url, _, new_tab, nofollow)) => {

@@ -136,6 +136,8 @@ pub(crate) fn build_media_urls_and_srcsets(
     } else {
         (None, None)
     };
+    let webp_srcset=if crate::media_policy::images(is_preview).is_some() && row.mime_type!="image/webp" &&
+       !opendash_core::media::loading::webp_coverage(&variants,row.width.unwrap_or(0),row.height.unwrap_or(0),row.original_bytes.unwrap_or(0)){None}else{webp_srcset};
     (
         file_url,
         thumbnail_url,

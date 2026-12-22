@@ -70,6 +70,7 @@ fn v2_bento_section_hero_bg_video_and_reveal_gates_blocks_js() {
     let vid_id = "c".repeat(64);
     let declared = crate::storage::page::embedded_core_block_defs().clone();
     let media_row = crate::storage::fields::HydratedMediaRow {
+        original_bytes: None,
         id: vid_id.clone(),
         kind: "video".into(),
         mime_type: "video/mp4".into(),
