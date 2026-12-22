@@ -104,7 +104,7 @@ pub(super) fn mode(state: &AppState) -> Result<(), Reason> {
     }
     Ok(())
 }
-fn starter_digest() -> &'static str {
+pub(super) fn starter_digest() -> &'static str {
     static DIGEST: OnceLock<String> = OnceLock::new();
     DIGEST.get_or_init(|| {
         storage::theme::compute_canonical_file_map_digest(

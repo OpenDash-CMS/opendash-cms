@@ -56,7 +56,7 @@ pub(crate) async fn render_index_home_response_for_locale(
     let active = if let Some(preview) = services.and_then(|s| s.preview_theme.clone()) {
         Some(preview)
     } else {
-        match themes_root {
+        match &themes_root {
             Some(Extension(root)) => theme_storage::load_render_theme(db, &root.0).await?,
             None => None,
         }
@@ -204,58 +204,80 @@ pub(crate) async fn render_index_home_response_for_locale(
     budget.render_budget.page_title = Some(site.site_title.clone());
     let ct_value = serde_json::json!({ "key": schema.key, "label": schema.label });
     let cache = crate::page::BlockTemplateCache::global();
-    let body = render_resolved_public_template_html_with_surface(
-        db,
-        resolution,
-        active.as_ref(),
-        &site_ctx,
-        &site_opts,
-        &theme_opts,
-        Some(locale),
-        &fallback_html,
-        None,
-        PublicRouteContext {
-            route_kind: "home",
-            route_path: Some(&canonical_path),
-            resolved_locale: locale,
-            locale_target: seo::ThemeLocaleTarget::Home,
-            entry_id: None,
-            entry_type_key: None,
-            entry_schema: None,
-            entry_body_html: None,
-            entry_has_builder_body: false,
-            custom_options: &custom_opts,
-            breadcrumbs: &breadcrumbs,
-            pagination: &pagination,
-            archive_url: None,
-            previous_url: previous.as_deref(),
-            next_url: next.as_deref(),
-            entries: &entries,
-            taxonomy: None,
-            term: None,
-            term_schema: None,
-            term_summary: None,
-            active_filter_term_id: None,
-            content_type: Some(&ct_value),
-            archive_type: Some(content_render::ArchiveTypeSummary {
-                key: schema.key.clone(),
-                label: schema.label.clone(),
-                description: schema.description.clone(),
-            }),
-            entry: None,
-            list_pages: None,
-            search: &inactive_search,
-            commerce: None,
-            main_catalog_runtime: None,
-            current_customer: services.and_then(|s| s.current_customer.as_ref()),
-            cart_token_hash: services.and_then(|s| s.cart_token_hash.as_deref()),
-            cart_used: services.map(|s| s.cart_used.clone()),
-        },
-        Some(pre_inspected),
-        &mut budget,
-        cache,
-    )
-    .await?;
+    // Verify the actual live bundle independently of whether FPC is enabled.
+    let starter = page == 1
+        && raw_query.is_none()
+        && services.is_some_and(|s| s.preview_theme.is_none())
+        && matches!(&resolution, TemplateResolution::ActiveTheme { .. })
+        && active
+            .as_ref()
+            .is_some_and(|a| a.revision_digest == super::page_cache::starter_digest())
+        && themes_root.is_some()
+        && opendash_engine::storage::page_generation::read_page_scope(db)
+            .await
+            .ok()
+            .flatten()
+            .is_some_and(|s| {
+                s.theme_id == crate::builtin_themes::STARTER_THEME_ID
+                    && s.digest == super::page_cache::starter_digest()
+                    && s.matches_live_theme(&themes_root.as_ref().unwrap().0.0)
+            });
+    let body = opendash_engine::media_policy::STARTER_INDEX
+        .scope(
+            starter,
+            render_resolved_public_template_html_with_surface(
+                db,
+                resolution,
+                active.as_ref(),
+                &site_ctx,
+                &site_opts,
+                &theme_opts,
+                Some(locale),
+                &fallback_html,
+                None,
+                PublicRouteContext {
+                    route_kind: "home",
+                    route_path: Some(&canonical_path),
+                    resolved_locale: locale,
+                    locale_target: seo::ThemeLocaleTarget::Home,
+                    entry_id: None,
+                    entry_type_key: None,
+                    entry_schema: None,
+                    entry_body_html: None,
+                    entry_has_builder_body: false,
+                    custom_options: &custom_opts,
+                    breadcrumbs: &breadcrumbs,
+                    pagination: &pagination,
+                    archive_url: None,
+                    previous_url: previous.as_deref(),
+                    next_url: next.as_deref(),
+                    entries: &entries,
+                    taxonomy: None,
+                    term: None,
+                    term_schema: None,
+                    term_summary: None,
+                    active_filter_term_id: None,
+                    content_type: Some(&ct_value),
+                    archive_type: Some(content_render::ArchiveTypeSummary {
+                        key: schema.key.clone(),
+                        label: schema.label.clone(),
+                        description: schema.description.clone(),
+                    }),
+                    entry: None,
+                    list_pages: None,
+                    search: &inactive_search,
+                    commerce: None,
+                    main_catalog_runtime: None,
+                    current_customer: services.and_then(|s| s.current_customer.as_ref()),
+                    cart_token_hash: services.and_then(|s| s.cart_token_hash.as_deref()),
+                    cart_used: services.map(|s| s.cart_used.clone()),
+                },
+                Some(pre_inspected),
+                &mut budget,
+                cache,
+            ),
+        )
+        .await?;
     let (header, footer, shell_has_form): (Option<String>, Option<String>, bool) =
         (None, None, false);
     let allow_alternates =
