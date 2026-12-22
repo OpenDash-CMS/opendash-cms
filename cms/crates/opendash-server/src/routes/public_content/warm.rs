@@ -45,18 +45,18 @@ pub fn published(record: &storage::entries::ContentEntryRecord) {
     }
 }
 pub async fn after_write(State(state): State<AppState>, req: Request, next: Next) -> Response {
+    let settings = req.method() == axum::http::Method::PUT
+        && req
+            .uri()
+            .path()
+            .starts_with("/api/admin/settings/performance");
     if !matches!(req.method().as_str(), "POST" | "PUT" | "PATCH" | "DELETE")
-        || state.full_page_cache.status().is_err()
-            && !req.uri().path().contains("/settings/performance")
+        || state.full_page_cache.status().is_err() && !settings
     {
         return next.run(req).await;
     }
     let listener = req.extensions().get::<ExpectedListenerOrigin>().cloned();
     let epoch = state.site_cache_epoch.current();
-    let settings = req
-        .uri()
-        .path()
-        .starts_with("/api/admin/settings/performance");
     EVENT
         .scope(Cell::new(None), async move {
             let resp = next.run(req).await;
@@ -184,6 +184,32 @@ async fn worker(state: AppState, listener: ExpectedListenerOrigin) {
                 drop(q);
                 sleep(wait).await;
                 continue;
+            }
+            // Resolve the automatic batch generation at dispatch. Sitemap writes
+            // share the database with content, even when the public epoch is stable.
+            if let Some(deadline) = q.deadline {
+                let id = q.id;
+                drop(q);
+                if Instant::now() < deadline
+                    && storage::page_generation::sitemap_pending(&state.db)
+                        .await
+                        .unwrap_or(false)
+                {
+                    sleep(
+                        Duration::from_millis(100)
+                            .min(deadline.saturating_duration_since(Instant::now())),
+                    )
+                    .await;
+                    continue;
+                }
+                let version = cache.generation.read(&state.db).await;
+                q = cache.warm.lock().await;
+                if q.id != id {
+                    continue;
+                }
+                if let Ok((_, version)) = version {
+                    q.stamp.1 = version;
+                }
             }
             q.deadline = None;
             if let Some(s) = q.status.as_mut() {
@@ -344,6 +370,10 @@ async fn render(
     if (key.epoch, key.generation, key.maintenance) != stamp {
         return Err(Reason::Dynamic);
     }
+    if *state.coordinator.shutdown_rx().borrow() {
+        return Err(Reason::Dynamic);
+    }
+    state.full_page_cache.maintenance(key.maintenance);
     let visit = Visit::warm(state, key.clone());
     let root = state.coordinator.paths().themes_dir();
     let mut svc = super::build_public_render_services(

@@ -31,9 +31,11 @@ def wait_job(api, previous=None):
 
 
 def validate_cache(api):
+    # Initial sitemap generation shares the SQLite observer.
+    time.sleep(2)
     clear(api)
     before = stats(api)
-    api.json("POST", P + "/warm", {})
+    api.json("POST", P + "/warm", {}, expected=(202,))
     job = wait_job(api)
     print("manual", job, flush=True)
     assert job["results"][0]["outcome"] == "created"
@@ -58,6 +60,39 @@ def validate_cache(api):
     api.update(path, {"change": {"ttl_seconds": 60, "max_mib": 32},
                       "options": {"warm": False, "scope": "home"}})
     print("PASS anonymous HIT, counters, draft, publish", flush=True)
+
+
+def inventory_edges(page, base):
+    # Keep the reader, parser and UI real. Only the HTML and metadata are synthetic.
+    paths = [f"/uploads/sample{i}.jpg" for i in range(3)]
+    html = ''.join(f'<img loading="lazy" src="{paths[i % 3]}">' for i in range(99))
+    html += '<video src="/uploads/clip.mp4" poster="/uploads/end.jpg"></video>'
+    html += '<script>window.executed = true</script>'
+    info = {path: dict(bytes=299999+i, filename=f"sample{i}.jpg", mime="image/jpeg",
+                       width=10, height=10) for i, path in enumerate(paths)}
+    def inspect(name):
+        page.get_by_label("Page URL", exact=True).fill(base + "/" + name)
+        page.get_by_role("button", name="Analyze page").press("Enter")
+    url = base + P + "/media-info"
+    page.route(base + "/inventory", lambda route: route.fulfill(content_type="text/html", body=html))
+    page.route(url, lambda route: route.fulfill(json=info))
+    inspect("inventory")
+    expect(page.get_by_role("heading", name=re.compile("100/101"))).to_be_visible()
+    page.get_by_role("button", name="View files").click()
+    expect(page.locator("details").filter(has_text="sample2.jpg")).to_have_count(33)
+    expect(page.locator("details").filter(has_text=re.compile(r"sample[01].jpg"))).to_have_count(0)
+    assert not page.evaluate("window.executed")
+    page.unroute(url)
+    page.route(url, lambda route: route.fulfill(status=503, json={}))
+    inspect("inventory")
+    expect(page.get_by_text("Media details unavailable.", exact=True)).to_be_visible()
+    page.unroute(url)
+    page.route(base + "/oversize", lambda route: route.fulfill(content_type="text/html", body="x"*2097153))
+    page.route(base + "/redirect", lambda route: route.fulfill(status=302, headers={"Location": base+"/inventory"}))
+    for name in ("oversize", "redirect"):
+        inspect(name)
+        expect(page.get_by_text("Could not read this page.", exact=False)).to_be_visible()
+    print("PASS keyboard, 100/101, 300 KB boundaries, inert script, metadata failure, 2 MiB cap, redirect")
 
 
 def admin(browser, api, password):
@@ -114,7 +149,7 @@ def admin(browser, api, password):
                                 launch.click()
                             assert resolved.value.ok, resolved.value.text()
                             expect(page).to_have_url(re.compile(r"#/studio/entry/page/[0-9]+"))
-                            expect(page.get_by_text("Image priority", exact=True).first).to_be_visible(timeout=20000)
+                            expect(page.get_by_role("combobox", name="Image priority").first).to_be_visible(timeout=20000)
                             page.goto(f"{api.base}/admin/?locale=en#/settings/performance?tab=diagnostics", wait_until="networkidle")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"), (lang, width, tab)
             print("PASS", lang, width, flush=True)
@@ -132,6 +167,7 @@ def admin(browser, api, password):
     bar.locator("[data-check]").click()
     expect(page.get_by_role("heading", name="Media inventory")).to_be_visible()
     expect(page.get_by_label("Page URL", exact=True)).to_have_value(api.base + "/media-case")
+    inventory_edges(page, api.base)
     assert not errors, errors
     ctx.close()
 
@@ -161,8 +197,8 @@ def posters(browser, api):
                 if case == "near":
                     video.scroll_into_view_if_needed()
                     expect(video).to_have_attribute("poster", poster)
-                    page.wait_for_timeout(500)
-                    assert requests.count(target) == 1, requests.count(target)
+                    page.wait_for_timeout(1200)
+                    assert requests.count(target) == 1, (target, requests.count(target))
                 else:
                     video.evaluate("v=>v.dispatchEvent(new Event('play'))")
                     video.scroll_into_view_if_needed()

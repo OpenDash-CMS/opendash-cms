@@ -211,8 +211,7 @@ fn render_video(
                 escape_html(&poster_url)
             ));
             fallback = format!(
-                r#"<noscript><a href="{}"><img loading="lazy" src="{}" alt="Poster"></a></noscript>"#,
-                escape_html(&poster_url),
+                r#"<noscript><a href="{}">Poster</a></noscript>"#,
                 escape_html(&poster_url)
             );
         } else {

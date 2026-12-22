@@ -6,7 +6,11 @@ window.__odMedia = (signal) => {
   function poster(v) {
     const path = v.dataset.odPoster;
     if (path && v.paused && !v.currentTime && !v.error && !v.poster && /^\/(?![\/\\])/.test(path)
-        && new URL(path, location.href).origin === location.origin) v.poster = path;
+        && new URL(path, location.href).origin === location.origin) {
+      // Once near, native lazy loading can suppress a dynamically assigned poster.
+      v.removeAttribute('loading');
+      v.poster = path;
+    }
     delete v.dataset.odPoster;
   }
   for (const v of qsa(document, 'video[data-od-poster]')) {
@@ -33,7 +37,7 @@ window.__odMedia = (signal) => {
       for (const { target, isIntersecting } of entries) {
         if (!isIntersecting || signal.aborted) continue;
         near.unobserve(target);
-        if(target.dataset.odPoster) poster(target);
+        if (target.dataset.odPoster) poster(target);
         const c = clips.get(target);
         if (c) {
           c.near = true;

@@ -554,6 +554,7 @@ export const StudioWorkspace: React.FC<Props> = ({
           setEntryVersion(opened.version);
           setEntryDoc(serverDoc);
           setEntrySelectedNodeId((selectedImage && selectedImage.node.id) || visibleNodesInTree(serverDoc)[0]?.node.id || null);
+          if (selectedImage) setBuilderView("properties");
           resetHistory();
           setConflict(false);
           setEntryHasRetainedDraft(false);
