@@ -5,7 +5,7 @@ import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { ApiClientError } from '../../api/client.ts';
 import { mediaPerformance, type MediaSnapshot, type MediaOptions, type MediaTab } from '../../api/performance.ts';
 
-type Draft = { settings: MediaOptions; revision: number };
+type Draft = { option_revision?:number; settings: MediaOptions; revision: number };
 export const mediaDrafts = new Map<string, Draft>();
 export interface PanelProps {
   scope: string;
@@ -89,6 +89,7 @@ export function MediaPerformance({ tab, scope, csrf, dirty, onError }: PanelProp
       ? {
           lazy: [__('Lazy load images'), __('Load offscreen images as visitors scroll closer.')],
           hero: [__('Prioritize the main image'), __('Load the first eligible hero image early.')],
+          ...(snapshot?.options ? {smart:[__('Smart image priority'),__('Consider the first featured card, visible slide or product cover.')] as [string,string]}:{}),
           bg: [__('Lazy load background images'), __('Defer supported backgrounds outside the first section.')],
           responsive: [__('Responsive images'), __('Choose a size that fits the screen and layout.')],
           webp: [__('Serve WebP images'), __('Use smaller WebP variants when available.')],
@@ -96,6 +97,7 @@ export function MediaPerformance({ tab, scope, csrf, dirty, onError }: PanelProp
         }
       : {
           video: [__('Lazy load videos'), __('Show a poster and load videos near the screen.')],
+          ...(snapshot?.options ? {poster:[__('Defer video posters'),__('Load eligible posters near the screen.')] as [string,string]}:{}),
           background: [__('Lazy load background videos'), __('Wait until the section is near the screen.')],
           pause: [__('Pause offscreen backgrounds'), __('Videos played by visitors keep playing.')],
           mobile: [__('Disable backgrounds on mobile'), __('Show a still image on small screens.')],
@@ -110,7 +112,7 @@ export function MediaPerformance({ tab, scope, csrf, dirty, onError }: PanelProp
           ],
         };
   const values = draft?.settings ?? snapshot?.settings;
-  const conflict = draft && draft.revision !== snapshot?.revision;
+  const conflict = draft && (draft.revision !== snapshot?.revision || draft.option_revision!==snapshot?.option_revision);
   const locked = busy || !csrf || !snapshot?.can_edit;
   function update(field: string, value: MediaOptions[string]) {
     if (!snapshot || !values) return;
@@ -118,7 +120,7 @@ export function MediaPerformance({ tab, scope, csrf, dirty, onError }: PanelProp
     edit(
       !conflict && JSON.stringify(settings) === JSON.stringify(snapshot.settings)
         ? undefined
-        : { settings, revision: draft?.revision ?? snapshot.revision },
+        : { settings, option_revision:draft ? draft.option_revision:snapshot.option_revision, revision: draft?.revision ?? snapshot.revision },
     );
   }
   const invalid =
@@ -148,7 +150,7 @@ export function MediaPerformance({ tab, scope, csrf, dirty, onError }: PanelProp
                 aria-checked={!!values?.[name]}
                 variant="ghost"
                 className="!h-11 !w-11 shrink-0 !p-0"
-                disabled={locked}
+                disabled={locked || (name==="smart"&&!values?.hero) || (name==="poster"&&!values?.video)}
                 onClick={() => update(name, !values?.[name])}
               >
                 <span
@@ -268,7 +270,7 @@ export function MediaPerformance({ tab, scope, csrf, dirty, onError }: PanelProp
               <AdminButton
                 variant="secondary"
                 onClick={() => {
-                  edit({ ...draft, revision: snapshot.revision });
+                  edit({ ...draft, option_revision:snapshot.option_revision, revision: snapshot.revision });
                   setError('');
                 }}
                 disabled={locked}
@@ -283,7 +285,7 @@ export function MediaPerformance({ tab, scope, csrf, dirty, onError }: PanelProp
               disabled={locked}
               onClick={async () => {
                 if ((await confirm(__('Restore defaults for this tab?'))) && snapshot)
-                  edit({ settings: snapshot.defaults, revision: draft?.revision ?? snapshot.revision });
+                  edit({ settings: snapshot.defaults, option_revision:draft ? draft.option_revision:snapshot.option_revision, revision: draft?.revision ?? snapshot.revision });
               }}
             >
               {__('Restore defaults')}

@@ -105,7 +105,7 @@ impl Settings {
         Ok(())
     }
 }
-async fn read(conn: &mut SqliteConnection, tab: &str) -> ApiResult<Record> {
+pub(super) async fn read(conn: &mut SqliteConnection, tab: &str) -> ApiResult<Record> {
     let defaults = Settings::defaults(tab)?;
     let raw: Option<String> =
         sqlx::query_scalar("SELECT value_json FROM site_global_option_values WHERE option_key=?")
@@ -143,7 +143,24 @@ pub async fn save(
         .begin_with("BEGIN IMMEDIATE")
         .await
         .map_err(|_| unavailable())?;
-    let old = read(&mut tx, tab).await?;
+    let (r, fields) = stage(&mut tx, tab, expected, settings).await?;
+    if fields.is_empty() {
+        return Ok((r, fields));
+    }
+    cache.committing();
+    let result = tx.commit().await;
+    cache.install(super::performance::load(db).await.ok());
+    result.map_err(|_| unavailable())?;
+    Ok((r, fields))
+}
+pub(super) async fn stage(
+    tx: &mut SqliteConnection,
+    tab: &str,
+    expected: u64,
+    mut settings: Settings,
+) -> ApiResult<(Record, Vec<String>)> {
+    settings.validate(tab)?;
+    let old = read(tx, tab).await?;
     if old.revision != expected {
         return Err(ApiError::precondition_failed("Media settings changed."));
     }
@@ -168,10 +185,6 @@ pub async fn save(
         settings,
     };
     sqlx::query("INSERT INTO site_global_option_values(option_key,value_json,updated_at) VALUES(?,?,datetime('now')) ON CONFLICT(option_key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at").bind(r.settings.key()).bind(serde_json::to_string(&r).map_err(|_|unavailable())?).execute(&mut *tx).await.map_err(|_|unavailable())?;
-    cache.committing();
-    let result = tx.commit().await;
-    cache.install(super::performance::load(db).await.ok());
-    result.map_err(|_| unavailable())?;
     Ok((r, fields))
 }
 

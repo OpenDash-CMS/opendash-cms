@@ -269,6 +269,11 @@ pub fn build_router_with_telemetry(
             )),
         )
         .route(
+"/api/admin/settings/performance/v11/{tab}",
+ get(crate::routes::settings::performance_v11::get).put(crate::routes::settings::performance_v11::put)
+ .layer(DefaultBodyLimit::max(16384))
+ .layer(axum::middleware::map_response(crate::routes::settings::media_performance::private)),
+ ).route(
 "/api/admin/settings/performance/media/{tab}",
  get(crate::routes::settings::media_performance::get).put(crate::routes::settings::media_performance::put)
  .layer(DefaultBodyLimit::max(16384))

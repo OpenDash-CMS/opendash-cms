@@ -1,7 +1,7 @@
 import { PerformanceDiagnostics } from './PerformanceDiagnostics.tsx';
 import { MediaPerformance, mediaDrafts, type PanelProps } from './MediaPerformance.tsx';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
-import type { CacheChange } from '../../api/performance.ts';
+import type { WarmOptions, CacheChange } from '../../api/performance.ts';
 import { useEffect, useCallback, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import { ApiClientError } from '../../api/client.ts';
@@ -26,7 +26,7 @@ import {
   ADMIN_CONTROL_CLASS,
 } from '../../components/AdminPrimitives.tsx';
 
-type Draft = { reset?: boolean; enabled?: boolean; ttl_seconds: string; max_mib: string; revision: number };
+type Draft = { options?:WarmOptions; option_revision?:number; reset?: boolean; enabled?: boolean; ttl_seconds: string; max_mib: string; revision: number };
 const drafts = new Map<string, Draft>();
 export function clearPerformanceDrafts() {
   drafts.clear();
@@ -182,7 +182,7 @@ function CachePanel({
   const active = useRef<AbortController | null>(null);
   const last = useRef(onError);
   last.current = onError;
-  const conflict = !!draft && draft.revision !== data?.revision;
+  const conflict = !!draft && (draft.revision !== data?.revision||draft.option_revision!==data?.option_revision);
   function updateDraft(d?: Draft) {
     setDraft(d);
     dirty(!!d);
@@ -210,7 +210,7 @@ function CachePanel({
       if (action === 'clear') await clearSystemCache(csrf!);
       const next =
         action && action !== 'clear'
-          ? await savePerformance(action, data!.revision, csrf!)
+          ? await savePerformance(action, data!, csrf!,draft?.options)
           : await getPerformance(c.signal);
       if (c.signal.aborted) return;
       setData(next);
@@ -264,7 +264,8 @@ function CachePanel({
   }, []);
   const locked = busy || !csrf || !data?.can_edit;
   const stats = data?.stats ?? legacy;
-  const values = draft ?? {
+  const values: Draft = draft ?? {
+    options:data?.options,option_revision:data?.option_revision,
     ttl_seconds: String(data?.settings.ttl_seconds),
     max_mib: String(data?.settings.max_mib),
     revision: data?.revision ?? 0,
@@ -287,7 +288,7 @@ function CachePanel({
             const next = { ...values, [name]: e.target.value };
             updateDraft(
               !conflict &&
-                !draft?.reset &&
+                JSON.stringify(next.options)===JSON.stringify(data?.options) && !draft?.reset &&
                 draft?.enabled === undefined &&
                 next.ttl_seconds === String(data?.settings.ttl_seconds) &&
                 next.max_mib === String(data?.settings.max_mib)
@@ -360,6 +361,21 @@ function CachePanel({
               );
           }}
         >
+          {values.options && <fieldset className="space-y-3 border-b border-zinc-200 pb-5" disabled={locked || !(values.enabled ?? data.settings.enabled)}>
+            <legend className="mb-2 text-base font-semibold">{__('Cache warmup')}</legend>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={values.options.warm}
+                onChange={e=>updateDraft({...values,options:{...values.options!,warm:e.target.checked}})}/>
+              {__('Warm pages automatically')}
+            </label>
+            <label className="flex flex-wrap items-center justify-between gap-2">{__('Pages to warm')}
+              <select className={ADMIN_CONTROL_CLASS} disabled={!values.options.warm} value={values.options.scope}
+                onChange={e=>updateDraft({...values,options:{warm:true,scope:e.target.value==='home'?'home':'home_updated'}})}>
+                <option value="home">{__('Homepage')}</option>
+                <option value="home_updated">{__('Home + updated page')}</option>
+              </select>
+            </label>
+          </fieldset>}
           <h2 className="text-base font-semibold">{__('Cache settings')}</h2>
           {field('ttl_seconds', __('Lifetime'), 60, __('seconds'))}
           {field('max_mib', __('Memory limit'), 32, __('MiB'))}
@@ -394,7 +410,7 @@ function CachePanel({
                     )
                   )
                     updateDraft({
-                      reset: true,
+                      reset: true, option_revision:values.option_revision, options:data.options?{warm:false,scope:"home"}:undefined,
                       enabled: d.enabled,
                       revision: values.revision,
                       ttl_seconds: String(d.ttl_seconds),
@@ -425,7 +441,7 @@ function CachePanel({
                 variant="secondary"
                 disabled={locked}
                 onClick={() => {
-                  updateDraft({ ...values, revision: data.revision });
+                  updateDraft({ ...values, option_revision:data.option_revision,revision: data.revision });
                   setError('');
                 }}
               >

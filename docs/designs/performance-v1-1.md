@@ -1,9 +1,11 @@
 # Performance V1.1 — Ảnh chính, poster, làm nóng cache và chẩn đoán
 
-- **Status:** Draft
+- **Status:** Approved
+- **Approved By:** Owner (Thiên Trần)
+- **Approval Evidence:** “Mình duyệt spec Performance V1.1 nhé. Bạn triển khai trọn gói cả 5 slice, chạy Tier 1, E2E desktop/mobile, benchmark trước và sau trên cả 3 theme rồi mở PR cho mình nhé.”
 - **Document ID:** performance-v1-1
 - **Author:** Aster · feat/performance-v1-1 · nền 56994bcd
-- **Owner direction:** Owner duyệt phạm vi và prototype, giao tiếp nhận toàn bộ đề xuất hai vòng Goldfish. Spec chờ duyệt riêng.
+- **Owner direction:** Owner duyệt phạm vi và prototype, giao tiếp nhận toàn bộ đề xuất hai vòng Goldfish. Owner đã duyệt spec sau hai vòng review.
 - **UX baseline:** SHA-256 index.html `53fa9d05adffa180436025e63454324594fd06fe4a199e542f976148f3d0c4c7`, v11.js `057ea7440d0d98564036deb36b65b421c5ff906aee7f9f61e003ebf097ef58fb`, v11.css `c92c3f0df4879fce1e5e2c969907049fefe2e5d2e7fced50ac7dd5706af7a1cd`. Mọi số liệu demo chỉ minh họa.
 - **Goldfish Review:** Hai vòng độc lập đã hoàn thành, tiếp nhận mọi đề xuất. Xem biên bản cuối tài liệu.
 - **Migration:** Không đổi schema, dependency hay ABI.

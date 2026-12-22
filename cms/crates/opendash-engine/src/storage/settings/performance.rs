@@ -8,7 +8,7 @@ const KEY: &str = "_full_page_cache_v1";
 pub fn unavailable() -> ApiError {
     ApiError::service_unavailable("performance.config_unavailable")
 }
-async fn read(conn: &mut SqliteConnection) -> ApiResult<Policy> {
+pub(super) async fn read(conn: &mut SqliteConnection) -> ApiResult<Policy> {
     let raw: Option<String> =
         sqlx::query_scalar("SELECT value_json FROM site_global_option_values WHERE option_key=?")
             .bind(KEY)
@@ -60,7 +60,25 @@ pub async fn save(
     cache: &crate::page_cache::FullPageCache,
 ) -> ApiResult<(Policy, Policy)> {
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
-    let before = match read(&mut tx).await {
+    let (before, p) = stage(&mut tx, expected, change, cache).await?;
+    if before == p {
+        return Ok((before, p));
+    }
+    cache.committing();
+    if let Err(error) = tx.commit().await {
+        cache.install(load(db).await.ok());
+        return Err(error.into());
+    }
+    cache.install(Some(p));
+    Ok((before, p))
+}
+pub(super) async fn stage(
+    tx: &mut SqliteConnection,
+    expected: u64,
+    change: Change,
+    cache: &crate::page_cache::FullPageCache,
+) -> ApiResult<(Policy, Policy)> {
+    let before = match read(tx).await {
         Ok(p) => p,
         Err(_) => {
             cache.install(None);
@@ -101,12 +119,6 @@ pub async fn save(
     }
     p.revision = p.revision.checked_add(1).ok_or_else(unavailable)?;
     sqlx::query("INSERT INTO site_global_option_values(option_key,value_json,updated_at) VALUES(?,?,datetime('now')) ON CONFLICT(option_key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at").bind(KEY).bind(serde_json::to_string(&p)?).execute(&mut *tx).await?;
-    cache.committing();
-    if let Err(error) = tx.commit().await {
-        cache.install(load(db).await.ok());
-        return Err(error.into());
-    }
-    cache.install(Some(p));
     Ok((before, p))
 }
 
