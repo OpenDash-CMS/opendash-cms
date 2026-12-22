@@ -200,7 +200,8 @@ def posters(browser, api):
                     page.wait_for_timeout(1200)
                     assert requests.count(target) == 1, (target, requests.count(target))
                 else:
-                    video.evaluate("v=>v.dispatchEvent(new Event('play'))")
+                    video.evaluate("async v=>{v.muted=true; await v.play()}")
+                    assert video.evaluate("v=>!v.paused && v.duration>0")
                     video.scroll_into_view_if_needed()
                     page.wait_for_timeout(400)
                     assert target not in requests
@@ -222,7 +223,7 @@ if __name__ == "__main__":
             if args.only in (None, "cache"):
                 validate_cache(api)
             if args.only != "cache":
-                fixture(api, args.package)
+                fixture(api, args.package, "performance.mp4")
                 activate(api, THEMES[0])
                 configure(api)
                 for engine in (pw.chromium, pw.firefox, pw.webkit):

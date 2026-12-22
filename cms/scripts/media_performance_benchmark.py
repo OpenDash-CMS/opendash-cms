@@ -28,7 +28,7 @@ def activate(api, theme):
     )
 
 
-def fixture(api, package):
+def fixture(api, package, clip="video-avc-aac.mp4"):
     api.json(
         "POST",
         "/api/admin/themes",
@@ -57,7 +57,7 @@ def fixture(api, package):
     video = upload(
         "bench.mp4",
         (
-            Path(__file__).resolve().parents[1] / "fixtures/m7/video-avc-aac.mp4"
+            Path(__file__).resolve().parents[1] / "fixtures/m7" / clip
         ).read_bytes(),
         "video/mp4",
     )

@@ -60,7 +60,7 @@ def main():
             with server(getattr(args, version).resolve(), site, port, True, updates_disabled=True) as (api, _):
                 if version == "before":
                     setup(api, password)
-                    fixture(api, args.package)
+                    fixture(api, args.package, "performance.mp4")
                     featured_post(api, args.package)
                 else:
                     api.login("admin", password)
