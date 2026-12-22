@@ -171,7 +171,7 @@ def exercise(ctx, base, csrf):
                 if (out := os.getenv("OD_SYSTEM_SHOTS")) and width in (1440, 390):
                     page.screenshot(
                         path=str(Path(out) / f"{lang}-{tab}-{width}.png"),
-                        full_page=True,
+                        full_page=False, animations="disabled",
                     )
             print("PASS layout", lang, width, flush=True)
     assert not errors, errors
