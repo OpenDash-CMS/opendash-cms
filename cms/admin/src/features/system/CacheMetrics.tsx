@@ -15,7 +15,7 @@ export function CacheMetrics({ stats: s, limit, runtime }: { runtime?: CacheRunt
           value: n ? ((100 * hits) / n).toFixed(1) + '%' : '—',
           ratio: n ? hits / n : 0,
         },
-        { title: __('Cached pages'), value: s.entries, ratio: s.entries / 256 },
+        { title: __('Cached pages'), value: s.entries + ' / 256', ratio: s.entries / 256 },
         {
           title: __('HTML in memory'),
           value: mib.toFixed(2) + ' / ' + (limit ?? '—') + ' MiB',
@@ -46,16 +46,16 @@ export function CacheActivity({ stats }: { stats: FullPageCacheStats }) {
     [__('Evicted pages'), stats.evictions],
   ] as const;
   return (
-    <section className="space-y-3 border-t border-zinc-200 pt-4">
+    <section className="space-y-3 rounded-lg border border-zinc-200 p-4">
       <h2 className="text-base font-semibold">{__('Cache activity')}</h2>
       <div aria-hidden="true" className="flex h-2 overflow-hidden rounded-full bg-zinc-100">
         <span className="bg-emerald-600" style={{ flexGrow: stats.hits }} />
         <span className="bg-amber-500" style={{ flexGrow: stats.misses }} />
         <span className="bg-zinc-400" style={{ flexGrow: total - eligible }} />
       </div>
-      <dl className="grid grid-cols-2 gap-3">
+      <dl className="space-y-2">
         {metrics.map(([label, value]) => (
-          <div key={label}>
+          <div key={label} className="flex justify-between gap-3">
             <dt className="text-xs text-zinc-600">{label}</dt>
             <dd className="m-0 font-semibold tabular-nums text-zinc-900">{value}</dd>
           </div>
@@ -65,7 +65,7 @@ export function CacheActivity({ stats }: { stats: FullPageCacheStats }) {
         {__('Counters reset when the server restarts. Clearing pages keeps the counters.')}
       </p>
       {stats.bypasses > 0 && (
-        <details className="text-xs text-zinc-700">
+        <details open className="text-xs text-zinc-700">
           <summary className="cursor-pointer font-medium">{__('Why requests skipped the cache')}</summary>
           <dl className="mt-2 space-y-1">
             {(Object.keys(reasons) as PageCacheBypass[])

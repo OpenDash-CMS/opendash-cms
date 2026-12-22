@@ -44486,3 +44486,15 @@ msgstr "Không có biến thể"
 
 msgid "Library metadata only. The browser may choose another file."
 msgstr "Đây là dữ liệu thư viện. Trình duyệt có thể chọn tệp khác."
+
+msgid "Open Diagnostics"
+msgstr "Mở Chẩn đoán"
+
+msgid "Check whether a public URL is cached for guests."
+msgstr "Kiểm tra xem URL công khai đã có bản cache cho khách chưa."
+
+msgid "Clear all caches"
+msgstr "Xóa toàn bộ cache"
+
+msgid "Eligible requests since"
+msgstr "Yêu cầu đủ điều kiện từ"

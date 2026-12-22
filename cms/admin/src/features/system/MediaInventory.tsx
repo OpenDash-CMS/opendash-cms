@@ -236,7 +236,7 @@ export function MediaInventory({ data, csrf }: { data: ReturnType<typeof invento
                   {__('Source size')} · {f ? f.bytes + ' B' : '—'}
                 </p>
                 <p>{__('Library metadata only. The browser may choose another file.')}</p>
-                {v && <p>{__('Available variant')} · {v.bytes} B · {v.width} × {v.height}</p>}
+                {v && <p>{__('Available variant')} · {v.bytes + ' B'} · {v.width} × {v.height}</p>}
                 {row.missing && <p>{__('Missing dimensions')}</p>}
                 {row.hero && (
                   <p>

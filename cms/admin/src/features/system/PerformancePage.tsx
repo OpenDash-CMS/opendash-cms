@@ -164,7 +164,7 @@ export function PerformancePage({
       </div>
       <div role="tabpanel" id="perf-panel" aria-labelledby={'perf-' + tab}>
         {tab === 'cache' ? (
-          <CachePanel {...props} dirty={notify} />
+          <CachePanel {...props} dirty={notify} checkPage={() => jump('diagnostics')} />
         ) : tab === 'diagnostics' ? (
           <PerformanceDiagnostics
             csrf={props.csrf}
@@ -185,11 +185,13 @@ export function PerformancePage({
   );
 }
 function CachePanel({
+  checkPage,
   scope,
   csrf,
   dirty,
   onError,
 }: {
+  checkPage: () => void;
   scope: string;
   csrf: string | null;
   dirty: (d: boolean) => void;
@@ -345,11 +347,7 @@ function CachePanel({
     <section className="grid gap-6 text-sm lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" data-testid="performance">
       <div className="min-w-0 space-y-4">
       {!data && error && <h2>{__('Full Page Cache')} · {__('Unavailable')}</h2>}
-      <div className="flex justify-end">
-        <AdminButton variant="secondary" disabled={busy} onClick={() => void run()}>
-          {__('Refresh')}
-        </AdminButton>
-      </div>
+      <section className="space-y-4 rounded-lg border border-zinc-200 p-4">
       <div aria-live="polite">
         {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
         {error && <AdminAlert tone="error">{error}</AdminAlert>}
@@ -390,6 +388,13 @@ function CachePanel({
         </>
       )}
       {stats && <CacheMetrics runtime={data?.runtime} stats={stats} limit={data?.settings.max_mib} />}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <small className="text-zinc-600">{data && __('Eligible requests since') + ' ' + new Date(data.runtime.observed_since).toLocaleString()}</small>
+        <AdminButton variant="secondary" disabled={busy} onClick={() => void run()}>
+          {__('Refresh')}
+        </AdminButton>
+      </div>
+      </section>
       {data && (
         <form
           className="space-y-3 border-t border-zinc-200 pt-5"
@@ -409,7 +414,6 @@ function CachePanel({
               );
           }}
         >
-          {data.options && <Warmup csrf={csrf} enabled={data.settings.enabled && !locked && ['warming_up','active','limited'].includes(data.runtime.state)} refresh={data} />}
           {values.options && (
             <fieldset
               className="space-y-3 border-b border-zinc-200 pb-5"
@@ -446,6 +450,7 @@ function CachePanel({
               </label>
             </fieldset>
           )}
+          {data.options && <Warmup csrf={csrf} enabled={data.settings.enabled && !locked && ['warming_up','active','limited'].includes(data.runtime.state)} refresh={data} />}
           <h2 className="text-base font-semibold">{__('Cache settings')}</h2>
           {field('ttl_seconds', __('Lifetime'), 60, __('seconds'))}
           {field('max_mib', __('Memory limit'), 32, __('MiB'))}
@@ -526,9 +531,14 @@ function CachePanel({
       </div>
       <aside className="min-w-0 space-y-5">
       {stats && <CacheActivity stats={stats} />}
-      <AdminButton variant="secondary" onClick={() => document.getElementById('perf-diagnostics')?.click()}>{__('Check page')}</AdminButton>
+      <section className="space-y-3 rounded-lg border border-zinc-200 p-4">
+        <h2 className="text-base font-semibold">{__('Check page')}</h2>
+        <p className="text-zinc-600">{__('Check whether a public URL is cached for guests.')}</p>
+        <AdminButton variant="secondary" onClick={checkPage}>{__('Open Diagnostics')}</AdminButton>
+      </section>
       {data && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-4">
+        <div className="space-y-3 rounded-lg border border-zinc-200 p-4">
+          <h2 className="text-base font-semibold">{__('Clear caches')}</h2>
           <p className="max-w-lg text-zinc-600">
             {__('Clear cached HTML, templates, compositions and rendered content for this site.')}
           </p>
@@ -540,7 +550,7 @@ function CachePanel({
               if (await confirm(__('Clear caches') + '?')) void run('clear');
             }}
           >
-            {__('Clear caches')}
+            {__('Clear all caches')}
           </AdminButton>
         </div>
       )}

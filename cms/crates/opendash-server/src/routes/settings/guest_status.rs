@@ -21,7 +21,7 @@ pub async fn get(
     let cache = &state.full_page_cache;
     let key = match warm::guest_key(&state, &listener, &target.path).await {
         Ok(k) => k,
-        Err(warm::Failure { reason, detail }) => {
+        Err(warm::Failure { reason, detail, .. }) => {
             return Ok(Json(
                 json!({"state":match reason{Reason::Disabled=>"disabled",Reason::Error=>"unavailable",_=>"bypass"},"reason":reason,"detail":detail}),
             ));

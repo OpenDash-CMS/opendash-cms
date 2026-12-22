@@ -44445,3 +44445,15 @@ msgstr ""
 
 msgid "Library metadata only. The browser may choose another file."
 msgstr ""
+
+msgid "Open Diagnostics"
+msgstr ""
+
+msgid "Check whether a public URL is cached for guests."
+msgstr ""
+
+msgid "Clear all caches"
+msgstr ""
+
+msgid "Eligible requests since"
+msgstr ""

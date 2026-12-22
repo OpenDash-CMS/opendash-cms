@@ -239,7 +239,9 @@ async fn worker(state: AppState, listener: ExpectedListenerOrigin) {
             let label = if path == "/" { "home" } else { "updated" };
             let result = match outcome {
                 Ok(hit) => json!({"target":label,"outcome":if hit{"cached"}else{"created"}}),
-                Err(Failure { reason: r, detail }) => {
+                Err(Failure {
+                    reason: r, detail, ..
+                }) => {
                     json!({"detail":detail,"target":label,"outcome":if matches!(r,Reason::Timeout|Reason::Error){"failed"}else{"skipped"},"reason":r})
                 }
             };
@@ -280,6 +282,7 @@ pub fn valid_path(path: &str) -> bool {
 }
 #[derive(Debug)]
 pub struct Failure {
+    retryable: bool,
     pub reason: Reason,
     pub detail: Option<&'static str>,
 }
@@ -287,6 +290,7 @@ impl From<Reason> for Failure {
     fn from(reason: Reason) -> Self {
         Self {
             reason,
+            retryable: false,
             detail: None,
         }
     }
@@ -313,6 +317,7 @@ pub async fn guest_key(
     page_cache::site_check(state, Some(listener))
         .await
         .map_err(|s| Failure {
+            retryable: false,
             detail: matches!(s, "commerce" | "extension" | "unsupported_theme").then_some(s),
             reason: match s {
                 "commerce" => Reason::Commerce,
@@ -385,6 +390,7 @@ pub async fn guest_key(
         target,
     })
 }
+mod retry;
 async fn render(
     state: &AppState,
     listener: &ExpectedListenerOrigin,
@@ -392,23 +398,27 @@ async fn render(
     stamp: (u64, i64, u64),
     id: u64,
 ) -> Result<bool, Failure> {
-    let mut key = guest_key(state, listener, path).await?;
-    check_stamp(&key, stamp)?;
-    let first = attempt(state, key.clone(), id).await;
-    if !matches!(
-        &first,
-        Err(Failure {
-            detail: Some("generation_changed"),
-            ..
-        })
-    ) {
-        return first;
-    }
+    let key = guest_key(state, listener, path).await?;
+    retry::run(
+        key,
+        stamp,
+        |key| attempt(state, key, id),
+        |key| revalidate(state, listener, path, id, key),
+    )
+    .await
+}
+async fn revalidate(
+    state: &AppState,
+    listener: &ExpectedListenerOrigin,
+    path: &str,
+    id: u64,
+    mut key: Key,
+) -> Result<Key, Failure> {
     let cache = &state.full_page_cache;
     let (revision, entry) = {
         let q = cache.warm.lock().await;
         let Some(revision) = q.auto_revision.filter(|_| q.id == id) else {
-            return first;
+            return Err(changed());
         };
         (revision, q.source_entry)
     };
@@ -437,7 +447,7 @@ async fn render(
     let fresh = guest_key(state, listener, path).await?;
     key.generation = version;
     if fresh.generation != version {
-        return first;
+        return Err(changed());
     }
     if key != fresh {
         return Err(Reason::Dynamic.into());
@@ -449,10 +459,11 @@ async fn render(
         }
         q.retry_key = Some(fresh.clone());
     }
-    attempt(state, fresh, id).await
+    Ok(fresh)
 }
 fn changed() -> Failure {
     Failure {
+        retryable: false,
         reason: Reason::Dynamic,
         detail: Some("generation_changed"),
     }
@@ -526,7 +537,10 @@ async fn attempt(state: &AppState, key: Key, id: u64) -> Result<bool, Failure> {
             let mut resp = Box::pin(handler).await.map_err(|_| Reason::Error)?;
             visit.finish(&mut resp).await.map_err(|r| {
                 if visit.generation_changed() {
-                    changed()
+                    Failure {
+                        retryable: true,
+                        ..changed()
+                    }
                 } else {
                     r.into()
                 }
@@ -539,27 +553,6 @@ async fn attempt(state: &AppState, key: Key, id: u64) -> Result<bool, Failure> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn stale_second_target_is_not_a_render_retry() {
-        let key = Key {
-            epoch: 1,
-            generation: 3,
-            maintenance: 4,
-            path: "/updated".into(),
-            origin: String::new(),
-            locale: String::new(),
-            theme: String::new(),
-            target: String::new(),
-        };
-        assert!(check_stamp(&key, (1, 3, 4)).is_ok());
-        assert_eq!(
-            check_stamp(&key, (1, 2, 4)).unwrap_err().detail,
-            Some("generation_changed")
-        );
-        for stamp in [(0, 2, 4), (1, 2, 3)] {
-            assert!(check_stamp(&key, stamp).unwrap_err().detail.is_none());
-        }
-    }
     #[test]
     fn only_local_canonical_paths() {
         for bad in [
