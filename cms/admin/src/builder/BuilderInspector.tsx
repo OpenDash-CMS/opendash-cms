@@ -267,6 +267,26 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
             <p>{__('This retained Footer uses a separate contact label. Move its current label into the link to edit it in one place.')}</p>
             <button type="button" className="mt-2 rounded border border-amber-300 bg-white px-2 py-1 text-xs font-medium hover:bg-amber-100" onClick={() => onChangeProps(node.id, normalizedContact)}>{__('Use the link label and keep appearance')}</button>
           </div>}
+          {node.block_id === 'core/image' && visibleFields.some(field => field.key === 'fetchpriority') && (
+            <label className="block border-b border-zinc-200 p-3 text-xs">
+              {__('Image priority')}
+              <select className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2 py-2"
+                value={effectiveProps.loading === 'lazy' ? 'lazy' : effectiveProps.fetchpriority === 'high' ? 'high' : effectiveProps.loading === 'eager' || effectiveProps.fetchpriority === 'low' ? 'custom' : 'auto'}
+                onChange={event => {
+                  const next = { ...effectiveProps };
+                  delete next.loading;
+                  delete next.fetchpriority;
+                  if (event.target.value === 'lazy') next.loading = 'lazy';
+                  if (event.target.value === 'high') Object.assign(next, {loading:'eager', fetchpriority:'high'});
+                  onChangeProps(node.id, next);
+                }}>
+                <option value="auto">{__('Auto')}</option>
+                <option value="high">{__('Eager · High')}</option>
+                <option value="lazy">{__('Lazy')}</option>
+                <option disabled value="custom">{__('Custom')}</option>
+              </select>
+            </label>
+          )}
           {node.block_id === 'core/accordion' && (
             <div className="border-b border-zinc-200 bg-white px-3 py-2.5">
               <AccordionBindingFields key={node.id} values={effectiveProps}

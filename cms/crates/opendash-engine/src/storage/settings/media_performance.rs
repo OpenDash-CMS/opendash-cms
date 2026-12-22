@@ -188,9 +188,10 @@ pub(super) async fn stage(
     Ok((r, fields))
 }
 
-pub async fn snapshot(db: &SqlitePool) -> (Option<Images>, Option<Videos>) {
+pub async fn snapshot(db: &SqlitePool) -> (Option<Images>, Option<Videos>, bool, bool) {
+    use super::performance_v11::{Options, read as extras};
     let Ok(mut tx) = db.begin().await else {
-        return (None, None);
+        return (None, None, false, false);
     };
     let i = match read(&mut tx, "images").await.map(|r| r.settings) {
         Ok(Settings::Images(i)) => Some(i),
@@ -200,10 +201,18 @@ pub async fn snapshot(db: &SqlitePool) -> (Option<Images>, Option<Videos>) {
         Ok(Settings::Videos(v)) => Some(v),
         _ => None,
     };
+    let smart = matches!(
+        extras(&mut tx, "images").await.map(|v| v.options),
+        Ok(Options::Images { smart: true })
+    );
+    let poster = matches!(
+        extras(&mut tx, "videos").await.map(|v| v.options),
+        Ok(Options::Videos { poster: true })
+    );
     if tx.commit().await.is_err() {
-        return (None, None);
+        return (None, None, false, false);
     }
-    (i, v)
+    (i, v, smart, poster)
 }
 
 #[cfg(test)]
@@ -233,7 +242,7 @@ mod tests {
         let Lookup::Build(old) = cache.lookup(key).await else {
             panic!("expected cold cache")
         };
-        let (images, videos) = snapshot(&db).await;
+        let (images, videos, ..) = snapshot(&db).await;
         assert!(videos.is_some());
         let mut images = images.unwrap();
         images.lazy = false;
@@ -255,7 +264,7 @@ mod tests {
             .execute(&db)
             .await
             .unwrap();
-        let (i, v) = snapshot(&db).await;
+        let (i, v, ..) = snapshot(&db).await;
         assert!(i.is_none() && v.is_some());
     }
 }

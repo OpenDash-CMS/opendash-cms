@@ -12,6 +12,10 @@ use std::cell::{Cell, RefCell};
 pub struct Context {
     images: std::cell::OnceCell<Option<Images>>,
     videos: std::cell::OnceCell<Option<Videos>>,
+    smart: Cell<bool>,
+    archive: Cell<Option<i64>>,
+    poster: Cell<bool>,
+    below: RefCell<Vec<String>>,
     pub taken: Cell<bool>,
     pub reserved: Cell<bool>,
     pub candidate: RefCell<String>,
@@ -54,6 +58,7 @@ pub fn plan(doc: &BuilderDocument, pattern: bool) {
     let _ = POLICY.try_with(|c| {
         c.candidate.borrow_mut().clear();
         c.first.borrow_mut().clear();
+        c.below.borrow_mut().clear();
         if pattern || c.images.get().is_none_or(Option::is_none) {
             return;
         }
@@ -71,6 +76,16 @@ pub fn plan(doc: &BuilderDocument, pattern: bool) {
                 .is_some_and(|v| !v.is_empty())
             {
                 continue;
+            }
+            if n.block_id == "core/video" && !first {
+                c.below.borrow_mut().push(n.id.clone());
+            }
+            if first
+                && c.smart.get()
+                && n.block_id == "core/archive-loop"
+                && c.candidate.borrow().is_empty()
+            {
+                c.candidate.replace(n.id.clone());
             }
             if matches!(
                 n.block_id.as_str(),
@@ -90,7 +105,9 @@ pub fn plan(doc: &BuilderDocument, pattern: bool) {
                 c.first.replace(n.id.clone());
             }
             if n.block_id == "core/image" || n.block_id == "core/entry-featured-image" {
-                if n.props.get("fetchpriority").and_then(|v| v.as_str()) == Some("high") {
+                if n.props.get("fetchpriority").and_then(|v| v.as_str()) == Some("high")
+                    && n.props.get("loading").and_then(|v| v.as_str()) != Some("lazy")
+                {
                     c.reserved.set(true)
                 }
                 if first && c.candidate.borrow().is_empty() {
@@ -128,7 +145,7 @@ pub fn apply(
     let hero = !deferred
         && node.is_some_and(|n| {
             POLICY
-                .try_with(|c| *c.candidate.borrow() == n.id && !c.taken.replace(true))
+                .try_with(|c| *c.candidate.borrow() == n.id && !c.taken.get())
                 .unwrap_or(false)
         });
     let mut result = Delivery {
@@ -140,6 +157,9 @@ pub fn apply(
     {
         result.excluded = true;
         return result;
+    }
+    if hero {
+        let _ = POLICY.try_with(|c| c.taken.set(true));
     }
     if !p.responsive {
         input.fallback_srcset = None;
@@ -183,9 +203,86 @@ pub fn picture(
     deferred: bool,
 ) -> Option<String> {
     let attributes = apply(&mut input, preview, node, deferred);
-    opendash_core::media::render_picture_with_delivery(&input, preview, attributes)
+    let html = opendash_core::media::render_picture_with_delivery(&input, preview, attributes);
+    if html.is_none() && attributes.hero && !attributes.excluded {
+        let _ = POLICY.try_with(|c| c.taken.set(false));
+    }
+    html
 }
 
+pub fn archive<T>(node: &BlockNode, entry: i64, render: impl FnOnce() -> T) -> T {
+    let previous = POLICY
+        .try_with(|c| {
+            c.archive
+                .replace((c.smart.get() && *c.candidate.borrow() == node.id).then_some(entry))
+        })
+        .ok();
+    let result = render();
+    if let Some(old) = previous {
+        POLICY.with(|c| c.archive.set(old));
+    }
+    result
+}
+pub fn featured<T>(node: &BlockNode, id: i64, render: impl FnOnce() -> T) -> T {
+    let prev = POLICY
+        .try_with(|c| {
+            if c.archive.get() == Some(id)
+                && node
+                    .meta
+                    .as_ref()
+                    .and_then(|m| m.visibility.as_ref())
+                    .is_none_or(|v| v.is_empty())
+            {
+                Some(c.candidate.replace(node.id.clone()))
+            } else {
+                None
+            }
+        })
+        .ok()
+        .flatten();
+    let result = render();
+    if let Some(old) = prev {
+        POLICY.with(|c| c.candidate.replace(old));
+    }
+    result
+}
+pub fn fallback(node: &BlockNode, preview: bool, class: &str, loading: &str) -> String {
+    if !preview
+        && POLICY
+            .try_with(|c| *c.candidate.borrow() == node.id)
+            .unwrap_or(false)
+        && node.props.get("loading").and_then(|v| v.as_str()) != Some("lazy")
+    {
+        let attrs = cover_attrs(Some(node), preview, class);
+        if !attrs.is_empty() {
+            return attrs.into();
+        }
+    }
+    format!(r#" loading="{loading}""#)
+}
+pub fn defer_poster(node: &BlockNode, preview: bool) -> bool {
+    !preview
+        && POLICY
+            .try_with(|c| c.poster.get() && c.below.borrow().contains(&node.id))
+            .unwrap_or(false)
+}
+pub fn cover_attrs(node: Option<&BlockNode>, preview: bool, class: &str) -> &'static str {
+    let Some(p) = images(preview) else { return "" };
+    if !p.hero
+        || excluded(&p.exclude, "img", "", class)
+        || node.is_some_and(|n| skip(n, &p.exclude, "img", class))
+    {
+        return "";
+    }
+    if POLICY
+        .try_with(|c| c.smart.get() && !c.reserved.get() && !c.taken.replace(true))
+        .unwrap_or(false)
+    {
+        r#" loading="eager" fetchpriority="high" data-od-hero="1" data-od-loading-source="auto" data-od-role="cover""#
+    } else {
+        ""
+    }
+}
 pub fn video_attrs(
     node: Option<&BlockNode>,
     classes: &str,
@@ -221,11 +318,13 @@ pub async fn ensure(db: &sqlx::SqlitePool, preview: bool) {
     {
         return;
     }
-    let (i, v) = crate::storage::settings::media_performance::snapshot(db).await;
+    let (i, v, smart, poster) = crate::storage::settings::media_performance::snapshot(db).await;
     if i.is_none() || v.is_none() {
         crate::page_cache::audit::reject();
     }
     POLICY.with(|c| {
+        c.smart.set(smart);
+        c.poster.set(poster);
         let _ = c.images.set(i);
         let _ = c.videos.set(v);
     });
@@ -268,6 +367,24 @@ mod tests {
                 .await;
             assert!(images(false).is_none());
         }
+    }
+    #[tokio::test]
+    async fn only_first_archive_item_and_deferred_poster() {
+        let doc:BuilderDocument=serde_json::from_value(serde_json::json!({"schema_version":1,"blocks":[{"id":"loop","block_id":"core/archive-loop","props":{}},{"id":"movie","block_id":"core/video","props":{}}]})).unwrap();
+        POLICY.scope(Context::default(),async{
+            let Settings::Images(p)=Settings::defaults("images").unwrap() else {unreachable!()};
+            POLICY.with(|c|{c.images.set(Some(p)).unwrap();c.smart.set(true);c.poster.set(true);});
+            plan(&doc,false);
+            assert!(defer_poster(&doc.blocks[1],false));
+            assert!(!defer_poster(&doc.blocks[1],true));
+            let img:BlockNode=serde_json::from_value(serde_json::json!({"id":"card","block_id":"core/entry-featured-image","props":{}})).unwrap();
+            archive(&doc.blocks[0],7,||{
+                let render=|id|featured(&img,id,||fallback(&img,false,"","lazy"));
+                assert!(!render(8).contains("high"));
+                assert!(render(7).contains("high"));
+                assert!(!render(7).contains("high"));
+            });
+        }).await;
     }
     #[test]
     fn exclude_normalizes_only_simple_tokens() {

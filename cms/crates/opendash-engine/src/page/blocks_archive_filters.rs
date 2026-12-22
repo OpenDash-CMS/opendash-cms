@@ -187,19 +187,21 @@ pub(super) fn render_archive_loop_block(
             escape_html(empty_msg),
         )
     } else {
-        let cards = super::loop_engine::render_loop_item_iterations(
-            loop_item,
-            capped,
-            None,
-            state,
-            scope,
-            is_preview,
-            allow_editable,
-            cache,
-            budget,
-            context,
-            diagnostics,
-        )?;
+        let cards = crate::media_policy::archive(node, capped[0].id, || {
+            super::loop_engine::render_loop_item_iterations(
+                loop_item,
+                capped,
+                None,
+                state,
+                scope,
+                is_preview,
+                allow_editable,
+                cache,
+                budget,
+                context,
+                diagnostics,
+            )
+        })?;
         let mut grid_cls = vec!["od-archive-loop".to_owned()];
         grid_cls.extend(grid_cols_classes(&node.props, 3, 6));
         grid_cls.extend(pad_tw);

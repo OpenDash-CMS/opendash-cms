@@ -365,7 +365,32 @@ function Preview({ image, values: v }: { image: boolean; values: MediaOptions })
               ? __('Load near the screen')
               : __('Load immediately')}
       </p>
+      {image && v.smart !== undefined && <PriorityExample active={!!v.hero && !!v.smart}/>}
+      {!image && v.poster !== undefined && <p className="mb-2">{v.video && v.poster && v.preload!=='none' ? __('Poster loads near the screen.') : __('Browser handles the poster.')}</p>}
       <p>{__('Applies to public pages. Individual block settings take priority.')}</p>
     </section>
   );
+}
+
+function PriorityExample({active}:{active:boolean}) {
+  const {__}=useI18n();
+  const [context,choose]=useState('card');
+  const [override,change]=useState('auto');
+  return <div className="mb-3 space-y-2 rounded-md bg-zinc-50 p-3">
+    <label className="block">{__('Example')}
+      <select className={ADMIN_CONTROL_CLASS} value={context} onChange={e=>{choose(e.target.value);change('auto');}}>
+        <option value="card">{__('Featured card')}</option>
+        <option value="slide">{__('First slide')}</option>
+        <option value="product">{__('Product cover')}</option>
+      </select>
+    </label>
+    <label className="block">{__('Studio override')}
+      <select className={ADMIN_CONTROL_CLASS} value={override} onChange={e=>change(e.target.value)}>
+        <option value="auto">{__('Auto')}</option>
+        <option value="high">{__('Eager · High')}</option>
+        <option value="lazy">{__('Lazy')}</option>
+      </select>
+    </label>
+    <output>{override==='lazy'?__('Lazy'):override==='high'||active?__('Eager · High'):__('Normal')}</output>
+  </div>
 }

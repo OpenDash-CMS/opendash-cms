@@ -2,7 +2,20 @@
 import { MEDIA_RE, qsa } from './dom.js';
 window.__odMedia = (signal) => {
   document.addEventListener('click', activatePlayer, { signal });
-  if (!window.IntersectionObserver || document.querySelector('[data-od-editable="1"]')) return;
+  if (document.querySelector('[data-od-editable="1"]')) return;
+  function poster(v) {
+    const path = v.dataset.odPoster;
+    if (path && v.paused && !v.currentTime && !v.error && !v.poster && /^\/(?![\/\\])/.test(path)
+        && new URL(path, location.href).origin === location.origin) v.poster = path;
+    delete v.dataset.odPoster;
+  }
+  for (const v of qsa(document, 'video[data-od-poster]')) {
+    const cancel = () => { delete v.dataset.odPoster; };
+    v.addEventListener('play', cancel, { signal, once: true });
+    v.addEventListener('error', cancel, { signal, once: true });
+    if (!window.IntersectionObserver) poster(v);
+  }
+  if (!window.IntersectionObserver) return;
   const mobile = matchMedia('(max-width: 767px)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const clips = new Map();
@@ -20,6 +33,7 @@ window.__odMedia = (signal) => {
       for (const { target, isIntersecting } of entries) {
         if (!isIntersecting || signal.aborted) continue;
         near.unobserve(target);
+        if(target.dataset.odPoster) poster(target);
         const c = clips.get(target);
         if (c) {
           c.near = true;

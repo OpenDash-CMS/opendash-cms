@@ -21,6 +21,7 @@ pub fn render_product_gallery_html(product: &ProductView, show_thumbs: bool) -> 
         &[],
         false,
         false,
+        None,
     )
 }
 
@@ -34,6 +35,7 @@ pub(super) fn render_product_gallery_with_opts(
     pad_cls: &[String],
     pad_fb: bool,
     vi: bool,
+    cover: Option<Option<&BlockNode>>,
 ) -> String {
     let first = product
         .gallery_urls
@@ -52,6 +54,9 @@ pub(super) fn render_product_gallery_with_opts(
             "<div class=\"{aspect_cls} {r_cls} border border-od-border overflow-hidden\">{PRODUCT_PLACEHOLDER_SVG}</div>"
         )
     } else {
+        let delivery = cover
+            .map(|node| crate::media_policy::cover_attrs(node, false, "w-full h-full object-cover"))
+            .unwrap_or("");
         let zoom_btn = if enable_lightbox {
             let zoom_lbl = if vi { "Phóng to ảnh" } else { "Zoom image" };
             format!(
@@ -69,7 +74,7 @@ pub(super) fn render_product_gallery_with_opts(
         };
         format!(
             "<div class=\"relative {aspect_cls} {r_cls} border border-od-border overflow-hidden bg-od-surface-alt\">\
-                <img class=\"w-full h-full object-cover{zoom_cursor}\" src=\"{}\" alt=\"{}\" data-od-gallery-main>{zoom_btn}\
+                <img class=\"w-full h-full object-cover{zoom_cursor}\" src=\"{}\" alt=\"{}\" data-od-gallery-main{delivery}>{zoom_btn}\
             </div>",
             escape_html(&first),
             escape_html(&product.title)
@@ -157,6 +162,10 @@ pub(super) fn render_product_gallery_node(
                 &pad_cls,
                 pad_fb,
                 vi,
+                (!is_preview
+                    && str_map_prop(&props, "source_mode") != "specific"
+                    && crate::media_policy::first(node))
+                .then_some(Some(node)),
             ),
         ),
         None if is_preview => format!(
