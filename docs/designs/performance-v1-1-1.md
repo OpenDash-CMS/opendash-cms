@@ -4,6 +4,7 @@
 - **Document ID:** performance-v1-1-1
 - **Author:** Aster · feat/performance-v1-1-1 · nền 95ec8f28 · 22/12/2026
 - **Owner direction:** Owner đã duyệt phạm vi năm slice, tách bản vá Gốm Làng Mộc và duyệt prototype Diagnostics, Cache. Spec chờ duyệt riêng.
+- **Goldfish Review:** [Hai vòng đã hoàn tất](../verification/performance-v1-1-1/goldfish_review_report.md). Đã tiếp nhận toàn bộ đề xuất, không còn phát hiện mở.
 - **Migration:** Không đổi schema, ABI, phiên bản dependency, mặc định hay cài đặt site.
 - **UX baseline:** SHA-256 của prototype đã duyệt, theo thứ tự index.html, app.js, review.css, v11.css
   - prototype/index.html `9d9f923e3cff343b9ef9bbfee13769cf50f3d265142ae10027219efaa3092623`
