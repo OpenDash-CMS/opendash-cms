@@ -303,6 +303,7 @@ def browser_check(api):
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
             with page.expect_response("**/api/admin/system/cache-clear") as response:
                 page.get_by_test_id("system-cache-clear").click()
+                page.get_by_role("button", name="Confirm", exact=True).click()
             assert response.value.ok and stats(api)["entries"] == 0
         finally:
             browser.close()

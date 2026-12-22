@@ -129,6 +129,22 @@ def exercise(ctx, base, csrf):
         & requests[0].all_headers().keys()
     )
     page.unroute("**/*", fixture)
+    for status, mime, body in [
+        (200, "text/plain", "hello"),
+        (200, "text/html", "x" * (2 * 1024 * 1024 + 1)),
+        (302, "text/html", ""),
+        (404, "text/html", "missing"),
+    ]:
+        def reject(route):
+            route.fulfill(status=status, content_type=mime, body=body, headers={"Location": base + "/blocked"})
+        page.route("**/reject", reject)
+        field.fill(base + "/reject")
+        with page.expect_request("**/reject"):
+            run.click()
+        expect(run).to_be_enabled()
+        expect(page.get_by_text("Could not read this page.", exact=False)).to_be_visible()
+        expect(report).to_have_count(0)
+        page.unroute("**/reject", reject)
     field.fill(base + "/")
     run.click()
     expect(report).to_contain_text(base + "/")
