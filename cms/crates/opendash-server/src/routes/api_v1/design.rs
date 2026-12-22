@@ -211,6 +211,7 @@ async fn template_overrides_put(
         input.region_key.as_deref(),
     )
     .await?;
+    crate::routes::public_content::warm::home();
     record_bearer_audit(
         &state.db,
         &actor,

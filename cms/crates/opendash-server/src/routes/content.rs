@@ -144,6 +144,13 @@ pub async fn content_entry_publication(
         entry_storage::set_publication_status(&db, &type_key, id, expected_version, &input.status)
             .await?;
     let transitioned = entry.version != expected_version;
+    if transitioned {
+        if entry.publication_status == "published" {
+            crate::routes::public_content::warm::entry(entry.id)
+        } else {
+            crate::routes::public_content::warm::home()
+        }
+    }
     let projection = if transitioned {
         crate::storage::entry_lifecycle::recompute_projections_nonfatal(&db, &hooks, entry.id, true)
             .await

@@ -1,3 +1,4 @@
+import { Warmup } from './Warmup.tsx';
 import { PerformanceDiagnostics } from './PerformanceDiagnostics.tsx';
 import { MediaPerformance, mediaDrafts, type PanelProps } from './MediaPerformance.tsx';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
@@ -361,6 +362,7 @@ function CachePanel({
               );
           }}
         >
+          {data.options && <Warmup csrf={csrf} enabled={data.settings.enabled && !locked} refresh={data} />}
           {values.options && <fieldset className="space-y-3 border-b border-zinc-200 pb-5" disabled={locked || !(values.enabled ?? data.settings.enabled)}>
             <legend className="mb-2 text-base font-semibold">{__('Cache warmup')}</legend>
             <label className="flex items-center gap-2">

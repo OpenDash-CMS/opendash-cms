@@ -195,6 +195,7 @@ pub async fn entry_create(
         None => entry_storage::create_entry(&db, &actor, &type_key, &schema, &input).await?,
     };
     crate::storage::plugin_projections::recompute_entry_projections(&db, &hooks, entry.id).await?;
+    crate::routes::public_content::warm::published(&entry);
     hooks.notify_hub_cpt_if_applicable(&type_key);
     let principal = execution_principal_for_actor(&actor);
     if entry.publication_status == "published" {
@@ -419,6 +420,7 @@ pub async fn entry_update(
         }
     };
     crate::storage::plugin_projections::recompute_entry_projections(&db, &hooks, entry.id).await?;
+    crate::routes::public_content::warm::published(&entry);
     hooks.notify_hub_cpt_if_applicable(&type_key);
     hooks.enqueue_async(crate::hooks::AsyncHookJob {
         event: opendash_core::hooks::HookEvent::ContentAfterSave,
@@ -469,6 +471,11 @@ pub async fn entry_delete(
     let version = expected_version(&headers)?;
     valid_type_key(&type_key)?;
     let receipt = entry_storage::delete_entry(&db, &actor, &type_key, id, version).await?;
+    if receipt.publication_before.as_deref() == Some("published")
+        || receipt.publication_after.as_deref() == Some("published")
+    {
+        crate::routes::public_content::warm::home()
+    }
     hooks.enqueue_entry_lifecycle_hooks(execution_principal_for_actor(&actor), &receipt, lease);
     crate::activity::record_session_activity(
         &db,

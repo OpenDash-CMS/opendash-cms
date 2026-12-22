@@ -168,6 +168,7 @@ async fn create_entry(
     }
     let entry = entry_storage::create_entry(&state.db, &actor, &type_key, &schema, &input).await?;
     state.hooks.notify_hub_cpt_if_applicable(&type_key);
+    crate::routes::public_content::warm::published(&entry);
     record_bearer_audit(
         &state.db,
         &actor,
@@ -244,6 +245,7 @@ async fn update_entry(
         entry_storage::update_entry(&state.db, &actor, &type_key, &schema, id, version, &input)
             .await?;
     state.hooks.notify_hub_cpt_if_applicable(&type_key);
+    crate::routes::public_content::warm::published(&entry);
     record_bearer_audit(
         &state.db,
         &actor,
@@ -299,6 +301,13 @@ async fn set_pub_status(
         require_api_scope_for_mutation(headers, db, recovery, ApiScope::ContentPublish).await?;
     let version = parse_if_match_version(headers)?;
     let entry = entry_storage::set_publication_status(db, type_key, id, version, status).await?;
+    if entry.version != version {
+        if status == "published" {
+            crate::routes::public_content::warm::entry(id)
+        } else {
+            crate::routes::public_content::warm::home()
+        }
+    }
     record_bearer_audit(
         &db,
         &actor,
@@ -374,6 +383,11 @@ async fn run_lifecycle(
         scope: LifecycleScope::Ordinary,
     };
     let receipt = execute_lifecycle_transition(db, &cmd, &authority).await?;
+    if receipt.publication_before.as_deref() == Some("published")
+        || receipt.publication_after.as_deref() == Some("published")
+    {
+        crate::routes::public_content::warm::home()
+    }
     record_bearer_audit(
         &db,
         &actor,
@@ -439,6 +453,7 @@ async fn restore_revision(
     )
     .await
     .map_err(|e| ApiV1Error::bad_request(format!("{e:?}")))?;
+    crate::routes::public_content::warm::entry(id);
     state.hooks.notify_hub_cpt_if_applicable(&type_key);
     record_bearer_audit(
         &state.db,

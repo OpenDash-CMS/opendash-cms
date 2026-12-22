@@ -90,6 +90,9 @@ pub async fn entry_metadata_patch(
     )
     .await?;
 
+    if receipt.publication_after.as_deref() == Some("published") {
+        crate::routes::public_content::warm::entry(receipt.id)
+    }
     let projection = crate::storage::entry_lifecycle::recompute_projections_nonfatal(
         &db,
         &hooks,
@@ -269,6 +272,7 @@ pub async fn entry_composite_create(
     let result =
         entry_storage::commit_composite_entry_save(&db, &actor, &type_key, None, &input, &plan)
             .await?;
+    crate::routes::public_content::warm::published(&result.entry);
     crate::storage::plugin_projections::recompute_entry_projections(&db, &hooks, result.entry.id)
         .await?;
     let principal = execution_principal_for_actor(&actor);
@@ -378,6 +382,7 @@ pub async fn entry_translation_create(
         &plan,
     )
     .await?;
+    crate::routes::public_content::warm::published(&created);
     crate::storage::plugin_projections::recompute_entry_projections(&db, &hooks, created.id)
         .await?;
     let principal = execution_principal_for_actor(&actor);

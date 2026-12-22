@@ -148,6 +148,9 @@ async fn create_entry(
     };
     match entry_storage::create_entry(&state.db, actor, ct, &schema, &input).await {
         Ok(entry) => {
+            if entry.publication_status == "published" {
+                crate::routes::public_content::warm::entry(entry.id)
+            }
             state.hooks.notify_hub_cpt_if_applicable(ct);
             record_bearer_audit(&state.db, actor, "MCP", "create_entry", StatusCode::OK).await;
             ok_json(serde_json::to_value(entry).unwrap_or_default())
@@ -194,6 +197,9 @@ async fn update_entry(
     };
     match entry_storage::update_entry(&state.db, actor, ct, &schema, id, version, &input).await {
         Ok(entry) => {
+            if entry.publication_status == "published" {
+                crate::routes::public_content::warm::entry(entry.id)
+            }
             state.hooks.notify_hub_cpt_if_applicable(ct);
             record_bearer_audit(&state.db, actor, "MCP", "update_entry", StatusCode::OK).await;
             ok_json(serde_json::to_value(entry).unwrap_or_default())
@@ -234,6 +240,13 @@ async fn publish_entry(
     };
     match entry_storage::set_publication_status(&state.db, ct, id, version, status).await {
         Ok(entry) => {
+            if entry.version != version {
+                if entry.publication_status == "published" {
+                    crate::routes::public_content::warm::entry(id)
+                } else {
+                    crate::routes::public_content::warm::home()
+                }
+            }
             state.hooks.notify_hub_cpt_if_applicable(ct);
             record_bearer_audit(&state.db, actor, "MCP", "publish_entry", StatusCode::OK).await;
             ok_json(serde_json::to_value(entry).unwrap_or_default())
@@ -281,6 +294,11 @@ async fn lifecycle_entry(
     };
     match execute_lifecycle_transition(&state.db, &cmd, &authority).await {
         Ok(receipt) => {
+            if receipt.publication_before.as_deref() == Some("published")
+                || receipt.publication_after.as_deref() == Some("published")
+            {
+                crate::routes::public_content::warm::home()
+            }
             state.hooks.notify_hub_cpt_if_applicable(&notify_hub_cpt);
             record_bearer_audit(&state.db, actor, "MCP", tool_name, StatusCode::OK).await;
             ok_json(json!({ "id": id, "version": receipt.version_after.unwrap_or(version) }))
@@ -342,6 +360,7 @@ async fn restore_revision(
     .await
     {
         Ok(outcome) => {
+            crate::routes::public_content::warm::entry(id);
             state.hooks.notify_hub_cpt_if_applicable(ct);
             record_bearer_audit(&state.db, actor, "MCP", "restore_revision", StatusCode::OK).await;
             ok_json(serde_json::to_value(outcome).unwrap_or_else(|_| json!({ "restored": true })))
@@ -436,6 +455,7 @@ async fn compose_page(
         .await
     {
         Ok(saved) => {
+            crate::routes::public_content::warm::entry(id);
             record_bearer_audit(
                 &state.db,
                 actor,
@@ -491,6 +511,7 @@ async fn patch_page_blocks(
         .await
     {
         Ok(saved) => {
+            crate::routes::public_content::warm::entry(id);
             record_bearer_audit(&state.db, actor, "MCP", "patch_page_blocks", StatusCode::OK).await;
             let out_doc = saved.document.unwrap_or_else(BuilderDocument::empty);
             ok_json(json!({ "version": saved.version, "outline": build_outline(&out_doc) }))

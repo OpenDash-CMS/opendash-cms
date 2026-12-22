@@ -18,6 +18,7 @@ type Outcome = Result<bool, Reason>;
 #[derive(Clone)]
 pub(crate) struct Visit(Arc<Context>);
 struct Context {
+    warm: Option<Key>,
     state: AppState,
     epoch: u64,
     maintenance: u64,
@@ -91,7 +92,7 @@ fn request_origin(
     Ok(origin)
 }
 
-fn mode(state: &AppState) -> Result<(), Reason> {
+pub(super) fn mode(state: &AppState) -> Result<(), Reason> {
     state.full_page_cache.status()?;
     if state.coordinator.is_maintenance_active()
         || state.recovery.is_safe_mode()
@@ -141,7 +142,7 @@ pub(crate) async fn site_check(
     }
     Ok(())
 }
-fn resolve_origin(
+pub(super) fn resolve_origin(
     listener: Option<&ExpectedListenerOrigin>,
     trusted: Option<&str>,
 ) -> Result<Url, Reason> {
@@ -168,6 +169,19 @@ fn check_origin(scope: &storage::page_generation::PageScope, origin: &str) -> Re
     Ok(())
 }
 impl Visit {
+    pub(super) fn warm(state: &AppState, key: Key) -> Self {
+        Self(Arc::new(Context {
+            state: state.clone(),
+            epoch: key.epoch,
+            maintenance: key.maintenance,
+            path: key.path.clone(),
+            origin: Ok(key.origin.clone()),
+            generation: Ok(key.generation),
+            warm: Some(key),
+            result: Mutex::new(Progress::Unresolved),
+            window: OnceLock::new(),
+        }))
+    }
     pub async fn begin(
         state: &AppState,
         method: &Method,
@@ -192,6 +206,7 @@ impl Visit {
             Err(r) => Err(*r),
         };
         Self(Arc::new(Context {
+            warm: None,
             state: state.clone(),
             epoch,
             maintenance,
@@ -262,7 +277,7 @@ impl Visit {
             return Err(Extension);
         }
         self.fresh().await?;
-        Ok(Key {
+        let key = Key {
             epoch: c.epoch,
             maintenance: c.maintenance,
             generation,
@@ -271,9 +286,13 @@ impl Visit {
             locale: locale.to_string(),
             theme: scope.digest,
             target,
-        })
+        };
+        if c.warm.as_ref().is_some_and(|expected| expected != &key) {
+            return Err(Dynamic);
+        }
+        Ok(key)
     }
-    pub async fn finish(&self, resp: &mut Response) {
+    pub async fn finish(&self, resp: &mut Response) -> Outcome {
         let step = std::mem::replace(
             &mut *self.0.result.lock().unwrap_or_else(|e| e.into_inner()),
             Progress::Unresolved,
@@ -307,8 +326,11 @@ impl Visit {
                 }
             }
         };
-        self.cache()
-            .record_window(result, self.0.window.get().copied(), content);
+        if self.0.warm.is_none() {
+            self.cache()
+                .record_window(result, self.0.window.get().copied(), content);
+        }
+        result
     }
 }
 fn shareable(response: &Response) -> bool {
@@ -414,7 +436,9 @@ pub(crate) async fn complete(
     opendash_engine::page_cache::audit::scope(async {
         let mut result = handler.await;
         match &mut result {
-            Ok(response) => visit.finish(response).await,
+            Ok(response) => {
+                let _ = visit.finish(response).await;
+            }
             Err(_) => monitor.record(Err(Error)),
         }
         result
