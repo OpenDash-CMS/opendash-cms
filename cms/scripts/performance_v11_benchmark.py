@@ -39,7 +39,7 @@ def measure(browser, api, version, out, runs):
                 for run in range(runs):
                     clear(api)
                     for mode in ("cold", "warm"):
-                        row = sample(browser, api, width, run + 1, path, settle_ms=1800)
+                        row = sample(browser, api, width, run + 1, path, settle_ms=4000)
                         row.update(theme=theme, version=version, mode=mode, path=path)
                         print(json.dumps(row), file=out, flush=True)
                 print(version, theme, width, path, flush=True)

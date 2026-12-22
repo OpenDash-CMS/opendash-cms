@@ -77,7 +77,7 @@ def inventory_edges(page, base):
     page.route(base + "/inventory", lambda route: route.fulfill(content_type="text/html", body=html))
     page.route(url, lambda route: route.fulfill(json=info))
     inspect("inventory")
-    expect(page.get_by_role("heading", name=re.compile("100/101"))).to_be_visible()
+    expect(page.locator("h3").filter(has_text="100/101")).to_be_visible()
     page.get_by_role("button", name="View files").click()
     expect(page.locator("details").filter(has_text="sample2.jpg")).to_have_count(33)
     expect(page.locator("details").filter(has_text=re.compile(r"sample[01].jpg"))).to_have_count(0)
@@ -173,7 +173,7 @@ def admin(browser, api, password):
 
 
 def posters(browser, api):
-    for case in ("near", "no-js", "no-observer", "early"):
+    for case in ("near", "no-js", "no-observer", "early", "broken"):
         ctx = browser.new_context(java_script_enabled=case != "no-js")
         try:
             page = ctx.new_page()
@@ -194,15 +194,23 @@ def posters(browser, api):
                 assert poster, video.evaluate("e=>e.outerHTML")
                 target = api.base + poster.split("?")[0]
                 assert target not in requests
-                if case == "near":
+                if case in ("near", "broken"):
+                    page.evaluate("window.__odBlocksInit()")
+                    if case == "broken":
+                        page.route(target + "*", lambda r: r.fulfill(status=404))
                     video.scroll_into_view_if_needed()
                     expect(video).to_have_attribute("poster", poster)
                     page.wait_for_timeout(1200)
                     assert requests.count(target) == 1, (target, requests.count(target))
+                    if case == "broken":
+                        video.evaluate("v=>{v.muted=true; v.play().catch(()=>{})}")
+                        page.wait_for_function("()=>document.querySelector('video[controls]').currentTime>0", timeout=10000)
                 else:
-                    video.evaluate("async v=>{v.muted=true; await v.play()}")
-                    assert video.evaluate("v=>!v.paused && v.duration>0")
+                    # Start playback before intersection. Native lazy loading may
+                    # wait for visibility before resolving the playback promise.
+                    video.evaluate("v=>{v.muted=true; v.play().catch(()=>{})}")
                     video.scroll_into_view_if_needed()
+                    page.wait_for_function("()=>document.querySelector('video[controls]').currentTime>0", timeout=10000)
                     page.wait_for_timeout(400)
                     assert target not in requests
             print("PASS poster", browser.browser_type.name, case, flush=True)
