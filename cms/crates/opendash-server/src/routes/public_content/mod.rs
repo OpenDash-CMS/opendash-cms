@@ -9,6 +9,7 @@ mod services;
 mod taxonomy_render;
 mod template_data;
 mod types;
+pub(crate) mod warm;
 
 pub(crate) use assets_and_sitemap::*;
 pub(crate) use index_home_render::*;

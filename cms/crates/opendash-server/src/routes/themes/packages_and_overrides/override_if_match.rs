@@ -86,6 +86,7 @@ pub async fn template_overrides_put(
             return Ok(crate::l10n::error_policy::core_json_error((StatusCode::BAD_REQUEST, Json(serde_json::json!({"code":"template_layout_invalid","error":"Template layout is invalid.","validation_issues":issues,"truncated":truncated}))).into_response(), vec!["/error".to_owned()]));
         }
     };
+    crate::routes::public_content::warm::home();
     let status = if saved.version == 1 {
         StatusCode::CREATED
     } else {
@@ -112,6 +113,7 @@ pub async fn template_overrides_reset(
     )?;
     let reset =
         overrides::delete_override_fenced(&db, &themes_root.0, id, expected, source_token).await?;
+    crate::routes::public_content::warm::home();
     Ok((headers(None), Json(reset)).into_response())
 }
 

@@ -45,6 +45,17 @@ pub async fn serve_asset(
     RawQuery(raw_query): RawQuery,
 ) -> Response {
     let clean_path = path.trim_start_matches('/');
+    if clean_path == "opendash-admin-cache.js" {
+        return (
+            [
+                (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+                (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+                (header::CACHE_CONTROL, "private, no-cache"),
+            ],
+            include_str!("../builtin_themes/opendash-admin-cache.js"),
+        )
+            .into_response();
+    }
     if matches!(clean_path, "opendash-blocks.js" | "opendash-media.js") {
         return Response::builder()
             .status(StatusCode::OK)

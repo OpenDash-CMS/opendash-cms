@@ -159,41 +159,53 @@ pub(super) fn render_entry_featured_image(
     } else {
         "(max-width: 768px) 100vw, 1024px"
     };
-    let img_html = media_opt
-        .and_then(|media| {
-            let input = media.as_picture_input(
-                sizes,
-                &img_cls,
-                Some(&entry.title),
-                if in_loop { "lazy" } else { "eager" },
-                "",
-            );
-            crate::media_policy::picture(input,is_preview,(!in_loop).then_some(node),false).or_else(|| {
-                valid_media_render_url(media.url.trim(), is_preview).then(|| {
-                    format!(
-                        "<img src=\"{}\" alt=\"{}\" class=\"{img_cls}\" loading=\"{}\" decoding=\"async\">",
-                        escape_html(media.url.trim()),
-                        escape_html(&entry.title),
-                        if in_loop { "lazy" } else { "eager" },
-                    )
+    let img_html = crate::media_policy::featured(node, entry.id, || {
+        media_opt
+            .and_then(|media| {
+                let input = media.as_picture_input(
+                    sizes,
+                    &img_cls,
+                    Some(&entry.title),
+                    if in_loop { "lazy" } else { "eager" },
+                    "",
+                );
+                crate::media_policy::picture(input, is_preview, Some(node), false).or_else(|| {
+                    valid_media_render_url(media.url.trim(), is_preview).then(|| {
+                        format!(
+                            "<img src=\"{}\" alt=\"{}\" class=\"{img_cls}\"{} decoding=\"async\">",
+                            escape_html(media.url.trim()),
+                            escape_html(&entry.title),
+                            crate::media_policy::fallback(
+                                node,
+                                is_preview,
+                                &img_cls,
+                                if in_loop { "lazy" } else { "eager" }
+                            ),
+                        )
+                    })
                 })
             })
-        })
-        .or_else(|| {
-            entry
-                .cover_url
-                .as_deref()
-                .map(str::trim)
-                .filter(|u| valid_media_render_url(u, is_preview))
-                .map(|url| {
-                    format!(
-                        "<img src=\"{}\" alt=\"{}\" class=\"{img_cls}\" loading=\"{}\" decoding=\"async\">",
-                        escape_html(url),
-                        escape_html(&entry.title),
-                        if in_loop { "lazy" } else { "eager" },
-                    )
-                })
-        });
+            .or_else(|| {
+                entry
+                    .cover_url
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|u| valid_media_render_url(u, is_preview))
+                    .map(|url| {
+                        format!(
+                            "<img src=\"{}\" alt=\"{}\" class=\"{img_cls}\"{} decoding=\"async\">",
+                            escape_html(url),
+                            escape_html(&entry.title),
+                            crate::media_policy::fallback(
+                                node,
+                                is_preview,
+                                &img_cls,
+                                if in_loop { "lazy" } else { "eager" }
+                            ),
+                        )
+                    })
+            })
+    });
 
     let Some(media_markup) = img_html else {
         return preview_empty_placeholder("Featured Image", is_preview);

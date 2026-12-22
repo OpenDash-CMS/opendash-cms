@@ -143,29 +143,31 @@ pub(super) async fn render_public_entry_builder_body(
             cache,
         )
         .await?;
-    let mut rendered = crate::page::render_builder_with_budget_and_base_path(
-        &state,
-        &doc,
-        false,
-        &lists,
-        &forms,
-        Some(&crate::page::BuilderTemplateContext {
-            fmt_cfg: None,
-            content_html: None,
-            parts: &parts,
-            search: None,
-            template_data: None,
-            route_context: None,
-            query_bridge: Some(query_bridge),
-        }),
-        &patterns,
-        false,
-        crate::page::RenderAnnotationScope::None,
-        "entry",
-        list_base_path,
-        render_budget,
-        cache,
-    )?;
+    let mut rendered = crate::media_policy::in_entry(entry.version, || {
+        crate::page::render_builder_with_budget_and_base_path(
+            &state,
+            &doc,
+            false,
+            &lists,
+            &forms,
+            Some(&crate::page::BuilderTemplateContext {
+                fmt_cfg: None,
+                content_html: None,
+                parts: &parts,
+                search: None,
+                template_data: None,
+                route_context: None,
+                query_bridge: Some(query_bridge),
+            }),
+            &patterns,
+            false,
+            crate::page::RenderAnnotationScope::None,
+            "entry",
+            list_base_path,
+            render_budget,
+            cache,
+        )
+    })?;
     rendered.has_active_contact_form |= part_forms;
     rendered.needs_blocks_js |= part_js;
     rendered.has_popup |= part_popup;

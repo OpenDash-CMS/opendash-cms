@@ -133,6 +133,7 @@ pub async fn system_cache_clear(
     crate::template_sec::ThemeCompositionCache::global().clear();
     state.render_cache.clear();
     let cache_epoch = state.full_page_cache.clear();
+    crate::routes::public_content::warm::home();
     Ok(Json(serde_json::json!({
         "cleared": true,
         "cache_epoch": cache_epoch,

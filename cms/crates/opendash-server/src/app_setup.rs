@@ -134,8 +134,13 @@ pub(crate) fn finalize_app_router(
         sheet_sync_service,
         ext_rate_limiter.clone(),
     );
-    let router_without_telemetry =
-        crate::routes::operations::mount_dx_routes(router_without_telemetry);
+    let router_without_telemetry = crate::routes::operations::mount_dx_routes(
+        router_without_telemetry,
+    )
+    .layer(axum::middleware::from_fn_with_state(
+        state.clone(),
+        crate::routes::public_content::warm::after_write,
+    ));
     let router_without_telemetry = crate::app_origin::attach_host_origin_guards(
         router_without_telemetry,
         expected_host,

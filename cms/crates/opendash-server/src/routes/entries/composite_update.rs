@@ -85,6 +85,11 @@ pub async fn entry_composite_update(
             .await?;
     crate::storage::plugin_projections::recompute_entry_projections(&db, &hooks, result.entry.id)
         .await?;
+    if result.entry.publication_status == "published" {
+        crate::routes::public_content::warm::entry(result.entry.id)
+    } else if before_status.as_deref() == Some("published") {
+        crate::routes::public_content::warm::home()
+    }
     let principal = execution_principal_for_actor(&actor);
     if before_status.as_deref() != Some(result.entry.publication_status.as_str()) {
         let pub_event = if result.entry.publication_status == "published" {

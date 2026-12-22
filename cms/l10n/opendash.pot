@@ -44151,3 +44151,243 @@ msgstr ""
 #: performance.media
 msgid "Low"
 msgstr ""
+
+#: performance.v11
+msgid "A newer job replaced this warmup."
+msgstr ""
+
+#: performance.v11
+msgid "Already cached"
+msgstr ""
+
+#: performance.v11
+msgid "Browser handles the poster."
+msgstr ""
+
+#: performance.v11
+msgid "Cache warmup"
+msgstr ""
+
+#: performance.v11
+msgid "Cached"
+msgstr ""
+
+#: performance.v11
+msgid "Consider the first featured card, visible slide or product cover."
+msgstr ""
+
+#: performance.v11
+msgid "Could not match this image to the current block. Review image settings."
+msgstr ""
+
+#: performance.v11
+msgid "Defer video posters"
+msgstr ""
+
+#: performance.v11
+msgid "Eager · High"
+msgstr ""
+
+#: performance.v11
+msgid "Featured card"
+msgstr ""
+
+#: performance.v11
+msgid "Filter media"
+msgstr ""
+
+#: performance.v11
+msgid "Filters cover the first 100 items only."
+msgstr ""
+
+#: performance.v11
+msgid "First slide"
+msgstr ""
+
+#: performance.v11
+msgid "Home + updated page"
+msgstr ""
+
+#: performance.v11
+msgid "Image priority"
+msgstr ""
+
+#: performance.v11
+msgid "Images over 300 KB"
+msgstr ""
+
+#: performance.v11
+msgid "Load eligible posters near the screen."
+msgstr ""
+
+#: performance.v11
+msgid "Main image candidate"
+msgstr ""
+
+#: performance.v11
+msgid "Main image is lazy loaded"
+msgstr ""
+
+#: performance.v11
+msgid "Media details unavailable."
+msgstr ""
+
+#: performance.v11
+msgid "Media inventory"
+msgstr ""
+
+#: performance.v11
+msgid "No recent warmup"
+msgstr ""
+
+#: performance.v11
+msgid "Over 300 KB · images"
+msgstr ""
+
+#: performance.v11
+msgid "Pages to warm"
+msgstr ""
+
+#: performance.v11
+msgid "Poster"
+msgstr ""
+
+#: performance.v11
+msgid "Poster loads near the screen."
+msgstr ""
+
+#: performance.v11
+msgid "Poster may load early"
+msgstr ""
+
+#: performance.v11
+msgid "Prepare the homepage using saved settings."
+msgstr ""
+
+#: performance.v11
+msgid "Preparing pages…"
+msgstr ""
+
+#: performance.v11
+msgid "Product cover"
+msgstr ""
+
+#: performance.v11
+msgid "Reading media details…"
+msgstr ""
+
+#: performance.v11
+msgid "Refresh to check progress."
+msgstr ""
+
+#: performance.v11
+msgid "Review priority"
+msgstr ""
+
+#: performance.v11
+msgid "Review video"
+msgstr ""
+
+#: performance.v11
+msgid "Skipped"
+msgstr ""
+
+#: performance.v11
+msgid "Smart image priority"
+msgstr ""
+
+#: performance.v11
+msgid "Source size"
+msgstr ""
+
+#: performance.v11
+msgid "Source sizes describe library originals. The browser may download smaller files."
+msgstr ""
+
+#: performance.v11
+msgid "Studio override"
+msgstr ""
+
+#: performance.v11
+msgid "The image changed. Review the latest page before editing."
+msgstr ""
+
+#: performance.v11
+msgid "Unknown sizes"
+msgstr ""
+
+#: performance.v11
+msgid "Unknown source"
+msgstr ""
+
+#: performance.v11
+msgid "Updated page"
+msgstr ""
+
+#: performance.v11
+msgid "View files"
+msgstr ""
+
+#: performance.v11
+msgid "Wait ten seconds before trying again."
+msgstr ""
+
+#: performance.v11
+msgid "Warm now"
+msgstr ""
+
+#: performance.v11
+msgid "Warm pages automatically"
+msgstr ""
+
+#: performance.v11
+msgid "Warmup unavailable."
+msgstr ""
+
+#: performance.too_many_files
+msgid "Too many files."
+msgstr ""
+
+#: performance.media_path
+msgid "Invalid media path."
+msgstr ""
+
+#: performance.tab
+msgid "Invalid performance tab."
+msgstr ""
+
+#: performance.options
+msgid "Invalid options."
+msgstr ""
+
+#: performance.tab_settings
+msgid "Invalid tab settings."
+msgstr ""
+
+#: performance.target
+msgid "Invalid target."
+msgstr ""
+
+#: performance.unpublished
+msgid "Not published."
+msgstr ""
+
+#: performance.path
+msgid "Invalid path."
+msgstr ""
+
+#: performance.block
+msgid "No unique public block."
+msgstr ""
+
+#: performance.update
+msgid "Invalid performance update."
+msgstr ""
+
+#: performance.invalid_revision
+msgid "Invalid revision."
+msgstr ""
+
+#: performance.generation
+msgid "Generation unavailable."
+msgstr ""

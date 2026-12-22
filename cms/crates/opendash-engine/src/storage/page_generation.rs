@@ -31,6 +31,16 @@ impl PageGeneration {
     }
 }
 
+/// Derived sitemap updates also advance SQLite data_version. Let pending work
+/// settle within the debounce window before taking an automatic render snapshot.
+pub async fn sitemap_pending(db: &SqlitePool) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM sitemap_dirty WHERE next_attempt_at <= unixepoch())",
+    )
+    .fetch_one(db)
+    .await
+}
+
 /// Never turn a malformed Commerce value into evidence of anonymous safety.
 /// The render path retains its existing recovery behavior.
 #[derive(sqlx::FromRow)]

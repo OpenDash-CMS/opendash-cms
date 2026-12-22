@@ -269,6 +269,30 @@ pub fn build_router_with_telemetry(
             )),
         )
         .route(
+"/api/admin/settings/performance/media-info",
+ post(crate::routes::settings::media_info::batch)
+ .layer(DefaultBodyLimit::max(32768))
+ .layer(axum::middleware::map_response(crate::routes::settings::media_performance::private)),
+ ).route(
+"/api/admin/settings/performance/studio-target",
+ post(crate::routes::settings::media_info::resolve)
+ .layer(DefaultBodyLimit::max(32768))
+ .layer(axum::middleware::map_response(crate::routes::settings::media_performance::private)),
+ ).route(
+"/api/admin/settings/performance/guest-status",
+ get(crate::routes::settings::guest_status::get)
+ .layer(axum::middleware::map_response(crate::routes::settings::media_performance::private)),
+ ).route(
+"/api/admin/settings/performance/warm",
+ get(crate::routes::public_content::warm::get).post(crate::routes::public_content::warm::post)
+ .layer(DefaultBodyLimit::max(1024))
+ .layer(axum::middleware::map_response(crate::routes::settings::media_performance::private)),
+ ).route(
+"/api/admin/settings/performance/v11/{tab}",
+ get(crate::routes::settings::performance_v11::get).put(crate::routes::settings::performance_v11::put)
+ .layer(DefaultBodyLimit::max(16384))
+ .layer(axum::middleware::map_response(crate::routes::settings::media_performance::private)),
+ ).route(
 "/api/admin/settings/performance/media/{tab}",
  get(crate::routes::settings::media_performance::get).put(crate::routes::settings::media_performance::put)
  .layer(DefaultBodyLimit::max(16384))

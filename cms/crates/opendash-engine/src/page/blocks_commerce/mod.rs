@@ -184,6 +184,7 @@ pub fn render_default_single_product_section(
         &[],
         false,
         vi,
+        Some(None),
     );
     let buy = buy_box::render_product_buy_box_html(
         &pv,

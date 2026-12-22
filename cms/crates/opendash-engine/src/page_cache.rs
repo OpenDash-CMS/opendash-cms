@@ -109,7 +109,19 @@ impl Inner {
         Some(html)
     }
 }
+#[derive(Default)]
+pub struct WarmQueue {
+    pub running: bool,
+    pub status: Option<serde_json::Value>,
+    pub manual: Option<Instant>,
+    pub deadline: Option<Instant>,
+    pub due: Option<Instant>,
+    pub stamp: (u64, i64, u64),
+    pub updated: Option<String>,
+    pub id: u64,
+}
 pub struct FullPageCache {
+    pub warm: tokio::sync::Mutex<WarmQueue>,
     inner: Mutex<Inner>,
     pub writer: tokio::sync::Mutex<()>,
     env_enabled: bool,
@@ -192,6 +204,7 @@ impl FullPageCache {
         }
         Self {
             inner: Mutex::new(inner),
+            warm: Default::default(),
             writer: Default::default(),
             env_enabled: enabled,
             generation: Default::default(),
@@ -203,6 +216,16 @@ impl FullPageCache {
             s.poisoned = true;
             s
         })
+    }
+    /// A toolbar observation must not touch recency, counters or observation windows.
+    pub fn peek(&self, key: &Key) -> bool {
+        let s = self.lock();
+        !s.blocked()
+            && s.stats.enabled
+            && s.epoch == key.epoch
+            && s.pages.iter().any(|p| {
+                &p.key == key && p.created.elapsed() < Duration::from_secs(s.policy.ttl_seconds)
+            })
     }
     pub fn status(&self) -> Result<(), Reason> {
         let s = self.lock();

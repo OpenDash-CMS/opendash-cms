@@ -197,6 +197,9 @@ pub async fn revision_restore(
     .await
     {
         Ok(outcome) => {
+            if let RestoreRevisionOutcome::Entry { entry, .. } = &outcome {
+                crate::routes::public_content::warm::entry(entry.id);
+            }
             hooks.notify_hub_cpt_if_applicable(&type_key);
             let new_version = match &outcome {
                 RestoreRevisionOutcome::Entry { entry, .. } => entry.version,

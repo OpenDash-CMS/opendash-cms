@@ -204,6 +204,7 @@ async fn update_template_override(
     .await
     {
         Ok(saved) => {
+            crate::routes::public_content::warm::home();
             record_bearer_audit(
                 &state.db,
                 actor,

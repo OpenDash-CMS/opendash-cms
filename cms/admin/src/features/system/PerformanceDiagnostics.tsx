@@ -1,3 +1,4 @@
+import { inventory, MediaInventory } from './MediaInventory.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import { AdminButton, AdminAlert, ADMIN_CONTROL_CLASS } from '../../components/AdminPrimitives.tsx';
@@ -23,7 +24,8 @@ function validPath(path: string) {
 export function diagnosticURL(value: string, origin: string) {
   try {
     const match = /^https?:\/\/([^/?#\\@%]+)(\/[^?#\\]*)?$/i.exec(value);
-    if (!match || value.length > 2048 || /[\s\x00-\x1f\x7f]/.test(value) || !validPath(match[2] || '/')) return;
+    if (!match || value.length > 2048 || /[\s\x00-\x1f\x7f]/.test(value) || !validPath(match[2] || '/'))
+      return;
     const parsed = new URL(value);
     if (parsed.origin === location.origin && parsed.origin === origin && validPath(parsed.pathname))
       return parsed.href;
@@ -51,7 +53,8 @@ function analyze(html: string, bytes: number, url: string) {
     players = 0;
   for (const n of all('iframe[src],button[data-od-player],button[data-od-embed-trigger]')) {
     try {
-      const src = n.getAttribute('src') || n.getAttribute('data-od-player') || n.getAttribute('data-od-embed-src');
+      const src =
+        n.getAttribute('src') || n.getAttribute('data-od-player') || n.getAttribute('data-od-embed-src');
       if (!src) continue;
       const target = new URL(src, url);
       if (!['http:', 'https:'].includes(target.protocol) || target.origin === location.origin) continue;
@@ -71,13 +74,15 @@ function analyze(html: string, bytes: number, url: string) {
     }
   }
   return {
+    media: inventory(all('img,video'), url),
     url,
     time: new Date().toLocaleString(),
     bytes,
     images: images.length,
     lazy: images.filter(lazy).length,
-    missing: images.filter((n) => !['width', 'height'].every((k) => /^[1-9]\d*$/.test(n.getAttribute(k) || '')))
-      .length,
+    missing: images.filter(
+      (n) => !['width', 'height'].every((k) => /^[1-9]\d*$/.test(n.getAttribute(k) || '')),
+    ).length,
     videos: all('video').length,
     frames: all('iframe').length,
     styles: all('link[rel~="stylesheet" i][href]').length,
@@ -91,9 +96,23 @@ function analyze(html: string, bytes: number, url: string) {
   };
 }
 
-export function PerformanceDiagnostics({ onError, dirty }: { onError: PanelProps['onError']; dirty: boolean }) {
+export function PerformanceDiagnostics({
+  onError,
+  dirty,
+  csrf,
+}: {
+  csrf: string | null;
+  onError: PanelProps['onError'];
+  dirty: boolean;
+}) {
   const { __ } = useI18n();
-  const [url, setURL] = useState(location.origin + '/');
+  const [initial] = useState(() => new URLSearchParams(location.hash.split('?')[1]).get('path'));
+  const [url, setURL] = useState(() =>
+    initial && initial.startsWith('/') && diagnosticURL(location.origin + initial, location.origin)
+      ? location.origin + initial
+      : location.origin + '/',
+  );
+  const auto = useRef(false);
   const [origin, setOrigin] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -153,6 +172,12 @@ export function PerformanceDiagnostics({ onError, dirty }: { onError: PanelProps
       }
     }
   }
+  useEffect(() => {
+    if (initial && origin && !auto.current && url === origin + initial) {
+      auto.current = true;
+      void run();
+    }
+  }, [origin, initial, url]);
   const r = result;
   return (
     <section className="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 text-sm">
@@ -228,7 +253,7 @@ export function PerformanceDiagnostics({ onError, dirty }: { onError: PanelProps
                 {__('Consider click to play for direct players.')}
               </a>
             )}
-            {!r.source && !r.missing && !r.players && <p>{__('No recommendations for this HTML.')}</p>}
+            <MediaInventory data={r.media} csrf={csrf} />
           </div>
         )}
       </div>

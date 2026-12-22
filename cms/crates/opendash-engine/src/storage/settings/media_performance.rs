@@ -105,7 +105,7 @@ impl Settings {
         Ok(())
     }
 }
-async fn read(conn: &mut SqliteConnection, tab: &str) -> ApiResult<Record> {
+pub(super) async fn read(conn: &mut SqliteConnection, tab: &str) -> ApiResult<Record> {
     let defaults = Settings::defaults(tab)?;
     let raw: Option<String> =
         sqlx::query_scalar("SELECT value_json FROM site_global_option_values WHERE option_key=?")
@@ -143,7 +143,24 @@ pub async fn save(
         .begin_with("BEGIN IMMEDIATE")
         .await
         .map_err(|_| unavailable())?;
-    let old = read(&mut tx, tab).await?;
+    let (r, fields) = stage(&mut tx, tab, expected, settings).await?;
+    if fields.is_empty() {
+        return Ok((r, fields));
+    }
+    cache.committing();
+    let result = tx.commit().await;
+    cache.install(super::performance::load(db).await.ok());
+    result.map_err(|_| unavailable())?;
+    Ok((r, fields))
+}
+pub(super) async fn stage(
+    tx: &mut SqliteConnection,
+    tab: &str,
+    expected: u64,
+    mut settings: Settings,
+) -> ApiResult<(Record, Vec<String>)> {
+    settings.validate(tab)?;
+    let old = read(tx, tab).await?;
     if old.revision != expected {
         return Err(ApiError::precondition_failed("Media settings changed."));
     }
@@ -168,16 +185,13 @@ pub async fn save(
         settings,
     };
     sqlx::query("INSERT INTO site_global_option_values(option_key,value_json,updated_at) VALUES(?,?,datetime('now')) ON CONFLICT(option_key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at").bind(r.settings.key()).bind(serde_json::to_string(&r).map_err(|_|unavailable())?).execute(&mut *tx).await.map_err(|_|unavailable())?;
-    cache.committing();
-    let result = tx.commit().await;
-    cache.install(super::performance::load(db).await.ok());
-    result.map_err(|_| unavailable())?;
     Ok((r, fields))
 }
 
-pub async fn snapshot(db: &SqlitePool) -> (Option<Images>, Option<Videos>) {
+pub async fn snapshot(db: &SqlitePool) -> (Option<Images>, Option<Videos>, bool, bool) {
+    use super::performance_v11::{Options, read as extras};
     let Ok(mut tx) = db.begin().await else {
-        return (None, None);
+        return (None, None, false, false);
     };
     let i = match read(&mut tx, "images").await.map(|r| r.settings) {
         Ok(Settings::Images(i)) => Some(i),
@@ -187,10 +201,18 @@ pub async fn snapshot(db: &SqlitePool) -> (Option<Images>, Option<Videos>) {
         Ok(Settings::Videos(v)) => Some(v),
         _ => None,
     };
+    let smart = matches!(
+        extras(&mut tx, "images").await.map(|v| v.options),
+        Ok(Options::Images { smart: true })
+    );
+    let poster = matches!(
+        extras(&mut tx, "videos").await.map(|v| v.options),
+        Ok(Options::Videos { poster: true })
+    );
     if tx.commit().await.is_err() {
-        return (None, None);
+        return (None, None, false, false);
     }
-    (i, v)
+    (i, v, smart, poster)
 }
 
 #[cfg(test)]
@@ -220,7 +242,7 @@ mod tests {
         let Lookup::Build(old) = cache.lookup(key).await else {
             panic!("expected cold cache")
         };
-        let (images, videos) = snapshot(&db).await;
+        let (images, videos, ..) = snapshot(&db).await;
         assert!(videos.is_some());
         let mut images = images.unwrap();
         images.lazy = false;
@@ -242,7 +264,7 @@ mod tests {
             .execute(&db)
             .await
             .unwrap();
-        let (i, v) = snapshot(&db).await;
+        let (i, v, ..) = snapshot(&db).await;
         assert!(i.is_none() && v.is_some());
     }
 }

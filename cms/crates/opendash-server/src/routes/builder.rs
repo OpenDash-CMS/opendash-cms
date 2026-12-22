@@ -380,6 +380,9 @@ pub async fn entry_builder_put(
         )
         .await
     };
+    if result.is_ok() {
+        crate::routes::public_content::warm::entry(id);
+    }
     enqueue_entry_builder_after_save(&hooks, &actor, &type_key, id, &result, lease);
     entry_builder_mutation_response(result)
 }
@@ -466,6 +469,9 @@ pub async fn entry_builder_reset(
         input.confirm,
     )
     .await;
+    if result.is_ok() {
+        crate::routes::public_content::warm::entry(id);
+    }
     enqueue_entry_builder_after_save(&hooks, &actor, &type_key, id, &result, lease);
     entry_builder_mutation_response(result)
 }

@@ -1,5 +1,17 @@
 {
   "exact": [
+    ["performance.too_many_files", "Quá nhiều tệp.", "Too many files."],
+    ["performance.media_path", "Đường dẫn media không hợp lệ.", "Invalid media path."],
+    ["performance.tab", "Tab hiệu năng không hợp lệ.", "Invalid performance tab."],
+    ["performance.options", "Tùy chọn không hợp lệ.", "Invalid options."],
+    ["performance.tab_settings", "Cài đặt tab không hợp lệ.", "Invalid tab settings."],
+    ["performance.target", "Đích không hợp lệ.", "Invalid target."],
+    ["performance.unpublished", "Chưa xuất bản.", "Not published."],
+    ["performance.path", "Đường dẫn không hợp lệ.", "Invalid path."],
+    ["performance.block", "Không xác định được duy nhất một block công khai.", "No unique public block."],
+    ["performance.update", "Thay đổi cài đặt hiệu năng không hợp lệ.", "Invalid performance update."],
+    ["performance.invalid_revision", "Phiên bản không hợp lệ.", "Invalid revision."],
+    ["performance.generation", "Không đọc được phiên bản dữ liệu.", "Generation unavailable."],
     ["performance.changed", "Cài đặt hiệu năng đã thay đổi.", "Performance settings changed."],
     ["performance.limits", "Giới hạn bộ nhớ đệm không hợp lệ.", "Invalid cache limits."],
     ["performance.registry", "Không thể truy cập danh sách gói.", "Registry unavailable."],

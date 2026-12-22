@@ -30,6 +30,7 @@ mod tests;
 #[path = "tests/extension_settings_tests.rs"]
 mod plugin_settings_s02_tests;
 
+pub mod performance_v11;
 #[cfg(test)]
 #[path = "tests/s05_policy_tests.rs"]
 mod s05_policy_tests;

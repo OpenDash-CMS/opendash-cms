@@ -138,6 +138,7 @@ fn render_image(
         fetchpriority,
         Some(node),
     );
+    let img_html = crate::media_policy::annotate_image(img_html, is_preview);
     let media_html = match link_props(&node.props, "link") {
         Some((url, _, new_tab, nofollow)) => {
             let target = if new_tab { " target=\"_blank\"" } else { "" };
@@ -191,6 +192,7 @@ fn render_video(
         escape_html(&video_url),
         vid_cls.join(" "),
     );
+    let mut fallback = String::new();
     if let Some(poster) = node
         .props
         .get("poster")
@@ -200,7 +202,21 @@ fn render_video(
     {
         let poster_url =
             super::media_render::versioned_media_file_url(poster, hydration_media, is_preview);
-        attrs.push_str(&format!(" poster=\"{}\"", escape_html(&poster_url)));
+        if preload.contains("data-od-near")
+            && crate::media_policy::defer_poster(node, is_preview)
+            && hydration_media.contains_key(poster)
+        {
+            attrs.push_str(&format!(
+                r#" data-od-poster="{}""#,
+                escape_html(&poster_url)
+            ));
+            fallback = format!(
+                r#"<noscript><a href="{}">Poster</a></noscript>"#,
+                escape_html(&poster_url)
+            );
+        } else {
+            attrs.push_str(&format!(r#" poster="{}""#, escape_html(&poster_url)));
+        }
     }
     if node
         .props
@@ -226,7 +242,7 @@ fn render_video(
     {
         attrs.push_str(" loop");
     }
-    format!("<figure class=\"od-video\"><video {attrs}></video></figure>")
+    format!("<figure class=\"od-video\"><video {attrs}></video>{fallback}</figure>")
 }
 
 #[allow(clippy::too_many_arguments)]

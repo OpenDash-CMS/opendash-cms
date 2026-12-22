@@ -305,6 +305,11 @@ pub async fn entry_trash(
     let receipt =
         crate::storage::entry_lifecycle::execute_lifecycle_transition(&db, &cmd, &authority)
             .await?;
+    if receipt.publication_before.as_deref() == Some("published")
+        || receipt.publication_after.as_deref() == Some("published")
+    {
+        crate::routes::public_content::warm::home()
+    }
     let hook_out =
         hooks.enqueue_entry_lifecycle_hooks(execution_principal_for_actor(&actor), &receipt, lease);
     let summary = crate::storage::entry_lifecycle::LifecycleSummary::from_receipt(
@@ -371,6 +376,11 @@ pub async fn entry_restore(
         receipt.publication_after.as_deref() == Some("published"),
     )
     .await;
+    if receipt.publication_before.as_deref() == Some("published")
+        || receipt.publication_after.as_deref() == Some("published")
+    {
+        crate::routes::public_content::warm::home()
+    }
     let hook_out =
         hooks.enqueue_entry_lifecycle_hooks(execution_principal_for_actor(&actor), &receipt, lease);
     let summary = crate::storage::entry_lifecycle::LifecycleSummary::from_receipt(

@@ -168,6 +168,7 @@ async fn builder_compose(
         ),
     })?;
 
+    crate::routes::public_content::warm::entry(id);
     record_bearer_audit(
         &state.db,
         &actor,
@@ -220,6 +221,7 @@ async fn builder_patch_nodes(
         ),
     })?;
 
+    crate::routes::public_content::warm::entry(id);
     record_bearer_audit(
         &db,
         &actor,

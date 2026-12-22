@@ -7739,18 +7739,18 @@
       "source": "v.title"
     },
   {
-      "id": "65b41e550443a77ee4159a88",
+      "id": "282a08d19f5945ea46add8b6",
       "disposition": "finite-table",
       "reason": "Metric labels are translated inline with __ in CacheMetrics.",
-      "consumer": "cms/admin/src/features/system/PerformancePage.tsx",
+      "consumer": "cms/admin/src/features/system/CacheMetrics.tsx",
       "kind": "metadata-sink",
       "source": "m.title"
     },
     {
-      "id": "775e472898387536af7b43a2",
+      "id": "7eec5f339b526e641d569b88",
       "disposition": "finite-table",
       "reason": "Metric labels are translated inline with __ in CacheMetrics.",
-      "consumer": "cms/admin/src/features/system/PerformancePage.tsx",
+      "consumer": "cms/admin/src/features/system/CacheMetrics.tsx",
       "kind": "metadata-sink",
       "source": "m.title"
     },
@@ -7857,14 +7857,6 @@
         "consumer": "cms/crates/opendash-engine/src/storage/settings/media_performance.rs",
         "kind": "rust-error",
         "source": "ApiError::precondition_failed(\"Media settings changed.\""
-      },
-      {
-        "id": "d4bb2b788929085a5671b862",
-        "disposition": "typed-boundary",
-        "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
-        "consumer": "cms/crates/opendash-server/src/routes/settings/media_performance.rs",
-        "kind": "rust-error",
-        "source": "ApiError::internal(\"Invalid revision.\""
       },
       {
         "id": "a75afc826762d770100d7281",

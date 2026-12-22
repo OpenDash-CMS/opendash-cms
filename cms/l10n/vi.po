@@ -44192,3 +44192,243 @@ msgstr "Cao"
 #: performance.media
 msgid "Low"
 msgstr "Thấp"
+
+#: performance.v11
+msgid "A newer job replaced this warmup."
+msgstr "Một tác vụ mới đã thay thế lần làm nóng này."
+
+#: performance.v11
+msgid "Already cached"
+msgstr "Đã có trong cache"
+
+#: performance.v11
+msgid "Browser handles the poster."
+msgstr "Trình duyệt tự tải ảnh bìa."
+
+#: performance.v11
+msgid "Cache warmup"
+msgstr "Làm nóng cache"
+
+#: performance.v11
+msgid "Cached"
+msgstr "Đã lưu cache"
+
+#: performance.v11
+msgid "Consider the first featured card, visible slide or product cover."
+msgstr "Xét thẻ nổi bật đầu tiên, slide đang hiển thị hoặc ảnh bìa sản phẩm."
+
+#: performance.v11
+msgid "Could not match this image to the current block. Review image settings."
+msgstr "Không xác định được block hiện tại của ảnh này. Hãy kiểm tra cài đặt ảnh."
+
+#: performance.v11
+msgid "Defer video posters"
+msgstr "Hoãn tải ảnh bìa video"
+
+#: performance.v11
+msgid "Eager · High"
+msgstr "Tải ngay · Ưu tiên cao"
+
+#: performance.v11
+msgid "Featured card"
+msgstr "Thẻ nổi bật"
+
+#: performance.v11
+msgid "Filter media"
+msgstr "Lọc media"
+
+#: performance.v11
+msgid "Filters cover the first 100 items only."
+msgstr "Bộ lọc chỉ áp dụng cho 100 mục đầu tiên."
+
+#: performance.v11
+msgid "First slide"
+msgstr "Slide đầu tiên"
+
+#: performance.v11
+msgid "Home + updated page"
+msgstr "Trang chủ và trang vừa cập nhật"
+
+#: performance.v11
+msgid "Image priority"
+msgstr "Ưu tiên tải ảnh"
+
+#: performance.v11
+msgid "Images over 300 KB"
+msgstr "Ảnh trên 300 KB"
+
+#: performance.v11
+msgid "Load eligible posters near the screen."
+msgstr "Tải ảnh bìa đủ điều kiện khi gần vùng hiển thị."
+
+#: performance.v11
+msgid "Main image candidate"
+msgstr "Ảnh chính dự kiến"
+
+#: performance.v11
+msgid "Main image is lazy loaded"
+msgstr "Ảnh chính đang tải chậm theo cuộn"
+
+#: performance.v11
+msgid "Media details unavailable."
+msgstr "Không thể đọc thông tin media."
+
+#: performance.v11
+msgid "Media inventory"
+msgstr "Danh sách media"
+
+#: performance.v11
+msgid "No recent warmup"
+msgstr "Chưa làm nóng gần đây"
+
+#: performance.v11
+msgid "Over 300 KB · images"
+msgstr "Ảnh trên 300 KB"
+
+#: performance.v11
+msgid "Pages to warm"
+msgstr "Trang cần làm nóng"
+
+#: performance.v11
+msgid "Poster"
+msgstr "Ảnh bìa"
+
+#: performance.v11
+msgid "Poster loads near the screen."
+msgstr "Ảnh bìa tải khi gần vùng hiển thị."
+
+#: performance.v11
+msgid "Poster may load early"
+msgstr "Ảnh bìa có thể tải sớm"
+
+#: performance.v11
+msgid "Prepare the homepage using saved settings."
+msgstr "Chuẩn bị trang chủ theo cài đặt đã lưu."
+
+#: performance.v11
+msgid "Preparing pages…"
+msgstr "Đang chuẩn bị trang…"
+
+#: performance.v11
+msgid "Product cover"
+msgstr "Ảnh bìa sản phẩm"
+
+#: performance.v11
+msgid "Reading media details…"
+msgstr "Đang đọc thông tin media…"
+
+#: performance.v11
+msgid "Refresh to check progress."
+msgstr "Làm mới để kiểm tra tiến độ."
+
+#: performance.v11
+msgid "Review priority"
+msgstr "Xem ưu tiên tải ảnh"
+
+#: performance.v11
+msgid "Review video"
+msgstr "Xem cài đặt video"
+
+#: performance.v11
+msgid "Skipped"
+msgstr "Đã bỏ qua"
+
+#: performance.v11
+msgid "Smart image priority"
+msgstr "Ưu tiên ảnh thông minh"
+
+#: performance.v11
+msgid "Source size"
+msgstr "Dung lượng gốc"
+
+#: performance.v11
+msgid "Source sizes describe library originals. The browser may download smaller files."
+msgstr "Dung lượng tính theo tệp gốc trong thư viện. Trình duyệt có thể tải tệp nhỏ hơn."
+
+#: performance.v11
+msgid "Studio override"
+msgstr "Ghi đè trong Studio"
+
+#: performance.v11
+msgid "The image changed. Review the latest page before editing."
+msgstr "Ảnh đã thay đổi. Hãy kiểm tra trang mới nhất trước khi sửa."
+
+#: performance.v11
+msgid "Unknown sizes"
+msgstr "Chưa rõ dung lượng"
+
+#: performance.v11
+msgid "Unknown source"
+msgstr "Không rõ nguồn"
+
+#: performance.v11
+msgid "Updated page"
+msgstr "Trang vừa cập nhật"
+
+#: performance.v11
+msgid "View files"
+msgstr "Xem tệp"
+
+#: performance.v11
+msgid "Wait ten seconds before trying again."
+msgstr "Đợi mười giây trước khi thử lại."
+
+#: performance.v11
+msgid "Warm now"
+msgstr "Làm nóng ngay"
+
+#: performance.v11
+msgid "Warm pages automatically"
+msgstr "Tự động làm nóng trang"
+
+#: performance.v11
+msgid "Warmup unavailable."
+msgstr "Không thể làm nóng cache."
+
+#: performance.too_many_files
+msgid "Too many files."
+msgstr "Quá nhiều tệp."
+
+#: performance.media_path
+msgid "Invalid media path."
+msgstr "Đường dẫn media không hợp lệ."
+
+#: performance.tab
+msgid "Invalid performance tab."
+msgstr "Tab hiệu năng không hợp lệ."
+
+#: performance.options
+msgid "Invalid options."
+msgstr "Tùy chọn không hợp lệ."
+
+#: performance.tab_settings
+msgid "Invalid tab settings."
+msgstr "Cài đặt tab không hợp lệ."
+
+#: performance.target
+msgid "Invalid target."
+msgstr "Đích không hợp lệ."
+
+#: performance.unpublished
+msgid "Not published."
+msgstr "Chưa xuất bản."
+
+#: performance.path
+msgid "Invalid path."
+msgstr "Đường dẫn không hợp lệ."
+
+#: performance.block
+msgid "No unique public block."
+msgstr "Không xác định được duy nhất một block công khai."
+
+#: performance.update
+msgid "Invalid performance update."
+msgstr "Thay đổi cài đặt hiệu năng không hợp lệ."
+
+#: performance.invalid_revision
+msgid "Invalid revision."
+msgstr "Phiên bản không hợp lệ."
+
+#: performance.generation
+msgid "Generation unavailable."
+msgstr "Không đọc được phiên bản dữ liệu."
