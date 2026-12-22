@@ -59,3 +59,9 @@ Chạy với hai binary debug có sẵn và gói theme Gốm Làng Mộc 0.2.2 t
 ```bash
 python3 cms/scripts/media_performance_benchmark.py --before "$BASE" --after "$B" --package "$PKG" --output measurements.jsonl
 ```
+
+## Tier 1
+
+- check-tier1-fast.py đạt 17/17 sau khi bổ sung các trường hợp đồng slice cho check-plans. Admin build, build public blocks và git diff --check đạt.
+- run-tests.py --changed chọn toàn bộ workspace do phạm vi thay đổi. Nextest đạt 1.298/1.298 trên 23 binary, 4 bỏ qua, 2 chậm. Run ID 269dbf28-6df0-4c32-b3c3-953b0dc6db23.
+- Lệnh Rust bắt đầu trước thay đổi loading trên video. Bản debug cuối được build lại và kiểm tra trực tiếp bằng Chrome trong benchmark cùng các ca bảo vệ video.
