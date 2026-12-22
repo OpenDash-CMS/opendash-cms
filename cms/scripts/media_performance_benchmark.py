@@ -194,6 +194,7 @@ def sample(browser, api, width, run, path="/media-case", settle_ms=5000):
         hero:document.querySelector('img[alt="Bench 0"]')?.getAttribute('loading'),players:document.querySelectorAll('[data-od-player]').length,
         videos:document.querySelectorAll('video').length,bg:!!document.querySelector('video[data-od-bg-policy][src]')})""")
         result.update(
+            http=response.status,
             cpu=next(m["value"] for m in session.send("Performance.getMetrics")["metrics"] if m["name"]=="TaskDuration"),
             run=run,
             width=width,

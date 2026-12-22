@@ -540,6 +540,27 @@ async fn attempt(state: &AppState, key: Key, id: u64) -> Result<bool, Failure> {
 mod tests {
     use super::*;
     #[test]
+    fn stale_second_target_is_not_a_render_retry() {
+        let key = Key {
+            epoch: 1,
+            generation: 3,
+            maintenance: 4,
+            path: "/updated".into(),
+            origin: String::new(),
+            locale: String::new(),
+            theme: String::new(),
+            target: String::new(),
+        };
+        assert!(check_stamp(&key, (1, 3, 4)).is_ok());
+        assert_eq!(
+            check_stamp(&key, (1, 2, 4)).unwrap_err().detail,
+            Some("generation_changed")
+        );
+        for stamp in [(0, 2, 4), (1, 2, 3)] {
+            assert!(check_stamp(&key, stamp).unwrap_err().detail.is_none());
+        }
+    }
+    #[test]
     fn only_local_canonical_paths() {
         for bad in [
             "//host",

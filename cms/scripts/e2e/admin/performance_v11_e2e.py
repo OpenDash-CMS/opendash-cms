@@ -70,6 +70,7 @@ def inventory_edges(page, base):
     html += '<script>window.executed = true</script>'
     info = {path: dict(bytes=299999+i, filename=f"sample{i}.jpg", mime="image/jpeg",
                        width=10, height=10) for i, path in enumerate(paths)}
+    info[paths[2]]["variant"] = dict(bytes=17476, width=768, height=448, format="webp")
     def inspect(name):
         page.get_by_label("Page URL", exact=True).fill(base + "/" + name)
         page.get_by_role("button", name="Analyze page").press("Enter")
@@ -81,6 +82,10 @@ def inventory_edges(page, base):
     page.get_by_role("button", name="View files").click()
     expect(page.locator("details").filter(has_text="sample2.jpg")).to_have_count(33)
     expect(page.locator("details").filter(has_text=re.compile(r"sample[01].jpg"))).to_have_count(0)
+    expect(page.get_by_test_id("guest-snapshot")).to_be_visible()
+    expect(page.get_by_text("WEBP · 768 px").first).to_be_visible()
+    page.get_by_label("Filter media").select_option("unknown")
+    expect(page.locator("details").filter(has_text="clip.mp4")).to_have_count(1)
     assert not page.evaluate("window.executed")
     page.unroute(url)
     page.route(url, lambda route: route.fulfill(status=503, json={}))
@@ -232,6 +237,11 @@ if __name__ == "__main__":
                 validate_cache(api)
             if args.only != "cache":
                 fixture(api, args.package, "performance.mp4")
+                if args.only != "poster":
+                    for theme in THEMES[1:]:
+                        activate(api, theme)
+                        snap = api.json("GET", P + "/guest-status?path=/")
+                        assert snap["reason"] == "extension" and snap["detail"] == "unsupported_theme", snap
                 activate(api, THEMES[0])
                 configure(api)
                 for engine in (pw.chromium, pw.firefox, pw.webkit):

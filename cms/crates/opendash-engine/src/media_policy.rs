@@ -477,6 +477,32 @@ mod tests {
         }).await;
     }
     #[test]
+    fn featured_entry_scope_requires_a_matching_id_and_respects_low() {
+        let mut image: BlockNode = serde_json::from_value(
+            serde_json::json!({"id":"photo","block_id":"core/entry-featured-image","props":{}}),
+        )
+        .unwrap();
+        POLICY.sync_scope(Context::default(), || {
+            FEATURED_PART.sync_scope(true, || {
+                list_image(true, 7, || {
+                    for id in [8, 7] {
+                        featured(&image, id, || {
+                            assert_eq!(POLICY.with(|p| *p.candidate.borrow() == image.id), id == 7);
+                            assert!(!fallback(&image, false, "", "lazy").contains("high"));
+                        });
+                    }
+                    image
+                        .props
+                        .insert("fetchpriority".into(), serde_json::json!("low"));
+                    featured(&image, 7, || {
+                        assert!(POLICY.with(|p| p.candidate.borrow().is_empty()))
+                    });
+                });
+                assert!(FEATURED_ENTRY.try_with(|_| ()).is_err());
+            });
+        });
+    }
+    #[test]
     fn exclude_normalizes_only_simple_tokens() {
         let mut s = Settings::defaults("images").unwrap();
         let Settings::Images(ref mut p) = s else {

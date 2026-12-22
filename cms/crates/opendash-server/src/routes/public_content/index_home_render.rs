@@ -211,7 +211,7 @@ pub(crate) async fn render_index_home_response_for_locale(
         && matches!(&resolution, TemplateResolution::ActiveTheme { .. })
         && active
             .as_ref()
-            .is_some_and(|a| a.revision_digest == super::page_cache::starter_digest())
+            .is_some_and(|a| a.manifest.theme_id == crate::builtin_themes::STARTER_THEME_ID)
         && themes_root.is_some()
         && opendash_engine::storage::page_generation::read_page_scope(db)
             .await
@@ -220,7 +220,9 @@ pub(crate) async fn render_index_home_response_for_locale(
             .is_some_and(|s| {
                 s.theme_id == crate::builtin_themes::STARTER_THEME_ID
                     && s.digest == super::page_cache::starter_digest()
-                    && s.matches_live_theme(&themes_root.as_ref().unwrap().0.0)
+                    && themes_root
+                        .as_ref()
+                        .is_some_and(|Extension(root)| s.matches_live_theme(&root.0))
             });
     let body = opendash_engine::media_policy::STARTER_INDEX
         .scope(
