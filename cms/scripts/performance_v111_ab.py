@@ -14,15 +14,24 @@ from performance_v11_benchmark import featured_post
 
 def measure(browser, api, width, feature):
     smart = feature == "smart"
-    ctx = browser.new_context(viewport=dict(width=width, height=844 if width == 390 else 900))
+    ctx = browser.new_context(
+        viewport=dict(width=width, height=844 if width == 390 else 900),
+        is_mobile=width == 390 and browser.browser_type.name != "firefox",
+    )
     try:
         page = ctx.new_page()
-        page.route("https://**/*", lambda r: r.abort())
+        # Playwright routing disables the browser cache and adds no-cache
+        # request headers. That deliberately bypasses OpenDash FPC.
+        if not smart:
+            page.route("https://**/*", lambda r: r.abort())
         chrome = browser.browser_type.name == "chromium"
         if chrome:
             page.add_init_script(OBSERVE)
             session = ctx.new_cdp_session(page)
             session.send("Performance.enable")
+            if smart:
+                session.send("Network.enable")
+                session.send("Network.setBlockedURLs", {"urls": ["https://*"]})
         urls = []
         page.on("request", lambda r: urls.append(r.url.split("?")[0]))
         old = stats(api)
@@ -44,7 +53,9 @@ def measure(browser, api, width, feature):
                     featured:el?.fetchPriority, loading:el?.loading,
                     downloads:imgs.filter(i=>i.name===el?.currentSrc).length};
             }"""))
-            row["misses"] = stats(api)["misses"] - old["misses"]
+            counts = stats(api)
+            for name in ("hits", "misses", "bypasses"):
+                row[name] = counts[name] - old[name]
         else:
             video = page.locator("video[controls]").last
             target = video.get_attribute("data-od-poster") or video.get_attribute("poster")
@@ -73,7 +84,7 @@ def pairs(browser, api, feature, width, out):
             row = measure(browser, api, width, feature)
             row.update(enabled=enabled, attempt=attempt)
             pair.append(row)
-        valid = all(row.get("misses", 1) == 1 for row in pair)
+        valid = all(row.get("misses", 1) == 1 and row.get("hits", 0) == 0 for row in pair)
         for row in pair:
             print(json.dumps(dict(row, valid=valid)), file=out, flush=True)
         if valid:
