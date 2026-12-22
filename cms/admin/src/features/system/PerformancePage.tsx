@@ -1,3 +1,4 @@
+import { CacheMetrics, CacheActivity } from './CacheMetrics.tsx';
 import { Warmup } from './Warmup.tsx';
 import { PerformanceDiagnostics } from './PerformanceDiagnostics.tsx';
 import { MediaPerformance, mediaDrafts, type PanelProps } from './MediaPerformance.tsx';
@@ -17,7 +18,6 @@ import {
   clearSystemCache,
   getSystemDiagnostics,
   type FullPageCacheStats,
-  type PageCacheBypass,
 } from '../../api/operations.ts';
 import {
   AdminAlert,
@@ -27,7 +27,15 @@ import {
   ADMIN_CONTROL_CLASS,
 } from '../../components/AdminPrimitives.tsx';
 
-type Draft = { options?:WarmOptions; option_revision?:number; reset?: boolean; enabled?: boolean; ttl_seconds: string; max_mib: string; revision: number };
+type Draft = {
+  options?: WarmOptions;
+  option_revision?: number;
+  reset?: boolean;
+  enabled?: boolean;
+  ttl_seconds: string;
+  max_mib: string;
+  revision: number;
+};
 const drafts = new Map<string, Draft>();
 export function clearPerformanceDrafts() {
   drafts.clear();
@@ -44,7 +52,9 @@ export function CacheBadge({ state }: { state?: CacheRuntime['state'] }) {
   };
   return (
     <AdminBadge
-      tone={state === 'active' ? 'success' : state === 'inactive' || state === 'limited' ? 'warning' : 'neutral'}
+      tone={
+        state === 'active' ? 'success' : state === 'inactive' || state === 'limited' ? 'warning' : 'neutral'
+      }
     >
       {(state && labels[state]) || __('Unknown')}
     </AdminBadge>
@@ -93,7 +103,8 @@ export function PerformancePage({
   const keys = Object.keys(tabs);
   const tab = initialTab && keys.includes(initialTab) ? initialTab : 'cache';
   const jump = (k: string) => navigate('#/settings/performance?tab=' + k);
-  const has = (k: string) => (k === 'cache' ? drafts.has(props.scope) : mediaDrafts.has(props.scope + ':' + k));
+  const has = (k: string) =>
+    k === 'cache' ? drafts.has(props.scope) : mediaDrafts.has(props.scope + ':' + k);
   const [, refresh] = useState(0);
   const notify = useCallback(() => {
     props.dirty(keys.some(has));
@@ -153,9 +164,19 @@ export function PerformancePage({
         {tab === 'cache' ? (
           <CachePanel {...props} dirty={notify} />
         ) : tab === 'diagnostics' ? (
-          <PerformanceDiagnostics csrf={props.csrf} key={props.scope} onError={props.onError} dirty={keys.some(has)} />
+          <PerformanceDiagnostics
+            csrf={props.csrf}
+            key={props.scope}
+            onError={props.onError}
+            dirty={keys.some(has)}
+          />
         ) : (
-          <MediaPerformance {...props} key={tab} tab={tab === 'images' ? 'images' : 'videos'} dirty={notify} />
+          <MediaPerformance
+            {...props}
+            key={tab}
+            tab={tab === 'images' ? 'images' : 'videos'}
+            dirty={notify}
+          />
         )}
       </div>
     </div>
@@ -183,7 +204,8 @@ function CachePanel({
   const active = useRef<AbortController | null>(null);
   const last = useRef(onError);
   last.current = onError;
-  const conflict = !!draft && (draft.revision !== data?.revision||draft.option_revision!==data?.option_revision);
+  const conflict =
+    !!draft && (draft.revision !== data?.revision || draft.option_revision !== data?.option_revision);
   function updateDraft(d?: Draft) {
     setDraft(d);
     dirty(!!d);
@@ -211,7 +233,7 @@ function CachePanel({
       if (action === 'clear') await clearSystemCache(csrf!);
       const next =
         action && action !== 'clear'
-          ? await savePerformance(action, data!, csrf!,draft?.options)
+          ? await savePerformance(action, data!, csrf!, draft?.options)
           : await getPerformance(c.signal);
       if (c.signal.aborted) return;
       setData(next);
@@ -270,13 +292,17 @@ function CachePanel({
     if (query.get('confirm') !== 'clear') return;
     requested.current = true;
     history.replaceState(history.state, '', '#/settings/performance?tab=cache');
-    void confirm(__('Clear cached HTML, templates, compositions and rendered content for this site.'))
-      .then(ok => { if (ok) void run('clear'); });
+    void confirm(__('Clear cached HTML, templates, compositions and rendered content for this site.')).then(
+      (ok) => {
+        if (ok) void run('clear');
+      },
+    );
   }, [busy, data, csrf]);
   const locked = busy || !csrf || !data?.can_edit;
   const stats = data?.stats ?? legacy;
   const values: Draft = draft ?? {
-    options:data?.options,option_revision:data?.option_revision,
+    options: data?.options,
+    option_revision: data?.option_revision,
     ttl_seconds: String(data?.settings.ttl_seconds),
     max_mib: String(data?.settings.max_mib),
     revision: data?.revision ?? 0,
@@ -299,7 +325,8 @@ function CachePanel({
             const next = { ...values, [name]: e.target.value };
             updateDraft(
               !conflict &&
-                JSON.stringify(next.options)===JSON.stringify(data?.options) && !draft?.reset &&
+                JSON.stringify(next.options) === JSON.stringify(data?.options) &&
+                !draft?.reset &&
                 draft?.enabled === undefined &&
                 next.ttl_seconds === String(data?.settings.ttl_seconds) &&
                 next.max_mib === String(data?.settings.max_mib)
@@ -332,7 +359,9 @@ function CachePanel({
                 {__('Full Page Cache')} <CacheBadge state={data.runtime.state} />
               </h2>
               <p className="mt-1 text-zinc-600">{__('Reuse public HTML for eligible anonymous requests.')}</p>
-              {data.enabled_source === 'environment' && <small>{__('Enabled by the server environment.')}</small>}
+              {data.enabled_source === 'environment' && (
+                <small>{__('Enabled by the server environment.')}</small>
+              )}
             </div>
             <AdminButton
               role="switch"
@@ -342,7 +371,11 @@ function CachePanel({
               disabled={locked || (!!draft && !draft.reset && draft.enabled === undefined)}
               onClick={() =>
                 draft
-                  ? updateDraft({ ...draft, reset: false, enabled: !(draft.enabled ?? data.settings.enabled) })
+                  ? updateDraft({
+                      ...draft,
+                      reset: false,
+                      enabled: !(draft.enabled ?? data.settings.enabled),
+                    })
                   : void run({ enabled: !data.settings.enabled })
               }
             >
@@ -373,21 +406,42 @@ function CachePanel({
           }}
         >
           {data.options && <Warmup csrf={csrf} enabled={data.settings.enabled && !locked} refresh={data} />}
-          {values.options && <fieldset className="space-y-3 border-b border-zinc-200 pb-5" disabled={locked || !(values.enabled ?? data.settings.enabled)}>
-            <legend className="mb-2 text-base font-semibold">{__('Cache warmup')}</legend>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={values.options.warm}
-                onChange={e=>updateDraft({...values,options:{...values.options!,warm:e.target.checked}})}/>
-              {__('Warm pages automatically')}
-            </label>
-            <label className="flex flex-wrap items-center justify-between gap-2">{__('Pages to warm')}
-              <select className={ADMIN_CONTROL_CLASS} disabled={!values.options.warm} value={values.options.scope}
-                onChange={e=>updateDraft({...values,options:{warm:true,scope:e.target.value==='home'?'home':'home_updated'}})}>
-                <option value="home">{__('Homepage')}</option>
-                <option value="home_updated">{__('Home + updated page')}</option>
-              </select>
-            </label>
-          </fieldset>}
+          {values.options && (
+            <fieldset
+              className="space-y-3 border-b border-zinc-200 pb-5"
+              disabled={locked || !(values.enabled ?? data.settings.enabled)}
+            >
+              <legend className="mb-2 text-base font-semibold">{__('Cache warmup')}</legend>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="accent-od-accent"
+                  checked={values.options.warm}
+                  onChange={(e) =>
+                    updateDraft({ ...values, options: { ...values.options!, warm: e.target.checked } })
+                  }
+                />
+                {__('Warm pages automatically')}
+              </label>
+              <label className="flex flex-wrap items-center justify-between gap-2">
+                {__('Pages to warm')}
+                <select
+                  className={ADMIN_CONTROL_CLASS}
+                  disabled={!values.options.warm}
+                  value={values.options.scope}
+                  onChange={(e) =>
+                    updateDraft({
+                      ...values,
+                      options: { warm: true, scope: e.target.value === 'home' ? 'home' : 'home_updated' },
+                    })
+                  }
+                >
+                  <option value="home">{__('Homepage')}</option>
+                  <option value="home_updated">{__('Home + updated page')}</option>
+                </select>
+              </label>
+            </fieldset>
+          )}
           <h2 className="text-base font-semibold">{__('Cache settings')}</h2>
           {field('ttl_seconds', __('Lifetime'), 60, __('seconds'))}
           {field('max_mib', __('Memory limit'), 32, __('MiB'))}
@@ -422,7 +476,9 @@ function CachePanel({
                     )
                   )
                     updateDraft({
-                      reset: true, option_revision:values.option_revision, options:data.options?{warm:false,scope:"home"}:undefined,
+                      reset: true,
+                      option_revision: values.option_revision,
+                      options: data.options ? { warm: false, scope: 'home' } : undefined,
                       enabled: d.enabled,
                       revision: values.revision,
                       ttl_seconds: String(d.ttl_seconds),
@@ -453,7 +509,7 @@ function CachePanel({
                 variant="secondary"
                 disabled={locked}
                 onClick={() => {
-                  updateDraft({ ...values, option_revision:data.option_revision,revision: data.revision });
+                  updateDraft({ ...values, option_revision: data.option_revision, revision: data.revision });
                   setError('');
                 }}
               >
@@ -480,91 +536,6 @@ function CachePanel({
             {__('Clear caches')}
           </AdminButton>
         </div>
-      )}
-    </section>
-  );
-}
-function CacheMetrics({ stats: s, limit }: { stats: FullPageCacheStats; limit?: number }) {
-  const { __ } = useI18n();
-  const n = s.hits + s.misses,
-    mib = s.payload_bytes / 1048576;
-  return (
-    <dl className="grid gap-4 border-t border-zinc-200 pt-4 sm:grid-cols-3" data-testid="full-page-cache">
-      {[
-        {
-          title: __('Eligible hit rate'),
-          value: n ? ((100 * s.hits) / n).toFixed(1) + '%' : '—',
-          ratio: n ? s.hits / n : 0,
-        },
-        { title: __('Cached pages'), value: s.entries, ratio: s.entries / 256 },
-        {
-          title: __('HTML in memory'),
-          value: mib.toFixed(2) + ' / ' + (limit ?? '—') + ' MiB',
-          ratio: limit ? mib / limit : 0,
-        },
-      ].map((m) => (
-        <div key={m.title}>
-          <dt className="text-zinc-600">{m.title}</dt>
-          <dd className="mx-0 my-1 text-xl font-semibold tabular-nums">{m.value}</dd>
-          <progress aria-label={m.title} className="h-1 w-full" max={1} value={m.ratio} />
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function CacheActivity({ stats }: { stats: FullPageCacheStats }) {
-  const { __ } = useI18n();
-  const eligible = stats.hits + stats.misses;
-  const rate = (total: number) => (total ? ((100 * stats.hits) / total).toFixed(1) + '%' : '—');
-  const reasons: Record<PageCacheBypass, string> = {
-    disabled: __('Cache disabled'),
-    mode: __('Site mode'),
-    request: __('Request headers or query'),
-    origin: __('Origin mismatch'),
-    route: __('Excluded route'),
-    commerce: __('Commerce enabled'),
-    extension: __('Theme or plugin'),
-    dynamic: __('Dynamic or changed content'),
-    error: __('Cache error'),
-    capacity: __('Cache limits'),
-    timeout: __('Wait timed out'),
-  };
-  const metrics = [
-    [__('Hits across all requests'), rate(eligible + stats.bypasses)],
-    [__('Cache hits'), stats.hits],
-    [__('Cache misses'), stats.misses],
-    [__('Bypassed requests'), stats.bypasses],
-    [__('Evicted pages'), stats.evictions],
-  ] as const;
-  return (
-    <section className="space-y-3 border-t border-zinc-200 pt-4">
-      <h2 className="text-base font-semibold">{__('Cache activity')}</h2>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {metrics.map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-xs text-zinc-600">{label}</dt>
-            <dd className="m-0 font-semibold tabular-nums text-zinc-900">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="text-xs text-zinc-600">
-        {__('Counters reset when the server restarts. Clearing pages keeps the counters.')}
-      </p>
-      {stats.bypasses > 0 && (
-        <details className="text-xs text-zinc-700">
-          <summary className="cursor-pointer font-medium">{__('Why requests skipped the cache')}</summary>
-          <dl className="mt-2 space-y-1">
-            {(Object.keys(reasons) as PageCacheBypass[])
-              .filter((key) => stats.bypass_by_reason[key] > 0)
-              .map((key) => (
-                <div className="flex justify-between gap-3" key={key}>
-                  <dt>{reasons[key]}</dt>
-                  <dd className="m-0 tabular-nums">{stats.bypass_by_reason[key]}</dd>
-                </div>
-              ))}
-          </dl>
-        </details>
       )}
     </section>
   );

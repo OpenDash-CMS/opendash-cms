@@ -44384,3 +44384,51 @@ msgstr "Tự động làm nóng trang"
 #: performance.v11
 msgid "Warmup unavailable."
 msgstr "Không thể làm nóng cache."
+
+#: performance.too_many_files
+msgid "Too many files."
+msgstr "Quá nhiều tệp."
+
+#: performance.media_path
+msgid "Invalid media path."
+msgstr "Đường dẫn media không hợp lệ."
+
+#: performance.tab
+msgid "Invalid performance tab."
+msgstr "Tab hiệu năng không hợp lệ."
+
+#: performance.options
+msgid "Invalid options."
+msgstr "Tùy chọn không hợp lệ."
+
+#: performance.tab_settings
+msgid "Invalid tab settings."
+msgstr "Cài đặt tab không hợp lệ."
+
+#: performance.target
+msgid "Invalid target."
+msgstr "Đích không hợp lệ."
+
+#: performance.unpublished
+msgid "Not published."
+msgstr "Chưa xuất bản."
+
+#: performance.path
+msgid "Invalid path."
+msgstr "Đường dẫn không hợp lệ."
+
+#: performance.block
+msgid "No unique public block."
+msgstr "Không xác định được duy nhất một block công khai."
+
+#: performance.update
+msgid "Invalid performance update."
+msgstr "Thay đổi cài đặt hiệu năng không hợp lệ."
+
+#: performance.invalid_revision
+msgid "Invalid revision."
+msgstr "Phiên bản không hợp lệ."
+
+#: performance.generation
+msgid "Generation unavailable."
+msgstr "Không đọc được phiên bản dữ liệu."

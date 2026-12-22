@@ -3,9 +3,14 @@ import { useI18n } from '../../i18n/index.tsx';
 import { AdminButton, AdminAlert, ADMIN_CONTROL_CLASS } from '../../components/AdminPrimitives.tsx';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { ApiClientError } from '../../api/client.ts';
-import { mediaPerformance, type MediaSnapshot, type MediaOptions, type MediaTab } from '../../api/performance.ts';
+import {
+  mediaPerformance,
+  type MediaSnapshot,
+  type MediaOptions,
+  type MediaTab,
+} from '../../api/performance.ts';
 
-type Draft = { option_revision?:number; settings: MediaOptions; revision: number };
+type Draft = { option_revision?: number; settings: MediaOptions; revision: number };
 export const mediaDrafts = new Map<string, Draft>();
 export interface PanelProps {
   scope: string;
@@ -89,15 +94,32 @@ export function MediaPerformance({ tab, scope, csrf, dirty, onError }: PanelProp
       ? {
           lazy: [__('Lazy load images'), __('Load offscreen images as visitors scroll closer.')],
           hero: [__('Prioritize the main image'), __('Load the first eligible hero image early.')],
-          ...(snapshot?.options ? {smart:[__('Smart image priority'),__('Consider the first featured card, visible slide or product cover.')] as [string,string]}:{}),
-          bg: [__('Lazy load background images'), __('Defer supported backgrounds outside the first section.')],
+          ...(snapshot?.options
+            ? {
+                smart: [
+                  __('Smart image priority'),
+                  __('Consider the first featured card, visible slide or product cover.'),
+                ] as [string, string],
+              }
+            : {}),
+          bg: [
+            __('Lazy load background images'),
+            __('Defer supported backgrounds outside the first section.'),
+          ],
           responsive: [__('Responsive images'), __('Choose a size that fits the screen and layout.')],
           webp: [__('Serve WebP images'), __('Use smaller WebP variants when available.')],
           dimensions: [__('Reserve image space'), __('Add known dimensions to reduce layout shifts.')],
         }
       : {
           video: [__('Lazy load videos'), __('Show a poster and load videos near the screen.')],
-          ...(snapshot?.options ? {poster:[__('Defer video posters'),__('Load eligible posters near the screen.')] as [string,string]}:{}),
+          ...(snapshot?.options
+            ? {
+                poster: [__('Defer video posters'), __('Load eligible posters near the screen.')] as [
+                  string,
+                  string,
+                ],
+              }
+            : {}),
           background: [__('Lazy load background videos'), __('Wait until the section is near the screen.')],
           pause: [__('Pause offscreen backgrounds'), __('Videos played by visitors keep playing.')],
           mobile: [__('Disable backgrounds on mobile'), __('Show a still image on small screens.')],
@@ -112,7 +134,8 @@ export function MediaPerformance({ tab, scope, csrf, dirty, onError }: PanelProp
           ],
         };
   const values = draft?.settings ?? snapshot?.settings;
-  const conflict = draft && (draft.revision !== snapshot?.revision || draft.option_revision!==snapshot?.option_revision);
+  const conflict =
+    draft && (draft.revision !== snapshot?.revision || draft.option_revision !== snapshot?.option_revision);
   const locked = busy || !csrf || !snapshot?.can_edit;
   function update(field: string, value: MediaOptions[string]) {
     if (!snapshot || !values) return;
@@ -120,7 +143,11 @@ export function MediaPerformance({ tab, scope, csrf, dirty, onError }: PanelProp
     edit(
       !conflict && JSON.stringify(settings) === JSON.stringify(snapshot.settings)
         ? undefined
-        : { settings, option_revision:draft ? draft.option_revision:snapshot.option_revision, revision: draft?.revision ?? snapshot.revision },
+        : {
+            settings,
+            option_revision: draft ? draft.option_revision : snapshot.option_revision,
+            revision: draft?.revision ?? snapshot.revision,
+          },
     );
   }
   const invalid =
@@ -150,7 +177,9 @@ export function MediaPerformance({ tab, scope, csrf, dirty, onError }: PanelProp
                 aria-checked={!!values?.[name]}
                 variant="ghost"
                 className="!h-11 !w-11 shrink-0 !p-0"
-                disabled={locked || (name==="smart"&&!values?.hero) || (name==="poster"&&!values?.video)}
+                disabled={
+                  locked || (name === 'smart' && !values?.hero) || (name === 'poster' && !values?.video)
+                }
                 onClick={() => update(name, !values?.[name])}
               >
                 <span
@@ -192,7 +221,9 @@ export function MediaPerformance({ tab, scope, csrf, dirty, onError }: PanelProp
       </div>
       {values && snapshot && (
         <>
-          {!snapshot.can_edit && <AdminAlert tone="warning">{__('Performance changes are paused.')}</AdminAlert>}
+          {!snapshot.can_edit && (
+            <AdminAlert tone="warning">{__('Performance changes are paused.')}</AdminAlert>
+          )}
           <div className="grid items-start gap-5 min-[1121px]:grid-cols-[minmax(0,1fr)_306px]">
             <div className="space-y-4">
               {group(image ? __('Image loading') : __('Video playback'), 0, split)}
@@ -270,7 +301,7 @@ export function MediaPerformance({ tab, scope, csrf, dirty, onError }: PanelProp
               <AdminButton
                 variant="secondary"
                 onClick={() => {
-                  edit({ ...draft, option_revision:snapshot.option_revision, revision: snapshot.revision });
+                  edit({ ...draft, option_revision: snapshot.option_revision, revision: snapshot.revision });
                   setError('');
                 }}
                 disabled={locked}
@@ -285,7 +316,11 @@ export function MediaPerformance({ tab, scope, csrf, dirty, onError }: PanelProp
               disabled={locked}
               onClick={async () => {
                 if ((await confirm(__('Restore defaults for this tab?'))) && snapshot)
-                  edit({ settings: snapshot.defaults, option_revision:draft ? draft.option_revision:snapshot.option_revision, revision: draft?.revision ?? snapshot.revision });
+                  edit({
+                    settings: snapshot.defaults,
+                    option_revision: draft ? draft.option_revision : snapshot.option_revision,
+                    revision: draft?.revision ?? snapshot.revision,
+                  });
               }}
             >
               {__('Restore defaults')}
@@ -365,32 +400,51 @@ function Preview({ image, values: v }: { image: boolean; values: MediaOptions })
               ? __('Load near the screen')
               : __('Load immediately')}
       </p>
-      {image && v.smart !== undefined && <PriorityExample active={!!v.hero && !!v.smart}/>}
-      {!image && v.poster !== undefined && <p className="mb-2">{v.video && v.poster && v.preload!=='none' ? __('Poster loads near the screen.') : __('Browser handles the poster.')}</p>}
+      {image && v.smart !== undefined && <PriorityExample active={!!v.hero && !!v.smart} />}
+      {!image && v.poster !== undefined && (
+        <p className="mb-2">
+          {v.video && v.poster && v.preload !== 'none'
+            ? __('Poster loads near the screen.')
+            : __('Browser handles the poster.')}
+        </p>
+      )}
       <p>{__('Applies to public pages. Individual block settings take priority.')}</p>
     </section>
   );
 }
 
-function PriorityExample({active}:{active:boolean}) {
-  const {__}=useI18n();
-  const [context,choose]=useState('card');
-  const [override,change]=useState('auto');
-  return <div className="mb-3 space-y-2 rounded-md bg-zinc-50 p-3">
-    <label className="block">{__('Example')}
-      <select className={ADMIN_CONTROL_CLASS} value={context} onChange={e=>{choose(e.target.value);change('auto');}}>
-        <option value="card">{__('Featured card')}</option>
-        <option value="slide">{__('First slide')}</option>
-        <option value="product">{__('Product cover')}</option>
-      </select>
-    </label>
-    <label className="block">{__('Studio override')}
-      <select className={ADMIN_CONTROL_CLASS} value={override} onChange={e=>change(e.target.value)}>
-        <option value="auto">{__('Auto')}</option>
-        <option value="high">{__('Eager · High')}</option>
-        <option value="lazy">{__('Lazy')}</option>
-      </select>
-    </label>
-    <output>{override==='lazy'?__('Lazy'):override==='high'||active?__('Eager · High'):__('Normal')}</output>
-  </div>
+function PriorityExample({ active }: { active: boolean }) {
+  const { __ } = useI18n();
+  const [context, choose] = useState('card');
+  const [override, change] = useState('auto');
+  return (
+    <div className="mb-3 space-y-2 rounded-md bg-zinc-50 p-3">
+      <label className="block">
+        {__('Example')}
+        <select
+          className={ADMIN_CONTROL_CLASS}
+          value={context}
+          onChange={(e) => {
+            choose(e.target.value);
+            change('auto');
+          }}
+        >
+          <option value="card">{__('Featured card')}</option>
+          <option value="slide">{__('First slide')}</option>
+          <option value="product">{__('Product cover')}</option>
+        </select>
+      </label>
+      <label className="block">
+        {__('Studio override')}
+        <select className={ADMIN_CONTROL_CLASS} value={override} onChange={(e) => change(e.target.value)}>
+          <option value="auto">{__('Auto')}</option>
+          <option value="high">{__('Eager · High')}</option>
+          <option value="lazy">{__('Lazy')}</option>
+        </select>
+      </label>
+      <output>
+        {override === 'lazy' ? __('Lazy') : override === 'high' || active ? __('Eager · High') : __('Normal')}
+      </output>
+    </div>
+  );
 }

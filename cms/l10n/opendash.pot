@@ -44343,3 +44343,51 @@ msgstr ""
 #: performance.v11
 msgid "Warmup unavailable."
 msgstr ""
+
+#: performance.too_many_files
+msgid "Too many files."
+msgstr ""
+
+#: performance.media_path
+msgid "Invalid media path."
+msgstr ""
+
+#: performance.tab
+msgid "Invalid performance tab."
+msgstr ""
+
+#: performance.options
+msgid "Invalid options."
+msgstr ""
+
+#: performance.tab_settings
+msgid "Invalid tab settings."
+msgstr ""
+
+#: performance.target
+msgid "Invalid target."
+msgstr ""
+
+#: performance.unpublished
+msgid "Not published."
+msgstr ""
+
+#: performance.path
+msgid "Invalid path."
+msgstr ""
+
+#: performance.block
+msgid "No unique public block."
+msgstr ""
+
+#: performance.update
+msgid "Invalid performance update."
+msgstr ""
+
+#: performance.invalid_revision
+msgid "Invalid revision."
+msgstr ""
+
+#: performance.generation
+msgid "Generation unavailable."
+msgstr ""
