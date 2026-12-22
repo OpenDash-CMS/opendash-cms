@@ -41,8 +41,9 @@ async function main() {
     }
   }
 
+  for (const [entry,out,limit] of [[source,target,16384],[join(sourceDir,'media.js'),join(dirname(target),'opendash-media.js'),4096]]) {
   const result = await esbuild.build({
-    entryPoints: [source],
+    entryPoints: [entry],
     bundle: true,
     minify: true,
     format: 'iife',
@@ -52,8 +53,8 @@ async function main() {
 
   const code = result.outputFiles[0].text.trim() + '\n';
   const bytes = Buffer.byteLength(code, 'utf8');
-  if (bytes >= 16 * 1024) {
-    throw new Error(`Public blocks JS too large: ${bytes} bytes (limit < 16384)`);
+  if (bytes >= limit) {
+    throw new Error(`${entry} too large: ${bytes} bytes (limit < ${limit})`);
   }
 
   for (const check of FORBIDDEN_PATTERNS) {
@@ -63,8 +64,9 @@ async function main() {
   }
 
   await mkdir(dirname(target), { recursive: true });
-  await writeFile(target, code, 'utf8');
-  process.stdout.write(`Built ${target} (${bytes} bytes, ${entries.length} modules, ${totalSourceLoc} total source LOC)\n`);
+  await writeFile(out, code, 'utf8');
+  process.stdout.write(`Built ${out} (${bytes} bytes, ${entries.length} modules, ${totalSourceLoc} total source LOC)\n`);
+  }
 }
 
 await main();

@@ -24,6 +24,7 @@ mod i18n_revisions;
 pub mod l10n;
 pub mod media;
 pub mod media_lifecycle;
+pub mod media_policy;
 pub mod media_video;
 pub mod operations;
 pub mod operations_worker_process;

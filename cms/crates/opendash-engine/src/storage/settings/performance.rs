@@ -41,8 +41,17 @@ pub async fn enabled_count(db: &SqlitePool) -> ApiResult<i64> {
 #[derive(serde::Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
 pub enum Change {
+    Cache { cache: CacheInput },
     Toggle { enabled: bool },
     Limits { ttl_seconds: u64, max_mib: usize },
+}
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CacheInput {
+    ttl_seconds: u64,
+    max_mib: usize,
+    enabled: Option<bool>,
+    reset_enabled: Option<bool>,
 }
 pub async fn save(
     db: &SqlitePool,
@@ -65,6 +74,16 @@ pub async fn save(
     }
     let mut p = before;
     match change {
+        Change::Cache { cache: c } => {
+            match (c.enabled, c.reset_enabled) {
+                (Some(v), None) => p.enabled = Some(v),
+                (None, Some(true)) => p.enabled = None,
+                (None, None) => (),
+                _ => return Err(ApiError::bad_request("Invalid cache settings.")),
+            }
+            p.ttl_seconds = c.ttl_seconds;
+            p.max_mib = c.max_mib;
+        }
         Change::Toggle { enabled } => p.enabled = Some(enabled),
         Change::Limits {
             ttl_seconds,

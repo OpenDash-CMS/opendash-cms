@@ -207,7 +207,7 @@ fn render_archive_featured_image(
         "eager",
         "",
     );
-    let media_html = opendash_core::media::render_responsive_picture_html(&input, is_preview)
+    let media_html = crate::media_policy::picture(input,is_preview,None,false)
         .or_else(|| {
             valid_media_render_url(media.url.trim(), is_preview).then(|| {
                 format!(

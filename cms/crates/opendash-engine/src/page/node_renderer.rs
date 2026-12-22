@@ -414,6 +414,7 @@ pub(super) fn render_document(
 ) -> ApiResult<RenderedLayout> {
     let effective = document.for_render();
     let document = effective.as_ref();
+    crate::media_policy::plan(document, pattern_document || is_preview);
     crate::page_cache::audit::inspect(document);
     let vis_css = builder_visibility_css(document, scope);
     let block_css = serialize_scoped_block_css(state, document, scope, is_preview)?;

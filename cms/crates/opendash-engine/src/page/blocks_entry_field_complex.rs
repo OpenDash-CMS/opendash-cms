@@ -48,8 +48,7 @@ pub(super) fn render_image_markup_for_media(
         "lazy",
         "",
     );
-    if let Some(pic) = opendash_core::media::render_responsive_picture_html(&pic_input, is_preview)
-    {
+    if let Some(pic) = crate::media_policy::picture(pic_input, is_preview, None, false) {
         return Some(pic);
     }
     valid_media_render_url(media.url.trim(), is_preview).then(|| {
@@ -105,8 +104,11 @@ pub(super) fn render_complex_spec_value(
                 return Ok(None);
             }
             if kind == "video" && display_format != "link" {
+                let preload =
+                    crate::media_policy::video_attrs(None, "w-full rounded", is_preview, budget)
+                        .unwrap_or("");
                 return Ok(Some(format!(
-                    "<video controls class=\"w-full rounded\" src=\"{}\"></video>",
+                    "<video controls {preload} class=\"w-full rounded\" src=\"{}\"></video>",
                     escape_html(media.url.trim())
                 )));
             }

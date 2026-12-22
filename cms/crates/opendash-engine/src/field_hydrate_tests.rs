@@ -78,6 +78,7 @@ fn hydrates_all_option_field_shapes_with_nonces_and_public_filter() {
         (
             img_id.clone(),
             HydratedMediaRow {
+                original_bytes: None,
                 location: None,
                 id: img_id.clone(),
                 kind: "image".into(),
@@ -98,6 +99,7 @@ fn hydrates_all_option_field_shapes_with_nonces_and_public_filter() {
         (
             vid_id.clone(),
             HydratedMediaRow {
+                original_bytes: None,
                 location: None,
                 id: vid_id.clone(),
                 kind: "video".into(),
@@ -111,6 +113,7 @@ fn hydrates_all_option_field_shapes_with_nonces_and_public_filter() {
         (
             term_img_id.clone(),
             HydratedMediaRow {
+                original_bytes: None,
                 location: None,
                 id: term_img_id.clone(),
                 kind: "image".into(),
@@ -410,6 +413,7 @@ fn content_public_visibility_filters_nested_private_and_admin_group_repeater_chi
     let media = BTreeMap::from([(
         pub_img.clone(),
         HydratedMediaRow {
+            original_bytes: None,
             location: None,
             id: pub_img.clone(),
             kind: "image".into(),

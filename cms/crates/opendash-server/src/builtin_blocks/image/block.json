@@ -39,6 +39,46 @@
       "type": "link",
       "key": "link",
       "label": "Image Link"
+    },
+    {
+      "type": "select",
+      "key": "loading",
+      "label": "Loading behavior",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Auto"
+        },
+        {
+          "value": "eager",
+          "label": "Eager"
+        },
+        {
+          "value": "lazy",
+          "label": "Lazy"
+        }
+      ],
+      "default": "auto"
+    },
+    {
+      "type": "select",
+      "key": "fetchpriority",
+      "label": "Fetch priority",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Auto"
+        },
+        {
+          "value": "high",
+          "label": "High"
+        },
+        {
+          "value": "low",
+          "label": "Low"
+        }
+      ],
+      "default": "auto"
     }
   ]
 }

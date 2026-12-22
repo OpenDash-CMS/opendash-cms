@@ -9,6 +9,11 @@ pub(crate) async fn render_not_found_response_for_locale(
     locale: Option<&str>,
     services: Option<&PublicRenderServices>,
 ) -> ApiResult<Response> {
+    opendash_engine::media_policy::ensure(
+        &db,
+        services.as_ref().is_none_or(|s| s.preview_theme.is_some()),
+    )
+    .await;
     let active = if let Some(preview) = services.and_then(|s| s.preview_theme.clone()) {
         Some(preview)
     } else {
@@ -40,6 +45,7 @@ pub(crate) async fn render_not_found_response_for_locale(
         ..Default::default()
     };
     let mut budget = overrides::PublicCompositionBudget::default();
+    budget.render_budget.image_nonces.policy = opendash_engine::media_policy::images(false);
     budget.render_budget.richtext_nonces.extend(richtext_nonces);
     let custom_opts = crate::storage::options_pages::load_active_custom_options_public(
         db,

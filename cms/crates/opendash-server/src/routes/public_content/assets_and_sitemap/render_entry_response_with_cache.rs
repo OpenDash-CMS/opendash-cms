@@ -24,6 +24,11 @@ pub(crate) async fn render_entry_response_with_cache(
     {
         return Ok(resp);
     }
+    opendash_engine::media_policy::ensure(
+        &db,
+        services.as_ref().is_none_or(|s| s.preview_theme.is_some()),
+    )
+    .await;
     let db = db.clone();
     let list_pages = crate::public_context::parse_list_pages(raw_query);
     let list_base_path = canonical_path_override.as_deref().unwrap_or("/");

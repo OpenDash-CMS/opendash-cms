@@ -1,5 +1,6 @@
 //! Pure responsive media variant models, `ETag` parsers, and `srcset` builders.
 
+pub mod loading;
 mod render;
 
 use serde::{Deserialize, Serialize};

@@ -16,6 +16,11 @@ pub(crate) async fn render_index_home_response_for_locale(
     {
         return Ok(resp);
     }
+    opendash_engine::media_policy::ensure(
+        &db,
+        services.as_ref().is_none_or(|s| s.preview_theme.is_some()),
+    )
+    .await;
     let page = query.page;
     let effective_schema = content_storage::load_effective_content_schema(db, "post").await?;
     let active_post_schema = effective_schema
@@ -169,6 +174,7 @@ pub(crate) async fn render_index_home_response_for_locale(
         locale,
     )?;
     let mut budget = overrides::PublicCompositionBudget::default();
+    budget.render_budget.image_nonces.policy = opendash_engine::media_policy::images(false);
     budget.render_budget.richtext_nonces.extend(richtext_nonces);
     budget
         .render_budget

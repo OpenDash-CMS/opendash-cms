@@ -24,6 +24,7 @@ function boot() {
   initEmbeds(signal);
   initCountdowns(signal);
   initReveal(signal);
+  window.__odMedia?.(signal);
 }
 
 if (typeof window !== "undefined" && !window.__odBlocksInit) {

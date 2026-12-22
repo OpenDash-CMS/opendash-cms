@@ -38,7 +38,7 @@ pub(super) struct BackgroundMediaLayers {
 
 /// Shared background-media layer builder for `core/section` (`--od-sec`) and `core/slide` (`--od-slide`).
 pub(super) fn build_background_media_layers(
-    props: &BTreeMap<String, Value>,
+    node: &BlockNode,
     css_prefix: &str,
     video_class: &str,
     overlay_class: &str,
@@ -46,6 +46,7 @@ pub(super) fn build_background_media_layers(
     is_preview: bool,
     budget: &mut RenderBudget,
 ) -> BackgroundMediaLayers {
+    let props = &node.props;
     let scheme_cls = match str_prop(props, "text_scheme", "auto") {
         "light" => Some("text-white"),
         "dark" => Some("text-od-text"),
@@ -73,12 +74,28 @@ pub(super) fn build_background_media_layers(
         .map(str::trim)
         .filter(|s| !s.is_empty() && valid_sha256_media_id(s));
 
-    let video_html = if let Some(vid) = bg_video_id {
+    let mut video_html = if let Some(vid) = bg_video_id {
         let url = super::media_render::versioned_media_file_url(vid, hydration_media, is_preview);
         if is_preview {
             format!(
                 "<video class=\"{video_class} pointer-events-none absolute inset-0 z-0 h-full w-full object-cover\" src=\"{}\" muted loop playsinline preload=\"metadata\" aria-hidden=\"true\"></video>",
                 escape_html(&url),
+            )
+        } else if let Some(policy) = crate::media_policy::videos(false)
+            .filter(|v| !crate::media_policy::skip(node, &v.exclude, "video", video_class))
+        {
+            budget.needs_blocks_js = true;
+            format!(
+                r#"<video class="{video_class} pointer-events-none absolute inset-0 z-0 h-full w-full object-cover" data-od-src="{}" muted loop playsinline preload="none" aria-hidden="true" data-od-bg-policy="1" data-od-lazy="{}" data-od-mobile="{}" data-od-pause="{}" data-od-motion="{}" data-od-none="{}"></video>"#,
+                escape_html(&url),
+                policy.background,
+                policy.mobile,
+                policy.pause,
+                policy.motion,
+                matches!(
+                    policy.preload,
+                    crate::storage::settings::media_performance::Preload::None
+                )
             )
         } else {
             budget.needs_blocks_js = true;
@@ -103,7 +120,18 @@ pub(super) fn build_background_media_layers(
             "background-color:var({css_prefix}-bg,transparent);"
         ));
     }
-    if has_bg_img {
+    if has_bg_img
+        && css_prefix == "--od-sec"
+        && !crate::media_policy::first(node)
+        && crate::media_policy::images(is_preview).is_some_and(|p| {
+            p.bg && !crate::media_policy::skip(node, &p.exclude, "img", "od-section-bg")
+        })
+        && let Some(id) = props.get("bg_image").and_then(Value::as_str)
+        && hydration_media.get(id).is_some_and(|r| r.kind == "image")
+    {
+        let url = super::media_render::versioned_media_file_url(id, hydration_media, false);
+        video_html.insert_str(0,&format!(r#"<img class="od-section-bg pointer-events-none absolute inset-0 z-0 h-full w-full object-cover" src="{}" alt="" loading="lazy" decoding="async" style="object-position:var(--od-sec-fx,50%) var(--od-sec-fy,50%);">"#,escape_html(&url)));
+    } else if has_bg_img {
         style_consumers.push_str(&format!(
             "background-image:var({css_prefix}-bg-img,none);background-size:cover;background-position:var({css_prefix}-fx,50%) var({css_prefix}-fy,50%);",
         ));
@@ -151,7 +179,7 @@ pub(super) fn render_section(
     let full_screen = bool_prop(&node.props, "full_screen", false);
     let has_min_h = has_positive_min_height(node.props.get("min_height"));
     let bg = build_background_media_layers(
-        &node.props,
+        node,
         "--od-sec",
         "od-section-bg-video",
         "od-section-overlay",

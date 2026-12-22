@@ -36,6 +36,11 @@ pub(crate) async fn render_search_response_for_locale(
     search_limiter: Option<&SearchRateLimiter>,
     peer_key: &str,
 ) -> ApiResult<Response> {
+    opendash_engine::media_policy::ensure(
+        &db,
+        services.as_ref().is_none_or(|s| s.preview_theme.is_some()),
+    )
+    .await;
     let parsed = parse_search_query(raw_query).map_err(crate::error::ApiError::bad_request)?;
 
     if let Some(limiter) = search_limiter
@@ -155,6 +160,7 @@ pub(crate) async fn render_search_response_for_locale(
         ..Default::default()
     };
     let mut budget = overrides::PublicCompositionBudget::default();
+    budget.render_budget.image_nonces.policy = opendash_engine::media_policy::images(false);
     budget.render_budget.locale = resolved_locale.clone();
     let canonical_search_url = build_search_url(
         &search_url,

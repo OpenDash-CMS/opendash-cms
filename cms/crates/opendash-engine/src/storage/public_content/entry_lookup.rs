@@ -296,6 +296,7 @@ pub async fn load_entry_render_snapshot_with_options_and_visitor(
         .await?
     };
     let mut render_budget = crate::page::RenderBudget::new();
+    render_budget.image_nonces.policy = crate::media_policy::images(false);
     populate_entry_render_budget(
         &mut tx,
         &mut render_budget,

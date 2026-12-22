@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use opendash_core::media::{ResponsivePictureInput, render_responsive_picture_html};
+use opendash_core::media::ResponsivePictureInput;
 
 use super::escape_html;
 use crate::{
@@ -50,31 +50,61 @@ pub(super) fn render_responsive_image_html_with_priority(
     loading: &str,
     fetchpriority: &str,
 ) -> String {
-    if let Some(row) = hydration_media.get(media_id)
-        && row.kind == "image"
+    image(
+        media_id,
+        alt,
+        class,
+        sizes,
+        hydration_media,
+        is_preview,
+        loading,
+        fetchpriority,
+        None,
+    )
+}
+#[allow(clippy::too_many_arguments)]
+pub(super) fn image(
+    media_id: &str,
+    alt: &str,
+    class: &str,
+    sizes: &str,
+    hydration_media: &BTreeMap<String, HydratedMediaRow>,
+    is_preview: bool,
+    loading: &str,
+    fetchpriority: &str,
+    node: Option<&opendash_core::builder::BlockNode>,
+) -> String {
+    let row = hydration_media.get(media_id).filter(|r| r.kind == "image");
+    let url = versioned_media_file_url(media_id, hydration_media, is_preview);
+    let (webp, fallback) = row
+        .map(|r| {
+            let (_, _, _, w, f) = build_media_urls_and_srcsets(r, is_preview);
+            (w, f)
+        })
+        .unwrap_or_default();
+    let mut input = ResponsivePictureInput {
+        url: &url,
+        width: row.and_then(|r| r.width),
+        height: row.and_then(|r| r.height),
+        webp_srcset: webp.as_deref(),
+        fallback_srcset: fallback.as_deref(),
+        sizes,
+        class,
+        picture_class: "",
+        alt,
+        loading,
+        decoding: "async",
+        fetchpriority,
+    };
+    let attrs = crate::media_policy::apply(&mut input, is_preview, node, fetchpriority == "low");
+    if row.is_some()
+        && let Some(html) =
+            opendash_core::media::render_picture_with_delivery(&input, is_preview, attrs)
     {
-        let (file_url, _thumb, _variants, webp_srcset, fallback_srcset) =
-            build_media_urls_and_srcsets(row, is_preview);
-        if let Some(picture_html) = render_responsive_picture_html(
-            &ResponsivePictureInput {
-                url: &file_url,
-                width: row.width,
-                height: row.height,
-                webp_srcset: webp_srcset.as_deref(),
-                fallback_srcset: fallback_srcset.as_deref(),
-                sizes,
-                class,
-                picture_class: "",
-                alt,
-                loading,
-                decoding: "async",
-                fetchpriority,
-            },
-            is_preview,
-        ) {
-            return picture_html;
-        }
+        return html;
     }
+    let fetchpriority = input.fetchpriority;
+    let loading = attrs.attributes(input.loading);
     let class_attr = if class.is_empty() {
         String::new()
     } else {
@@ -86,13 +116,13 @@ pub(super) fn render_responsive_image_html_with_priority(
         format!(" fetchpriority=\"{}\"", escape_html(fetchpriority))
     };
     format!(
-        "<img src=\"{}\" alt=\"{}\" loading=\"{}\"{fp_attr}{class_attr}>",
+        "<img src=\"{}\" alt=\"{}\"{}{fp_attr}{class_attr}>",
         escape_html(&versioned_media_file_url(
             media_id,
             hydration_media,
             is_preview
         )),
         escape_html(alt),
-        escape_html(loading),
+        loading,
     )
 }
