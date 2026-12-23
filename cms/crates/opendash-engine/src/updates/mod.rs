@@ -7,6 +7,7 @@ use crate::error::ApiError;
 pub mod apply;
 pub mod apply_stage;
 pub mod crypto;
+pub mod crypto_v2;
 pub mod dto;
 pub mod helpers;
 pub mod inventory;

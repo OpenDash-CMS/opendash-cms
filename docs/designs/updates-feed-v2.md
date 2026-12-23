@@ -3,10 +3,12 @@
 - **Document ID:** updates-feed-v2
 - **Author:** Aster
 - **Date:** 2026-12-23
-- **Status:** Proposed
+- **Status:** Approved
+- **Approved By:** Owner (Thiên Trần)
+- **Approval Evidence:** 2026-12-23 — “Mình duyệt spec Feed V2 cho v0.7.1 nhé. Bạn triển khai trọn gói cả 5 slice, chạy Tier 1, E2E desktop/mobile, kiểm thử nâng cấp và downgrade giữa v0.6.0, v0.7.0 và v0.7.1 rồi mở PR cho mình nhé.”
 - **Goldfish Review:** 2 vòng độc lập, đã tiếp nhận và tích hợp các đề xuất. Sau vòng hai, Elephant sửa thêm độ bền khi rename, fixture tin cậy, phạm vi file và kiểm thử retry. Chưa có vòng thẩm định thứ ba.
 - **Baseline:** v0.7.0 · 6de6a8b5 · feat/updates-feed-v2
-- **Owner direction:** Đã duyệt hướng đơn giản hóa và tương thích ngược. Spec chờ Owner duyệt trước khi code.
+- **Owner direction:** Đã duyệt hướng đơn giản hóa và tương thích ngược. Spec đã duyệt cho triển khai.
 
 ## Overview
 
@@ -113,7 +115,7 @@ V2 chấp nhận rủi ro nhận lặp vô hạn một bản cũ hợp lệ, nh�
 - Kéo dài hạn hoặc ký lại mãi vẫn cần khóa thường trực khi không phát hành.
 - Tự hạ về V1 khi lỗi làm kết quả phụ thuộc trạng thái mạng và che sai cấu hình. Giữ công tắc khôi phục tường minh.
 
-## Quyết định cần Owner xác nhận
+## Quyết định đã duyệt
 
 Duyệt spec đồng nghĩa chấp nhận giới hạn chống phát lại nêu tại E, chọn ngưỡng cảnh báo 48 giờ và mốc đánh giá V1 sau 90 ngày. Việc triển khai production, ký chính thức và dừng V1 là các quyết định riêng.
 

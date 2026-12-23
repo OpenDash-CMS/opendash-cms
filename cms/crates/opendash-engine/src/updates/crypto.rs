@@ -134,10 +134,28 @@ pub fn sign_updates_index_bytes(
         ));
     }
 
+    Ok((
+        sign_payload(
+            raw_index_bytes,
+            pkcs8_bytes,
+            key_id,
+            UPDATES_SIGNING_DOMAIN,
+            UPDATES_SCHEMA_VERSION,
+        )?,
+        index,
+    ))
+}
+pub(super) fn sign_payload(
+    raw_index_bytes: &[u8],
+    pkcs8_bytes: &[u8],
+    key_id: &str,
+    domain: &[u8],
+    schema_version: u8,
+) -> Result<Vec<u8>, String> {
     let pair = Ed25519KeyPair::from_pkcs8(pkcs8_bytes)
         .map_err(|_| "Invalid Ed25519 PKCS#8 private key file.".to_owned())?;
-    let mut payload = Vec::with_capacity(UPDATES_SIGNING_DOMAIN.len() + raw_index_bytes.len());
-    payload.extend_from_slice(UPDATES_SIGNING_DOMAIN);
+    let mut payload = Vec::with_capacity(domain.len() + raw_index_bytes.len());
+    payload.extend_from_slice(domain);
     payload.extend_from_slice(raw_index_bytes);
     let sig = pair.sign(&payload);
     UnparsedPublicKey::new(&ED25519, pair.public_key().as_ref())
@@ -145,14 +163,14 @@ pub fn sign_updates_index_bytes(
         .map_err(|_| "Self-verification of generated Ed25519 signature failed.".to_owned())?;
 
     let sig_doc = UpdatesIndexSignatureV1 {
-        schema_version: UPDATES_SCHEMA_VERSION,
+        schema_version,
         key_id: key_id.to_owned(),
         algorithm: "ed25519".to_owned(),
         signature_base64: crate::storage::plugin_db::encode_base64(sig.as_ref()),
     };
     let encoded = serde_json::to_vec_pretty(&sig_doc)
         .map_err(|err| format!("Failed to serialize signature JSON: {err}"))?;
-    Ok((encoded, index))
+    Ok(encoded)
 }
 
 pub fn verify_signed_updates_index_now(
@@ -183,6 +201,53 @@ pub fn verify_signed_updates_index(
     now: jiff::Timestamp,
     min_sequence: u64,
 ) -> Result<(UpdatesIndexV1, String), UpdatesVerifyError> {
+    let key_id = verify_payload(
+        raw_index_bytes,
+        raw_sig_bytes,
+        base_url,
+        allow_loopback,
+        test_pubkey_env,
+        UPDATES_SIGNING_DOMAIN,
+        UPDATES_SCHEMA_VERSION,
+    )?;
+    let index: UpdatesIndexV1 = serde_json::from_slice(raw_index_bytes).map_err(|err| {
+        UpdatesVerifyError::InvalidFeedPayload(format!("Malformed index JSON: {err}"))
+    })?;
+    let generated = index
+        .generated_at
+        .parse::<jiff::Timestamp>()
+        .map_err(|err| {
+            UpdatesVerifyError::InvalidFeedPayload(format!("Invalid generated_at timestamp: {err}"))
+        })?;
+    let expires = index.expires_at.parse::<jiff::Timestamp>().map_err(|err| {
+        UpdatesVerifyError::InvalidFeedPayload(format!("Invalid expires_at timestamp: {err}"))
+    })?;
+    let lifetime = expires.as_second() - generated.as_second();
+    if lifetime <= 0 || lifetime > MAX_FEED_LIFETIME_SECS {
+        return Err(UpdatesVerifyError::InvalidFeedPayload(
+            "Feed validity window is invalid or exceeds 30 days.".into(),
+        ));
+    }
+    if now >= expires {
+        return Err(UpdatesVerifyError::StaleFeed);
+    }
+    if index.sequence < min_sequence {
+        return Err(UpdatesVerifyError::RollbackDetected);
+    }
+    validate_updates_index(&index, base_url)
+        .map_err(|err| UpdatesVerifyError::InvalidFeedPayload(err.to_string()))?;
+
+    Ok((index, key_id))
+}
+pub(super) fn verify_payload(
+    raw_index_bytes: &[u8],
+    raw_sig_bytes: &[u8],
+    base_url: &Url,
+    allow_loopback: bool,
+    test_pubkey_env: Option<&str>,
+    domain: &[u8],
+    version: u8,
+) -> Result<String, UpdatesVerifyError> {
     if raw_index_bytes.is_empty() || raw_index_bytes.len() > MAX_UPDATE_INDEX_BYTES {
         return Err(UpdatesVerifyError::InvalidFeedPayload(
             "Update index size is out of bounds.".into(),
@@ -210,7 +275,7 @@ pub fn verify_signed_updates_index(
     let sig: UpdatesIndexSignatureV1 = serde_json::from_slice(raw_sig_bytes).map_err(|err| {
         UpdatesVerifyError::InvalidSignature(format!("Malformed signature JSON: {err}"))
     })?;
-    if sig.schema_version != UPDATES_SCHEMA_VERSION {
+    if sig.schema_version != version {
         return Err(UpdatesVerifyError::InvalidSignature(
             "Unsupported signature schema_version.".into(),
         ));
@@ -254,9 +319,8 @@ pub fn verify_signed_updates_index(
         ));
     }
 
-    let mut signed_payload =
-        Vec::with_capacity(UPDATES_SIGNING_DOMAIN.len() + raw_index_bytes.len());
-    signed_payload.extend_from_slice(UPDATES_SIGNING_DOMAIN);
+    let mut signed_payload = Vec::with_capacity(domain.len() + raw_index_bytes.len());
+    signed_payload.extend_from_slice(domain);
     signed_payload.extend_from_slice(raw_index_bytes);
     UnparsedPublicKey::new(&ED25519, &trusted_pubkey)
         .verify(&signed_payload, &sig_bytes)
@@ -264,36 +328,8 @@ pub fn verify_signed_updates_index(
             UpdatesVerifyError::InvalidSignature("Ed25519 signature verification failed.".into())
         })?;
 
-    let index: UpdatesIndexV1 = serde_json::from_slice(raw_index_bytes).map_err(|err| {
-        UpdatesVerifyError::InvalidFeedPayload(format!("Malformed index JSON: {err}"))
-    })?;
-    let generated = index
-        .generated_at
-        .parse::<jiff::Timestamp>()
-        .map_err(|err| {
-            UpdatesVerifyError::InvalidFeedPayload(format!("Invalid generated_at timestamp: {err}"))
-        })?;
-    let expires = index.expires_at.parse::<jiff::Timestamp>().map_err(|err| {
-        UpdatesVerifyError::InvalidFeedPayload(format!("Invalid expires_at timestamp: {err}"))
-    })?;
-    let lifetime = expires.as_second() - generated.as_second();
-    if lifetime <= 0 || lifetime > MAX_FEED_LIFETIME_SECS {
-        return Err(UpdatesVerifyError::InvalidFeedPayload(
-            "Feed validity window is invalid or exceeds 30 days.".into(),
-        ));
-    }
-    if now >= expires {
-        return Err(UpdatesVerifyError::StaleFeed);
-    }
-    if index.sequence < min_sequence {
-        return Err(UpdatesVerifyError::RollbackDetected);
-    }
-    validate_updates_index(&index, base_url)
-        .map_err(|err| UpdatesVerifyError::InvalidFeedPayload(err.to_string()))?;
-
-    Ok((index, sig.key_id))
+    Ok(sig.key_id)
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
