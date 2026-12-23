@@ -10,6 +10,13 @@ from release_gate import next_step, TARGETS, HELPERS, validate
 
 
 class Release(unittest.TestCase):
+    def test_notice_formatting(self):
+        from release_licenses import format_notices
+        raw = b"Title  \r\n\t  indented  text\t\n  \nCopyright \xc2\xa9 2026\r\n\r\n"
+        expected = b"Title\n\t  indented  text\n\nCopyright \xc2\xa9 2026\n"
+        self.assertEqual(format_notices(raw), expected)
+        self.assertEqual(format_notices(expected), expected)
+
     def test_non_git(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp)

@@ -119,6 +119,12 @@ def source(tag, out, cache):
     return dest
 
 
+def format_notices(data):
+    """Normalize the generated report only. Keep original vendor files byte-for-byte."""
+    lines = data.replace(b"\r\n", b"\n").split(b"\n")
+    return b"\n".join(line.rstrip(b" \t") for line in lines).rstrip(b"\n") + b"\n"
+
+
 def notices(rows, cache):
     texts = {}
     for key, _, _, licenses in rows:
@@ -129,7 +135,8 @@ def notices(rows, cache):
     for pattern in ("admin/public/assets/licenses/*", "icons/LICENSE*", "crates/*/src/builtin_themes/*/assets/fonts/FONT-LICENSES.txt"):
         for f in sorted((ROOT / "cms").glob(pattern)):
             texts.setdefault(f.read_bytes(), []).append(f.relative_to(ROOT).as_posix())
-    return selection_table()+b"\n".join(("\n".join(names)+"\n").encode()+body+b"\n" for body, names in texts.items())
+    report = selection_table()+b"\n".join(("\n".join(names)+"\n").encode()+body+b"\n" for body, names in texts.items())
+    return format_notices(report)
 
 
 def terms(root, preview=False):
