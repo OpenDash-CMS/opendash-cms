@@ -92,6 +92,26 @@ class Readiness(unittest.TestCase):
         self.assertEqual(pkg["version"], "2.0.0")
         self.assertEqual(pkg["known_version_digests"]["1.0.0"], old["packages"][0]["content_digest"])
 
+    def test_same_core_repairs_url_and_preserves_advisory(self):
+        index = self.build(self.source, "1.0.0")
+        index["core"].update(latest_version="0.6.0", security_advisory=True)
+        self.sign(index)
+        with self.assertRaisesRegex(ValueError, "downgrade"):
+            u.prepare(self.source, self.out, 1, release("0.5.0"))
+        u.prepare(self.source, self.out, 1, release())
+        core = json.loads((self.out / "updates-v1/index.json").read_bytes())["core"]
+        self.assertEqual(core["release_url"], release()["html_url"])
+        self.assertTrue(core["security_advisory"])
+
+    def test_archive_changed(self):
+        index = self.build(self.source, "1.0.0")
+        self.sign(index)
+        archive = self.source / index["packages"][0]["download_url"]
+        archive.write_bytes(archive.read_bytes() + b"unexpected")
+        with self.assertRaisesRegex(ValueError, "Size mismatch"):
+            u.prepare(self.source, self.out, 1, release())
+        self.assertFalse(self.out.exists())
+
     def test_history(self):
         pkg = dict(version="1.0.0", content_digest="a"*64)
         for history in ({"1.0.0": "b"*64}, {f"0.0.{n}": "b"*64 for n in range(32)}):

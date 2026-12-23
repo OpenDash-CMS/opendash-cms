@@ -125,6 +125,15 @@ python3 cms/scripts/build-updates-feed.py --check --output-dir candidate/updates
 
 Lệnh prepare chấp nhận nguồn đã hết hạn nếu xác minh được chữ ký, thời lượng hợp lệ và sequence đúng. Ứng viên tăng sequence một đơn vị và chưa có chữ ký. Không sao chép chữ ký cũ. Giữ nguyên ZIP cũ trừ khi bổ sung `--catalog delta/updates-v1` với index và ZIP **đã được duyệt riêng** theo mục 3. Delta là đầu vào tin cậy của người phát hành, không nhận thư mục tải tùy ý. Chỉ đưa vào delta gói mới hoặc bản nâng cấp stable có slug giữ nguyên. Kiểm tra min_cms_version và ghi chú từng gói, đặc biệt trước khi thay Starter. Trùng phiên bản, xung đột hoặc quá 32 digest sẽ dừng. Không tự ý xóa digest cũ.
 
+### Kiểm tra hai site cô lập
+
+Chạy từ checkout CMS với binary đã được kiểm chứng. Script dùng bản sao, chỉ đổi URL ZIP thành đường dẫn tương đối trên loopback, tạo khóa thử tạm và hủy cả hai site sau khi chạy. Chạy thêm E2E Chrome để thử cập nhật và rollback bằng package mẫu.
+
+```sh
+python3 cms/scripts/smoke_updates_candidate.py --binary "$BINARY" --candidate candidate/updates-v1
+OPENDASH_E2E_BINARY="$BINARY" python3 cms/scripts/e2e/admin/official_update_center_e2e.py
+```
+
 ### Checklist trước khi xin duyệt phát hành
 
 1. So sánh snapshot với ứng viên, kiểm tra Core, ngày, advisory và changelog. Khi đổi Core, công cụ đặt advisory mặc định false và để trống highlights. Người trực phải đối chiếu ghi chú GitHub và hoàn thiện hai trường này trước khi ký.

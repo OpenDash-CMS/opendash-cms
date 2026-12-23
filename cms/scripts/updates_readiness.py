@@ -27,6 +27,10 @@ process.exit(verify(null, data, key, Buffer.from(process.argv[2], 'base64')) ? 0
 
 
 def signed_index(root):
+    for name, limit in [("index.json", 2 * 1024**2), ("index.json.sig", 4096)]:
+        path = root / name
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > limit:
+            raise ValueError(f"Invalid metadata file: {name}")
     raw = (root / "index.json").read_bytes()
     signature = (root / "index.json.sig").read_bytes()
     if len(raw) > 2 * 1024**2 or len(signature) > 4096:
@@ -69,7 +73,7 @@ def published(release):
 
 
 def remember(package, history):
-    for version, digest in {**package.get("known_version_digests", {})}.items():
+    for version, digest in package.get("known_version_digests", {}).items():
         builder["validate_semver"](version)
         if not builder["SHA256_RE"].fullmatch(digest) or history.setdefault(version, digest) != digest:
             raise ValueError("Conflicting digest history")
@@ -87,6 +91,8 @@ def stage_packages(index, source, catalog, dest):
             raise ValueError("Source changed after signature check")
         for pkg in packages:
             key = (pkg["kind"], pkg["package_id"])
+            if root == catalog:
+                stable(pkg["version"])
             history = {}
             if key in entries:
                 old = entries[key][0]
@@ -140,11 +146,13 @@ def health(index, release, now):
 def prepare(source, output, sequence, release, catalog=None, hours=168):
     source = builder["resolve_v1_dir"](source).resolve()
     catalog = builder["resolve_v1_dir"](catalog).resolve() if catalog else None
+    if output.is_symlink():
+        raise ValueError("Staging directory cannot be a symlink")
     output = output.resolve()
     if output.exists() or any(output.is_relative_to(p) for p in (source, catalog) if p):
         raise ValueError("Choose a new staging directory outside input feeds")
     index = signed_index(source)
-    if index["sequence"] != sequence or not 1 <= hours <= 720:
+    if index["sequence"] != sequence or sequence >= 2**64 - 1 or not 1 <= hours <= 720:
         raise ValueError("Unexpected source sequence or invalid lifetime")
     version = published(release)
     if stable(version) < stable(index["core"]["latest_version"]):
@@ -153,6 +161,8 @@ def prepare(source, output, sequence, release, catalog=None, hours=168):
         index["core"] = dict(latest_version=version, released_at=release["published_at"],
                              release_url=release["html_url"], security_advisory=False,
                              changelog_highlights=[])
+    else:
+        index["core"]["release_url"] = release["html_url"]
     now = datetime.now(timezone.utc).replace(microsecond=0)
     lifetime(index, now)
     index.update(sequence=sequence + 1, generated_at=now.strftime("%Y-%m-%dT%H:%M:%SZ"),
