@@ -59,6 +59,10 @@ export interface UpdatesPolicyV1 {
 }
 
 export interface UpdatesStateView {
+  feed_protocol?: 'v1' | 'v2';
+  last_success_at?: string | null;
+  failure_since?: string | null;
+  prolonged_failure?: boolean;
   last_verified_sequence: number;
   last_checked_at: string | null;
   last_auto_run_at: string | null;
@@ -148,7 +152,7 @@ export async function getUpdatesStatus(
   refresh = false,
   signal?: AbortSignal,
 ): Promise<UpdatesStatusResponse> {
-  const url = refresh ? '/api/admin/updates?refresh=true' : '/api/admin/updates';
+  const url = refresh ? '/api/admin/updates?refresh=true&include_status=true' : '/api/admin/updates';
   const result = await requestJson<UpdatesStatusResponse>(url, {
     signal,
     defaultErrorMessage: __('Could not load official updates.'),

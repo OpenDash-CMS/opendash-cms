@@ -90,6 +90,9 @@ pub async fn build_updates_status(
 
     let paths = state.coordinator.paths();
     let feed_status = match &feed_snapshot {
+        _ if state.updates_service.is_safe_mode() || state.updates_service.is_disabled() => {
+            "unavailable"
+        }
         None => "unavailable",
         Some(s) if s.stale || degraded_error.is_some() || stored_state.last_error.is_some() => {
             "stale"
@@ -225,6 +228,14 @@ pub async fn build_updates_status(
         feed_status,
         policy,
         state: UpdatesStateView {
+            feed_protocol: protocol,
+            last_success_at: health.last_success_at,
+            prolonged_failure: health
+                .failure_since
+                .as_ref()
+                .and_then(|s| s.parse::<jiff::Timestamp>().ok())
+                .is_some_and(|t| jiff::Timestamp::now().as_second() - t.as_second() >= 48 * 3600),
+            failure_since: health.failure_since,
             last_verified_sequence: stored_state.last_verified_sequence,
             last_checked_at: stored_state.last_checked_at,
             last_auto_run_at: stored_state.last_auto_run_at,

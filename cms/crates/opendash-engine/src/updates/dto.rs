@@ -72,6 +72,10 @@ pub struct PackageUpdateItemDto {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct UpdatesStateView {
+    pub feed_protocol: opendash_core::updates::FeedVersion,
+    pub last_success_at: Option<String>,
+    pub failure_since: Option<String>,
+    pub prolonged_failure: bool,
     pub last_verified_sequence: u64,
     pub last_checked_at: Option<String>,
     pub last_auto_run_at: Option<String>,

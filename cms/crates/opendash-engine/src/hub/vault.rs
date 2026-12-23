@@ -12,8 +12,8 @@ use opendash_core::{
         HubVaultGcReport, valid_hub_generation_id, valid_sha256_lower,
     },
     updates::{
-        MAX_PLUGIN_UPDATE_ZIP_BYTES, MAX_THEME_UPDATE_ZIP_BYTES, OfficialPackageKind, SemverVersion,
-        UpdatesIndexV1,
+        MAX_PLUGIN_UPDATE_ZIP_BYTES, MAX_THEME_UPDATE_ZIP_BYTES, OfficialPackageKind,
+        SemverVersion, UpdatesIndexV1,
     },
 };
 use serde_json::json;
