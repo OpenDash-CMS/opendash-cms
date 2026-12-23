@@ -1,94 +1,46 @@
-# OpenDash
+# OpenDash CMS
 
-CMS cho blog và website giới thiệu, dành cho người dùng quen WordPress. Rust, SQLite, một file thực thi cho mỗi bản cài và hệ theme/plugin riêng.
+[Tiếng Việt](README.vi.md) · [Live demo](https://playground.opendashcms.com/) · [Download](https://github.com/OpenDash-CMS/opendash-cms/releases/latest) · [Documentation](https://opendashcms.com/docs) · [Source](https://github.com/OpenDash-CMS/opendash-cms)
 
-**Hiện trạng:** Hệ thống đã triển khai xuyên suốt các cột mốc nền tảng và các đặc tả EGM (đóng gói trong migration nền V1 [`0001_v1_baseline.sql`](cms/migrations/0001_v1_baseline.sql)): Auth/RBAC (`Admin`/`Editor`), Posts/Pages (`draft`/`published`, TinyMCE + mixed-body adapter, Revisions & Autosave), CPT & Field Groups có cấu hình `publication` (`immediate` | `draft_publish`), Custom Taxonomy (kèm term meta & ảnh đại diện term), Media Library (ảnh WebP responsive, MP4 video, thay thế tại chỗ & lifecycle/reconcile, lưu theo lịch `uploads/YYYY/MM/`), **OpenDash Studio** (Customizer Mode 1 + Entry/Pattern UX Builder Mode 2, **Unified Recursive AST V1 (`BuilderDocument`)**, Declarative `block.json`, private Pattern CPT & Pattern Library), **Theme Format V1** (built-in `opendash-starter`, thư mục trực tiếp `themes/<slug>/` sửa sống + Admin Code Editor, Tailwind-first public frontend, template helpers, trusted inline JS/SVG & asset enqueue, CLI `check theme`), **Plugin Platform** (`plugins/<slug>/` hoặc ZIP, Wasm `Wasmi =2.0.0` `manifest_schema: 4` + JS `Boa =0.22.0` trong `--plugin-worker`, Cron, Dashboard Widgets, `SecretStore`, CLI `check plugin`), WordPress-style Permalinks, Admin UI & API i18n (`en`/`vi`), Đa ngôn ngữ nội dung & Theme L10n, Menus, Tìm kiếm FTS5, SEO Authoring & Sitemap Index quy mô lớn, Contact Form + Email đa nhà cung cấp (SMTP/HTTP) & đồng bộ Google Sheets, API v1 + MCP Server v2 (`OAuth 2.1 / DCR` & scoped tokens), Cloud Template Library (`/cloud-library/v1/*`), Bảo mật tài khoản (`2FA` TOTP & thu hồi phiên), Trung tâm Cập nhật Chính thức (`Ed25519`), Thương mại điện tử tích hợp (Toggleable Commerce Core), và Encrypted Backup/Restore.
+Build a blog, company website or online store on your own computer or server. OpenDash brings the visual editor, website server and admin dashboard together in one Rust executable. SQLite stores your content on your machine. You can start locally without an OpenDash account.
 
-Quá trình thiết kế và kiểm chứng tuân theo quy trình **EGM (Elephant-Goldfish Model)** trong [`AGENTS.md`](AGENTS.md) và [`docs/designs/SITEMAP.md`](docs/designs/SITEMAP.md).
+- Write posts, preview drafts, recover revisions and publish in multiple languages.
+- Design pages in Studio, install themes and extend the site with plugins.
+- Turn on commerce when you need products, orders and inventory.
+- Configure guest page caching and image loading, then inspect what visitors receive.
 
-## Phát triển theme qua MCP và REST
+![The Vietnamese admin dashboard showing page cache settings](docs/verification/performance-media/vi-cache-1440.png)
 
-[Xem hướng dẫn cài đặt và cập nhật Theme Development Kit](https://github.com/OpenDash-CMS/opendash-skills). Bộ 7 skill hỗ trợ dựng, kiểm tra và bàn giao theme từ xa. Bản 1.4.0 đang chờ phát hành.
+## Run your first site
 
-## Cấu trúc thư mục
+1. Get the archive for your computer and **SHA256SUMS.txt** from the [same release](https://github.com/OpenDash-CMS/opendash-cms/releases/latest). Use Linux musl or macOS for x86_64 or arm64, or Windows x86_64.
+2. Check the archive before opening it. Replace FILE with the archive name. Run `sha256sum FILE` on Linux, `shasum -a 256 FILE` on macOS or `Get-FileHash FILE -Algorithm SHA256` in PowerShell. Stop if the hash differs from its line in SHA256SUMS.txt.
+3. Extract into a writable directory, open a terminal there and run the commands below. On Windows use `.\opendash.exe` in place of `./opendash`.
 
-| Thư mục | Nội dung |
-|---|---|
-| [`cms/`](cms/README.md) | Mã nguồn và công cụ phát triển: `crates/` (`opendash-core`, `opendash-embedded-assets`, `opendash-migrations`, `opendash-template-sec`, `opendash-engine`, `opendash-server`, `opendash-plugin-sdk`), `admin/`, `packages/`, `sdk/`, `examples/`, `l10n/`, `migrations/` (`0001_v1_baseline.sql`), `fixtures/`, `deploy/`, `scripts/`; chứa `Cargo.toml` và `Cargo.lock` |
-| [`docs/`](docs/README.md) | Tài liệu sản phẩm, kiến trúc, contracts, thiết kế EGM (`designs/`), quyết định (`decisions/`), bằng chứng (`verification/`) và lưu trữ lịch sử (`archive/`) |
-| [`themes/`](themes/README.md) | Theme đã cài của website |
-| [`plugins/`](plugins/README.md) | Plugin đã cài của website |
-| [`uploads/`](uploads/README.md) | Ảnh/video và media người dùng tải lên (không commit vào Git) |
-| [`database/`](database/README.md) | SQLite `opendash.sqlite`, WAL/SHM và `secrets/` (không commit vào Git) |
-| [`.agents/`](.agents/README.md) | Skill ngữ cảnh `opendash-elephant` cho quy trình EGM và hồ sơ lịch sử |
+~~~sh
+./opendash init ./my-site
+./opendash serve --site ./my-site --open
+~~~
 
-## Bắt đầu ở đâu
+Open [local admin](http://127.0.0.1:18766/admin/), create the first administrator, publish a page and visit [your site](http://127.0.0.1:18766/). Stop with Ctrl+C. Repeat only the serve command to use the same data. Keep the whole my-site folder separate from the executable when upgrading.
 
-1. Đọc [quy trình làm việc EGM](AGENTS.md) và [mục lục tài liệu](docs/README.md).
-2. Đọc [yêu cầu sản phẩm](docs/product/PRODUCT_REQUIREMENTS.md), [Tech Stack](docs/architecture/TECH_STACK.md) và [Kiến trúc CMS](docs/architecture/CMS_ARCHITECTURE.md).
-3. Tra cứu hợp đồng lõi tại [`CORE_FOUNDATION.md`](docs/contracts/CORE_FOUNDATION.md), [`PLUGIN_ABI.md`](docs/contracts/PLUGIN_ABI.md), [`M8_WRITER_INVENTORY.md`](docs/contracts/M8_WRITER_INVENTORY.md) và danh mục thiết kế tại [`docs/designs/SITEMAP.md`](docs/designs/SITEMAP.md).
+Prefer Docker? Download [compose.local.yml](https://github.com/OpenDash-CMS/opendash-cms/releases/latest/download/compose.local.yml) and run `docker compose -f compose.local.yml up -d`. Open [localhost](http://localhost:18766/admin/). For public hosting, configure HTTPS and verify an encrypted backup before upgrades. See [deployment and rollback](cms/deploy/QUICKSTART.md). Hosting and optional external services may cost money.
 
-## Chạy OpenDash Dev (Windows và macOS)
+## Build and extend
 
-Mặc định `python dev.py` build và chạy bản debug (`cms/target/debug/opendash`, `.exe` trên Windows) trực tiếp trên **thư mục gốc repository** (`database/`, `themes/`, `plugins/`, `uploads/` — đều đã được `.gitignore`), tự khởi tạo một site trống cài sẵn cả 2 theme chính thức (`opendash-starter` `v3.0.0` active mặc định và `opendash-storefront` `v1.1.0` sẵn sàng kích hoạt, không có dữ liệu mẫu) tại cổng `18767`:
+For a clean checkout install Git, a native C/C++ toolchain, Rust via rustup and Node.js 22.16.0 with npm. From the repository root run the following commands.
 
-```sh
-python dev.py --port 18767
-# Hoặc chạy một thư mục site riêng (dùng chung binary debug):
-python dev.py --site-root /duong/dan/site-rieng --port 18767
-```
+~~~sh
+npm --prefix cms/admin ci
+npm --prefix cms/admin run build
+cd cms
+cargo build --locked --release -p opendash-server --bin opendash
+~~~
 
-Yêu cầu Python 3.10+ có Tkinter (hoặc `--headless`), Node.js 22+ và Rust/Cargo trong `PATH`. `--site-root` không tự nhập demo; `--no-demo` được giữ lại để tương thích ngược; `--no-watch` tắt auto-rebuild. Không chạy launcher phát triển chiếm cổng demo live `18766`. Hai theme mặc định `opendash-starter` (`v3.0.0`, active) và `opendash-storefront` (`v1.1.0`, inactive) được nhúng trực tiếp trong binary (xem nguồn tại [`cms/crates/opendash-server/src/builtin_themes/`](cms/crates/opendash-server/src/builtin_themes/)).
+The executable is in cms/target/release. Use the matching tag for older versions. For releases that include SOURCE.md, follow its commit, archive and checksum. [Developer guide](cms/README.md) · [Theme development](https://github.com/OpenDash-CMS/opendash-skills) · [Plugin SDK](cms/crates/opendash-plugin-sdk/README.md) · [Roadmap](docs/ROADMAP.md)
 
-**Demo live theo `main`:** xem [runbook và kết quả kiểm tra](docs/operations/live-main-demo.md). Đây là service riêng trên máy Mac, tách khỏi feature worktree; **Owner tự cập nhật server demo**. Agent chỉ ghi nhận thông tin vận hành, không quản lý việc cập nhật live-main.
+## Community and license
 
-## Build Release trên Windows & Linux
+[Contribute](CONTRIBUTING.md) · [Community rules](CODE_OF_CONDUCT.md) · [Report a vulnerability privately](SECURITY.md) · [License review](docs/operations/licensing/README.md)
 
-**Windows:**
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File cms/scripts/build.ps1 -Release
-.\cms\target\release\opendash.exe
-```
-
-**Linux (`x86_64-unknown-linux-musl`):**
-```sh
-bash cms/scripts/build-release-linux.sh
-```
-
-Binary bind loopback mặc định tại cổng `18766`, tự chạy migration V1 baseline [`0001_v1_baseline.sql`](cms/migrations/0001_v1_baseline.sql) khi khởi động. Khởi tạo site mới bằng `opendash init ./my-site && opendash serve --site ./my-site --open`. Xem hướng dẫn tự vận hành (Linux VPS 1 lệnh, Docker Compose, Windows/macOS CLI, nâng cấp & rollback) tại [`docs/operations/self-hosting.md`](docs/operations/self-hosting.md) và [`cms/deploy/QUICKSTART.md`](cms/deploy/QUICKSTART.md).
-
-## Kiểm chứng tại workspace
-
-```powershell
-python cms/scripts/check-standards.py
-python cms/scripts/check-standards.py --self-test
-python cms/scripts/check-plans.py
-python cms/scripts/check-plans.py --self-test
-python .agents/scripts/check-agent-artifacts.py
-cargo fmt --manifest-path cms/Cargo.toml --all --check
-python cms/scripts/run-tests.py --changed
-# Hoặc chỉ định nhóm (--group theme,builder) · trước release chạy:
-# python cms/scripts/run-tests.py --group all --release
-git diff --check
-```
-
-## CodeGraph (Tra cứu mã nguồn & tài liệu)
-
-OpenDash chuẩn hóa trên **CodeGraph CLI + MCP (`codegraph` v1.6+)** xuyên suốt macOS, Linux và Windows (tương thích công cụ MCP `codegraph_explore` trong Antigravity IDE; chỉ mục `.codegraph/` lưu cục bộ và đã được bỏ qua trong `.gitignore`; `@astudioplus/codegraph-mcp` cũ đã ngừng dùng mặc định, chỉ giữ fallback khi đặt `CODEGRAPH_ENGINE_PATH`):
-
-```bash
-# Khởi tạo chỉ mục lần đầu (hoặc đồng bộ tăng dần sau khi merge/đổi code):
-codegraph init -y
-codegraph sync
-# Hoặc dùng script wrapper kiểm tra tài liệu chuẩn + tự động init/sync:
-node cms/scripts/codegraph-index-docs.mjs
-```
-
-Tra cứu qua MCP `codegraph_explore`, CLI `codegraph explore <query>`, hoặc wrapper không phụ thuộc hệ điều hành:
-```bash
-node cms/scripts/codegraph-query.mjs status
-node cms/scripts/codegraph-query.mjs explore "customer session"
-node cms/scripts/codegraph-query.mjs symbol HookDispatcher
-node cms/scripts/codegraph-query.mjs callers dispatch
-node cms/scripts/codegraph-query.mjs docs "plugin ABI"
-```
+The source is publicly readable. The project is preparing GPL version 2 or later for original Core code and GPL version 3 for the combined executable. This proposal does not grant redistribution rights. Check the terms supplied with your version. The plugin SDK declares MIT OR Apache-2.0. Independent extensions, fonts and other third-party materials have separate terms. You retain control of your site data.
