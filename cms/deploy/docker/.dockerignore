@@ -4,3 +4,11 @@
 !dist/linux-arm64
 !dist/linux-amd64/opendash
 !dist/linux-arm64/opendash
+!dist/linux-amd64/LICENSE
+!dist/linux-amd64/NOTICE
+!dist/linux-amd64/THIRD_PARTY_NOTICES.txt
+!dist/linux-amd64/SOURCE.md
+!dist/linux-arm64/LICENSE
+!dist/linux-arm64/NOTICE
+!dist/linux-arm64/THIRD_PARTY_NOTICES.txt
+!dist/linux-arm64/SOURCE.md

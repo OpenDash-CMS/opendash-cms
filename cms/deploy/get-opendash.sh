@@ -196,6 +196,12 @@ BUNDLE_DIR="$EXTRACT_DIR/$STEM"
 if [ "$CLI_ONLY" = "true" ] || { [ "$OS" = "Linux" ] && [ "$HAS_VPS_FLAG" != "true" ] && [ "$(id -u)" -ne 0 ] && ! command -v sudo >/dev/null 2>&1; }; then
   BIN_DIR="${HOME}/.local/bin"
   mkdir -p "$BIN_DIR"
+  if [ -f "$BUNDLE_DIR/SOURCE.md" ]; then
+    docdir="$HOME/.local/share/doc/opendash/$TAG"
+    mkdir -p "$docdir"
+    for doc in LICENSE NOTICE THIRD_PARTY_NOTICES.txt SOURCE.md; do cp "$BUNDLE_DIR/$doc" "$docdir/$doc"; done
+    echo "Source and licenses: $docdir/SOURCE.md"
+  fi
   cp "$BUNDLE_DIR/opendash" "$BIN_DIR/opendash.tmp.$$"
   chmod 0755 "$BIN_DIR/opendash.tmp.$$"
   mv -f "$BIN_DIR/opendash.tmp.$$" "$BIN_DIR/opendash"

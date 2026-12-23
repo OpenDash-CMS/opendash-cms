@@ -1,0 +1,18 @@
+name: Bug report / Báo lỗi
+description: Report a reproducible problem using test data.
+body:
+  - type: markdown
+    attributes:
+      value: "For security issues use [private disclosure](https://opendashcms.com/contact-us). Never include secrets or personal data."
+  - type: input
+    id: environment
+    attributes:
+      label: OpenDash version and operating system / Phiên bản và hệ điều hành
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps, expected and actual results / Các bước, mong đợi và thực tế
+    validations:
+      required: true

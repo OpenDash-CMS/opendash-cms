@@ -1,5 +1,7 @@
 # OpenDash CMS Blueprint (`cms/`)
 
+Start with [installation and the clean source build](../README.md). Use the [engineering index](../docs/README.md) for internal design records.
+
 ## System Overview
 
 `cms/` contains the development source code, database migrations, plugin SDKs, reference examples, deployment templates, and verification tooling for OpenDash CMS — a single-binary Rust (`1.99.1`) + SQLite CMS built with Axum, MiniJinja, Wasmi (`=2.0.0`), and an embedded React 18 + TypeScript + Tailwind CSS Admin UI (`rust-embed`). Technical architecture, contracts, and EGM Design Specs live at [`../docs/README.md`](../docs/README.md); workspace run instructions live at [`../README.md`](../README.md).
@@ -60,7 +62,7 @@
 
 ## System Verification
 
-- Run: `python cms/scripts/check-standards.py && python cms/scripts/check-plans.py && python .agents/scripts/check-agent-artifacts.py`
+- Run: `python3 cms/scripts/check-tier1-fast.py`
 - Run: `node cms/scripts/check-i18n.mjs --strict && npm --prefix cms/admin run typecheck && npm --prefix cms/admin run build`
 - Run: `cargo fmt --manifest-path cms/Cargo.toml --all --check && python cms/scripts/run-tests.py --changed` (pre-release full suite: `python cms/scripts/run-tests.py --group all --release`)
 - E2E browser suites live under [`cms/scripts/e2e/`](scripts/e2e/README.md) (`python3 cms/scripts/run-e2e.py --list`).
