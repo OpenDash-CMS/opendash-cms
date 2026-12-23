@@ -60,3 +60,24 @@ class Release(unittest.TestCase):
             for bad in (lines+lines[:1], lines[1:], lines[:-1]+["0  fake\n"]):
                 sums.write_text("".join(bad))
                 self.assertRaises(ValueError,validate,folder,tag)
+
+    def test_bundle_coverage(self):
+        from release_licenses import FILES, verify_checksums
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            for name in (*FILES, "opendash.exe"):
+                (folder/name).write_bytes(name.encode())
+            manifest = dict(target="x86_64-pc-windows-msvc", source_sha="commit",
+                            binary_sha256=digest(folder/"opendash.exe"))
+            (folder/"release-manifest.json").write_text(json.dumps(manifest))
+            lines = [digest(p)+"  "+p.name+"\n" for p in folder.iterdir()]
+            sums = folder/"checksums.txt"
+            sums.write_text("".join(lines))
+            verify_checksums(folder, "commit")
+            self.assertRaises(ValueError, verify_checksums, folder, "another")
+            for bad in (lines+lines[:1], lines[1:]):
+                sums.write_text("".join(bad))
+                self.assertRaises(ValueError, verify_checksums, folder, "commit")
+            sums.write_text("".join(lines))
+            (folder/"NOTICE").write_bytes(b"changed")
+            self.assertRaises(ValueError, verify_checksums, folder, "commit")

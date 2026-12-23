@@ -170,6 +170,9 @@ def package_bundle(
         ]
         (stage_dir / "checksums.txt").write_text("\n".join(checksum_lines) + "\n", encoding="utf-8")
         assert_clean_tree(stage_dir)
+        if root == ROOT and os.getenv("OPENDASH_SOURCE_ARCHIVE"):
+            from release_licenses import revision, verify_checksums
+            verify_checksums(stage_dir, revision())
         if is_windows:
             archive_path = out_dir / f"{stem}.zip"
             with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:

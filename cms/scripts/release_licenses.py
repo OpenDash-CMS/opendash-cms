@@ -147,6 +147,25 @@ def documents(src, cache, preview=False):
     return files
 
 
+def verify_checksums(folder, commit):
+    checks = folder/"checksums.txt"
+    entries = {}
+    for path in folder.rglob("*"):
+        require(not path.is_symlink(), "unexpected symlink")
+        if path.is_file() and path != checks:
+            entries[path.relative_to(folder).as_posix()] = digest(path)
+    recorded = {}
+    for line in checks.read_text(encoding="utf8").splitlines():
+        checksum, name = line.split("  ", 1)
+        require(name not in recorded, "duplicate checksum")
+        recorded[name] = checksum
+    require(recorded == entries and set(FILES) <= entries.keys(), "bundle checksum mismatch")
+    manifest = read(folder/"release-manifest.json")
+    binary = "opendash.exe" if "windows" in manifest["target"] else "opendash"
+    require(manifest["source_sha"] == commit and binary in entries and
+            entries[binary] == manifest["binary_sha256"], "manifest drift")
+
+
 def stage(src, folder, cache, check=False, preview=False):
     for name, data in documents(src, cache, preview).items():
         f = folder/name
@@ -156,6 +175,8 @@ def stage(src, folder, cache, check=False, preview=False):
         else:
             f.write_bytes(data)
             f.chmod(0o644)
+    if check:
+        verify_checksums(folder, revision())
 
 
 def stage_env(folder):
@@ -164,7 +185,7 @@ def stage_env(folder):
               preview=os.environ.get("OPENDASH_LOCAL_PREVIEW") == "1")
 
 
-if __name__ == "__main__":
+def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="command", required=True)
     create = sub.add_parser("source")
@@ -181,3 +202,12 @@ if __name__ == "__main__":
         print(digest(source(args.tag, args.out, cache)))
     else:
         stage(args.source, args.bundle, cache, args.command == "verify", args.preview)
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, KeyError, TypeError) as error:
+        sys.exit(str(error))
+    except (OSError, tarfile.TarError, subprocess.CalledProcessError) as error:
+        print(error, file=sys.stderr)
+        sys.exit(2)
