@@ -12,8 +12,8 @@ use opendash_core::{
         HubVaultGcReport, valid_hub_generation_id, valid_sha256_lower,
     },
     updates::{
-        MAX_PLUGIN_UPDATE_ZIP_BYTES, MAX_THEME_UPDATE_ZIP_BYTES, OfficialPackageKind,
-        SemverVersion, UpdatesIndexV1,
+        MAX_PLUGIN_UPDATE_ZIP_BYTES, MAX_THEME_UPDATE_ZIP_BYTES, OfficialPackageKind, SemverVersion,
+        UpdatesIndexV1,
     },
 };
 use serde_json::json;
@@ -451,29 +451,19 @@ pub async fn gc_unreferenced_vault_zips(
     let _lease = state.coordinator.admit_mutation()?;
     let _hub_guard = state.coordinator.lock_hub().await;
 
+    super::reconcile_v2::reconcile(state).await?;
+    let v2root = super::reconcile_v2::root(state);
+    let journal = crate::storage::hub::updates_v2::load(&state.db).await?;
+    super::reconcile_v2::live(&v2root, &journal, &super::reconcile_v2::base(state)?)?;
+    let url = super::updates_feed::updates_base_url(&state.runtime_config)?;
     let mut keep_refs = crate::storage::hub::load_referenced_vault_sha256s(&state.db).await?;
     let site_root = state.coordinator.paths().site_root().to_path_buf();
 
     let report = tokio::task::spawn_blocking(move || {
         let updates_dir = updates_feed_base_dir(&site_root);
-        for pointer_file in [HUB_CURRENT_POINTER_FILE, HUB_PREV_POINTER_FILE] {
-            if let Some(gen_id) = read_pointer_file(&updates_dir, pointer_file) {
-                let idx_path = updates_dir
-                    .join(HUB_RELEASES_DIR)
-                    .join(gen_id)
-                    .join("index.json");
-                if let Ok(bytes) = fs::read(idx_path)
-                    && let Ok(idx) = serde_json::from_slice::<UpdatesIndexV1>(&bytes)
-                {
-                    for pkg in idx.packages {
-                        if valid_sha256_lower(&pkg.zip_sha256) {
-                            keep_refs.insert((pkg.kind, pkg.zip_sha256));
-                        }
-                    }
-                }
-            }
+        for p in super::reconcile_v2::retained(&site_root, &url)? {
+            keep_refs.insert((p.kind, p.zip_sha256));
         }
-
         let mut report = HubVaultGcReport {
             removed_vault_zips: 0,
             removed_feed_generations: 0,
@@ -532,10 +522,11 @@ pub async fn gc_unreferenced_vault_zips(
 
         gc_feed_old_generations(&cloud_feed_base_dir(&site_root), &mut report);
         gc_feed_old_generations(&updates_dir, &mut report);
-        report
+        gc_feed_old_generations(&v2root, &mut report);
+        Ok::<_, ApiError>(report)
     })
     .await
-    .map_err(|_| ApiError::internal("Vault GC task failed."))?;
+    .map_err(|_| ApiError::internal("Vault GC task failed."))??;
 
     let _ = crate::storage::hub::record_hub_activity(
         &state.db,

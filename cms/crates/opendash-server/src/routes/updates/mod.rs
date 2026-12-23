@@ -21,6 +21,7 @@ const MAX_UPDATES_ACTION_JSON_BYTES: usize = 16 * 1024;
 
 pub fn router() -> Router<AppState> {
     Router::new()
+        .route("/updates/v2/{*rel_path}", get(public_feed::serve_v2))
         .route(
             "/updates/v1/{*rel_path}",
             get(crate::routes::updates::public_feed::serve_updates_feed_file),

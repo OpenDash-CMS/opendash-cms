@@ -77,6 +77,16 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
         locations.insert(m.id.clone(), location);
     }
     let plugins = crate::storage::package_installations::list(&db, "plugin").await?;
+    if paths.site_root().join("updates/v2").exists() {
+        let j = crate::storage::hub::updates_v2::load(&db).await?;
+        let dir = paths.site_root().join("updates/v2");
+        if j.pending.is_some()
+            || j.committed.map(|h| format!("seq-{}", h.sequence))
+                != crate::hub::read_pointer_file(&dir, "CURRENT")
+        {
+            return Err(ApiError::conflict("Reconcile V2 publisher before backup"));
+        }
+    }
     db.close().await;
 
     let mut planned: Vec<PlannedCopy> = Vec::new();

@@ -6,6 +6,8 @@ pub mod cloud_feed;
 pub mod cloud_import;
 pub mod github_fetch;
 pub mod github_sync;
+pub mod publish_v2;
+pub mod reconcile_v2;
 pub mod updates_feed;
 pub mod updates_rollback;
 pub mod vault;

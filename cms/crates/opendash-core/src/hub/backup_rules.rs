@@ -85,8 +85,8 @@ pub fn validate_published_feed_key(key: &str) -> Result<(), &'static str> {
     match segs.as_slice() {
         ["cloud-library", "v1", HUB_CURRENT_POINTER_FILE]
         | ["cloud-library", "v1", HUB_PREV_POINTER_FILE]
-        | ["updates", "v1", HUB_CURRENT_POINTER_FILE]
-        | ["updates", "v1", HUB_PREV_POINTER_FILE] => Ok(()),
+        | ["updates", "v1" | "v2", HUB_CURRENT_POINTER_FILE]
+        | ["updates", "v1" | "v2", HUB_PREV_POINTER_FILE] => Ok(()),
         ["cloud-library", "v1", HUB_RELEASES_DIR, gen_id, rest @ ..] => {
             if !valid_hub_generation_id(gen_id) {
                 return Err("Generation ID trong cloud-library/v1/releases không hợp lệ.");
@@ -94,14 +94,14 @@ pub fn validate_published_feed_key(key: &str) -> Result<(), &'static str> {
             validate_cloud_rel_segments(rest)
         }
         ["cloud-library", "v1", rest @ ..] => validate_cloud_rel_segments(rest),
-        ["updates", "v1", HUB_RELEASES_DIR, gen_id, rest @ ..] => {
+        ["updates", "v1" | "v2", HUB_RELEASES_DIR, gen_id, rest @ ..] => {
             if !valid_hub_generation_id(gen_id) {
-                return Err("Generation ID trong updates/v1/releases không hợp lệ.");
+                return Err("Generation ID trong updates/v1 hoặc v2/releases không hợp lệ.");
             }
             validate_updates_rel_segments(rest)
         }
         ["updates", "v1", rest @ ..] => validate_updates_rel_segments(rest),
-        _ => Err("PublishedFeedFile chỉ hỗ trợ cloud-library/v1/* hoặc updates/v1/*."),
+        _ => Err("PublishedFeedFile chỉ hỗ trợ cloud-library/v1/* hoặc updates/v1 hoặc v2/*."),
     }
 }
 

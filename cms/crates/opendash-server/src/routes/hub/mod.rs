@@ -5,6 +5,7 @@ pub mod packages;
 pub mod status;
 pub mod templates;
 pub mod updates;
+pub mod updates_v2;
 pub mod webhook;
 
 use axum::{
@@ -27,6 +28,15 @@ pub const MAX_HUB_PACKAGE_UPLOAD_BYTES: usize = 68 * 1024 * 1024;
 
 pub fn router() -> Router<AppState> {
     Router::new()
+        .route(
+            "/api/admin/hub/updates/v2/prepare",
+            post(updates_v2::prepare).layer(DefaultBodyLimit::max(4 * 1024 * 1024)),
+        )
+        .route(
+            "/api/admin/hub/updates/v2/publish",
+            post(updates_v2::publish).layer(DefaultBodyLimit::max(20 * 1024 * 1024)),
+        )
+        .route("/api/admin/hub/updates/v2/status", get(updates_v2::status))
         .route(
             "/api/admin/hub/status",
             get(crate::routes::hub::status::hub_status),

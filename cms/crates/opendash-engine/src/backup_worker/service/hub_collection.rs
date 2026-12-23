@@ -195,6 +195,7 @@ pub(super) fn collect_hub_files_for_snapshot(
     planned: &mut Vec<PlannedCopy>,
 ) -> ApiResult<()> {
     collect_vault_packages(paths, planned)?;
+    collect_published_feed(&paths.site_root().join("updates/v2"), "updates/v2", planned)?;
     collect_published_feed(
         &paths.site_root().join("cloud-library").join("v1"),
         "cloud-library/v1",

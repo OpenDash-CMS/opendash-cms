@@ -244,3 +244,5 @@ The [migration CLI](../operations/v1-database-migrator.md) owns private plan, sc
 ### Official Updates V2
 
 Client refresh verifies the feed outside the writer lease. Under admission and the feed cache write lock, storage/updates/feed_health.rs commits the V2 anchor or the V1 health sidecar with its corresponding state under BEGIN IMMEDIATE. A failed write invalidates the in-memory snapshot. Apply holds the package write gate and a feed read guard through the final policy and revision check, journal publication and SQLite commit. No network requests run in the transaction.
+
+Hub V2 prepare and publish require Admin, CSRF and admission before acquiring the Hub mutex. A pending journal reserves a sequence before a durable directory rename. Recovery revalidates the signed bytes and staged archives, syncs pointers, and commits a unique audit receipt and head in the same main-database transaction. Startup retries pending work. GC stops on unresolved pointers. Snapshot workers reject pending publications.
