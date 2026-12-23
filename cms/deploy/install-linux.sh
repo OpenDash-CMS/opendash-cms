@@ -431,6 +431,12 @@ if [[ "$ALLOW_UPGRADE" == "true" && "$CONFIRM_BACKUP" != "true" ]]; then
 fi
 
 install -d -m 0755 /usr/local/lib/opendash "$TARGET_DIR"
+if [[ -f "$BUNDLE_DIR/SOURCE.md" ]]; then
+  for doc in LICENSE NOTICE THIRD_PARTY_NOTICES.txt SOURCE.md; do
+    install -m 0644 "$BUNDLE_DIR/$doc" "$TARGET_DIR/$doc"
+  done
+  echo "Source and licenses: $TARGET_DIR/SOURCE.md"
+fi
 install -m 0755 "$BUNDLE_DIR/opendash" "$TARGET_DIR/opendash"
 [[ -f "$BUNDLE_DIR/release-manifest.json" ]] && install -m 0644 "$BUNDLE_DIR/release-manifest.json" "$TARGET_DIR/release-manifest.json"
 if [[ -d "$BUNDLE_DIR/deploy" ]]; then

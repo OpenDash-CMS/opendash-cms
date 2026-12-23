@@ -105,6 +105,14 @@ try {
     }
 
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
+    if (Test-Path -LiteralPath (Join-Path $BundleRoot "SOURCE.md")) {
+        $Docs = Join-Path $InstallDir "docs/$Tag"
+        New-Item -ItemType Directory -Path $Docs -Force | Out-Null
+        foreach ($Doc in @("LICENSE","NOTICE","THIRD_PARTY_NOTICES.txt","SOURCE.md")) {
+            Copy-Item -LiteralPath (Join-Path $BundleRoot $Doc) -Destination $Docs -Force -ErrorAction Stop
+        }
+        Write-Host "Source and licenses: $Docs/SOURCE.md"
+    }
     $DestExe = Join-Path $InstallDir "opendash.exe"
     try {
         Copy-Item -LiteralPath $SrcExe -Destination $DestExe -Force

@@ -1,24 +1,11 @@
-## Nhiệm vụ và danh tính
+## What changed and why? / Thay đổi và lý do
 
-- Design Spec: `docs/designs/<feature>.md` (nếu có)
-- Agent thực hiện: `atlas | aster | nova | orion`
-- Branch / head SHA:
+## How did you test it? / Cách kiểm tra
 
-## Thay đổi và phạm vi
+Include the environment, checks run, limitations and screenshots for visual changes.
 
-- Đã hoàn thành:
-- Ngoài phạm vi:
+## Source and permissions / Nguồn và quyền đóng góp
 
-## Kiểm chứng Tầng 1
+- [ ] I have the right to contribute this work and have identified any third-party material.
 
-- Môi trường (OS / Rust / Node):
-- `python3 cms/scripts/check-tier1-fast.py`:
-- `npm --prefix cms/admin run typecheck` / `build` (nếu sửa Admin):
-- `python3 cms/scripts/run-tests.py --changed`:
-- Chrome Playwright E2E (nếu có):
-- Giới hạn / `NOT RUN`:
-
-## Review & Merge
-
-- `Reviewed head SHA`:
-- Xác nhận CI (`cms-ci`, `governance`) & Owner duyệt Bước 7 trước khi merge.
+For vulnerabilities use the [private reporting process](https://github.com/OpenDash-CMS/opendash-cms/blob/main/SECURITY.md).

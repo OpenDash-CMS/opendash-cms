@@ -94,13 +94,8 @@ def _tool_version(cmd: list[str], fallback: str) -> str:
 
 
 def _build_manifest(root: Path, binary_path: Path, target: str, allow_untracked: bool) -> dict:
-    git_proc = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
-    if git_proc.returncode == 0 and git_proc.stdout.strip():
-        source_sha = git_proc.stdout.strip()
-    elif allow_untracked:
-        source_sha = "self-test-sha"
-    else:
-        raise RuntimeError(f"Failed to read git HEAD in {root}: {git_proc.stderr.strip()}")
+    from release_licenses import revision
+    source_sha = "self-test-sha" if allow_untracked and not (root/".git").exists() and not (root/"SOURCE-REVISION.json").exists() else revision(root)
     admin_dist = root / "cms" / "admin" / "dist"
     if not admin_dist.is_dir():
         raise FileNotFoundError(f"Missing built admin assets at {admin_dist}")
@@ -164,13 +159,20 @@ def package_bundle(
             (stage_dir / "release-manifest.json").write_text(
                 json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
             )
-            checksum_lines = [
-                f"{sha256_file(p)}  {p.relative_to(stage_dir).as_posix()}"
-                for p in sorted(x for x in stage_dir.rglob("*") if x.is_file() and x.name != "checksums.txt")
-            ]
-            (stage_dir / "checksums.txt").write_text("\n".join(checksum_lines) + "\n", encoding="utf-8")
-
+        if root == ROOT and os.getenv("OPENDASH_SOURCE_ARCHIVE"):
+            from release_licenses import stage_env
+            if tag != os.environ["OPENDASH_SOURCE_TAG"]:
+                raise ValueError("archive tag mismatch")
+            stage_env(stage_dir)
+        checksum_lines = [
+            f"{sha256_file(p)}  {p.relative_to(stage_dir).as_posix()}"
+            for p in sorted(x for x in stage_dir.rglob("*") if x.is_file() and x.name != "checksums.txt")
+        ]
+        (stage_dir / "checksums.txt").write_text("\n".join(checksum_lines) + "\n", encoding="utf-8")
         assert_clean_tree(stage_dir)
+        if root == ROOT and os.getenv("OPENDASH_SOURCE_ARCHIVE"):
+            from release_licenses import revision, verify_checksums
+            verify_checksums(stage_dir, revision())
         if is_windows:
             archive_path = out_dir / f"{stem}.zip"
             with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
@@ -212,6 +214,9 @@ def generate_release_index(
         raise ValueError(f"No release archives matching tag {tag} found in {assets_dir}")
 
     assets: dict[str, dict[str, object]] = {}
+    source = assets_dir / f"opendash-source-{tag}.tar.gz"
+    if source.is_file():
+        assets[source.name] = {"sha256": sha256_file(source), "size_bytes": source.stat().st_size}
     for asset_name in ASSET_ALLOWLIST:
         if asset_name == "release-index.json":
             continue

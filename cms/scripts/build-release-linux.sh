@@ -89,7 +89,10 @@ def dir_sha256(d: pathlib.Path) -> str:
         h.update(f"{rel}:{sha256_file(p)}\n".encode("utf-8"))
     return h.hexdigest()
 
-source_sha = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+sys.path.insert(0, str(root / "cms/scripts"))
+from release_licenses import revision, stage_env
+source_sha = revision(root)
+stage_env(out_dir)
 rust_ver = subprocess.check_output(["rustc", "--version"], text=True).strip()
 node_ver = subprocess.check_output(["node", "--version"], text=True).strip()
 

@@ -1,0 +1,90 @@
+{
+  "cms/admin/public/assets/licenses/tinymce-notices.txt": {
+    "basis": "TinyMCE",
+    "sha256": "faaa1db24b2ff3052fb2c3a763629a6e1aba80dfd9a9cab264e656b7cd5b3bfe"
+  },
+  "cms/admin/public/assets/licenses/tinymce.txt": {
+    "basis": "TinyMCE",
+    "sha256": "b51d1c5ec53358d4d8745d1f6fcce764ce1bfaf82b254f6d501f42760678d4e0"
+  },
+  "cms/crates/opendash-server/src/builtin_themes/opendash-starter/assets/fonts/FONT-LICENSES.txt": {
+    "basis": "OFL-1.1",
+    "sha256": "549b34ea9bd8884365ffe5c06da173afc7b23b027de13b4d817e5662bb25305f"
+  },
+  "cms/crates/opendash-server/src/builtin_themes/opendash-starter/assets/fonts/inter-latin-vietnamese.woff2": {
+    "basis": "OFL-1.1",
+    "sha256": "8fc1479b5d95ff19677fa35c8c6c5b03b5def787934bbbbb72bf2fa61e45e65b"
+  },
+  "cms/crates/opendash-server/src/builtin_themes/opendash-starter/assets/fonts/jetbrains-mono-latin-vietnamese.woff2": {
+    "basis": "OFL-1.1",
+    "sha256": "0ffa2342405599b542e16f767ffe9d1a90e4f98c726654a9b539a4e71b3fba2c"
+  },
+  "cms/crates/opendash-server/src/builtin_themes/opendash-starter/assets/fonts/space-grotesk-latin-vietnamese.woff2": {
+    "basis": "OFL-1.1",
+    "sha256": "bfb95a1a2e87af3d3d9d03fc005f51c4199591349b92029068f1a0dbeb3209ab"
+  },
+  "cms/crates/opendash-server/src/builtin_themes/opendash-starter/assets/screenshot.webp": {
+    "basis": "original-media",
+    "sha256": "8f350b08499914549dabe52b82971da13c5713460a403d4697ead9c4f1e59a5c"
+  },
+  "cms/crates/opendash-server/src/builtin_themes/opendash-storefront/assets/screenshot.png": {
+    "basis": "original-media",
+    "sha256": "40bd791825c32ddce2c651d4c8074c031ee0f8755e518cab24396fbb42b23fc0"
+  },
+  "cms/fixtures/m7/performance.mp4": {
+    "basis": "original-media",
+    "sha256": "7e40348502984b0518445b954d88b65832a16254c8ad694b57c84c54c6c4cd7c"
+  },
+  "cms/fixtures/m7/video-avc-aac.mp4": {
+    "basis": "original-media",
+    "sha256": "82130ff87ab339520f0fcf2ad42183fbcd68d2419f882e134ff036e44de8c534"
+  },
+  "cms/icons/LICENSE-Lucide.txt": {
+    "basis": "Lucide and Feather",
+    "sha256": "1e7290b35280a048667bbf0ebabac1c7fd52a75300e8b2946ac165715997f2bc"
+  },
+  "cms/icons/catalog.json": {
+    "basis": "Lucide and Feather",
+    "sha256": "02e7d701cb3be0b922962c70244e49bed51bc8beca53300da3dfd4955a879529"
+  },
+  "cms/icons/metadata.json": {
+    "basis": "Lucide and Feather",
+    "sha256": "c78fd3654e9b2135918d88397998b273a8b140595d346f9a294b3d0531cfa68d"
+  },
+  "cms/icons/sources.json": {
+    "basis": "Lucide and Feather",
+    "sha256": "930484be783d21013478d275c36d1da8338d3c8360a3cb45a7565e53239aad72"
+  },
+  "docs/verification/performance-media/vi-cache-1440.png": {
+    "basis": "original-media",
+    "sha256": "90f22ccdc37cc6c43ff43eba9d9a16e71f115390b3b6185936907d1b3283740a"
+  },
+  "docs/verification/performance-media/vi-cache-390.png": {
+    "basis": "original-media",
+    "sha256": "e5ddfdd5039a744e60203f50b714c27a2a97312097ef43dd4aa369c5a683d080"
+  },
+  "docs/verification/performance-media/vi-diagnostics-1440.png": {
+    "basis": "original-media",
+    "sha256": "9a82c8bf8250b3289f578e3ee82d51873054252696cedf91fab597d96601edb1"
+  },
+  "docs/verification/performance-media/vi-diagnostics-390.png": {
+    "basis": "original-media",
+    "sha256": "5002db3a7ba524efeea2813f58c5197408dd5691bf7a457865f31e0cc73cffa4"
+  },
+  "docs/verification/performance-media/vi-images-1440.png": {
+    "basis": "original-media",
+    "sha256": "f7d61e86fc54c0b6e89ffa5477d92cf466391862efd8cb3e9f909c779cab26be"
+  },
+  "docs/verification/performance-media/vi-images-390.png": {
+    "basis": "original-media",
+    "sha256": "ac80ea4a354f31c0805d8860f2b30dc88886b543316a35bbf29577b1362d054d"
+  },
+  "docs/verification/performance-media/vi-videos-1440.png": {
+    "basis": "original-media",
+    "sha256": "c1832c6019f33563c88e4f96a0a5147a551eae29e6f41ec15be16ba1d6719bd2"
+  },
+  "docs/verification/performance-media/vi-videos-390.png": {
+    "basis": "original-media",
+    "sha256": "d1e97523dcf56059313dfc8965ba8f6cf21a54b9f34630e81deb0d5c497a33eb"
+  }
+}

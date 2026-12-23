@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "core": "GPL-2.0-or-later",
+  "combined": "GPL-3.0-only",
+  "sdk": "MIT OR Apache-2.0"
+}

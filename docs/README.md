@@ -1,5 +1,7 @@
 # OpenDash — Mục lục Tài liệu (`docs/`)
 
+Người dùng mới có thể [tạo website đầu tiên](../README.vi.md). Xem [lộ trình](ROADMAP.md) và [hướng dẫn đóng góp](../CONTRIBUTING.md).
+
 Tài liệu kỹ thuật của OpenDash nằm tại `docs/` ở gốc workspace, độc lập với mã nguồn trong [`cms/`](../cms/README.md). Đọc [README gốc](../README.md) để biết cách chạy ứng dụng và kiểm chứng trên máy phát triển.
 
 ## Quy trình Thiết kế & Phát triển Chuẩn: EGM (Elephant-Goldfish Model)

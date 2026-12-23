@@ -1,5 +1,7 @@
 # OpenDash CMS Quick Start
 
+Keep the site directory outside the extracted program folder. For source and licensing, check SOURCE.md and accompanying notices when present. Compare the archive SHA-256 with SHA256SUMS.txt from the [matching release](https://github.com/OpenDash-CMS/opendash-cms/releases) before installing.
+
 OpenDash CMS is a single-binary Rust + SQLite CMS with zero external runtime dependencies.
 
 ## 1. Local Desktop Launch (macOS / Windows)
