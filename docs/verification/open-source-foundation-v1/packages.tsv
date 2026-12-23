@@ -1,0 +1,15 @@
+kind	id	version	sha256	manifest-license	license-paths
+plugin	announcement-bar	1.0.0	02bff451fe5dafcaeec383ee9afba1e87906698b8cea98168619a16aaace36b4	-	-
+plugin	seo-sitemap-helper	1.2.0	d47f299abb96a2442aa5387e7a8947967338da3ea96c440d5df9028d6fc2ab12	-	-
+theme	aura-dental	1.0.0	272db2b207cc9cc503aabd28c6852026d2dd6f540ed2cc9050e3695122edd568	MIT	assets/fonts/FONT-LICENSES.txt
+theme	ember-hearth	1.0.0	af5a9be9385222317cff2a085153766f7a95be86ea150f407b1e0879ed8d6c83	MIT	assets/fonts/FONT-LICENSES.txt
+theme	kien-architects	1.0.0	d6f24965c47e0c19424792e3ced0c6943c5cf3439991c5380711913a17350e97	MIT	assets/fonts/FONT-LICENSES.txt
+theme	kuro-studio	1.0.0	817b50881d96854210e7ae81b17857dc965c70eaa8e51fa91cffac6e14fc525b	-	assets/fonts/FONT-LICENSES.txt
+theme	maison-living	1.0.0	ed0fb967ef78d9e28b2befae26e1a49658bf1e3d00feb066cbe1195af3d7e039	MIT	assets/fonts/FONT-LICENSES.txt
+theme	moc-da-objects	1.0.0	7f2f2372b4fa92bd7255f54c6523ae397cd5f288baea25ddb7182530d6679190	Open Source	assets/fonts/FONT-LICENSES.txt
+theme	opendash-starter	3.0.0	28819fea4b70d03a839e325abffef5286234e4d4b4445a3cee29734b83887774	-	assets/fonts/FONT-LICENSES.txt
+theme	opendashcms-theme	1.0.0	897659b6e6f940324be0796e180d16b9c856d31aa083564f6479d5aa669836e4	-	assets/fonts/FONT-LICENSES.txt
+theme	shift-summit	1.0.0	a9cc0eb55430d48538e252936e8fb0509b00549d598a6dfb4147ae0715537a89	MIT	assets/fonts/FONT-LICENSES.txt
+theme	suong-mai-retreat	1.0.0	a1bbb8ecd76e1410679a473b9c29afc489ed4ba581504f54076e2bff8b3ba262	Open Source	assets/fonts/FONT-LICENSES.txt
+theme	the-meridian	1.0.0	b1e21e386c0a4b465ef02148e28f9daa19a26280429af359e1ecc6d27ffbf8cc	MIT	assets/fonts/FONT-LICENSES.txt
+theme	vanguard-legal	1.0.0	10ab4aebb3705c8fd65a8c5ec687abdfd1460944345cc80048352fa05b616c6c	MIT	assets/fonts/FONT-LICENSES.txt
