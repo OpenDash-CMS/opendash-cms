@@ -4,10 +4,14 @@ import os
 from pathlib import Path
 import secrets
 import subprocess
+import sys
 import tempfile
 import time
 from urllib.error import URLError
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from _env import setup_paths
+setup_paths()
 from playwright.sync_api import expect, sync_playwright
 from e2e_helpers import StdlibAPI, free_port, stop_server
 from full_page_cache_benchmark import create
