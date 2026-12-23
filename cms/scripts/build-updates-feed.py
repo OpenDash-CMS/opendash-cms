@@ -12,6 +12,7 @@ import stat
 import sys
 import tempfile
 import zipfile
+from urllib.parse import urlsplit
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -409,7 +410,27 @@ def build_feed(
     return {"v1_dir": str(v1_dir), "index_path": str(index_path), "sequence": sequence, "packages": len(packages)}
 
 
-def check_built_feed(output_dir: Path) -> dict[str, Any]:
+def archive_path(root: Path, kind: str, download: str, base_url: str | None = None) -> Path:
+    """Resolve a package locally. Never fetch an index-supplied URL."""
+    if kind not in ("theme", "plugin"):
+        raise ValueError("Unknown package kind")
+    relative = download
+    if base_url:
+        base = urlsplit(base_url)
+        if (base.scheme != "https" or not base.hostname or base.username is not None
+                or not re.fullmatch(r"https://[A-Za-z0-9.-]+(?::[0-9]+)?/(?:[A-Za-z0-9_-]+/)*", base_url)
+                or base.port == 0):
+            raise ValueError("Expected trusted HTTPS --base-url ending with /")
+        relative = download.removeprefix(base_url)
+    if not re.fullmatch(rf"packages/{kind}s/[A-Za-z0-9_-][A-Za-z0-9_.+-]*[.]zip", relative):
+        raise ValueError(f"Unsafe download_url or missing trusted --base-url: {download}")
+    target = (root / relative).resolve()
+    if target.parent != root.resolve() / "packages" / f"{kind}s" or not target.is_file():
+        raise ValueError(f"Missing or out-of-scope package archive: {target}")
+    return target
+
+
+def check_built_feed(output_dir: Path, base_url: str | None = None) -> dict[str, Any]:
     v1_dir = resolve_v1_dir(output_dir)
     index_path = v1_dir / "index.json"
     if not index_path.is_file():
@@ -419,17 +440,21 @@ def check_built_feed(output_dir: Path) -> dict[str, Any]:
         raise ValueError("Invalid index schema_version or sequence")
     validate_semver(index["core"]["latest_version"])
     packages = index.get("packages") or []
+    seen = set()
     for pkg in packages:
+        identity = (pkg["kind"], pkg["package_id"])
+        if identity in seen:
+            raise ValueError(f"Duplicate package: {identity}")
+        seen.add(identity)
         kind = pkg["kind"]
         validate_package_id(pkg["package_id"])
         validate_slug(pkg["slug"])
         validate_semver(pkg["version"])
         dl = pkg["download_url"]
-        if dl.startswith("/") or ".." in dl.split("/") or "?" in dl or "#" in dl:
-            raise ValueError(f"Unsafe download_url: {dl}")
-        zip_path = (v1_dir / dl).resolve()
-        if not str(zip_path).startswith(str(v1_dir.resolve())) or not zip_path.is_file():
-            raise ValueError(f"Missing package archive: {zip_path}")
+        zip_path = archive_path(v1_dir, kind, dl, base_url)
+        limit = MAX_THEME_ZIP_BYTES if kind == "theme" else MAX_PLUGIN_ZIP_BYTES
+        if zip_path.stat().st_size > limit:
+            raise ValueError(f"Oversized package: {dl}")
         raw_zip = zip_path.read_bytes()
         if len(raw_zip) != pkg["zip_size_bytes"]:
             raise ValueError(f"Size mismatch for {dl}")
@@ -440,6 +465,11 @@ def check_built_feed(output_dir: Path) -> dict[str, Any]:
             manifest = json.loads(files["manifest.json"].decode("utf-8"))
             if manifest.get("manifest_schema") != 4:
                 raise ValueError(f"Plugin {pkg['package_id']} is not manifest_schema 4")
+        else:
+            manifest = json.loads(files["theme.json"])
+        identity_key = "id" if kind == "plugin" else "theme_id"
+        if manifest.get(identity_key) != pkg["package_id"] or manifest.get("version") != pkg["version"]:
+            raise ValueError(f"Manifest mismatch for {dl}")
         actual_digest = compute_canonical_file_map_digest(files)
         if actual_digest != pkg["content_digest"]:
             raise ValueError(f"content_digest mismatch for {pkg['package_id']}")
@@ -523,6 +553,41 @@ def run_self_test() -> None:
         checked_direct = check_built_feed(direct_v1)
         assert checked_direct["ok"] and checked_direct["packages_checked"] == 2
 
+        base = "https://example.org/updates/v1/"
+        for pkg in idx["packages"]:
+            pkg["download_url"] = base + pkg["download_url"]
+        (direct_v1 / "index.json").write_text(json.dumps(idx), encoding="utf-8")
+        assert check_built_feed(direct_v1, base)["packages_checked"] == 2
+        path = theme_pkg["download_url"]
+        for bad, trusted in [(path, None), (path, "https://other.org/updates/v1/"),
+                             (path, "https://example.org/updates/"), (path + "?", base),
+                             (path + "#", base), (path.replace("themes/", "themes/../"), base),
+                             (path.replace("themes/", "themes/%2e%2e/"), base),
+                             (path.replace("https://", "https://user@"), base)]:
+            try:
+                archive_path(direct_v1, "theme", bad, trusted)
+            except ValueError:
+                continue
+            raise AssertionError(bad)
+
+        theme_pkg["version"] = "1.2.2"
+        (direct_v1 / "index.json").write_text(json.dumps(idx), encoding="utf-8")
+        try:
+            check_built_feed(direct_v1, base)
+        except ValueError as err:
+            assert "Manifest mismatch" in str(err)
+        else:
+            raise AssertionError("Expected manifest rejection")
+        if sys.platform != "win32":
+            link = direct_v1 / "packages/themes/link.zip"
+            link.symlink_to(cfg_path)
+            try:
+                archive_path(direct_v1, "theme", "packages/themes/link.zip")
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("Expected symlink rejection")
+
         # Reject schema-3 plugins from official feed
         (plugin_dir / "manifest.json").write_text(
             json.dumps(
@@ -552,6 +617,7 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, help="Output site/feed directory")
     parser.add_argument("--sequence", type=int, help="Override monotonic sequence number")
     parser.add_argument("--expires-hours", type=int, default=168, help="Feed validity hours (<= 720)")
+    parser.add_argument("--base-url", help="Trusted HTTPS feed directory for absolute Hub URLs (offline)")
     parser.add_argument("--check", action="store_true", help="Validate built feed archives and digests")
     parser.add_argument("--self-test", action="store_true", help="Run built-in unit self-test")
     parser.add_argument("--json", action="store_true", help="Emit JSON output")
@@ -566,7 +632,7 @@ def main() -> int:
         if args.check:
             if not args.output_dir:
                 raise ValueError("--check requires --output-dir (unless --self-test)")
-            res = check_built_feed(args.output_dir)
+            res = check_built_feed(args.output_dir, args.base_url)
             print(json.dumps(res) if args.json else f"PASS check {res['v1_dir']} ({res['packages_checked']} packages)")
             return 0
         if not args.config or not args.output_dir:
