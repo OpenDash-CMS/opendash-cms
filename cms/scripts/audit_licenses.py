@@ -122,6 +122,13 @@ def main():
         observed = inventory(ROOT)
         rights = read(args.policy.with_name("rights.json"))
         issues = check(read(args.policy), rights, observed) + review_inputs(rights, scopes(ROOT))
+        from license_evidence import check_assets, validate_decisions
+        if not issues:
+            try:
+                validate_decisions(rights)
+                check_assets()
+            except ValueError as error:
+                issues.append(str(error))
         if args.receipt:
             verify_tree(ROOT, read(args.receipt))
         elif args.check:

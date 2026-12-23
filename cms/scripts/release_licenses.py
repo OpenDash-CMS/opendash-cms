@@ -13,6 +13,7 @@ from pathlib import Path, PurePosixPath
 
 from audit_licenses import ROOT, read, sha
 from license_inputs import collect
+from license_evidence import check_assets, extra_notices, selection_table, supplement
 
 FILES = ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.txt", "SOURCE.md")
 TEXTS = ROOT / "docs/operations/licensing/texts"
@@ -74,7 +75,11 @@ def source(tag, out, cache):
     commit = revision()
     stamp = int(git(ROOT, "show", "-s", "--format=%ct", commit))
     meta = dict(commit=commit, tree=git(ROOT, "rev-parse", "HEAD^{tree}"), tag=tag)
+    check_assets()
     rows = collect(cache)
+    if (ROOT/"LICENSE").is_file():
+        terms(ROOT)
+        require((ROOT/FILES[2]).read_bytes() == notices(rows, cache), "notice drift before archive")
     def files():
         yield "SOURCE-REVISION.json", json.dumps(meta, sort_keys=True).encode(), 0o644
         for line in git(ROOT, "ls-tree", "-rz", commit).strip("\0").split("\0"):
@@ -88,6 +93,11 @@ def source(tag, out, cache):
             f = ROOT / path
             require(f.is_file() and not f.is_symlink(), path)
             yield path, f.read_bytes(), int(header.split()[0], 8) & 0o777
+        for name, body in supplement(cache):
+            yield "vendor/supplement/"+name, body, 0o644
+        for name in ("archive-inventory.json", "rust.tsv", "npm.tsv"):
+            path = "docs/verification/open-source-foundation-v1/"+name
+            yield path, (ROOT/path).read_bytes(), 0o644
         manifest = {}
         for key, name, checksum, _ in rows:
             if name not in manifest:
@@ -109,15 +119,17 @@ def source(tag, out, cache):
     return dest
 
 
-def notices(rows):
+def notices(rows, cache):
     texts = {}
     for key, _, _, licenses in rows:
         for name, data in licenses.items():
             texts.setdefault(data, []).append(key+" / "+name)
+    for name, body in extra_notices(cache):
+        texts.setdefault(body, []).append("Supplement: "+name)
     for pattern in ("admin/public/assets/licenses/*", "icons/LICENSE*", "crates/*/src/builtin_themes/*/assets/fonts/FONT-LICENSES.txt"):
         for f in sorted((ROOT / "cms").glob(pattern)):
             texts.setdefault(f.read_bytes(), []).append(f.relative_to(ROOT).as_posix())
-    return b"\n".join(("\n".join(names)+"\n").encode()+body+b"\n" for body, names in texts.items())
+    return selection_table()+b"\n".join(("\n".join(names)+"\n").encode()+body+b"\n" for body, names in texts.items())
 
 
 def terms(root, preview=False):
@@ -127,6 +139,9 @@ def terms(root, preview=False):
     for name in FILES[:3]:
         require((root/name).is_file() and (root/name).stat().st_size, "missing reviewed "+name)
     require((root/"LICENSE").read_bytes() == (TEXTS/"GPL-2.0-only.txt").read_bytes(), "GPL text mismatch")
+    gpl3 = (TEXTS/"GPL-3.0-only.txt").read_bytes()
+    require((root/"LICENSES/GPL-3.0.txt").read_bytes() == gpl3 and
+            (root/"NOTICE").read_bytes().endswith(gpl3), "combined license mismatch")
     return {name: (root/name).read_bytes() for name in FILES[:2]}
 
 
@@ -141,7 +156,9 @@ def documents(src, cache, preview=False):
     h = digest(src)
     require(h == os.environ.get("OPENDASH_SOURCE_DIGEST", h if preview else ""), "source digest mismatch")
     files = terms(ROOT, preview)
-    files["THIRD_PARTY_NOTICES.txt"] = notices(collect(cache, ROOT)) if preview else (ROOT/FILES[2]).read_bytes()
+    files["THIRD_PARTY_NOTICES.txt"] = notices(collect(cache, ROOT), cache)
+    if not preview:
+        require(files[FILES[2]] == (ROOT/FILES[2]).read_bytes(), "reviewed notice drift")
     files["SOURCE.md"] = (f"# Corresponding source for {tag}\n\n{URL}/download/{tag}/{src.name}\n\n"
                           f"Commit {meta['commit']}\n\nSHA-256 {h}\n\nSee README.md for build instructions.\n").encode()
     return files

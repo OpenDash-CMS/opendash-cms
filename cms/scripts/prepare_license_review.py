@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+from license_evidence import check_assets
 from release_licenses import ROOT, TEXTS, notices, collect, require
 
 NOTICE = """OpenDash CMS
@@ -13,7 +14,20 @@ tools are free software under the GNU General Public License, version 2 or
 extent permitted by law. The combined executable incorporating Apache-2.0
 components is distributed under GPL version 3. The text follows below.
 
-The plugin SDK remains under MIT OR Apache-2.0. Bundled third-party code, fonts,
+These terms apply from the approved source revision forward. They do not
+relicense older tags. Original media in docs/verification/performance-media,
+cms/fixtures/m7/*.mp4 and the two built-in theme screenshots are covered by
+the original-work grant above. The plugin SDK in cms/crates/opendash-plugin-sdk
+remains under MIT OR Apache-2.0. Its two license files apply there.
+
+cms/icons retains Lucide ISC and Feather MIT terms. The renamed OpenDash Sans,
+Display and Mono font subsets in the Starter theme remain under OFL-1.1.
+TinyMCE uses its GPL-2.0-or-later option. Source material for the editor,
+build dependencies, icons and fonts is in vendor/supplement in the source
+archive. See docs/operations/licensing/supplement.json for exact upstreams.
+Native libraries include libwebp (COPYING and PATENTS), SQLite and ring.
+Root certificate data and Unicode data retain their accompanying conditions.
+No ownership of those materials is claimed. Bundled third-party code, fonts,
 images and data retain their respective terms. See THIRD_PARTY_NOTICES.txt.
 This notice does not grant rights to third-party marks, independent extensions,
 content on user sites or privately operated services. See SOURCE.md in the
@@ -45,10 +59,15 @@ def prepare(out, cache):
         data = json.loads(path.read_bytes())
         (data if name == "package.json" else data["packages"][""])["license"] = "GPL-2.0-or-later"
         write(path.relative_to(ROOT),(json.dumps(data, ensure_ascii=False, indent=2)+"\n").encode())
+    for name, text in (
+        ("README.md", "OpenDash CMS is free and open-source software. You may use, study, modify and share the original Core under [GPL version 2 or later](LICENSE). The combined executable is distributed under [GPL version 3](LICENSES/GPL-3.0.txt). The plugin SDK remains MIT OR Apache-2.0. See [scope and exceptions](NOTICE) and [third-party notices](THIRD_PARTY_NOTICES.txt). Check older versions separately."),
+        ("README.vi.md", "OpenDash CMS là phần mềm tự do và mã nguồn mở. Bạn có thể sử dụng, nghiên cứu, sửa đổi và chia sẻ mã Core gốc theo [GPL phiên bản 2 trở lên](LICENSE). Bản thực thi kết hợp được phân phối theo [GPL phiên bản 3](LICENSES/GPL-3.0.txt). Plugin SDK giữ MIT OR Apache-2.0. Xem [phạm vi và ngoại lệ](NOTICE) và [thông báo bên thứ ba](THIRD_PARTY_NOTICES.txt). Các phiên bản cũ có điều khoản riêng.")):
+        body = (ROOT/name).read_text(encoding="utf8").rstrip().rsplit("\n",1)[0]
+        write(name,(body+"\n"+text+"\n").encode())
+    check_assets()
     rows = collect(cache)
-    write("THIRD_PARTY_NOTICES.txt", notices(rows))
-    write("REVIEW-ONLY.md", ("# Private proposal only\n\nDo not publish. Review all notices, source rights and missing files.\n\n"+
-                             "".join("- "+k+"\n" for k,_,_,n in rows if not n)).encode())
+    write("THIRD_PARTY_NOTICES.txt", notices(rows, cache))
+    write("REVIEW-ONLY.md", b"# Private license candidate\n\nDo not publish without separate approval of the exact tree. See the external review record.\n")
 
 
 if __name__ == "__main__":

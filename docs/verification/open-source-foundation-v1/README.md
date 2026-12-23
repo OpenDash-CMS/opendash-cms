@@ -9,7 +9,7 @@ Ngày 23/12/2026 · CMS 182e95f5 · v0.7.0 · [Thiết kế](../../designs/open-
 - [Kho gói](packages.tsv) đối chiếu 14 ZIP đã tải qua V2 sequence 1, SHA-256 từng ZIP trùng [manifest](../../operations/updates/approved-v2.json). Đọc trường license trong theme.json hoặc manifest.json và tên tệp chứa license. Bảy theme ghi MIT, hai ghi chung Open Source, ba thiếu, cả hai plugin thiếu. Cả 12 tệp FONT-LICENSES chỉ mô tả font. Phải kiểm nội dung từng gói, giấy phép và ảnh độc lập. Không sửa ZIP đã công bố hoặc suy ra quyền từ trường mô tả.
 - GitHub công khai, chưa có LICENSE gốc. Hai tệp [TinyMCE](../../../cms/admin/public/assets/licenses/) khớp từng byte với license.md và notices.txt của bản cài 8.11.1. [Cấu hình](../../../cms/admin/src/fields/controls/TinyMceEditor.tsx#L78) dùng gpl, đúng [quyết định giới hạn ở TinyMCE](../../designs/tinymce-editor.md#L287). Thông báo của TinyMCE còn liệt kê DOMPurify 3.5.0 (MPL-2.0 OR Apache-2.0), PrismJS 1.30.0 và prism-themes 1.9.0 (MIT).
 - Đã kiểm tra tải ẩn danh macOS Intel v0.7.0. SHA-256 9592d7b039ba11506cab92f2a74761071ee87383c36417e6f1211448de52706c khớp SHA256SUMS. Archive có binary, QUICKSTART, checksums và manifest, thiếu LICENSE riêng. Chưa phân tích byte bốn target còn lại hay các lớp OCI. Website EN/VI ghi MIT / Apache-2.0 và còn CTA v0.6.0. Trong workspace, chỉ Plugin SDK khai báo MIT OR Apache-2.0.
-- Git shortlog có nhiều danh tính, gồm bí danh agent. Không thể suy quyền tác giả, quan hệ lao động hoặc chuyển nhượng qua tên commit. Không đưa email, hợp đồng hay danh sách người đóng góp riêng tư vào hồ sơ công khai.
+- Chủ dự án xác nhận là tác giả duy nhất của phần tự tạo và có quyền phân phối 12 tệp media. Phần mềm và tài sản nhập từ bên ngoài được kiểm kê riêng.
 
 ## Ma trận xử lý
 
@@ -55,4 +55,4 @@ Elephant đã đối chiếu các sửa cuối với từng đề xuất. Dừng
 
 [Inventory theo SHA-256](archive-inventory.json) được tạo từ 415 crate và 155 vị trí npm. Toàn bộ 570 archive tải được và khớp checksum lockfile. Bộ quét thấy 864 tệp có tên liên quan đến giấy phép hoặc thông báo trong 496 mục. 74 mục cần truy tiếp upstream hoặc tệp nguồn, trong đó có các package nhị phân esbuild và Rollup theo nền tảng. Đây là kết quả kiểm theo tên tệp, không phải kết luận 74 package không có giấy phép. Không coi danh sách này là chứng nhận tương thích.
 
-Owner xác nhận quyền phần tự tạo. Lịch sử fixture cho thấy video-avc-aac được tổng hợp theo README M7. performance.mp4 được thêm ở 7b4d72ba. Lịch sử commit chưa thay thế hồ sơ nguồn. Việc đối chiếu từng tệp và image vẫn đang mở. Không đưa thông tin liên hệ cá nhân vào inventory.
+Xem [kết quả đối chiếu bổ sung](../../operations/licensing/review.md) cho 74 mục trên, các tệp dẫn chiếu của SQLx, dữ liệu nhúng và hai kiến trúc container. Hồ sơ quyền riêng được lưu ngoài Git.

@@ -1,7 +1,7 @@
 # Open Source Foundation V1 — từ mã nguồn công khai đến bản cài có thể phân phối lại
 
 - **Document ID:** open-source-foundation-v1
-- **Author:** Aster
+- **Author:** OpenDash CMS
 - **Date:** 2026-12-23
 - **Status:** Approved
 - **Approved By:** Owner (Thiên Trần)
@@ -16,7 +16,7 @@ Một người chưa có tài khoản OpenDash có thể tìm hiểu sản phẩ
 
 ## The Problem
 
-[Audit và ba bảng kiểm kê](../verification/open-source-foundation-v1/README.md) cho thấy repository chưa có giấy phép gốc, website gán MIT / Apache-2.0 cho cả sản phẩm, dù chỉ SDK khai báo lựa chọn này. Bản tải Intel thiếu giấy phép riêng. Website quảng bá v0.6.0 khi GitHub đã ở v0.7.0. README đưa khách mới vào quy trình agent trước khi họ có thể chạy thử.
+[Audit và ba bảng kiểm kê](../verification/open-source-foundation-v1/README.md) cho thấy repository chưa có giấy phép gốc, website gán MIT / Apache-2.0 cho cả sản phẩm, dù chỉ SDK khai báo lựa chọn này. Bản tải Intel thiếu giấy phép riêng. Website quảng bá v0.6.0 khi GitHub đã ở v0.7.0. README đưa khách mới vào quy trình nội bộ trước khi họ có thể chạy thử.
 
 ## Goals
 
@@ -32,7 +32,7 @@ Không đổi phiên bản, tag, feed, thuật toán ký, ABI, DB, cơ chế upd
 
 1. **Given** khách chưa đăng nhập trên điện thoại, **When** mở README hoặc trang tải bằng EN/VI, **Then** họ tìm được demo, stable, checksum, nguồn và giấy phép, tải không cần token rồi tạo admin cục bộ.
 2. **Given** người phân phối lại một bản từ lần đầu áp dụng quy trình này trở đi, **When** mở SOURCE.md hoặc trang release cùng tag, **Then** lấy đúng mã nguồn và công cụ build của bản đó, biết phần nào thuộc GPLv2+, phần nào chịu GPLv3 khi kết hợp và phần nào có điều khoản khác.
-3. **Given** người lần đầu góp mã, **When** mở hướng dẫn, **Then** có thể báo lỗi, gửi PR hoặc báo lỗ hổng riêng mà không cần danh tính agent. Họ biết quy tắc quyền đóng góp trước khi gửi.
+3. **Given** người lần đầu góp mã, **When** mở hướng dẫn, **Then** có thể báo lỗi, gửi PR hoặc báo lỗ hổng riêng mà không cần tài khoản nội bộ. Họ biết quy tắc quyền đóng góp trước khi gửi.
 4. **Given** nguồn bị thiếu, checksum lệch hoặc không chứng minh được quyền, **When** chuẩn bị release, **Then** quy trình dừng trước khi có binary công khai mới, ghi nguyên nhân và giữ stable cũ.
 5. **Given** chủ site dùng theme ngoài, **When** đọc điều khoản, **Then** phân biệt được giấy phép CMS, điều khoản dịch vụ website, dữ liệu riêng và quyền đối với từng gói.
 
@@ -126,7 +126,7 @@ Các danh sách dưới đây dùng gốc repo CMS trừ khi ghi rõ repo khác.
 
 - **Dependencies:** S01–S03, kiểm kênh tiếp nhận riêng trước khi dẫn link.
 - **File Ownership:** Tạo CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md và .github/ISSUE_TEMPLATE/{bug,feature}.yml. Mở rộng cms/scripts/check_public_docs.py và sửa .github/PULL_REQUEST_TEMPLATE.md, giữ hai form nội bộ hiện có.
-- **Acceptance Criteria:** Có tóm tắt VI, hướng dẫn fork, test theo phạm vi, cấp phép theo phần sửa và xác nhận quyền đóng góp. Agent, issue nội bộ và EGM không bắt buộc với khách gửi PR. Owner và người phụ trách bảo mật xác nhận bằng văn bản phạm vi hỗ trợ cùng kênh riêng đã thử. Nêu người tiếp nhận, cách xử lý vi phạm, dải phiên bản thực sự hỗ trợ. Chỉ dẫn private vulnerability reporting khi đã kiểm khả dụng cho khách, nếu thiếu thì dùng kênh riêng đã được Owner xác nhận hoặc chặn công bố chỉ dẫn. Không đưa PoC nhạy cảm vào issue. Kiểm YAML và thử luồng mà không gửi thật.
+- **Acceptance Criteria:** Có tóm tắt VI, hướng dẫn fork, test theo phạm vi, cấp phép theo phần sửa và xác nhận quyền đóng góp. Issue nội bộ và EGM không bắt buộc với khách gửi PR. Owner và người phụ trách bảo mật xác nhận bằng văn bản phạm vi hỗ trợ cùng kênh riêng đã thử. Nêu người tiếp nhận, cách xử lý vi phạm, dải phiên bản thực sự hỗ trợ. Chỉ dẫn private vulnerability reporting khi đã kiểm khả dụng cho khách, nếu thiếu thì dùng kênh riêng đã được Owner xác nhận hoặc chặn công bố chỉ dẫn. Không đưa PoC nhạy cảm vào issue. Kiểm YAML và thử luồng mà không gửi thật.
 - **Rollback:** Phục hồi template trước, giữ kênh báo cáo riêng đã xác minh.
 
 ### Slice S05: GitHub và hệ sinh thái
@@ -150,6 +150,6 @@ Các danh sách dưới đây dùng gốc repo CMS trừ khi ghi rõ repo khác.
 - Sau khi duyệt triển khai, chạy python3 cms/scripts/run-tests.py --check giữa các slice, thêm npm --prefix cms/admin run typecheck khi sửa Admin. Đồng bộ main một lần trước Tier 1, chạy python3 cms/scripts/check-tier1-fast.py, npm --prefix cms/admin run build, python3 cms/scripts/run-tests.py --changed và git diff --check. Kiểm drift theo từng CUJ.
 - Chạy python3 -m unittest discover -s cms/scripts -p 'test_*licenses.py', python3 cms/scripts/package-release.py --self-test và python3 cms/scripts/verify-release-artifact.py --self-test. Test âm với license trống, nhánh sai, AND thiếu, CDLA thiếu text, lock drift, nguồn minify thiếu input, archive path traversal, secret giả, checksum sai, source mất, tag sai, duplicate và job thiếu quyền. Mỗi trường hợp phải dừng trước bước ghi.
 - Dry run không publish, giải nén và xác minh năm target, hai kiến trúc image, cài thử và kiểm quyền nonroot. Build lại từ gói nguồn không dùng checkout riêng, chạy --version và /api/health trên site tạm. Mô phỏng mất kết nối sau mỗi bước, thử lại cùng digest, bảo vệ bản cũ. Xác nhận client và Panel đọc được v0.7.0 lẫn ứng viên.
-- Chạy python3 cms/scripts/check_public_docs.py --check và --self-test riêng. Đối chiếu ID mục và link chuẩn hóa theo locale, link tương đối có thật, yêu cầu demo, download, source, license, đóng góp, security. Ca âm xóa liên kết VI, trỏ sai repo, form bắt buộc agent hoặc mã nội bộ, thiếu kênh bảo mật. Tất cả phải thất bại. Thử lỗi sau public trước GET, giữa hai lần đổi latest và khi pointer bị thay ngoài job. Mô phỏng A lỗi sau lần ghi đầu, B thành công sau đối soát, retry A. Phải dừng trước khi ghi và giữ cả hai pointer ở B.
+- Chạy python3 cms/scripts/check_public_docs.py --check và --self-test riêng. Đối chiếu ID mục và link chuẩn hóa theo locale, link tương đối có thật, yêu cầu demo, download, source, license, đóng góp, security. Ca âm xóa liên kết VI, trỏ sai repo, form bắt buộc danh tính hoặc mã nội bộ, thiếu kênh bảo mật. Tất cả phải thất bại. Thử lỗi sau public trước GET, giữa hai lần đổi latest và khi pointer bị thay ngoài job. Mô phỏng A lỗi sau lần ghi đầu, B thành công sau đối soát, retry A. Phải dừng trước khi ghi và giữ cả hai pointer ở B.
 - Chrome 1440×900 và 390×844, EN/VI, khách chưa đăng nhập. Đi qua từng CUJ, kiểm link, console, bàn phím, khả năng tải không cookie, không gửi báo cáo thật. Tại website chạy python3 -m unittest discover -s scripts/tests và node --test scripts/tests/test_opendashcms_theme_browser.mjs trên site thử theo cấu hình repo. Thử đổi sequence sau prepare, mất chữ ký offline, latest khác feed, GitHub lỗi, snapshot cũ, dịch thiếu và drift trường.
 - Ghi SHA, lệnh, logs đã lọc, checksum, kết quả từng target, phạm vi chưa chạy và phê duyệt quyền. Chưa được ghi Verified khi còn thiếu bằng chứng. Chạy lại audit trên commit tích hợp vào nhánh release vì gói thử v0.7.1 trước feature chưa bao gồm các thay đổi này.

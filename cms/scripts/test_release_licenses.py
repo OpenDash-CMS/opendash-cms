@@ -81,3 +81,14 @@ class Release(unittest.TestCase):
             sums.write_text("".join(lines))
             (folder/"NOTICE").write_bytes(b"changed")
             self.assertRaises(ValueError, verify_checksums, folder, "commit")
+
+    def test_substituted_supplement(self):
+        import license_evidence as evidence
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = Path(tmp)
+            dest = cache/"supplement"
+            dest.mkdir()
+            name = next(iter(evidence.read(evidence.SUPPLEMENT)))
+            (dest/name).write_bytes(b"unreviewed")
+            with self.assertRaisesRegex(ValueError, "supplement drift"):
+                next(evidence.supplement(cache))
