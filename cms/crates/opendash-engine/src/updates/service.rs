@@ -9,7 +9,7 @@ use std::{
 
 use opendash_core::updates::{
     DeploymentChannel, OFFICIAL_UPDATES_DEFAULT_URL, OfficialPackageReleaseV1,
-    UPDATE_CACHE_TTL_SECS, UpdatesIndexV1,
+    UPDATE_CACHE_TTL_SECS,
 };
 use sqlx::SqlitePool;
 use tokio::sync::{Mutex, RwLock, Semaphore};
@@ -27,36 +27,90 @@ use crate::{
     cloud_library::transport::is_loopback_host,
     config::{BindMode, RecoveryState, RuntimeConfigV1},
     operations::SiteCoordinator,
-    storage::updates::{load_updates_state, record_feed_check_error, record_verified_feed_state},
 };
 
 const CACHE_TTL: Duration = Duration::from_secs(UPDATE_CACHE_TTL_SECS);
 const REFRESH_COOLDOWN: Duration = Duration::from_secs(15);
 
+use crate::storage::updates::feed_health::{self, Anchor};
+use opendash_core::updates::{CoreReleaseChannelV1, FeedVersion, UPDATES_V2_URL};
 #[derive(Clone)]
-struct CachedFeedEntry {
-    index: UpdatesIndexV1,
-    key_id: String,
+pub struct VerifiedFeed {
+    pub sequence: u64,
+    pub generated_at: String,
+    pub core: CoreReleaseChannelV1,
+    pub packages: Vec<OfficialPackageReleaseV1>,
+}
+#[derive(Clone)]
+pub(super) struct CachedFeedEntry {
+    index: VerifiedFeed,
+    pub(super) anchor: Anchor,
     etag: Option<String>,
     fetched_at_instant: Instant,
-    expires_at: jiff::Timestamp,
+    expires_at: Option<jiff::Timestamp>,
 }
-
+impl CachedFeedEntry {
+    fn expired(&self) -> bool {
+        self.expires_at.is_some_and(|t| jiff::Timestamp::now() >= t)
+            || super::crypto::REVOKED_UPDATE_KEY_IDS.contains(&self.anchor.key_id.as_str())
+    }
+    fn snapshot(&self) -> CachedFeedSnapshot {
+        let age = self.fetched_at_instant.elapsed();
+        CachedFeedSnapshot {
+            index: self.index.clone(),
+            key_id: self.anchor.key_id.clone(),
+            anchor: self.anchor.clone(),
+            deadline: self.fetched_at_instant + CACHE_TTL,
+            expires: self.expires_at,
+            cached_at_age_secs: age.as_secs(),
+            stale: age >= CACHE_TTL || self.expired(),
+        }
+    }
+}
 #[derive(Clone)]
 pub struct CachedFeedSnapshot {
-    pub index: UpdatesIndexV1,
+    pub index: VerifiedFeed,
     pub key_id: String,
+    pub anchor: Anchor,
+    pub deadline: Instant,
+    pub expires: Option<jiff::Timestamp>,
     pub cached_at_age_secs: u64,
     pub stale: bool,
 }
-
+fn select_source(url: Option<String>, protocol: Option<String>) -> (String, FeedVersion) {
+    let v = match protocol.as_deref() {
+        Some("v1") => FeedVersion::V1,
+        Some("v2") => FeedVersion::V2,
+        None if url.is_some() => FeedVersion::V1,
+        None => FeedVersion::V1,
+        _ => return (String::new(), FeedVersion::V2),
+    };
+    let raw = url.unwrap_or_else(|| {
+        if v == FeedVersion::V1 {
+            OFFICIAL_UPDATES_DEFAULT_URL
+        } else {
+            UPDATES_V2_URL
+        }
+        .into()
+    });
+    let conflict = if v == FeedVersion::V1 {
+        UPDATES_V2_URL
+    } else {
+        OFFICIAL_UPDATES_DEFAULT_URL
+    };
+    if normalize_base_url(&raw).is_some_and(|u| u.as_str() == conflict) {
+        return (String::new(), v);
+    }
+    (raw, v)
+}
 pub struct UpdatesService {
     base_url: Option<Url>,
     allow_loopback: bool,
     disabled: bool,
     test_pubkey_hex: Option<String>,
     recovery: RecoveryState,
-    feed_cache: RwLock<Option<CachedFeedEntry>>,
+    pub protocol: FeedVersion,
+    pub(super) feed_cache: RwLock<Option<CachedFeedEntry>>,
     refresh_gate: Mutex<Option<Instant>>,
     apply_semaphore: Arc<Semaphore>,
 }
@@ -104,15 +158,20 @@ pub fn detect_deployment_channel(runtime_cfg: &RuntimeConfigV1) -> DeploymentCha
 
 impl UpdatesService {
     pub fn from_env(recovery: RecoveryState) -> Self {
-        let raw_url = std::env::var("OPENDASH_UPDATES_URL")
-            .unwrap_or_else(|_| OFFICIAL_UPDATES_DEFAULT_URL.to_owned());
+        let (raw_url, protocol) = select_source(
+            std::env::var_os("OPENDASH_UPDATES_URL").map(|v| v.to_string_lossy().into_owned()),
+            std::env::var_os("OPENDASH_UPDATES_PROTOCOL").map(|v| v.to_string_lossy().into_owned()),
+        );
         let allow_loopback = parse_env_flag("OPENDASH_UPDATES_ALLOW_LOOPBACK");
         let disabled = parse_env_flag("OPENDASH_UPDATES_DISABLED");
         let test_pubkey_hex = std::env::var("OPENDASH_UPDATES_TEST_PUBKEY_HEX")
             .ok()
             .map(|v| v.trim().to_owned())
             .filter(|v| !v.is_empty());
-        Self::from_parts(raw_url, allow_loopback, disabled, test_pubkey_hex, recovery)
+        let mut service =
+            Self::from_parts(raw_url, allow_loopback, disabled, test_pubkey_hex, recovery);
+        service.protocol = protocol;
+        service
     }
 
     pub fn from_parts(
@@ -124,7 +183,7 @@ impl UpdatesService {
     ) -> Self {
         let base_url = normalize_base_url(&raw_url);
         if base_url.is_none() {
-            eprintln!("Warning: Invalid OPENDASH_UPDATES_URL: {raw_url}");
+            eprintln!("Warning: Invalid official updates source or protocol");
         }
         Self {
             base_url,
@@ -132,6 +191,7 @@ impl UpdatesService {
             disabled,
             test_pubkey_hex,
             recovery,
+            protocol: FeedVersion::V1,
             feed_cache: RwLock::new(None),
             refresh_gate: Mutex::new(None),
             apply_semaphore: Arc::new(Semaphore::new(1)),
@@ -173,19 +233,106 @@ impl UpdatesService {
 
     pub async fn cached_snapshot(&self) -> Option<CachedFeedSnapshot> {
         let guard = self.feed_cache.read().await;
-        let entry = guard.as_ref()?;
-        let now_instant = Instant::now();
-        let now_ts = jiff::Timestamp::now();
-        let age_secs = now_instant
-            .saturating_duration_since(entry.fetched_at_instant)
-            .as_secs();
-        let expired = now_ts >= entry.expires_at || Duration::from_secs(age_secs) >= CACHE_TTL;
-        Some(CachedFeedSnapshot {
-            index: entry.index.clone(),
-            key_id: entry.key_id.clone(),
-            cached_at_age_secs: age_secs,
-            stale: expired,
-        })
+        guard.as_ref().map(CachedFeedEntry::snapshot)
+    }
+
+    async fn fetch(
+        &self,
+        base: &Url,
+        old: Option<CachedFeedEntry>,
+        min: u64,
+    ) -> Result<CachedFeedEntry, UpdatesServiceError> {
+        let deadline = Instant::now() + INDEX_REQUEST_TIMEOUT;
+        let old = old.filter(|e| !e.expired() && e.etag.is_some());
+        for attempt in 0..2 {
+            let tag = if attempt == 0 {
+                old.as_ref().and_then(|e| e.etag.as_deref())
+            } else {
+                None
+            };
+            match fetch_signed_feed_bytes(base, self.allow_loopback, tag, deadline).await? {
+                FetchedSignedFeed::NotModified => {
+                    if tag.is_some()
+                        && let Some(mut entry) = old.clone()
+                        && !entry.expired()
+                    {
+                        entry.fetched_at_instant = Instant::now();
+                        return Ok(entry);
+                    }
+                }
+                FetchedSignedFeed::Updated {
+                    raw_index,
+                    raw_sig,
+                    etag,
+                } => {
+                    let now = jiff::Timestamp::now();
+                    let key = self.test_pubkey_hex.as_deref();
+                    let decoded = match self.protocol {
+                        FeedVersion::V1 => verify_signed_updates_index(
+                            &raw_index,
+                            &raw_sig,
+                            base,
+                            self.allow_loopback,
+                            key,
+                            now,
+                            min,
+                        )
+                        .map(|(i, k)| {
+                            (
+                                VerifiedFeed {
+                                    sequence: i.sequence,
+                                    core: i.core,
+                                    packages: i.packages,
+                                    generated_at: i.generated_at,
+                                },
+                                k,
+                                i.expires_at.parse::<jiff::Timestamp>().ok(),
+                            )
+                        }),
+                        FeedVersion::V2 => super::crypto_v2::verify(
+                            &raw_index,
+                            &raw_sig,
+                            base,
+                            self.allow_loopback,
+                            key,
+                            now,
+                        )
+                        .map(|(i, k)| {
+                            (
+                                VerifiedFeed {
+                                    sequence: i.sequence,
+                                    core: i.core,
+                                    packages: i.packages,
+                                    generated_at: i.generated_at,
+                                },
+                                k,
+                                None,
+                            )
+                        }),
+                    };
+                    let (index, key_id, expires_at) = match decoded {
+                        Ok(v) => v,
+                        Err(UpdatesVerifyError::InvalidSignature(_)) if attempt == 0 => continue,
+                        Err(e) => return Err(map_verify_error(e)),
+                    };
+                    let anchor = Anchor {
+                        sequence: index.sequence,
+                        raw_sha256: super::transport::sha256_hex(&raw_index),
+                        key_id,
+                    };
+                    return Ok(CachedFeedEntry {
+                        index,
+                        anchor,
+                        etag,
+                        fetched_at_instant: Instant::now(),
+                        expires_at,
+                    });
+                }
+            }
+        }
+        Err(UpdatesServiceError::UpstreamBadGateway(
+            "Invalid conditional feed response".into(),
+        ))
     }
 
     pub async fn get_or_refresh_feed(
@@ -194,159 +341,50 @@ impl UpdatesService {
         coordinator: &SiteCoordinator,
         force_refresh: bool,
     ) -> Result<CachedFeedSnapshot, UpdatesServiceError> {
-        let base_url = self.ensure_network_available()?.clone();
-        let now_instant = Instant::now();
-        let now_ts = jiff::Timestamp::now();
-
-        if !force_refresh
-            && let Some(entry) = self.feed_cache.read().await.as_ref()
-            && now_instant.saturating_duration_since(entry.fetched_at_instant) < CACHE_TTL
-            && now_ts < entry.expires_at
-        {
-            return Ok(CachedFeedSnapshot {
-                index: entry.index.clone(),
-                key_id: entry.key_id.clone(),
-                cached_at_age_secs: now_instant
-                    .saturating_duration_since(entry.fetched_at_instant)
-                    .as_secs(),
-                stale: false,
-            });
-        }
-
-        let mut last_refresh = self.refresh_gate.lock().await;
-        let now_instant = Instant::now();
-        let now_ts = jiff::Timestamp::now();
-        if !force_refresh
-            && let Some(entry) = self.feed_cache.read().await.as_ref()
-            && now_instant.saturating_duration_since(entry.fetched_at_instant) < CACHE_TTL
-            && now_ts < entry.expires_at
-        {
-            return Ok(CachedFeedSnapshot {
-                index: entry.index.clone(),
-                key_id: entry.key_id.clone(),
-                cached_at_age_secs: now_instant
-                    .saturating_duration_since(entry.fetched_at_instant)
-                    .as_secs(),
-                stale: false,
-            });
-        }
-        if force_refresh
-            && let Some(prev) = *last_refresh
-            && now_instant.saturating_duration_since(prev) < REFRESH_COOLDOWN
-            && let Some(entry) = self.feed_cache.read().await.as_ref()
-            && now_ts < entry.expires_at
-        {
-            return Ok(CachedFeedSnapshot {
-                index: entry.index.clone(),
-                key_id: entry.key_id.clone(),
-                cached_at_age_secs: now_instant
-                    .saturating_duration_since(entry.fetched_at_instant)
-                    .as_secs(),
-                stale: false,
-            });
-        }
-
-        let stored_state = load_updates_state(db).await?;
-        let existing_etag = self
+        let base = self.ensure_network_available()?;
+        let mut last = self.refresh_gate.lock().await;
+        let health = match feed_health::read(db, self.protocol).await {
+            Ok(h) => h,
+            Err(e) => {
+                *self.feed_cache.write().await = None;
+                return Err(e.into());
+            }
+        };
+        let old = self
             .feed_cache
             .read()
             .await
-            .as_ref()
-            .and_then(|e| e.etag.clone());
-        let deadline = now_instant + INDEX_REQUEST_TIMEOUT;
-        let checked_iso = now_ts.to_string();
-
-        let fetch_res = fetch_signed_feed_bytes(
-            &base_url,
-            self.allow_loopback,
-            existing_etag.as_deref(),
-            deadline,
-        )
-        .await;
-
-        let verified_outcome: Result<
-            (UpdatesIndexV1, String, Option<String>),
-            UpdatesServiceError,
-        > = match fetch_res {
-            Ok(FetchedSignedFeed::NotModified) => {
-                let cached_opt = self.feed_cache.read().await.clone();
-                match cached_opt {
-                    Some(entry) => {
-                        let check_ts = jiff::Timestamp::now();
-                        if check_ts >= entry.expires_at {
-                            Err(UpdatesServiceError::StaleFeed)
-                        } else if entry.index.sequence < stored_state.last_verified_sequence {
-                            Err(UpdatesServiceError::FeedRollback)
-                        } else {
-                            Ok((entry.index, entry.key_id, entry.etag))
-                        }
-                    }
-                    None => Err(UpdatesServiceError::UpstreamBadGateway(
-                        "Upstream returned 304 Not Modified without a cached feed.".into(),
-                    )),
-                }
-            }
-            Ok(FetchedSignedFeed::Updated {
-                raw_index,
-                raw_sig,
-                etag,
-            }) => {
-                let verify_ts = jiff::Timestamp::now();
-                match verify_signed_updates_index(
-                    &raw_index,
-                    &raw_sig,
-                    &base_url,
-                    self.allow_loopback,
-                    self.test_pubkey_hex.as_deref(),
-                    verify_ts,
-                    stored_state.last_verified_sequence,
-                ) {
-                    Ok((index, key_id)) => Ok((index, key_id, etag)),
-                    Err(err) => Err(map_verify_error(err)),
-                }
-            }
-            Err(err) => Err(err),
-        };
-
-        match verified_outcome {
-            Ok((index, key_id, etag)) => {
-                *last_refresh = Some(Instant::now());
-                let expires_at = index.expires_at.parse::<jiff::Timestamp>().map_err(|_| {
-                    UpdatesServiceError::UpstreamBadGateway("Invalid feed timestamp.".into())
-                })?;
-                {
-                    let mut guard = self.feed_cache.write().await;
-                    *guard = Some(CachedFeedEntry {
-                        index: index.clone(),
-                        key_id: key_id.clone(),
-                        etag,
-                        fetched_at_instant: Instant::now(),
-                        expires_at,
-                    });
-                }
-                let _ = record_verified_feed_state(
-                    db,
-                    coordinator,
-                    index.sequence,
-                    &key_id,
-                    &checked_iso,
-                )
-                .await;
-                Ok(CachedFeedSnapshot {
-                    index,
-                    key_id,
-                    cached_at_age_secs: 0,
-                    stale: false,
-                })
-            }
-            Err(err) => {
-                let _ =
-                    record_feed_check_error(db, coordinator, &checked_iso, &err.to_string()).await;
-                Err(err)
-            }
+            .clone()
+            .filter(|e| health.trusted(self.protocol, &e.anchor));
+        if (!force_refresh || last.is_some_and(|t| t.elapsed() < REFRESH_COOLDOWN))
+            && let Some(ref entry) = old
+            && !entry.snapshot().stale
+        {
+            return Ok(entry.snapshot());
         }
+        let result = self
+            .fetch(base, old, health.anchor.map_or(0, |a| a.sequence))
+            .await;
+        // Invalidate before any fallible admission or persistence operation.
+        let _lease = match coordinator.admit_mutation() {
+            Ok(l) => l,
+            Err(e) => {
+                *self.feed_cache.write().await = None;
+                return Err(UpdatesServiceError::Storage(crate::error::ApiError::from(
+                    e,
+                )));
+            }
+        };
+        let mut cache = self.feed_cache.write().await;
+        *cache = None;
+        let outcome = result.as_ref().map(|e| &e.anchor).map_err(|e| e.code());
+        feed_health::record(db, self.protocol, outcome).await?;
+        let entry = result?;
+        let snapshot = entry.snapshot();
+        *last = Some(Instant::now());
+        *cache = Some(entry);
+        Ok(snapshot)
     }
-
     pub async fn fetch_package_zip(
         &self,
         release: &OfficialPackageReleaseV1,

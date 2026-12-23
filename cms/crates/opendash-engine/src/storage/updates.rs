@@ -11,6 +11,7 @@ use crate::{
     operations::SiteCoordinator,
 };
 
+pub mod feed_health;
 pub const UPDATES_POLICY_OPTION_KEY: &str = "_updates_policy";
 pub const UPDATES_STATE_OPTION_KEY: &str = "_updates_state";
 
