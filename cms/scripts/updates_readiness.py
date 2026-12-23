@@ -26,7 +26,9 @@ process.exit(verify(null, data, key, Buffer.from(process.argv[2], 'base64')) ? 0
 """
 
 
-def signed_index(root):
+def signed_index(root, schema=1):
+    if schema not in (1, 2):
+        raise ValueError("Unexpected protocol")
     for name, limit in [("index.json", 2 * 1024**2), ("index.json.sig", 4096)]:
         path = root / name
         if path.is_symlink() or not path.is_file() or path.stat().st_size > limit:
@@ -36,16 +38,16 @@ def signed_index(root):
     if len(raw) > 2 * 1024**2 or len(signature) > 4096:
         raise ValueError("Oversized index or signature")
     sig = json.loads(signature)
-    if (sig["schema_version"], sig["algorithm"], sig["key_id"]) != (1, "ed25519", "opendash-2026-primary"):
+    if (sig["schema_version"], sig["algorithm"], sig["key_id"]) != (schema, "ed25519", "opendash-2026-primary"):
         raise ValueError("Unknown signature format or key")
     key = base64.urlsafe_b64encode(bytes.fromhex(PRIMARY)).decode().rstrip("=")
     value = sig["signature_base64"]
     if len(base64.b64decode(value, validate=True)) != 64 or subprocess.run(
-        ["node", "-e", VERIFY, "--", key, value], input=b"opendash-updates-v1\0" + raw
+        ["node", "-e", VERIFY, "--", key, value], input=f"opendash-updates-v{schema}\0".encode() + raw
     ).returncode:
         raise ValueError("Official feed signature verification failed")
     index = json.loads(raw)
-    if index["schema_version"] != 1 or type(index["sequence"]) is not int or index["sequence"] < 1:
+    if index["schema_version"] != schema or type(index["sequence"]) is not int or index["sequence"] < 1:
         raise ValueError("Invalid index or sequence")
     return index
 

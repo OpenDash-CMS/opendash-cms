@@ -1,0 +1,280 @@
+{
+  "core": {
+    "latest_version": "0.7.0",
+    "released_at": "2026-12-23T05:22:59Z",
+    "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v0.7.0",
+    "security_advisory": false,
+    "changelog_highlights": [
+      "Full Page Cache for eligible guest pages, with automatic warmup and hit diagnostics.",
+      "Smarter image loading, responsive WebP variants and deferred videos, posters and embeds.",
+      "New Performance settings, System Overview and installed-only theme and plugin updates.",
+      "Smoother Admin sign-in, fewer unnecessary update requests and improved caching behind HTTPS tunnels."
+    ]
+  },
+  "packages": [
+    {
+      "kind": "plugin",
+      "package_id": "announcement-bar",
+      "slug": "announcement-bar",
+      "name": "Announcement Bar",
+      "version": "1.0.0",
+      "min_cms_version": "0.2.1",
+      "released_at": "2026-12-07 18:55:35",
+      "security_advisory": false,
+      "changelog_summary": "Schema 4 self-hosted announcement bar with dismissal persistence.",
+      "release_url": "https://github.com/OpenDash-CMS/opendash-plugins/tree/main/plugins/announcement-bar",
+      "download_url": "packages/plugins/announcement-bar-1.0.0.zip",
+      "zip_sha256": "02bff451fe5dafcaeec383ee9afba1e87906698b8cea98168619a16aaace36b4",
+      "zip_size_bytes": 5822,
+      "content_digest": "b188eb10489d1a8edc66f17cbafe382a54329fd5f443a55ce1657750ddb1086d",
+      "known_version_digests": {
+        "1.0.0": "b188eb10489d1a8edc66f17cbafe382a54329fd5f443a55ce1657750ddb1086d"
+      }
+    },
+    {
+      "kind": "plugin",
+      "package_id": "seo-sitemap-helper",
+      "slug": "seo-sitemap-helper",
+      "name": "SEO & Sitemap Helper",
+      "version": "1.2.0",
+      "min_cms_version": "0.2.1",
+      "released_at": "2026-12-07 18:55:35",
+      "security_advisory": false,
+      "changelog_summary": "Schema 4 audit route, footer SEO badge, and KV diagnostics.",
+      "release_url": "https://github.com/OpenDash-CMS/opendash-plugins/tree/main/plugins/seo-sitemap-helper",
+      "download_url": "packages/plugins/seo-sitemap-helper-1.2.0.zip",
+      "zip_sha256": "d47f299abb96a2442aa5387e7a8947967338da3ea96c440d5df9028d6fc2ab12",
+      "zip_size_bytes": 7330,
+      "content_digest": "509a95c804597813fce9cedbfe77126dc00d0dcc3c46e96020a5ab3c4ed32982",
+      "known_version_digests": {
+        "1.2.0": "509a95c804597813fce9cedbfe77126dc00d0dcc3c46e96020a5ab3c4ed32982"
+      }
+    },
+    {
+      "kind": "theme",
+      "package_id": "aura-dental",
+      "slug": "aura-dental",
+      "name": "Aura Dental",
+      "version": "1.0.0",
+      "min_cms_version": "0.2.1",
+      "released_at": "2026-12-07 18:55:29",
+      "security_advisory": false,
+      "changelog_summary": "Pastel consumer health & dental clinic showcase theme.",
+      "release_url": "https://github.com/OpenDash-CMS/opendash-themes/tree/main/themes/aura-dental",
+      "download_url": "packages/themes/aura-dental-1.0.0.zip",
+      "zip_sha256": "272db2b207cc9cc503aabd28c6852026d2dd6f540ed2cc9050e3695122edd568",
+      "zip_size_bytes": 425019,
+      "content_digest": "2656462b73abe7eec37d0b44c8ca2f58fc52755dfe34c97e84a9e20e7be73b63",
+      "known_version_digests": {
+        "1.0.0": "2656462b73abe7eec37d0b44c8ca2f58fc52755dfe34c97e84a9e20e7be73b63"
+      }
+    },
+    {
+      "kind": "theme",
+      "package_id": "ember-hearth",
+      "slug": "ember-hearth",
+      "name": "Ember & Hearth",
+      "version": "1.0.0",
+      "min_cms_version": "0.2.1",
+      "released_at": "2026-12-07 18:55:29",
+      "security_advisory": false,
+      "changelog_summary": "Warm vintage craft bistro & roastery showcase theme.",
+      "release_url": "https://github.com/OpenDash-CMS/opendash-themes/tree/main/themes/ember-hearth",
+      "download_url": "packages/themes/ember-hearth-1.0.0.zip",
+      "zip_sha256": "af5a9be9385222317cff2a085153766f7a95be86ea150f407b1e0879ed8d6c83",
+      "zip_size_bytes": 522869,
+      "content_digest": "90b6b2428b00feba24c17ab152a060749c4c9b38a0714ce79fbe9dd2b599191b",
+      "known_version_digests": {
+        "1.0.0": "90b6b2428b00feba24c17ab152a060749c4c9b38a0714ce79fbe9dd2b599191b"
+      }
+    },
+    {
+      "kind": "theme",
+      "package_id": "kien-architects",
+      "slug": "kien-architects",
+      "name": "Kien Architects",
+      "version": "1.0.0",
+      "min_cms_version": "0.2.1",
+      "released_at": "2026-12-07 18:55:30",
+      "security_advisory": false,
+      "changelog_summary": "Scandinavian soft minimal architecture & interior showcase theme.",
+      "release_url": "https://github.com/OpenDash-CMS/opendash-themes/tree/main/themes/kien-architects",
+      "download_url": "packages/themes/kien-architects-1.0.0.zip",
+      "zip_sha256": "d6f24965c47e0c19424792e3ced0c6943c5cf3439991c5380711913a17350e97",
+      "zip_size_bytes": 448120,
+      "content_digest": "80081c5f849b8d902bb75e8ab0538b223e823aecf81d51ba2e496796a8859ef0",
+      "known_version_digests": {
+        "1.0.0": "80081c5f849b8d902bb75e8ab0538b223e823aecf81d51ba2e496796a8859ef0"
+      }
+    },
+    {
+      "kind": "theme",
+      "package_id": "kuro-studio",
+      "slug": "kuro-studio",
+      "name": "Kuro Studio",
+      "version": "1.0.0",
+      "min_cms_version": "0.2.1",
+      "released_at": "2026-12-07 18:55:30",
+      "security_advisory": false,
+      "changelog_summary": "Dark neo-editorial bold digital agency showcase theme.",
+      "release_url": "https://github.com/OpenDash-CMS/opendash-themes/tree/main/themes/kuro-studio",
+      "download_url": "packages/themes/kuro-studio-1.0.0.zip",
+      "zip_sha256": "817b50881d96854210e7ae81b17857dc965c70eaa8e51fa91cffac6e14fc525b",
+      "zip_size_bytes": 438213,
+      "content_digest": "c845f37ee6560be5189b580b8c2baf8606180aea06c0b8fc440cf7177c64f653",
+      "known_version_digests": {
+        "1.0.0": "c845f37ee6560be5189b580b8c2baf8606180aea06c0b8fc440cf7177c64f653"
+      }
+    },
+    {
+      "kind": "theme",
+      "package_id": "maison-living",
+      "slug": "maison-living",
+      "name": "Maison Living",
+      "version": "1.0.0",
+      "min_cms_version": "0.2.1",
+      "released_at": "2026-12-07 18:55:31",
+      "security_advisory": false,
+      "changelog_summary": "Architectural real estate & estate portfolio showcase theme.",
+      "release_url": "https://github.com/OpenDash-CMS/opendash-themes/tree/main/themes/maison-living",
+      "download_url": "packages/themes/maison-living-1.0.0.zip",
+      "zip_sha256": "ed0fb967ef78d9e28b2befae26e1a49658bf1e3d00feb066cbe1195af3d7e039",
+      "zip_size_bytes": 569038,
+      "content_digest": "7b853f16fcc6757af0774087a395ce84887c12c55a796d42ba44eb5acde7ea21",
+      "known_version_digests": {
+        "1.0.0": "7b853f16fcc6757af0774087a395ce84887c12c55a796d42ba44eb5acde7ea21"
+      }
+    },
+    {
+      "kind": "theme",
+      "package_id": "moc-da-objects",
+      "slug": "moc-da-objects",
+      "name": "Moc & Da Objects",
+      "version": "1.0.0",
+      "min_cms_version": "0.2.1",
+      "released_at": "2026-12-07 18:55:31",
+      "security_advisory": false,
+      "changelog_summary": "Swiss grid / Japandi furniture showroom showcase theme.",
+      "release_url": "https://github.com/OpenDash-CMS/opendash-themes/tree/main/themes/moc-da-objects",
+      "download_url": "packages/themes/moc-da-objects-1.0.0.zip",
+      "zip_sha256": "7f2f2372b4fa92bd7255f54c6523ae397cd5f288baea25ddb7182530d6679190",
+      "zip_size_bytes": 471176,
+      "content_digest": "60297d943000db726f47c493ce28689df8bf920eee7d59fb4066eee2221272ea",
+      "known_version_digests": {
+        "1.0.0": "60297d943000db726f47c493ce28689df8bf920eee7d59fb4066eee2221272ea"
+      }
+    },
+    {
+      "kind": "theme",
+      "package_id": "opendash-starter",
+      "slug": "opendash-starter",
+      "name": "OpenDash Starter",
+      "version": "3.0.0",
+      "security_advisory": false,
+      "download_url": "packages/themes/opendash-starter-3.0.0.zip",
+      "zip_sha256": "28819fea4b70d03a839e325abffef5286234e4d4b4445a3cee29734b83887774",
+      "zip_size_bytes": 297471,
+      "content_digest": "8e500bf9bd86bc39a329ad94e5194cf56edb1b626b50d0d7dc3f6abedc9f4538",
+      "known_version_digests": {
+        "1.2.1": "25c0c65185f06668edf9a18f5fc982aa44e6345078a978bbf21a2e4669ea153e",
+        "3.0.0": "8e500bf9bd86bc39a329ad94e5194cf56edb1b626b50d0d7dc3f6abedc9f4538"
+      },
+      "min_cms_version": "0.6.0"
+    },
+    {
+      "kind": "theme",
+      "package_id": "opendashcms-theme",
+      "slug": "opendashcms-theme",
+      "name": "OpenDash CMS Official Theme",
+      "version": "1.0.0",
+      "min_cms_version": "0.2.1",
+      "released_at": "2026-12-07 18:55:31",
+      "security_advisory": false,
+      "changelog_summary": "Official product, docs, templates, package catalog, and blog theme for opendashcms.com.",
+      "release_url": "https://github.com/OpenDash-CMS/opendash-cms/tree/main/cms/examples/themes/opendashcms-theme",
+      "download_url": "packages/themes/opendashcms-theme-1.0.0.zip",
+      "zip_sha256": "897659b6e6f940324be0796e180d16b9c856d31aa083564f6479d5aa669836e4",
+      "zip_size_bytes": 359048,
+      "content_digest": "f8cb4e834ac780e7f60074bb92f661b0aa9b539530e19418a3582ad23f036c6a",
+      "known_version_digests": {
+        "1.0.0": "f8cb4e834ac780e7f60074bb92f661b0aa9b539530e19418a3582ad23f036c6a"
+      }
+    },
+    {
+      "kind": "theme",
+      "package_id": "shift-summit",
+      "slug": "shift-summit",
+      "name": "SHIFT Summit 2026",
+      "version": "1.0.0",
+      "min_cms_version": "0.2.1",
+      "released_at": "2026-12-07 18:55:32",
+      "security_advisory": false,
+      "changelog_summary": "Vibrant Swiss-graphic dark conference & events showcase theme.",
+      "release_url": "https://github.com/OpenDash-CMS/opendash-themes/tree/main/themes/shift-summit",
+      "download_url": "packages/themes/shift-summit-1.0.0.zip",
+      "zip_sha256": "a9cc0eb55430d48538e252936e8fb0509b00549d598a6dfb4147ae0715537a89",
+      "zip_size_bytes": 595315,
+      "content_digest": "4b97c6756d162962275232bfe3e0b9fe63e5ff6edf1c6c52c2b6b931af852c14",
+      "known_version_digests": {
+        "1.0.0": "4b97c6756d162962275232bfe3e0b9fe63e5ff6edf1c6c52c2b6b931af852c14"
+      }
+    },
+    {
+      "kind": "theme",
+      "package_id": "suong-mai-retreat",
+      "slug": "suong-mai-retreat",
+      "name": "Suong Mai Retreat",
+      "version": "1.0.0",
+      "min_cms_version": "0.2.1",
+      "released_at": "2026-12-07 18:55:33",
+      "security_advisory": false,
+      "changelog_summary": "Quiet luxury cinematic boutique resort showcase theme.",
+      "release_url": "https://github.com/OpenDash-CMS/opendash-themes/tree/main/themes/suong-mai-retreat",
+      "download_url": "packages/themes/suong-mai-retreat-1.0.0.zip",
+      "zip_sha256": "a1bbb8ecd76e1410679a473b9c29afc489ed4ba581504f54076e2bff8b3ba262",
+      "zip_size_bytes": 268082,
+      "content_digest": "73da4b76982c1bd5112faf6d3a5e3c2b39e757f5e9329434b0ae7b5c9e2c995b",
+      "known_version_digests": {
+        "1.0.0": "73da4b76982c1bd5112faf6d3a5e3c2b39e757f5e9329434b0ae7b5c9e2c995b"
+      }
+    },
+    {
+      "kind": "theme",
+      "package_id": "the-meridian",
+      "slug": "the-meridian",
+      "name": "The Meridian",
+      "version": "1.0.0",
+      "min_cms_version": "0.2.1",
+      "released_at": "2026-12-07 18:55:33",
+      "security_advisory": false,
+      "changelog_summary": "Print broadsheet online editorial magazine showcase theme.",
+      "release_url": "https://github.com/OpenDash-CMS/opendash-themes/tree/main/themes/the-meridian",
+      "download_url": "packages/themes/the-meridian-1.0.0.zip",
+      "zip_sha256": "b1e21e386c0a4b465ef02148e28f9daa19a26280429af359e1ecc6d27ffbf8cc",
+      "zip_size_bytes": 758990,
+      "content_digest": "180c899bc49c377b0a8719a0a3cad3a7faf5a0240303b5a88520f367c0a6e33c",
+      "known_version_digests": {
+        "1.0.0": "180c899bc49c377b0a8719a0a3cad3a7faf5a0240303b5a88520f367c0a6e33c"
+      }
+    },
+    {
+      "kind": "theme",
+      "package_id": "vanguard-legal",
+      "slug": "vanguard-legal",
+      "name": "Vanguard Legal",
+      "version": "1.0.0",
+      "min_cms_version": "0.2.1",
+      "released_at": "2026-12-07 18:55:34",
+      "security_advisory": false,
+      "changelog_summary": "Editorial authority corporate law & advisory showcase theme.",
+      "release_url": "https://github.com/OpenDash-CMS/opendash-themes/tree/main/themes/vanguard-legal",
+      "download_url": "packages/themes/vanguard-legal-1.0.0.zip",
+      "zip_sha256": "10ab4aebb3705c8fd65a8c5ec687abdfd1460944345cc80048352fa05b616c6c",
+      "zip_size_bytes": 581808,
+      "content_digest": "92cda613b45bc7e7159b096939d64fd4a715905b2026989ec091e70cd54ae508",
+      "known_version_digests": {
+        "1.0.0": "92cda613b45bc7e7159b096939d64fd4a715905b2026989ec091e70cd54ae508"
+      }
+    }
+  ]
+}

@@ -5100,38 +5100,6 @@
       "placeholder_policy": "No format placeholders."
     },
     {
-      "id": "353cb9d43f8d147274efcf1a",
-      "file": "cms/crates/opendash-core/src/hub/backup_rules.rs",
-      "kind": "rust-error",
-      "source": "Err(\"Generation ID trong updates/v1/releases không hợp lệ.\"",
-      "message": "Generation ID trong updates/v1/releases không hợp lệ.",
-      "consumer": "cms/crates/opendash-core/src/hub/backup_rules.rs:1",
-      "disposition": "internal-only",
-      "reason": "Hub backup/restore safety validation diagnostic logged or bubbled to backup failure details.",
-      "scanner_false_negative": false,
-      "existing_code": null,
-      "en": "Generation ID trong updates/v1/releases không hợp lệ.",
-      "vi": "Generation ID trong updates/v1/releases không hợp lệ.",
-      "line": null,
-      "placeholder_policy": "No format placeholders."
-    },
-    {
-      "id": "3d29fe89e074a28435952e60",
-      "file": "cms/crates/opendash-core/src/hub/backup_rules.rs",
-      "kind": "rust-error",
-      "source": "Err(\"PublishedFeedFile chỉ hỗ trợ cloud-library/v1/* hoặc updates/v1/*.\"",
-      "message": "PublishedFeedFile chỉ hỗ trợ cloud-library/v1/* hoặc updates/v1/*.",
-      "consumer": "cms/crates/opendash-core/src/hub/backup_rules.rs:1",
-      "disposition": "internal-only",
-      "reason": "Hub backup/restore safety validation diagnostic logged or bubbled to backup failure details.",
-      "scanner_false_negative": false,
-      "existing_code": null,
-      "en": "PublishedFeedFile chỉ hỗ trợ cloud-library/v1/* hoặc updates/v1/*.",
-      "vi": "PublishedFeedFile chỉ hỗ trợ cloud-library/v1/* hoặc updates/v1/*.",
-      "line": null,
-      "placeholder_policy": "No format placeholders."
-    },
-    {
       "id": "72d53942674aeaa495a276dc",
       "file": "cms/crates/opendash-core/src/hub/backup_rules.rs",
       "kind": "rust-error",
@@ -7889,6 +7857,336 @@
         "consumer": "cms/crates/opendash-server/src/routes/settings/media_performance.rs",
         "kind": "rust-error",
         "source": "ApiError::internal(\"Media write interrupted.\""
-      }
+      },
+    {
+      "id": "32666a0f1fc29ca2480838c7",
+      "file": "cms/crates/opendash-core/src/hub/backup_rules.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Generation ID trong updates/v1 hoặc v2/releases không hợp lệ.\"",
+      "message": "Generation ID trong updates/v1 hoặc v2/releases không hợp lệ.",
+      "consumer": "cms/crates/opendash-core/src/hub/backup_rules.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "db4cd7ea48da8b629b5f5c7d",
+      "file": "cms/crates/opendash-core/src/hub/backup_rules.rs",
+      "kind": "rust-error",
+      "source": "Err(\"PublishedFeedFile chỉ hỗ trợ cloud-library/v1/* hoặc updates/v1 hoặc v2/*.\"",
+      "message": "PublishedFeedFile chỉ hỗ trợ cloud-library/v1/* hoặc updates/v1 hoặc v2/*.",
+      "consumer": "cms/crates/opendash-core/src/hub/backup_rules.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "9680852f3e76f91a6333ce81",
+      "file": "cms/crates/opendash-engine/src/backup_worker/service/snapshot_exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"Reconcile V2 publisher before backup\"",
+      "message": "Reconcile V2 publisher before backup",
+      "consumer": "cms/crates/opendash-engine/src/backup_worker/service/snapshot_exec.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "fcbcbfddc5501f6d4d76324d",
+      "file": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(\"Invalid release version\"",
+      "message": "Invalid release version",
+      "consumer": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "c56dd80a86d9c78d69f93924",
+      "file": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(\"Invalid Core transition\"",
+      "message": "Invalid Core transition",
+      "consumer": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "1d7215b294121860fbc358ad",
+      "file": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(\"Duplicate package delta\"",
+      "message": "Duplicate package delta",
+      "consumer": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "2ab49d52232c9020a3807b29",
+      "file": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(\n                    \"Package downgrade or same-version replacement\"",
+      "message": "Package downgrade or same-version replacement",
+      "consumer": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "8225c07a32a2a180b4b051bf",
+      "file": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(\"Release history missing\"",
+      "message": "Release history missing",
+      "consumer": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "7f38e667ff289b282e117dcb",
+      "file": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"Bootstrap V1 changed\"",
+      "message": "Bootstrap V1 changed",
+      "consumer": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "07e989668550cbd9a398977c",
+      "file": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"Expected V2 base changed\"",
+      "message": "Expected V2 base changed",
+      "consumer": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "93e70f61eb8cc0134a8b9492",
+      "file": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(\"Sequence exhausted\"",
+      "message": "Sequence exhausted",
+      "consumer": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "f7ee1416a3e9c1fac7cd2709",
+      "file": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(\n            \"Publish matching Core metadata first\"",
+      "message": "Publish matching Core metadata first",
+      "consumer": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "bd386c55fc7af4eb0a42a18f",
+      "file": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(format!(\n                \"Catalog drift for {}\"",
+      "message": "Catalog drift for {}",
+      "consumer": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "517f1f70fe5f633528ff096b",
+      "file": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(\"Missing or changed vault package\"",
+      "message": "Missing or changed vault package",
+      "consumer": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "26fffaaaf4839b6e60d7f9ac",
+      "file": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(\"Index too large\"",
+      "message": "Index too large",
+      "consumer": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "a97730378a5db1fad816fae1",
+      "file": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"Conflicting V2 release\"",
+      "message": "Conflicting V2 release",
+      "consumer": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "20c58ef2ac00afd2b921f662",
+      "file": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(\"Re-prepare the approved release\"",
+      "message": "Re-prepare the approved release",
+      "consumer": "cms/crates/opendash-engine/src/hub/publish_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "2a8a369348f9a6059dcb80a2",
+      "file": "cms/crates/opendash-engine/src/storage/hub/updates_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::internal(\"V2 publication state is corrupt\"",
+      "message": "V2 publication state is corrupt",
+      "consumer": "cms/crates/opendash-engine/src/storage/hub/updates_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "9428f9283431e9e7ca895790",
+      "file": "cms/crates/opendash-engine/src/storage/hub/updates_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"V2 publisher state changed\"",
+      "message": "V2 publisher state changed",
+      "consumer": "cms/crates/opendash-engine/src/storage/hub/updates_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "70590983ad092d35fbb54f1c",
+      "file": "cms/crates/opendash-engine/src/storage/hub/updates_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::internal(\"Missing V2 reservation\"",
+      "message": "Missing V2 reservation",
+      "consumer": "cms/crates/opendash-engine/src/storage/hub/updates_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "54baebc44731c6c94edc1879",
+      "file": "cms/crates/opendash-engine/src/storage/hub/updates_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"Another publication is pending\"",
+      "message": "Another publication is pending",
+      "consumer": "cms/crates/opendash-engine/src/storage/hub/updates_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "d717a3c2d6357f4eeaeaf250",
+      "file": "cms/crates/opendash-engine/src/storage/package_installations/official_updates.rs",
+      "kind": "rust-error",
+      "source": "ApiError::precondition_failed(\"Missing package digest\"",
+      "message": "Missing package digest",
+      "consumer": "cms/crates/opendash-engine/src/storage/package_installations/official_updates.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "f749a275daa8c037fa5eedda",
+      "file": "cms/crates/opendash-engine/src/storage/updates/feed_health.rs",
+      "kind": "rust-error",
+      "source": "ApiError::internal(\"Invalid feed health state\"",
+      "message": "Invalid feed health state",
+      "consumer": "cms/crates/opendash-engine/src/storage/updates/feed_health.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "52e2397bb62981f98779faf5",
+      "file": "cms/crates/opendash-engine/src/storage/updates/feed_health.rs",
+      "kind": "rust-error",
+      "source": "ApiError::internal(\"Corrupt feed health state\"",
+      "message": "Corrupt feed health state",
+      "consumer": "cms/crates/opendash-engine/src/storage/updates/feed_health.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "fa56e44a0ad5d6dc5301682d",
+      "file": "cms/crates/opendash-engine/src/storage/updates/feed_health.rs",
+      "kind": "rust-error",
+      "source": "ApiError::precondition_failed(\n                \"Feed or update policy changed\"",
+      "message": "Feed or update policy changed",
+      "consumer": "cms/crates/opendash-engine/src/storage/updates/feed_health.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "e6f3744d62f00a36a031d0b4",
+      "file": "cms/crates/opendash-engine/src/storage/updates/feed_health.rs",
+      "kind": "rust-error",
+      "source": "Err(\"updates.feed_rollback\"",
+      "message": "updates.feed_rollback",
+      "consumer": "cms/crates/opendash-engine/src/storage/updates/feed_health.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "c6e23d6a81dbd22b905aae5e",
+      "file": "cms/crates/opendash-engine/src/updates/crypto_v2.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Future generated_at\"",
+      "message": "Future generated_at",
+      "consumer": "cms/crates/opendash-engine/src/updates/crypto_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "c6de6c499d4309d5f5315516",
+      "file": "cms/crates/opendash-engine/src/updates/crypto_v2.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Invalid key ID or payload size\"",
+      "message": "Invalid key ID or payload size",
+      "consumer": "cms/crates/opendash-engine/src/updates/crypto_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "a731851e66b8c222a871810c",
+      "file": "cms/crates/opendash-server/src/cli_updates.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Expected --protocol v1 or v2\"",
+      "message": "Expected --protocol v1 or v2",
+      "consumer": "cms/crates/opendash-server/src/cli_updates.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "17871151b73fcd60dbc6624d",
+      "file": "cms/crates/opendash-server/src/routes/hub/updates_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::not_found(\"Hub Publisher is not enabled\"",
+      "message": "Hub Publisher is not enabled",
+      "consumer": "cms/crates/opendash-server/src/routes/hub/updates_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "3b162a4a1a96f010256ec036",
+      "file": "cms/crates/opendash-server/src/routes/hub/updates_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Invalid V2 preparation request\"",
+      "message": "Invalid V2 preparation request",
+      "consumer": "cms/crates/opendash-server/src/routes/hub/updates_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "04e4493c07b5e54ac9bef915",
+      "file": "cms/crates/opendash-server/src/routes/hub/updates_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Invalid V2 publication request\"",
+      "message": "Invalid V2 publication request",
+      "consumer": "cms/crates/opendash-server/src/routes/hub/updates_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "322a76cfaeb8e4041a29471a",
+      "file": "cms/crates/opendash-server/src/routes/hub/updates_v2.rs",
+      "kind": "rust-error",
+      "source": "ApiError::not_found(\"Hub Publisher is not enabled\"",
+      "message": "Hub Publisher is not enabled",
+      "consumer": "cms/crates/opendash-server/src/routes/hub/updates_v2.rs",
+      "disposition": "typed-boundary",
+      "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    }
   ]
 }

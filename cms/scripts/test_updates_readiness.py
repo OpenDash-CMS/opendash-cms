@@ -137,6 +137,56 @@ class Readiness(unittest.TestCase):
             with self.assertRaises(ValueError):
                 u.health(index, release(), now)
 
+    def test_v2_strict_envelope_and_unmodified_hub_bytes(self):
+        import hashlib
+        from updates_v2 import snapshot, candidate, validate
+        index = self.build(self.source, "1.0.0")
+        index.pop("expires_at")
+        index.update(schema_version=2, generated_at="2020-01-01T00:00:00Z")
+        approved = snapshot(index)
+        validate(self.source, index)
+        raw = json.dumps(index, indent=2) + "\n"
+        response = dict(raw_index_json=raw, raw_sha256=hashlib.sha256(raw.encode()).hexdigest(),
+                        sequence=1, unchanged=False)
+        candidate(response, approved, self.out, 0)
+        self.assertEqual(self.out.read_bytes(), raw.encode())
+        with self.assertRaises(ValueError):
+            candidate(response, dict(approved, packages=[]), self.out, 0)
+        self.out.unlink()
+        candidate(dict(response, unchanged=True), approved, self.out, 1)
+        self.assertFalse(self.out.exists())
+        for bad in [dict(index, expires_at=None), dict(index, sequence=0),
+                    dict(index, generated_at="2999-01-01T00:00:00Z"),
+                    dict(index, packages=index["packages"]*2),
+                    dict(index, packages=[dict(index["packages"][0], download_url="https://example.org/pkg.zip")])]:
+            with self.assertRaises(ValueError):
+                validate(self.source, bad)
+
+    def test_monitor_independent_channels(self):
+        import updates_v2 as v
+        first = self.build(self.source, "1.0.0")
+        first["sequence"] = 40
+        second = dict(first, sequence=1, schema_version=2, generated_at="2020-01-01T00:00:00Z")
+        second.pop("expires_at")
+        approved = v.snapshot(first)
+        now = datetime.now(timezone.utc)
+        first.update(generated_at=(now-timedelta(hours=1)).isoformat())
+        for hours, drift, code in [(120, None, 0), (12, None, 2), (12, 2, 1), (120, 1, 1)]:
+            first.update(expires_at=(now+timedelta(hours=hours)).isoformat())
+            feeds = [first.copy(), second.copy()]
+            if drift:
+                feeds[drift-1]["packages"] = []
+            def read(root, schema):
+                feed = feeds[schema-1]
+                (root/"index.json").write_text(json.dumps(feed))
+                return feed
+            with patch.object(v, "signed_index", side_effect=read):
+                status, result = v.monitor([self.source]*2, approved, release("0.2.1"))
+                self.assertEqual(status, code, result)
+                if drift:
+                    self.assertIn("error", result[drift])
+                    self.assertNotIn("error", result[3-drift])
+
 
 if __name__ == "__main__":
     unittest.main()

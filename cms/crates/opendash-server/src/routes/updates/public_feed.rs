@@ -220,23 +220,15 @@ async fn serve(state: AppState, rel_path: String, headers: HeaderMap, v2: bool) 
         return StatusCode::NOT_FOUND.into_response();
     };
     let site_root = state.coordinator.paths().site_root().to_path_buf();
-    if v2 {
-        let Ok(j) = opendash_engine::storage::hub::updates_v2::load(&state.db).await else {
-            return StatusCode::SERVICE_UNAVAILABLE.into_response();
-        };
-        if j.pending.is_some() {
-            return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    let expected = if v2 {
+        match opendash_engine::hub::reconcile_v2::public_asset(&state, rel_path.clone()).await {
+            Ok(Some(asset)) => Some(asset),
+            Ok(None) => return StatusCode::NOT_FOUND.into_response(),
+            Err(_) => return StatusCode::SERVICE_UNAVAILABLE.into_response(),
         }
-        let Some(head) = j.committed else {
-            return StatusCode::NOT_FOUND.into_response();
-        };
-        let root = site_root.join("updates/v2");
-        if opendash_engine::hub::resolve_public_feed_root(&root)
-            != Some(root.join("releases").join(format!("seq-{}", head.sequence)))
-        {
-            return StatusCode::SERVICE_UNAVAILABLE.into_response();
-        }
-    }
+    } else {
+        None
+    };
     let owned_segments: Vec<String> = segments.into_iter().map(str::to_owned).collect();
     let max_bytes = match kind {
         FeedAssetKind::SmallJson { max_bytes } | FeedAssetKind::ZipStream { max_bytes } => {
@@ -256,6 +248,12 @@ async fn serve(state: AppState, rel_path: String, headers: HeaderMap, v2: bool) 
         return StatusCode::NOT_FOUND.into_response();
     };
 
+    if expected
+        .as_ref()
+        .is_some_and(|(path, _)| path != &file_path)
+    {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    }
     match kind {
         FeedAssetKind::SmallJson { .. } => {
             let Ok(bytes) = tokio::fs::read(&file_path).await else {
@@ -264,7 +262,11 @@ async fn serve(state: AppState, rel_path: String, headers: HeaderMap, v2: bool) 
             if bytes.is_empty() || bytes.len() as u64 > max_bytes {
                 return StatusCode::NOT_FOUND.into_response();
             }
-            let etag = format!("\"{:x}\"", Sha256::digest(&bytes));
+            let hash = format!("{:x}", Sha256::digest(&bytes));
+            if expected.is_some_and(|(_, h)| h != hash) {
+                return StatusCode::SERVICE_UNAVAILABLE.into_response();
+            }
+            let etag = format!("\"{hash}\"");
             let mut resp_headers = base_headers(mime, &etag);
             if v2 {
                 resp_headers.insert(
@@ -289,6 +291,9 @@ async fn serve(state: AppState, rel_path: String, headers: HeaderMap, v2: bool) 
                 else {
                     return StatusCode::NOT_FOUND.into_response();
                 };
+                if expected.is_some_and(|(_, h)| h != hash) {
+                    return StatusCode::SERVICE_UNAVAILABLE.into_response();
+                }
                 format!("\"{hash}\"")
             } else {
                 format!("\"{len:x}-{mtime_nanos:x}\"")

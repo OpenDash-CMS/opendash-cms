@@ -438,6 +438,10 @@ def check_built_feed(output_dir: Path, base_url: str | None = None) -> dict[str,
     index = json.loads(index_path.read_text(encoding="utf-8"))
     if index.get("schema_version") != SCHEMA_VERSION or int(index.get("sequence", 0)) < 1:
         raise ValueError("Invalid index schema_version or sequence")
+    return check_packages(v1_dir, index, base_url)
+
+
+def check_packages(v1_dir, index, base_url=None):
     validate_semver(index["core"]["latest_version"])
     packages = index.get("packages") or []
     seen = set()

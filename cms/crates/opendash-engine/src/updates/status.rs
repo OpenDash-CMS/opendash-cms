@@ -56,7 +56,11 @@ pub async fn build_updates_status(
                 .updates_service
                 .cached_snapshot()
                 .await
-                .is_none_or(|c| c.anchor != s.anchor || c.stale);
+                .is_none_or(|c| {
+                    !std::sync::Arc::ptr_eq(&c.revision, &s.revision)
+                        || c.anchor != s.anchor
+                        || c.stale
+                });
     }
     let current_cms = env!("CARGO_PKG_VERSION").to_owned();
     let channel = detect_deployment_channel(&state.runtime_config);
@@ -230,11 +234,7 @@ pub async fn build_updates_status(
         state: UpdatesStateView {
             feed_protocol: protocol,
             last_success_at: health.last_success_at,
-            prolonged_failure: health
-                .failure_since
-                .as_ref()
-                .and_then(|s| s.parse::<jiff::Timestamp>().ok())
-                .is_some_and(|t| jiff::Timestamp::now().as_second() - t.as_second() >= 48 * 3600),
+            prolonged_failure: prolonged(health.failure_since.as_deref(), jiff::Timestamp::now()),
             failure_since: health.failure_since,
             last_verified_sequence: stored_state.last_verified_sequence,
             last_checked_at: stored_state.last_checked_at,
@@ -296,4 +296,21 @@ pub async fn build_updates_summary(
         safe_mode: status.safe_mode,
         updates_disabled: status.updates_disabled,
     })
+}
+
+fn prolonged(since: Option<&str>, now: jiff::Timestamp) -> bool {
+    since
+        .and_then(|s| s.parse::<jiff::Timestamp>().ok())
+        .is_some_and(|t| now.as_nanosecond() - t.as_nanosecond() >= 172800_000_000_000)
+}
+#[test]
+fn updates_v2_alert_boundary() {
+    let first = "2020-01-01T00:00:00Z";
+    for (now, want) in [
+        ("2020-01-02T23:59:59.999Z", false),
+        ("2020-01-03T00:00:00Z", true),
+    ] {
+        assert_eq!(prolonged(Some(first), now.parse().unwrap()), want);
+        assert!(!prolonged(None, now.parse().unwrap()));
+    }
 }

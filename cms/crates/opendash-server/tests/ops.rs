@@ -81,5 +81,8 @@ mod theme_demo_terms;
 #[path = "ops/writer_barrier.rs"]
 mod writer_barrier;
 
+#[cfg(unix)]
+#[path = "ops/updates_v2.rs"]
+mod updates_v2;
 #[path = "ops/v1_database_migrator.rs"]
 mod v1_database_migrator;

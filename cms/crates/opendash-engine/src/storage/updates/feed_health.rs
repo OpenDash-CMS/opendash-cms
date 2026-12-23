@@ -179,3 +179,98 @@ impl ApplyGuard {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[tokio::test]
+    async fn updates_v2_failure_and_guard_recheck() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+        sqlx::query("CREATE TABLE site_global_option_values(option_key TEXT PRIMARY KEY, value_json TEXT, updated_at TEXT)").execute(&db).await.unwrap();
+        let v = FeedVersion::V2;
+        let a = Anchor {
+            sequence: 50,
+            raw_sha256: "a".repeat(64),
+            key_id: "test".into(),
+        };
+        record(&db, v, Err("updates.upstream_timeout"))
+            .await
+            .unwrap();
+        let first = read(&db, v).await.unwrap();
+        assert!(
+            first.anchor.is_none()
+                && first.last_success_at.is_none()
+                && first.failure_since.is_some()
+        );
+        record(&db, v, Err("updates.invalid_signature"))
+            .await
+            .unwrap();
+        assert_eq!(
+            read(&db, v).await.unwrap().failure_since,
+            first.failure_since
+        );
+        record(&db, v, Ok(&a)).await.unwrap();
+        let guard = ApplyGuard {
+            protocol: v,
+            anchor: a.clone(),
+            deadline: std::time::Instant::now() + std::time::Duration::from_secs(60),
+            expires: None,
+            policy: UpdatesPolicyV1::default(),
+            package: "theme:sample".into(),
+        };
+        async fn check(db: &SqlitePool, guard: &ApplyGuard) -> bool {
+            let mut tx = db.begin_with("BEGIN IMMEDIATE").await.unwrap();
+            guard.validate(&mut tx, &guard.package).await.is_ok()
+        }
+        assert!(check(&db, &guard).await);
+        let stale = ApplyGuard {
+            deadline: std::time::Instant::now(),
+            ..guard.clone()
+        };
+        assert!(!check(&db, &stale).await);
+        let mut policy = guard.policy.clone();
+        policy.check_enabled = false;
+        sqlx::query("INSERT INTO site_global_option_values(option_key,value_json) VALUES('_updates_policy',?)").bind(serde_json::to_string(&policy).unwrap()).execute(&db).await.unwrap();
+        assert!(!check(&db, &guard).await);
+        sqlx::query("DELETE FROM site_global_option_values WHERE option_key='_updates_policy'")
+            .execute(&db)
+            .await
+            .unwrap();
+        for b in [
+            Anchor {
+                sequence: 49,
+                ..a.clone()
+            },
+            Anchor {
+                raw_sha256: "b".repeat(64),
+                ..a.clone()
+            },
+        ] {
+            assert!(record(&db, v, Ok(&b)).await.is_err());
+            assert!(!check(&db, &guard).await);
+            record(&db, v, Ok(&a)).await.unwrap();
+            assert!(check(&db, &guard).await);
+        }
+        record(
+            &db,
+            v,
+            Ok(&Anchor {
+                sequence: 51,
+                ..a.clone()
+            }),
+        )
+        .await
+        .unwrap();
+        assert!(!check(&db, &guard).await);
+        sqlx::query("UPDATE site_global_option_values SET value_json='{}'")
+            .execute(&db)
+            .await
+            .unwrap();
+        assert!(read(&db, v).await.is_err());
+        assert!(record(&db, v, Ok(&a)).await.is_err());
+    }
+}

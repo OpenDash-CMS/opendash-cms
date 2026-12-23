@@ -453,7 +453,12 @@ async fn apply_inner(
 
     // Keep the revision stable across the final DB and filesystem commit.
     let cache = state.updates_service.feed_cache.read().await;
-    if cache.as_ref().is_none_or(|c| c.anchor != snap.anchor) {
+    if cache.as_ref().is_none_or(|c| {
+        c.anchor != snap.anchor || !std::sync::Arc::ptr_eq(&c.revision, &snap.revision)
+    }) {
+        if let Some((_, ref stage_dir, _, _)) = staged_rollback {
+            let _ = crate::package_fs::remove_dir_all(stage_dir);
+        }
         return Err(build_candidate_changed_err(&release));
     }
     let options = PublishPackageOptions {

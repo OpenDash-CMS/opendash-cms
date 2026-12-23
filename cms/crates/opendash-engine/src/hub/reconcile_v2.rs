@@ -73,15 +73,17 @@ pub(super) fn pair(dir: &Path) -> ApiResult<(Vec<u8>, Vec<u8>)> {
 pub(super) fn verified(dir: &Path, url: &Url) -> ApiResult<(UpdatesIndexV2, String)> {
     let (raw, sig) = pair(dir)?;
     let (allow, key) = test_config(url);
-    let (doc, _) = crypto_v2::verify(
-        &raw,
-        &sig,
-        url,
-        allow,
-        key.as_deref(),
-        jiff::Timestamp::now(),
-    )
-    .map_err(updates_feed::map_verify_err)?;
+    verify_pair(raw, sig, url, allow, key.as_deref())
+}
+fn verify_pair(
+    raw: Vec<u8>,
+    sig: Vec<u8>,
+    url: &Url,
+    allow: bool,
+    key: Option<&str>,
+) -> ApiResult<(UpdatesIndexV2, String)> {
+    let (doc, _) = crypto_v2::verify(&raw, &sig, url, allow, key, jiff::Timestamp::now())
+        .map_err(updates_feed::map_verify_err)?;
     Ok((doc, sha256_hex(&raw)))
 }
 fn check_zips(dir: &Path, doc: &UpdatesIndexV2) -> ApiResult<()> {
@@ -123,6 +125,10 @@ pub(super) fn live(dir: &Path, j: &Journal, url: &Url) -> ApiResult<Option<Updat
     if ptr.as_deref() != Some(&generation(head.sequence)) {
         return Err(unavailable());
     }
+    let prev = pointer(dir, "PREV")?;
+    if prev != (head.sequence > 1).then(|| generation(head.sequence - 1)) {
+        return Err(unavailable());
+    }
     let path = super::resolve_public_feed_root(dir).ok_or_else(unavailable)?;
     let (index, hash) = verified(&path, url)?;
     if hash != head.hash || index.sequence != head.sequence {
@@ -162,6 +168,15 @@ pub(super) fn stage(
     Ok(name)
 }
 fn finish(dir: &Path, url: &Url, previous: Option<&Head>, p: &Pending) -> ApiResult<()> {
+    finish_with(dir, previous, p, |path| verified(path, url), |_| Ok(()))
+}
+fn finish_with(
+    dir: &Path,
+    previous: Option<&Head>,
+    p: &Pending,
+    verify: impl Fn(&Path) -> ApiResult<(UpdatesIndexV2, String)>,
+    checkpoint: impl Fn(&str) -> ApiResult<()>,
+) -> ApiResult<()> {
     let n = p.next.sequence;
     if previous.map_or(0, |h| h.sequence).checked_add(1) != Some(n)
         || !p
@@ -186,24 +201,31 @@ fn finish(dir: &Path, url: &Url, previous: Option<&Head>, p: &Pending) -> ApiRes
         return Err(unavailable());
     }
     let path = if final_exists { &target } else { &stage };
-    let (doc, hash) = verified(path, url)?;
+    let (doc, hash) = verify(path)?;
     if doc.sequence != n || hash != p.next.hash {
         return Err(unavailable());
     }
     check_zips(path, &doc)?;
+    checkpoint("before rename")?;
     if !final_exists {
         if fs::symlink_metadata(&target).is_ok() {
             return Err(unavailable());
         }
         fs::rename(stage, target).map_err(io_error)?;
     }
+    checkpoint("after rename")?;
     sync_dir(&releases)?;
+    checkpoint("releases synced")?;
     if let Some(prev) = old {
         write_file_atomic(&dir.join("PREV"), prev.as_bytes())?;
+        checkpoint("prev")?;
         sync_dir(dir)?;
+        checkpoint("prev synced")?;
     }
     write_file_atomic(&dir.join("CURRENT"), name.as_bytes())?;
-    sync_dir(dir)
+    checkpoint("current")?;
+    sync_dir(dir)?;
+    checkpoint("current synced")
 }
 pub(super) async fn reconcile(state: &AppState) -> ApiResult<Journal> {
     let journal = updates_v2::load(&state.db).await?;
@@ -219,13 +241,55 @@ pub(super) async fn reconcile(state: &AppState) -> ApiResult<Journal> {
             .map_err(|_| unavailable())??;
         return updates_v2::transition(&state.db, &journal, None).await;
     }
+    if !state.recovery.is_safe_mode() {
+        let dir = root(state);
+        tokio::task::spawn_blocking(move || clean_orphans(&dir))
+            .await
+            .map_err(|_| unavailable())??;
+    }
     Ok(journal)
+}
+
+// A reserved stage is only touched by finish(). Unknown entries are never removed.
+fn clean_orphans(dir: &Path) -> ApiResult<()> {
+    let releases = dir.join("releases");
+    ensure_no_reparse_or_symlink(dir.parent().ok_or_else(unavailable)?)?;
+    ensure_no_reparse_or_symlink(dir)?;
+    ensure_no_reparse_or_symlink(&releases)?;
+    if !releases.try_exists().map_err(io_error)? {
+        return Ok(());
+    }
+    for entry in fs::read_dir(&releases).map_err(io_error)? {
+        let entry = entry.map_err(io_error)?;
+        if entry
+            .file_name()
+            .to_string_lossy()
+            .strip_prefix(".staging-")
+            .is_some_and(|id| id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit()))
+        {
+            ensure_no_reparse_or_symlink(&entry.path())?;
+            if entry.file_type().map_err(io_error)?.is_dir() {
+                fs::remove_dir_all(entry.path()).map_err(io_error)?;
+                sync_dir(&releases)?;
+            }
+        }
+    }
+    Ok(())
 }
 pub async fn recover(state: &AppState) -> ApiResult<()> {
     let _lease = state.coordinator.admit_mutation()?;
     let _lock = state.coordinator.lock_hub().await;
     let j = reconcile(state).await?;
-    live(&root(state), &j, &base(state)?)?;
+    let dir = root(state);
+    let url = base(state)?;
+    tokio::task::spawn_blocking(move || -> ApiResult<()> {
+        if let Some(doc) = live(&dir, &j, &url)? {
+            check_zips(&dir.join("releases").join(generation(doc.sequence)), &doc)?;
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|_| unavailable())??;
     Ok(())
 }
 
@@ -291,4 +355,95 @@ pub(super) fn retained(site: &Path, url: &Url) -> ApiResult<Vec<OfficialPackageR
         }
     }
     Ok(out)
+}
+
+// Pin public reads to a verified, committed generation even during a pointer swap.
+pub async fn public_asset(state: &AppState, rel: String) -> ApiResult<Option<(PathBuf, String)>> {
+    let j = updates_v2::load(&state.db).await?;
+    if j.pending.is_some() {
+        return Err(unavailable());
+    }
+    if j.committed.is_none() {
+        return Ok(None);
+    }
+    let dir = root(state);
+    let url = base(state)?;
+    tokio::task::spawn_blocking(move || {
+        let doc = live(&dir, &j, &url)?.ok_or_else(unavailable)?;
+        let path = dir.join("releases").join(generation(doc.sequence));
+        let hash = match rel.as_str() {
+            "index.json" => j.committed.ok_or_else(unavailable)?.hash,
+            "index.json.sig" => sha256_hex(&pair(&path)?.1),
+            _ => match doc.packages.iter().find(|p| p.download_url == rel) {
+                Some(pkg) => pkg.zip_sha256.clone(),
+                None => return Ok(None),
+            },
+        };
+        Ok(Some((path.join(rel), hash)))
+    })
+    .await
+    .map_err(|_| unavailable())?
+}
+
+#[cfg(all(test, unix))]
+#[test]
+fn updates_v2_recover_each_durable_boundary() {
+    let (key, _, public) = crate::updates::crypto::keygen_ed25519().unwrap();
+    let url = Url::parse("http://127.0.0.1/updates/v2/").unwrap();
+    let raw=br#"{"schema_version":2,"sequence":2,"generated_at":"2020-01-01T00:00:00Z","core":{"latest_version":"0.7.1","release_url":"https://example.org/release"},"packages":[]}"#;
+    let (sig, doc) = crypto_v2::sign(raw, &key, "test", Some(&url)).unwrap();
+    let verify = |path: &Path| {
+        let (r, s) = pair(path)?;
+        verify_pair(r, s, &url, true, Some(&public))
+    };
+    let head = Head {
+        sequence: 2,
+        hash: sha256_hex(raw),
+        generated_at: doc.generated_at.clone(),
+        packages: 0,
+    };
+    let old = Head {
+        sequence: 1,
+        ..head.clone()
+    };
+    for fail in [
+        "before rename",
+        "after rename",
+        "releases synced",
+        "prev",
+        "prev synced",
+        "current",
+        "current synced",
+    ] {
+        let site = std::env::temp_dir().join(super::random_hex_id(16).unwrap());
+        let dir = site.join("updates/v2");
+        fs::create_dir_all(dir.join("releases/seq-1")).unwrap();
+        write_file_atomic(&dir.join("CURRENT"), b"seq-1").unwrap();
+        let orphan = stage(&site, &dir, &doc, raw, &sig).unwrap();
+        clean_orphans(&dir).unwrap();
+        assert!(!dir.join("releases").join(orphan).exists());
+        let name = stage(&site, &dir, &doc, raw, &sig).unwrap();
+        let pending = Pending {
+            next: head.clone(),
+            stage: name,
+            actor: 1,
+            at: doc.generated_at.clone(),
+        };
+        assert!(
+            finish_with(&dir, Some(&old), &pending, verify, |step| if step == fail {
+                Err(unavailable())
+            } else {
+                Ok(())
+            })
+            .is_err()
+        );
+        let cur = pointer(&dir, "CURRENT").unwrap().unwrap();
+        assert!(dir.join("releases").join(cur).is_dir());
+        finish_with(&dir, Some(&old), &pending, verify, |_| Ok(())).unwrap();
+        assert_eq!(pointer(&dir, "CURRENT").unwrap().unwrap(), "seq-2");
+        assert_eq!(pointer(&dir, "PREV").unwrap().unwrap(), "seq-1");
+        fs::write(dir.join("releases/seq-2/index.json"), b"{}").unwrap();
+        assert!(finish_with(&dir, Some(&old), &pending, verify, |_| Ok(())).is_err());
+        fs::remove_dir_all(site).unwrap();
+    }
 }

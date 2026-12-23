@@ -43,6 +43,7 @@ pub struct VerifiedFeed {
 }
 #[derive(Clone)]
 pub(super) struct CachedFeedEntry {
+    pub(super) revision: Arc<()>,
     index: VerifiedFeed,
     pub(super) anchor: Anchor,
     etag: Option<String>,
@@ -57,6 +58,7 @@ impl CachedFeedEntry {
     fn snapshot(&self) -> CachedFeedSnapshot {
         let age = self.fetched_at_instant.elapsed();
         CachedFeedSnapshot {
+            revision: self.revision.clone(),
             index: self.index.clone(),
             key_id: self.anchor.key_id.clone(),
             anchor: self.anchor.clone(),
@@ -69,6 +71,7 @@ impl CachedFeedEntry {
 }
 #[derive(Clone)]
 pub struct CachedFeedSnapshot {
+    pub(super) revision: Arc<()>,
     pub index: VerifiedFeed,
     pub key_id: String,
     pub anchor: Anchor,
@@ -82,7 +85,7 @@ fn select_source(url: Option<String>, protocol: Option<String>) -> (String, Feed
         Some("v1") => FeedVersion::V1,
         Some("v2") => FeedVersion::V2,
         None if url.is_some() => FeedVersion::V1,
-        None => FeedVersion::V1,
+        None => FeedVersion::V2,
         _ => return (String::new(), FeedVersion::V2),
     };
     let raw = url.unwrap_or_else(|| {
@@ -168,14 +171,35 @@ impl UpdatesService {
             .ok()
             .map(|v| v.trim().to_owned())
             .filter(|v| !v.is_empty());
-        let mut service =
-            Self::from_parts(raw_url, allow_loopback, disabled, test_pubkey_hex, recovery);
-        service.protocol = protocol;
-        service
+        Self::from_protocol(
+            raw_url,
+            protocol,
+            allow_loopback,
+            disabled,
+            test_pubkey_hex,
+            recovery,
+        )
     }
 
     pub fn from_parts(
         raw_url: String,
+        allow_loopback: bool,
+        disabled: bool,
+        test_pubkey_hex: Option<String>,
+        recovery: RecoveryState,
+    ) -> Self {
+        Self::from_protocol(
+            raw_url,
+            FeedVersion::V1,
+            allow_loopback,
+            disabled,
+            test_pubkey_hex,
+            recovery,
+        )
+    }
+    pub fn from_protocol(
+        raw_url: String,
+        protocol: FeedVersion,
         allow_loopback: bool,
         disabled: bool,
         test_pubkey_hex: Option<String>,
@@ -191,7 +215,7 @@ impl UpdatesService {
             disabled,
             test_pubkey_hex,
             recovery,
-            protocol: FeedVersion::V1,
+            protocol,
             feed_cache: RwLock::new(None),
             refresh_gate: Mutex::new(None),
             apply_semaphore: Arc::new(Semaphore::new(1)),
@@ -256,6 +280,7 @@ impl UpdatesService {
                         && let Some(mut entry) = old.clone()
                         && !entry.expired()
                     {
+                        entry.revision = Arc::new(());
                         entry.fetched_at_instant = Instant::now();
                         return Ok(entry);
                     }
@@ -321,6 +346,7 @@ impl UpdatesService {
                         key_id,
                     };
                     return Ok(CachedFeedEntry {
+                        revision: Arc::new(()),
                         index,
                         anchor,
                         etag,
@@ -362,9 +388,15 @@ impl UpdatesService {
         {
             return Ok(entry.snapshot());
         }
+        if last.is_some_and(|t| t.elapsed() < REFRESH_COOLDOWN) {
+            return Err(UpdatesServiceError::UpstreamBadGateway(
+                "Retry the update check shortly".into(),
+            ));
+        }
         let result = self
             .fetch(base, old, health.anchor.map_or(0, |a| a.sequence))
             .await;
+        *last = Some(Instant::now());
         // Invalidate before any fallible admission or persistence operation.
         let _lease = match coordinator.admit_mutation() {
             Ok(l) => l,
@@ -410,5 +442,35 @@ fn map_verify_error(err: UpdatesVerifyError) -> UpdatesServiceError {
             UpdatesServiceError::InvalidSignature(format!("Unknown signing key '{id}'."))
         }
         UpdatesVerifyError::InvalidFeedPayload(msg) => UpdatesServiceError::UpstreamBadGateway(msg),
+    }
+}
+
+#[cfg(test)]
+mod protocol_tests {
+    use super::*;
+    #[test]
+    fn updates_v2_source_selection() {
+        assert_eq!(
+            select_source(None, None),
+            (UPDATES_V2_URL.into(), FeedVersion::V2)
+        );
+        assert_eq!(
+            select_source(None, Some("v1".into())),
+            (OFFICIAL_UPDATES_DEFAULT_URL.into(), FeedVersion::V1)
+        );
+        let mirror = "https://mirror.example/feed/";
+        assert_eq!(select_source(Some(mirror.into()), None).1, FeedVersion::V1);
+        assert_eq!(
+            select_source(Some(mirror.into()), Some("v2".into())).1,
+            FeedVersion::V2
+        );
+        assert!(select_source(None, Some("unsupported".into())).0.is_empty());
+        assert!(
+            select_source(Some(UPDATES_V2_URL.into()), Some("v1".into()))
+                .0
+                .is_empty()
+        );
+        assert_eq!(CACHE_TTL.as_secs(), 43200);
+        assert_eq!(REFRESH_COOLDOWN.as_secs(), 15);
     }
 }

@@ -30,11 +30,13 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route(
             "/api/admin/hub/updates/v2/prepare",
-            post(updates_v2::prepare).layer(DefaultBodyLimit::max(4 * 1024 * 1024)),
+            post(crate::routes::hub::updates_v2::prepare)
+                .layer(DefaultBodyLimit::max(4 * 1024 * 1024)),
         )
         .route(
             "/api/admin/hub/updates/v2/publish",
-            post(updates_v2::publish).layer(DefaultBodyLimit::max(20 * 1024 * 1024)),
+            post(crate::routes::hub::updates_v2::publish)
+                .layer(DefaultBodyLimit::max(20 * 1024 * 1024)),
         )
         .route("/api/admin/hub/updates/v2/status", get(updates_v2::status))
         .route(
