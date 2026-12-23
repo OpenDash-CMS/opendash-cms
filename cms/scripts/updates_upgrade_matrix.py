@@ -62,7 +62,11 @@ def boot(site, password, binary, version, url, key, protocol, sequence, error=Fa
             assert result["feed_status"] != "fresh" and not state["signature_verified"], result
             assert result["degraded_error"] or state["last_error"], state
         else:
-            assert result["feed_status"] == "fresh" and state["signature_verified"], state
+            # 0.6.0 predates feed_status. Verify its original authenticated fields directly.
+            assert state["signature_verified"] and not state["stale"] and not state["last_error"], state
+            assert not result["degraded_error"], result["degraded_error"]
+            if version != "0.6.0":
+                assert result["feed_status"] == "fresh", state
             assert core["latest_version"] == "0.7.1" and core["update_available"] == (version != "0.7.1"), core
             if version == "0.7.1":
                 assert state["feed_protocol"] == protocol and state["last_success_at"] and not state["failure_since"]

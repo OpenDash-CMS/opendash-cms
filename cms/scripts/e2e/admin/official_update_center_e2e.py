@@ -221,9 +221,14 @@ def check_health_states(page, ctx, base, csrf):
                 if flag == "failure":
                     expect(notice).to_contain_text("48 giờ" if locale == "vi" else "48 hours")
                     expect(button).to_be_enabled()
-                    button.focus()
-                    page.keyboard.press("Enter")
-                    expect(notice).to_have_count(0)
+                    with page.expect_response(lambda r: "/api/admin/updates?refresh=true" in r.url,
+                                              timeout=30000) as retry:
+                        button.press("Enter")
+                    response = retry.value
+                    assert response.ok, response.status
+                    data = response.json()
+                    assert data["feed_status"] == "fresh", data.get("degraded_error")
+                    expect(notice).to_have_count(0, timeout=15000)
                     expect(page.get_by_test_id("updates-core-card")).to_be_visible()
                 else:
                     expect(button).to_be_disabled()
