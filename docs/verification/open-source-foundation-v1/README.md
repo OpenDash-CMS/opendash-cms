@@ -50,3 +50,9 @@ Hai vòng độc lập trên [bản thiết kế](../../designs/open-source-foun
 | 2 | Khả năng triển khai | 2 Nit. Quy định digest null và lưu bằng chứng kiểm offline, đọc lại trước khi áp dụng snapshot. |
 
 Elephant đã đối chiếu các sửa cuối với từng đề xuất. Dừng ở giới hạn hai vòng, không tuyên bố hai vòng sạch liên tiếp. Đây là review thiết kế, chưa kiểm thử workflow tương lai hay xác nhận quyền pháp lý.
+
+## Đối chiếu archive lần triển khai
+
+[Inventory theo SHA-256](archive-inventory.json) được tạo từ 415 crate và 155 vị trí npm. Toàn bộ 570 archive tải được và khớp checksum lockfile. Bộ quét thấy 864 tệp có tên liên quan đến giấy phép hoặc thông báo trong 496 mục. 74 mục cần truy tiếp upstream hoặc tệp nguồn, trong đó có các package nhị phân esbuild và Rollup theo nền tảng. Đây là kết quả kiểm theo tên tệp, không phải kết luận 74 package không có giấy phép. Không coi danh sách này là chứng nhận tương thích.
+
+Owner xác nhận quyền phần tự tạo. Lịch sử fixture cho thấy video-avc-aac được tổng hợp theo README M7. performance.mp4 được thêm ở 7b4d72ba. Lịch sử commit chưa thay thế hồ sơ nguồn. Việc đối chiếu từng tệp và image vẫn đang mở. Không đưa thông tin liên hệ cá nhân vào inventory.

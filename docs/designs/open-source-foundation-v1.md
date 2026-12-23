@@ -3,10 +3,12 @@
 - **Document ID:** open-source-foundation-v1
 - **Author:** Aster
 - **Date:** 2026-12-23
-- **Status:** Draft
+- **Status:** Approved
+- **Approved By:** Owner (Thiên Trần)
+- **Approval Evidence:** 2026-12-23 — “Mình duyệt spec Open Source Foundation V1 và GPLv3 cho binary kết hợp nhé.”
 - **Goldfish Review:** [Hai vòng độc lập, đã tiếp nhận toàn bộ đề xuất](../verification/open-source-foundation-v1/README.md#goldfish).
 - **Baseline:** 182e95f5 · feat/open-source-foundation-v1
-- **Owner direction:** Ngày 23/12/2026, Owner duyệt phạm vi sáu slice, chọn GPLv2-or-later cho Core và cho phép tích hợp đề xuất của hai vòng Goldfish. Bản thiết kế hoàn chỉnh và phát hành v0.7.1 còn chờ duyệt riêng.
+- **Owner direction:** Ngày 23/12/2026, Owner duyệt phạm vi sáu slice, chọn GPLv2-or-later cho Core và cho phép tích hợp đề xuất của hai vòng Goldfish. Owner đã duyệt triển khai. Chưa duyệt phát hành v0.7.1.
 
 ## Overview
 
