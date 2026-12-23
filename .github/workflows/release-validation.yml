@@ -56,6 +56,8 @@ jobs:
         run: |
           mkdir -p /tmp/od-docker-ctx/dist/linux-amd64
           cp cms/target/release-bundle/opendash /tmp/od-docker-ctx/dist/linux-amd64/opendash
+          for doc in LICENSE NOTICE THIRD_PARTY_NOTICES.txt SOURCE.md; do echo "CI fixture" > "/tmp/od-docker-ctx/dist/linux-amd64/$doc"; done
+          python3 -m unittest discover -s cms/scripts -p 'test_*licenses.py'
           cp cms/deploy/docker/Dockerfile cms/deploy/docker/.dockerignore /tmp/od-docker-ctx/
           docker buildx build --platform linux/amd64 --load -t opendash-pr-smoke /tmp/od-docker-ctx
           if docker run --rm opendash-pr-smoke check config; then exit 1; fi

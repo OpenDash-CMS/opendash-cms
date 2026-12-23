@@ -19,6 +19,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: opendash-release
+  cancel-in-progress: false
+
 jobs:
   validate-tag:
     name: validate-tag
@@ -32,12 +36,15 @@ jobs:
 
       - name: Resolve and verify release tag
         id: resolve
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
         shell: bash
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
-            TAG="${{ github.ref_name }}"
-          elif [ -n "${{ inputs.tag }}" ]; then
-            TAG="${{ inputs.tag }}"
+            TAG="$REF_NAME"
+          elif [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
           else
             VER=$(python3 -c 'import tomllib, pathlib; print(tomllib.loads(pathlib.Path("cms/crates/opendash-server/Cargo.toml").read_text())["package"]["version"])')
             TAG="v${VER}"
@@ -54,9 +61,41 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "is_prerelease=$IS_PRE" >> "$GITHUB_OUTPUT"
 
+  source:
+    needs: validate-tag
+    runs-on: ubuntu-24.04
+    outputs:
+      digest: ${{ steps.source.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify rights before publication
+        if: github.event_name == 'push' || inputs.publish == true
+        env:
+          REVIEW: ${{ secrets.OPENDASH_RELEASE_RIGHTS }}
+        run: |
+          printf '%s' "$REVIEW" > "$RUNNER_TEMP/approval.json"
+          python3 cms/scripts/audit_licenses.py --check --receipt "$RUNNER_TEMP/approval.json"
+      - name: Create source archive
+        id: source
+        run: |
+          python3 cms/scripts/release_licenses.py source --tag "${{ needs.validate-tag.outputs.tag }}" --out "$RUNNER_TEMP/src" > "$RUNNER_TEMP/digest"
+          echo "digest=$(cat "$RUNNER_TEMP/digest")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opendash-source
+          path: ${{ runner.temp }}/src/*.tar.gz
+          if-no-files-found: error
+
   build-linux:
     name: build-linux (${{ matrix.target }})
-    needs: validate-tag
+    needs: [validate-tag, source]
+    env:
+      OPENDASH_SOURCE_TAG: ${{ needs.validate-tag.outputs.tag }}
+      OPENDASH_SOURCE_SHA: ${{ github.sha }}
+      OPENDASH_SOURCE_DIGEST: ${{ needs.source.outputs.digest }}
+      OPENDASH_LOCAL_PREVIEW: ${{ github.event_name != 'push' && inputs.publish != true && '1' || '0' }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -67,8 +106,16 @@ jobs:
           - target: aarch64-unknown-linux-musl
             os: ubuntu-24.04-arm
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: opendash-source
+      - name: Verify and unpack matching source without Git
+        shell: bash
+        run: |
+          archive="opendash-source-$OPENDASH_SOURCE_TAG.tar.gz"
+          python3 -c 'import hashlib,os,sys; sys.exit(hashlib.file_digest(open(sys.argv[1],"rb"),"sha256").hexdigest()!=os.environ["OPENDASH_SOURCE_DIGEST"])' "$archive"
+          tar -xzf "$archive"
+          python3 -c 'import os,pathlib,sys; print("OPENDASH_SOURCE_ARCHIVE="+str(pathlib.Path(sys.argv[1]).resolve()));print("OPENDASH_VENDOR_CACHE="+str(pathlib.Path("vendor").resolve()))' "$archive" >> "$GITHUB_ENV"
 
       - name: Install musl-tools and file
         run: sudo apt-get update && sudo apt-get install -y musl-tools file
@@ -144,7 +191,12 @@ jobs:
 
   build-macos:
     name: build-macos (${{ matrix.target }})
-    needs: validate-tag
+    needs: [validate-tag, source]
+    env:
+      OPENDASH_SOURCE_TAG: ${{ needs.validate-tag.outputs.tag }}
+      OPENDASH_SOURCE_SHA: ${{ github.sha }}
+      OPENDASH_SOURCE_DIGEST: ${{ needs.source.outputs.digest }}
+      OPENDASH_LOCAL_PREVIEW: ${{ github.event_name != 'push' && inputs.publish != true && '1' || '0' }}
     runs-on: macos-15
     strategy:
       fail-fast: false
@@ -157,8 +209,16 @@ jobs:
             file_arch: x86_64
             run_smoke: false
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: opendash-source
+      - name: Verify and unpack matching source without Git
+        shell: bash
+        run: |
+          archive="opendash-source-$OPENDASH_SOURCE_TAG.tar.gz"
+          python3 -c 'import hashlib,os,sys; sys.exit(hashlib.file_digest(open(sys.argv[1],"rb"),"sha256").hexdigest()!=os.environ["OPENDASH_SOURCE_DIGEST"])' "$archive"
+          tar -xzf "$archive"
+          python3 -c 'import os,pathlib,sys; print("OPENDASH_SOURCE_ARCHIVE="+str(pathlib.Path(sys.argv[1]).resolve()));print("OPENDASH_VENDOR_CACHE="+str(pathlib.Path("vendor").resolve()))' "$archive" >> "$GITHUB_ENV"
 
       - name: Setup Node 22.16.0
         uses: actions/setup-node@v4
@@ -241,11 +301,24 @@ jobs:
 
   build-windows:
     name: build-windows (x86_64-pc-windows-msvc)
-    needs: validate-tag
+    needs: [validate-tag, source]
+    env:
+      OPENDASH_SOURCE_TAG: ${{ needs.validate-tag.outputs.tag }}
+      OPENDASH_SOURCE_SHA: ${{ github.sha }}
+      OPENDASH_SOURCE_DIGEST: ${{ needs.source.outputs.digest }}
+      OPENDASH_LOCAL_PREVIEW: ${{ github.event_name != 'push' && inputs.publish != true && '1' || '0' }}
     runs-on: windows-2022
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: opendash-source
+      - name: Verify and unpack matching source without Git
+        shell: bash
+        run: |
+          archive="opendash-source-$OPENDASH_SOURCE_TAG.tar.gz"
+          python3 -c 'import hashlib,os,sys; sys.exit(hashlib.file_digest(open(sys.argv[1],"rb"),"sha256").hexdigest()!=os.environ["OPENDASH_SOURCE_DIGEST"])' "$archive"
+          tar -xzf "$archive"
+          python3 -c 'import os,pathlib,sys; print("OPENDASH_SOURCE_ARCHIVE="+str(pathlib.Path(sys.argv[1]).resolve()));print("OPENDASH_VENDOR_CACHE="+str(pathlib.Path("vendor").resolve()))' "$archive" >> "$GITHUB_ENV"
 
       - name: Setup Node 22.16.0
         uses: actions/setup-node@v4
@@ -331,13 +404,13 @@ jobs:
           path: dist/opendash-*.zip
           if-no-files-found: error
 
-  publish-docker:
+  check-docker:
     name: docker (distroless multi-arch)
     needs: [validate-tag, build-linux]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      packages: write
+      packages: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -358,10 +431,14 @@ jobs:
         run: |
           TAG="${{ needs.validate-tag.outputs.tag }}"
           mkdir -p docker-ctx/dist/linux-amd64 docker-ctx/dist/linux-arm64
-          tar -xzf "raw-amd64/opendash-${TAG}-x86_64-unknown-linux-musl.tar.gz" \
-            -C docker-ctx/dist/linux-amd64 --strip-components=1 "opendash-${TAG}-x86_64-unknown-linux-musl/opendash"
-          tar -xzf "raw-arm64/opendash-${TAG}-aarch64-unknown-linux-musl.tar.gz" \
-            -C docker-ctx/dist/linux-arm64 --strip-components=1 "opendash-${TAG}-aarch64-unknown-linux-musl/opendash"
+          for arch in amd64 arm64; do
+            cpu=x86_64
+            if [ "$arch" = arm64 ]; then cpu=aarch64; fi
+            stem="opendash-$TAG-$cpu-unknown-linux-musl"
+            for entry in opendash LICENSE NOTICE THIRD_PARTY_NOTICES.txt SOURCE.md; do
+              tar -xzf "raw-$arch/$stem.tar.gz" -C "docker-ctx/dist/linux-$arch" --strip-components=1 "$stem/$entry"
+            done
+          done
           chmod 0755 docker-ctx/dist/linux-amd64/opendash docker-ctx/dist/linux-arm64/opendash
           cp cms/deploy/docker/Dockerfile cms/deploy/docker/.dockerignore docker-ctx/
 
@@ -398,41 +475,35 @@ jobs:
           docker logs "$CID" || true
           exit 1
 
-      - name: Login to GHCR
-        if: github.event_name == 'push' || inputs.publish == true
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Compute lowercase GHCR image tags
-        id: meta
+      - name: Build immutable OCI layout and verify both filesystems
         run: |
-          TAG="${{ needs.validate-tag.outputs.tag }}"
-          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
-          REPO_IMG="ghcr.io/${OWNER}/opendash-cms"
-          TAGS="${REPO_IMG}:${TAG}"
-          if [ "${{ needs.validate-tag.outputs.is_prerelease }}" != "true" ]; then
-            TAGS="${TAGS},${REPO_IMG}:latest"
-          fi
-          echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
-
-      - name: Build and push multi-arch image to GHCR
-        if: github.event_name == 'push' || inputs.publish == true
-        uses: docker/build-push-action@v6
+          sudo apt-get update && sudo apt-get install -y skopeo umoci
+          docker buildx create --driver docker-container --use
+          docker buildx build --platform linux/amd64,linux/arm64 --provenance=false --sbom=false --output type=oci,dest=layout.tar --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" --label org.opencontainers.image.revision="$GITHUB_SHA" --label org.opencontainers.image.version="${{ needs.validate-tag.outputs.tag }}" --label org.opencontainers.image.documentation="https://github.com/$GITHUB_REPOSITORY/releases/tag/${{ needs.validate-tag.outputs.tag }}" docker-ctx
+          skopeo inspect --raw oci-archive:layout.tar > manifest.raw
+          echo "sha256:$(sha256sum manifest.raw | cut -d' ' -f1)" > layout.digest
+          for arch in amd64 arm64; do
+            skopeo --override-arch "$arch" copy oci-archive:layout.tar "oci:check-$arch:test"
+            umoci unpack --rootless --image "check-$arch:test" "root-$arch"
+            for doc in LICENSE NOTICE THIRD_PARTY_NOTICES.txt SOURCE.md; do
+              cmp "docker-ctx/dist/linux-$arch/$doc" "root-$arch/rootfs/usr/share/doc/opendash/$doc"
+            done
+            cmp "docker-ctx/dist/linux-$arch/opendash" "root-$arch/rootfs/usr/local/bin/opendash"
+          done
+      - uses: actions/upload-artifact@v4
         with:
-          context: docker-ctx
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
+          name: checked-oci
+          path: |
+            layout.tar
+            layout.digest
+          if-no-files-found: error
 
-  publish:
+  stage-release:
     name: checksums & release
-    needs: [validate-tag, build-linux, build-macos, build-windows, publish-docker]
+    needs: [validate-tag, build-linux, build-macos, build-windows, check-docker, source]
     runs-on: ubuntu-24.04
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -466,47 +537,50 @@ jobs:
             "${EXTRA_ARGS[@]}"
           python3 cms/scripts/package-release.py checksums release-assets
           cat release-assets/SHA256SUMS.txt
-          ARC_COUNT=$(grep -cE '  opendash-.*\.(tar\.gz|zip)$' release-assets/SHA256SUMS.txt)
-          TOTAL_COUNT=$(wc -l < release-assets/SHA256SUMS.txt)
-          test "$ARC_COUNT" -eq 5
-          test "$TOTAL_COUNT" -eq 12
-
-      - name: Upload SHA256SUMS.txt artifact
-        uses: actions/upload-artifact@v4
+          python3 cms/scripts/release_gate.py validate "$TAG"
+      - uses: actions/download-artifact@v4
         with:
-          name: release-checksums
-          path: release-assets/SHA256SUMS.txt
-          if-no-files-found: error
-
-      - name: Publish GitHub Release
+          name: checked-oci
+      - name: Install registry client
+        if: github.event_name == 'push' || inputs.publish == true
+        run: sudo apt-get update && sudo apt-get install -y skopeo
+      - name: Freeze reviewed assets and old stable pointers
         if: github.event_name == 'push' || inputs.publish == true
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 cms/scripts/release_gate.py snapshot "${{ needs.validate-tag.outputs.tag }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-release
+          path: |
+            receipt.json
+            release-assets/*
+            layout.tar
+            layout.digest
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push' || inputs.publish == true
+    needs: [validate-tag, stage-release]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: reviewed-release
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish verified bytes and move stable pointers last
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="${{ needs.validate-tag.outputs.tag }}"
-          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" release-assets/* --clobber
-          else
-            EXTRA_FLAGS=()
-            if [ "${{ needs.validate-tag.outputs.is_prerelease }}" = "true" ]; then
-              EXTRA_FLAGS+=(--prerelease)
-            fi
-            NOTES=$(printf '%s\n' \
-              "OpenDash CMS ${TAG} single-binary release packages." \
-              "" \
-              "### Quick Install" \
-              '- **Linux VPS / macOS:** `curl -fsSL https://github.com/'"${GITHUB_REPOSITORY}"'/releases/download/'"${TAG}"'/install.sh | sh -s -- --domain cms.example.com --enable-service`' \
-              '- **Windows (PowerShell):** `irm https://github.com/'"${GITHUB_REPOSITORY}"'/releases/download/'"${TAG}"'/install.ps1 | iex`' \
-              "- **Docker / GHCR:** \`docker pull ghcr.io/${OWNER}/opendash-cms:${TAG}\` (see attached \`compose.yml\`, \`compose.local.yml\`, \`Caddyfile\`, \`env.example\`)" \
-              "" \
-              "### Verify Checksums" \
-              '```bash' \
-              "sha256sum -c SHA256SUMS.txt --ignore-missing" \
-              '```')
-            gh release create "$TAG" release-assets/* \
-              --title "OpenDash CMS $TAG" \
-              --notes "$NOTES" \
-              --generate-notes \
-              "${EXTRA_FLAGS[@]}"
-          fi
+          sudo apt-get update && sudo apt-get install -y skopeo
+          python3 cms/scripts/release_gate.py publish "${{ needs.validate-tag.outputs.tag }}"

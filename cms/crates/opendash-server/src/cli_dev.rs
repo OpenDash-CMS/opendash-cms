@@ -36,6 +36,8 @@ pub fn print_help() -> i32 {
         "\
 OpenDash CMS ({version}) — Single-binary Rust + SQLite CMS
 
+Source and license information: https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v{version}
+
 USAGE:
   opendash [--site <dir>] [SERVER_FLAGS]
   opendash [--site <dir>] <SUBCOMMAND> [OPTIONS]

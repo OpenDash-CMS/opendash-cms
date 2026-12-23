@@ -40,7 +40,8 @@ def load(key, metadata, cache):
                 if entry.size > 4_000_000:
                     raise ValueError(entry.name)
                 notices[entry.name] = tar.extractfile(entry).read()
-    dest.write_bytes(data)
+    if not dest.exists():
+        dest.write_bytes(data)
     return key, filename, sha(data), notices
 
 

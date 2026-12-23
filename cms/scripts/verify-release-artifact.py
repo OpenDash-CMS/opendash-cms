@@ -62,6 +62,8 @@ def verify_bundle(bundle_dir: pathlib.Path, check_native_linux: bool = True) -> 
         if not line:
             continue
         digest, rel = line.split("  ", 1)
+        if rel in seen_files or Path(rel).is_absolute() or ".." in Path(rel).parts:
+            raise AssertionError("Duplicate or unsafe checksum")
         target_file = bundle_dir / rel
         if not target_file.is_file():
             raise AssertionError(f"Checksum target missing: {rel}")
@@ -69,6 +71,9 @@ def verify_bundle(bundle_dir: pathlib.Path, check_native_linux: bool = True) -> 
             raise AssertionError(f"Checksum mismatch for {rel}")
         seen_files.add(rel)
 
+    legal = {"LICENSE", "NOTICE", "SOURCE.md", "THIRD_PARTY_NOTICES.txt"}
+    if any((bundle_dir / name).exists() for name in legal) and not legal <= seen_files:
+        raise AssertionError("Incomplete source and license documentation")
     if "opendash" not in seen_files or "release-manifest.json" not in seen_files:
         raise AssertionError("checksums.txt missing required core entries")
     for req_rel in (

@@ -7,9 +7,12 @@ RUN test -f "/dist/linux-${TARGETARCH}/opendash" && \
     install -m 0755 "/dist/linux-${TARGETARCH}/opendash" /out/opendash && \
     install -d -m 0700 -o 65532 -g 65532 /stage/data
 
+RUN mkdir /docs && for doc in LICENSE NOTICE THIRD_PARTY_NOTICES.txt SOURCE.md; do cp "/dist/linux-${TARGETARCH}/$doc" /docs/ || exit 1; done
+
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=prep /out/opendash /usr/local/bin/opendash
 COPY --from=prep --chown=65532:65532 /stage/data /data
+COPY --from=prep /docs/ /usr/share/doc/opendash/
 USER 65532:65532
 WORKDIR /data
 VOLUME ["/data"]
