@@ -1,0 +1,52 @@
+name: Official Updates readiness
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'cms/scripts/*updates*'
+      - '.github/workflows/updates-readiness.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 cms/scripts/build-updates-feed.py --self-test
+      - run: python3 cms/scripts/test_updates_readiness.py
+  monitor:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compare signed feed to latest public GitHub release
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$(mktemp -d)"
+          mkdir "$dir/updates-v1"
+          for file in index.json index.json.sig; do
+            curl -fsS --retry 3 --max-time 30 --max-filesize 2097152 \
+              "https://opendashcms.com/updates/v1/$file" -o "$dir/updates-v1/$file"
+          done
+          curl -fsS --retry 3 --max-time 30 \
+            https://api.github.com/repos/OpenDash-CMS/opendash-cms/releases/latest -o "$dir/release.json"
+          status=0
+          python3 cms/scripts/updates_readiness.py health --source "$dir/updates-v1" \
+            --release "$dir/release.json" > "$dir/result" || status=$?
+          cat "$dir/result" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ $status == 2 ]]; then
+            echo "::warning::Renew Official Updates within 72 hours. See docs/operations/updates-feed-publishing.md"
+          elif [[ $status != 0 ]]; then
+            echo "::error::Check Official Updates signature, availability, expiry and release alignment."
+          fi
+          exit "$status"

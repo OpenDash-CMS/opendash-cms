@@ -107,6 +107,36 @@ def stage_packages(index, source, catalog, dest):
     index["packages"] = [pkg for pkg, _ in entries.values()]
 
 
+def lifetime(index, now):
+    def parse(field):
+        value = datetime.fromisoformat(index[field].replace("Z", "+00:00"))
+        if value.tzinfo is None:
+            raise ValueError("Missing timestamp offset")
+        return value
+
+    generated, expires = parse("generated_at"), parse("expires_at")
+    if generated > now or not timedelta(0) < expires - generated <= timedelta(days=30):
+        raise ValueError("Invalid feed lifetime")
+    return expires - now
+
+
+def health(index, release, now):
+    remaining = lifetime(index, now)
+    expected = published(release)
+    core = index["core"]
+    problems = []
+    if remaining <= timedelta(0):
+        problems.append("expired")
+    elif remaining <= timedelta(hours=72):
+        problems.append("renew_within_72h")
+    if core["latest_version"] != expected or core["release_url"] != release["html_url"]:
+        problems.append("core_mismatch")
+    status = 0 if not problems else 2 if problems == ["renew_within_72h"] else 1
+    return status, dict(sequence=index["sequence"], expires_at=index["expires_at"],
+                        remaining_seconds=int(remaining.total_seconds()), issues=problems,
+                        core=core["latest_version"], published=expected)
+
+
 def prepare(source, output, sequence, release, catalog=None, hours=168):
     source = builder["resolve_v1_dir"](source).resolve()
     catalog = builder["resolve_v1_dir"](catalog).resolve() if catalog else None
@@ -124,6 +154,7 @@ def prepare(source, output, sequence, release, catalog=None, hours=168):
                              release_url=release["html_url"], security_advisory=False,
                              changelog_highlights=[])
     now = datetime.now(timezone.utc).replace(microsecond=0)
+    lifetime(index, now)
     index.update(sequence=sequence + 1, generated_at=now.strftime("%Y-%m-%dT%H:%M:%SZ"),
                  expires_at=(now + timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ"))
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:
@@ -151,8 +182,16 @@ def main():
     stage.add_argument("--output", type=Path, required=True)
     stage.add_argument("--catalog", type=Path, help="Reviewed delta feed with new or upgraded packages")
     stage.add_argument("--hours", type=int, default=168)
+    check = commands.add_parser("health")
+    check.add_argument("--source", type=Path, required=True)
+    check.add_argument("--release", type=Path, required=True)
     args = parser.parse_args()
     release = json.loads(args.release.read_bytes())
+    if args.command == "health":
+        index = signed_index(builder["resolve_v1_dir"](args.source))
+        status, report = health(index, release, datetime.now(timezone.utc))
+        print(json.dumps(report))
+        return status
     result = prepare(args.source, args.output, args.expected_sequence, release, args.catalog, args.hours)
     print(json.dumps(result))
     return 0
