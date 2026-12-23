@@ -44457,3 +44457,23 @@ msgstr ""
 
 msgid "Eligible requests since"
 msgstr ""
+
+#: admin:updates.feed_health.0
+msgid "Update checks have failed for at least 48 hours. Check the connection to the update server."
+msgstr ""
+
+#: admin:updates.feed_health.1
+msgid "Automatic checks are off. Check manually to see available updates."
+msgstr ""
+
+#: admin:updates.feed_health.2
+msgid "No update check has completed yet."
+msgstr ""
+
+#: admin:updates.feed_health.3
+msgid "Checks failing since {{time}}"
+msgstr ""
+
+#: admin:updates.feed_health.4
+msgid "Last successful check {{time}}"
+msgstr ""

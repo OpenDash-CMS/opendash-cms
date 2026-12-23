@@ -20,6 +20,17 @@ pub async fn register_with_options(
     options: &PublishPackageOptions,
 ) -> ApiResult<InstalledPackage> {
     let mut conn = db.begin_with("BEGIN IMMEDIATE").await?;
+    let p = register_in_tx(&mut conn, draft, expected, tx_id, options).await?;
+    conn.commit().await?;
+    Ok(p)
+}
+async fn register_in_tx(
+    mut conn: &mut sqlx::SqliteConnection,
+    draft: &PackageDraft,
+    expected: Option<i64>,
+    tx_id: &str,
+    options: &PublishPackageOptions,
+) -> ApiResult<InstalledPackage> {
     let p = save_in_tx_with_options(&mut conn, draft, expected, tx_id, options).await?;
     sync_registered_package_metadata_in_tx(&mut conn, draft, &p).await?;
     if let Some((ref pkg_key, ref digest_opt)) = options.official_digest_update {
@@ -30,7 +41,7 @@ pub async fn register_with_options(
         )
         .await?;
     }
-    conn.commit().await?;
+
     Ok(p)
 }
 
@@ -78,17 +89,27 @@ pub async fn publish_checked_with_gate(
         operation,
         Some(files),
     )?;
-    if let Err(e) = journal.publish() {
-        let _ = journal.rollback();
-        return Err(e);
+    let result: ApiResult<InstalledPackage> = async {
+        let mut conn = db.begin_with("BEGIN IMMEDIATE").await?;
+        if let Some(g) = &options.feed_guard {
+            let (key, _) = options
+                .official_digest_update
+                .as_ref()
+                .ok_or_else(|| ApiError::precondition_failed("Missing package digest"))?;
+            g.validate(&mut conn, key).await?;
+        }
+        let p = register_in_tx(
+            &mut conn,
+            draft,
+            Some(generation),
+            &journal.transaction_id,
+            options,
+        )
+        .await?;
+        journal.publish()?;
+        conn.commit().await?;
+        Ok(p)
     }
-    let result = register_with_options(
-        db,
-        draft,
-        Some(generation),
-        &journal.transaction_id,
-        options,
-    )
     .await;
     match result {
         Ok(p) => {

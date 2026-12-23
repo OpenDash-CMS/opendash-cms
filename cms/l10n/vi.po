@@ -44498,3 +44498,23 @@ msgstr "Xóa toàn bộ cache"
 
 msgid "Eligible requests since"
 msgstr "Yêu cầu đủ điều kiện từ"
+
+#: admin:updates.feed_health.0
+msgid "Update checks have failed for at least 48 hours. Check the connection to the update server."
+msgstr "Kiểm tra cập nhật đã thất bại liên tục ít nhất 48 giờ. Hãy kiểm tra kết nối tới máy chủ cập nhật."
+
+#: admin:updates.feed_health.1
+msgid "Automatic checks are off. Check manually to see available updates."
+msgstr "Đã tắt kiểm tra tự động. Hãy kiểm tra thủ công để xem bản cập nhật."
+
+#: admin:updates.feed_health.2
+msgid "No update check has completed yet."
+msgstr "Chưa hoàn tất lần kiểm tra cập nhật nào."
+
+#: admin:updates.feed_health.3
+msgid "Checks failing since {{time}}"
+msgstr "Kiểm tra thất bại từ {{time}}"
+
+#: admin:updates.feed_health.4
+msgid "Last successful check {{time}}"
+msgstr "Lần kiểm tra thành công gần nhất vào {{time}}"

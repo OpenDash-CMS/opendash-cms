@@ -31,7 +31,7 @@ OpenDash Updates Publisher CLI
 
 USAGE:
   opendash updates keygen --out-dir <dir> [--force] [--json]
-  opendash updates sign-index --index <file> --key-file <pk8> --key-id <id> [--out <sig>] [--base-url <url>] [--json]"
+  opendash updates sign-index --index <file> --key-file <pk8> --key-id <id> [--out <sig>] [--base-url <url>] [--protocol v1|v2] [--json]"
     );
     0
 }
@@ -165,7 +165,7 @@ fn run_keygen(args: &[OsString]) -> i32 {
 fn run_sign_index(args: &[OsString]) -> i32 {
     let Some(index_raw) = flag_value(args, "--index") else {
         eprintln!(
-            "Usage: opendash updates sign-index --index <file> --key-file <pk8> --key-id <id> [--out <sig>] [--base-url <url>] [--json]"
+            "Usage: opendash updates sign-index --index <file> --key-file <pk8> --key-id <id> [--out <sig>] [--base-url <url>] [--protocol v1|v2] [--json]"
         );
         return 1;
     };
@@ -219,14 +219,27 @@ fn run_sign_index(args: &[OsString]) -> i32 {
         }
     };
 
-    let (sig_bytes, index) =
-        match sign_updates_index_bytes(&raw_index, &pkcs8, &key_id, base_url.as_ref()) {
-            Ok(res) => res,
-            Err(err) => {
-                eprintln!("Error: {err}");
-                return 1;
-            }
-        };
+    let result = match flag_value(args, "--protocol").as_deref() {
+        Some("v2") => opendash_engine::updates::crypto_v2::sign(
+            &raw_index,
+            &pkcs8,
+            &key_id,
+            base_url.as_ref(),
+        )
+        .map(|(sig, i)| (sig, i.sequence, None, i.packages.len())),
+        Some("v1") | None => {
+            sign_updates_index_bytes(&raw_index, &pkcs8, &key_id, base_url.as_ref())
+                .map(|(sig, i)| (sig, i.sequence, Some(i.expires_at), i.packages.len()))
+        }
+        _ => Err("Expected --protocol v1 or v2".to_string()),
+    };
+    let (sig_bytes, sequence, expires_at, packages) = match result {
+        Ok(v) => v,
+        Err(err) => {
+            eprintln!("Error: {err}");
+            return 1;
+        }
+    };
 
     if let Err(err) = write_atomic_bytes(&out_path, &sig_bytes, false, true) {
         eprintln!("Failed to write {}: {err}", out_path.display());
@@ -241,9 +254,9 @@ fn run_sign_index(args: &[OsString]) -> i32 {
                 "index": index_path,
                 "sig": out_path,
                 "key_id": key_id,
-                "sequence": index.sequence,
-                "expires_at": index.expires_at,
-                "packages": index.packages.len(),
+                "sequence": sequence,
+                "expires_at": expires_at,
+                "packages": packages,
             })
         );
     } else {
@@ -252,8 +265,8 @@ fn run_sign_index(args: &[OsString]) -> i32 {
             index_path.display(),
             out_path.display(),
             key_id,
-            index.sequence,
-            index.packages.len()
+            sequence,
+            packages
         );
     }
     0

@@ -2,7 +2,9 @@
 //! policy/state schemas. Contains zero I/O, SQL, HTTP, or cryptography.
 
 pub mod semver;
+mod v2;
 pub mod validation;
+pub use v2::*;
 
 #[cfg(test)]
 mod tests;

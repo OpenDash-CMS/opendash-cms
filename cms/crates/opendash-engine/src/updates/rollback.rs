@@ -326,6 +326,7 @@ pub async fn rollback_official_update(
             None
         };
         let options = PublishPackageOptions {
+            feed_guard: None,
             allow_official_public_asset_expansion: true,
             allow_adopt_existing_folder: false,
             official_digest_update: Some((pkg_key.clone(), digest_record)),

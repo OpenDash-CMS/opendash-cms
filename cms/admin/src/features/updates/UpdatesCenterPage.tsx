@@ -284,7 +284,10 @@ export const UpdatesCenterPage: React.FC<UpdatesCenterPageProps> = ({
     await handleSavePolicy(nextSavedPolicy);
   };
 
-  const fresh = data?.feed_status === 'fresh';
+  const fresh = data?.feed_status === 'fresh' && !data.safe_mode && !data.updates_disabled;
+  const canCheck = data && !data.safe_mode && !data.updates_disabled;
+  const lastSuccess = data?.state.last_success_at;
+  const failedSince = data?.state.failure_since;
   const available =
     data && fresh
       ? data.packages.filter((p) => p.update_available).length + Number(data.core_notice.update_available)
@@ -362,9 +365,23 @@ export const UpdatesCenterPage: React.FC<UpdatesCenterPageProps> = ({
           )}
         </AdminAlert>
       )}
-      {data && (!fresh || degradedText) && (
+      {canCheck && (!fresh || degradedText) && (
         <AdminAlert tone="warning" data-testid="updates-degraded-banner">
-          {__('Release information is unavailable or out of date. Check again before updating.')}
+          <div role="status" data-testid="feed-health">
+            {data.state.prolonged_failure
+              ? __('Update checks have failed for at least 48 hours. Check the connection to the update server.')
+              : !data.policy.check_enabled && !data.state.last_error
+                ? __('Automatic checks are off. Check manually to see available updates.')
+                : !data.state.last_checked_at && !degradedText
+                  ? __('No update check has completed yet.')
+                  : __('Release information is unavailable or out of date. Check again before updating.')}
+            {failedSince && (
+              <div>{__('Checks failing since {{time}}', { time: new Date(failedSince).toLocaleString() })}</div>
+            )}
+            {lastSuccess && (
+              <div>{__('Last successful check {{time}}', { time: new Date(lastSuccess).toLocaleString() })}</div>
+            )}
+          </div>
         </AdminAlert>
       )}
       {noticeText && (

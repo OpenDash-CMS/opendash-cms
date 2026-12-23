@@ -11,7 +11,7 @@ use crate::hub_publisher_support::{
     poll_op_job, sha256_hex, spawn_hub_server,
 };
 
-async fn post_json(srv: &ServerGuard, path: &str, body: Value) -> (StatusCode, Value) {
+pub(crate) async fn post_json(srv: &ServerGuard, path: &str, body: Value) -> (StatusCode, Value) {
     let resp = srv
         .client
         .post(format!("{}{path}", srv.origin))
@@ -181,6 +181,9 @@ async fn normal_site_isolates_hub_endpoints_and_backups() {
 
 #[tokio::test]
 async fn hub_vault_rollover_gc_cloud_rollback_updates_signing_and_backup_restore() {
+    run_hub_scenario(false).await;
+}
+pub(crate) async fn run_hub_scenario(v2: bool) {
     let key_tmp = TempDirGuard::new("keys");
     let (pk8_path, pub_hex) = cli_keygen(&key_tmp.0);
 
@@ -415,6 +418,10 @@ async fn hub_vault_rollover_gc_cloud_rollback_updates_signing_and_backup_restore
     assert_eq!(pkg_dl.status(), StatusCode::OK);
     assert_eq!(sha256_hex(&pkg_dl.bytes().await.unwrap()), theme_sha2);
 
+    #[cfg(unix)]
+    if v2 {
+        crate::updates_v2::roundtrip(&srv, &pk8_path, &raw_idx, &theme_sha2).await;
+    }
     // Prepare seq #2 and publish, then rollback returns candidate at seq #3.
     let (_, prep2) = post_json(
         &srv,
@@ -516,7 +523,43 @@ async fn hub_vault_rollover_gc_cloud_rollback_updates_signing_and_backup_restore
     let restored_root = PathBuf::from(r_summary["target_root"].as_str().unwrap());
 
     drop(srv);
-    let restored = spawn_hub_server(&restored_root, &[], false).await;
+    let env = [
+        ("OPENDASH_UPDATES_ALLOW_LOOPBACK", "1"),
+        ("OPENDASH_UPDATES_TEST_PUBKEY_HEX", pub_hex.as_str()),
+    ];
+    let restored = spawn_hub_server(&restored_root, if v2 { &env } else { &[] }, false).await;
+    if v2 {
+        let resp = restored
+            .client
+            .get(format!("{}/updates/v2/index.json", restored.origin))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let index: Value = resp.json().await.unwrap();
+        assert_eq!(index["sequence"], 2);
+        let zip = restored
+            .client
+            .get(format!(
+                "{}/updates/v2/packages/themes/hub-sample-theme-1.1.0.zip",
+                restored.origin
+            ))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(sha256_hex(&zip.bytes().await.unwrap()), theme_sha2);
+        assert_eq!(
+            std::fs::read_to_string(restored_root.join("updates/v2/PREV"))
+                .unwrap()
+                .trim(),
+            "seq-1"
+        );
+        assert!(
+            restored_root
+                .join("updates/v2/releases/seq-1/index.json")
+                .is_file()
+        );
+    }
     assert_eq!(
         restored
             .client

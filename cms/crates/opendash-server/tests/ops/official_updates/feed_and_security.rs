@@ -283,6 +283,26 @@ async fn updates_feed_ed25519_verification_tamper_rollback_expiry_and_core_notic
         st.sig_bytes = sig5_bytes;
         st.etag = "\"seq-5-ok\"".to_owned();
     }
+    // Failed checks also enter the 15-second cooldown. A repaired upstream must
+    // not cause a blocked cache entry to be reported as verified during it.
+    let blocked = srv_sec
+        .client
+        .get(format!(
+            "{}/api/admin/updates?refresh=true&include_status=true",
+            srv_sec.origin
+        ))
+        .header(header::COOKIE, &srv_sec.cookie)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(blocked.status(), StatusCode::OK);
+    let status: Value = blocked.json().await.unwrap();
+    assert_ne!(status["feed_status"], "fresh");
+    assert_eq!(status["state"]["signature_verified"], false);
+    assert_eq!(status["state"]["last_verified_sequence"], 0);
+    assert_eq!(status["state"]["last_success_at"], Value::Null);
+    assert!(status["state"]["failure_since"].is_string());
+    tokio::time::sleep(std::time::Duration::from_secs(15)).await;
     let ok_seq5 = srv_sec
         .client
         .get(format!("{}/api/admin/updates?refresh=true", srv_sec.origin))

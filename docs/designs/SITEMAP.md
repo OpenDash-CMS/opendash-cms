@@ -11,6 +11,7 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 
 | Design Document | Date | Author | Status | Components | Description |
 | --- | --- | --- | --- | --- | --- |
+| [Official Updates V2](updates-feed-v2.md) | 2026-12-23 | Aster | [**Verified**](../verification/updates-feed-v2/README.md) | Core, Engine, Hub, Admin, Release | Feed ký theo phát hành từ 0.7.1, giữ V1 cho client cũ. |
 | [Release readiness v0.7.0](release-readiness.md) | 2026-12-22 | Aster | [Implemented](../verification/release-readiness/README.md) | Operations | Chuẩn bị và kiểm chứng feed trong staging. |
 | [Performance V1.1.1](performance-v1-1-1.md) | 2026-12-22 | Aster | [**Verified**](../verification/performance-v1-1-1/README.md) | Admin, Studio, Engine, Server | Trạng thái Cache, Smart, Diagnostics, retry warm và đo poster. |
 | [Performance V1.1](performance-v1-1.md) | 2026-12-22 | Aster | [Implemented](../verification/performance-v1-1/README.md) | Admin, Studio, Engine, Server | Ảnh chính, poster, warmup, Admin Bar và Diagnostics. |

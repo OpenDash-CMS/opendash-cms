@@ -6,6 +6,7 @@ on:
   pull_request:
     paths:
       - 'cms/scripts/*updates*'
+      - 'docs/operations/updates/approved-v2.json'
       - '.github/workflows/updates-readiness.yml'
 
 permissions:
@@ -30,19 +31,24 @@ jobs:
           persist-credentials: false
       - name: Compare signed feed to latest public GitHub release
         shell: bash
+        env:
+          DUAL: ${{ vars.OPENDASH_UPDATES_V2_LIVE }}
         run: |
           set -euo pipefail
           dir="$(mktemp -d)"
-          mkdir "$dir/updates-v1"
-          for file in index.json index.json.sig; do
-            curl -fsS --retry 3 --max-time 30 --max-filesize 2097152 \
-              "https://opendashcms.com/updates/v1/$file" -o "$dir/updates-v1/$file"
-          done
           curl -fsS --retry 3 --max-time 30 \
             https://api.github.com/repos/OpenDash-CMS/opendash-cms/releases/latest -o "$dir/release.json"
           status=0
-          python3 cms/scripts/updates_readiness.py health --source "$dir/updates-v1" \
-            --release "$dir/release.json" > "$dir/result" || status=$?
+          if [[ "$DUAL" == "1" ]]; then
+            python3 cms/scripts/updates_v2.py --live --release "$dir/release.json" > "$dir/result" || status=$?
+          else
+            mkdir "$dir/updates-v1"
+            for file in index.json index.json.sig; do
+              curl -fsS --retry 3 --max-time 30 --max-filesize 2097152 \
+                "https://opendashcms.com/updates/v1/$file" -o "$dir/updates-v1/$file"
+            done
+            python3 cms/scripts/updates_readiness.py health --source "$dir/updates-v1" --release "$dir/release.json" > "$dir/result" || status=$?
+          fi
           cat "$dir/result" | tee -a "$GITHUB_STEP_SUMMARY"
           if [[ $status == 2 ]]; then
             echo "::warning::Renew Official Updates within 72 hours. See docs/operations/updates-feed-publishing.md"

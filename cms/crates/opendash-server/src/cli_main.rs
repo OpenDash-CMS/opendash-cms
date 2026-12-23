@@ -308,6 +308,16 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         state.recovery.clone(),
     );
 
+    if state
+        .coordinator
+        .paths()
+        .site_root()
+        .join("updates/v2")
+        .exists()
+        && let Err(e) = opendash_engine::hub::reconcile_v2::recover(&state).await
+    {
+        eprintln!("Official Updates V2 recovery pending: {}", e.1);
+    }
     crate::updates::spawn_updates_scheduler(state.clone(), shutdown_rx.clone());
 
     let app = build_router_with_telemetry(

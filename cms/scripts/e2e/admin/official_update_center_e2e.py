@@ -191,9 +191,55 @@ def check_reinstall(ctx, base, csrf):
     api_json(ctx, "POST", base, path + "/apply", payload, csrf, expected=422)
 
 
-def run_e2e() -> int:
+def check_health_states(page, ctx, base, csrf):
+    """Inject only the status DTO. Manual retry returns to the actual local server."""
+    from e2e_helpers import set_cms_locale
+    status = api_json(ctx, "GET", base, "/api/admin/updates")
+    assert status["state"]["feed_protocol"] == "v2"
+    pattern = "**/api/admin/updates"
+    for locale in ("en", "vi"):
+        if locale == "vi":
+            set_cms_locale(ctx, base, csrf, locale)
+        for width, height in ((1440, 900), (390, 844)):
+            page.set_viewport_size(dict(width=width, height=height))
+            for flag, test_id in [("updates_disabled", "updates-disabled-banner"),
+                                  ("safe_mode", "updates-safe-mode-banner"), ("failure", "feed-health")]:
+                failed = dict(status, feed_status="unavailable")
+                if flag == "failure":
+                    failed["state"] = dict(status["state"], prolonged_failure=True,
+                                           failure_since="2020-01-01T00:00:00Z",
+                                           last_error="updates.upstream_timeout", stale=True)
+                else:
+                    failed[flag] = True
+                page.route(pattern, lambda route: route.fulfill(json=failed))
+                page.reload(wait_until="domcontentloaded")
+                notice = page.get_by_test_id(test_id)
+                expect(notice).to_be_visible()
+                button = page.get_by_test_id("updates-refresh-btn")
+                assert_zero_overflow(page, f"{locale} {width} {flag}")
+                page.unroute(pattern)
+                if flag == "failure":
+                    expect(notice).to_contain_text("48 giờ" if locale == "vi" else "48 hours")
+                    expect(button).to_be_enabled()
+                    with page.expect_response(lambda r: "/api/admin/updates?refresh=true" in r.url,
+                                              timeout=30000) as retry:
+                        button.press("Enter")
+                    response = retry.value
+                    assert response.ok, response.status
+                    data = response.json()
+                    assert data["feed_status"] == "fresh", data.get("degraded_error")
+                    expect(notice).to_have_count(0, timeout=15000)
+                    expect(page.get_by_test_id("updates-core-card")).to_be_visible()
+                else:
+                    expect(button).to_be_disabled()
+    print("PASS: EN/VI, prolonged outage, keyboard retry, safe mode, disabled")
+
+
+def run_e2e(protocol="v1") -> int:
+    from contextlib import ExitStack
+    from updates_v2_fixture import serve
     exe_path = Path(os.environ["OPENDASH_E2E_BINARY"]).resolve() if os.getenv("OPENDASH_E2E_BINARY") else build_and_find_opendash_bin()
-    with tempfile.TemporaryDirectory(prefix="od-updates-e2e-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="od-updates-e2e-") as tmp, ExitStack() as stack:
         root = Path(tmp).resolve()
         site_root = root / "site"
         src_root = root / "src"
@@ -268,11 +314,18 @@ def run_e2e() -> int:
             check=True,
         )
         v1_index = site_root / "updates" / "v1" / "index.json"
+        feed_url = f"{base}/updates/v1/"
+        if protocol == "v2":
+            index = json.loads(v1_index.read_bytes())
+            index.pop("expires_at")
+            index.update(schema_version=2, generated_at="2020-01-01T00:00:00Z")
+            v1_index.write_text(json.dumps(index))
+            feed_url = stack.enter_context(serve(v1_index.parent))
         subprocess.run(
             [
                 str(exe_path),
                 "updates",
-                "sign-index",
+                "sign-index", "--protocol", protocol,
                 "--index",
                 str(v1_index),
                 "--key-file",
@@ -290,7 +343,8 @@ def run_e2e() -> int:
         env["OPENDASH_HOST"] = "127.0.0.1"
         env["OPENDASH_PORT"] = str(port)
         env["OPENDASH_UPDATES_ALLOW_LOOPBACK"] = "1"
-        env["OPENDASH_UPDATES_URL"] = f"{base}/updates/v1/"
+        env["OPENDASH_UPDATES_URL"] = feed_url
+        env["OPENDASH_UPDATES_PROTOCOL"] = protocol
         env["OPENDASH_UPDATES_TEST_PUBKEY_HEX"] = pub_hex
         env.pop("OPENDASH_PUBLIC_ORIGIN", None)
 
@@ -467,6 +521,8 @@ def run_e2e() -> int:
                 page.wait_for_timeout(200)
                 assert_zero_overflow(page, "390x844")
 
+                if protocol == "v2":
+                    check_health_states(page, ctx, base, csrf)
                 assert not page_errors, f"Unexpected pageerror(s): {page_errors}"
                 assert not http_errors, f"Unexpected HTTP >=400 response(s): {http_errors}"
                 assert not console_errors, (
@@ -482,8 +538,8 @@ def run_e2e() -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
-    return run_e2e()
+    parser.add_argument("--protocol", choices=("v1", "v2"), default="v1")
+    return run_e2e(parser.parse_args().protocol)
 
 
 if __name__ == "__main__":

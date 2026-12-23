@@ -29,6 +29,8 @@ use opendash_engine::storage::updates::load_updates_policy;
 pub struct UpdatesStatusQuery {
     #[serde(default)]
     pub refresh: bool,
+    #[serde(default)]
+    pub include_status: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -130,11 +132,15 @@ pub async fn updates_status_get(
     let _admin = require_admin(&headers, &state.db).await?;
 
     let (feed_snap, degraded_error) = if query.refresh {
-        let snap = state
+        match state
             .updates_service
             .get_or_refresh_feed(&state.db, &state.coordinator, true)
-            .await?;
-        (Some(snap), None)
+            .await
+        {
+            Ok(snap) => (Some(snap), None),
+            Err(e) if query.include_status => (None, Some(e.code().into())),
+            Err(e) => return Err(e.into()),
+        }
     } else {
         let cached = state.updates_service.cached_snapshot().await;
         if let Some(ref snap) = cached

@@ -6,6 +6,7 @@ mod github_events;
 mod packages;
 mod state_and_counts;
 mod templates;
+pub mod updates_v2;
 
 use std::collections::BTreeMap;
 

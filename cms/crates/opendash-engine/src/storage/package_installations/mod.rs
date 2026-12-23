@@ -41,6 +41,7 @@ pub struct PackageDraft {
 
 #[derive(Debug, Clone, Default)]
 pub struct PublishPackageOptions {
+    pub feed_guard: Option<crate::storage::updates::feed_health::ApplyGuard>,
     pub allow_official_public_asset_expansion: bool,
     pub allow_adopt_existing_folder: bool,
     pub official_digest_update: Option<(String, Option<String>)>,

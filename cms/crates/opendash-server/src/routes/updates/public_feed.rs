@@ -99,6 +99,7 @@ fn classify_rel_path(raw: &str) -> Option<(Vec<&str>, FeedAssetKind, &'static st
 }
 
 fn resolve_regular_feed_file_sync(
+    v2: bool,
     site_root: &Path,
     segments: &[&str],
     max_bytes: u64,
@@ -107,7 +108,10 @@ fn resolve_regular_feed_file_sync(
         return None;
     }
     let updates_dir = site_root.join("updates");
-    let base_feed_dir = updates_dir.join("v1");
+    let base_feed_dir = updates_dir.join(if v2 { "v2" } else { "v1" });
+    if v2 && !base_feed_dir.join("CURRENT").is_file() {
+        return None;
+    }
     crate::secrets::ensure_no_reparse_or_symlink(&updates_dir).ok()?;
     let meta = std::fs::symlink_metadata(&updates_dir).ok()?;
     if meta.file_type().is_symlink() || !meta.file_type().is_dir() {
@@ -202,10 +206,29 @@ pub async fn serve_updates_feed_file(
     AxumPath(rel_path): AxumPath<String>,
     headers: HeaderMap,
 ) -> Response {
+    serve(state, rel_path, headers, false).await
+}
+pub async fn serve_v2(
+    State(state): State<AppState>,
+    AxumPath(rel_path): AxumPath<String>,
+    headers: HeaderMap,
+) -> Response {
+    serve(state, rel_path, headers, true).await
+}
+async fn serve(state: AppState, rel_path: String, headers: HeaderMap, v2: bool) -> Response {
     let Some((segments, kind, mime)) = classify_rel_path(&rel_path) else {
         return StatusCode::NOT_FOUND.into_response();
     };
     let site_root = state.coordinator.paths().site_root().to_path_buf();
+    let expected = if v2 {
+        match opendash_engine::hub::reconcile_v2::public_asset(&state, rel_path.clone()).await {
+            Ok(Some(asset)) => Some(asset),
+            Ok(None) => return StatusCode::NOT_FOUND.into_response(),
+            Err(_) => return StatusCode::SERVICE_UNAVAILABLE.into_response(),
+        }
+    } else {
+        None
+    };
     let owned_segments: Vec<String> = segments.into_iter().map(str::to_owned).collect();
     let max_bytes = match kind {
         FeedAssetKind::SmallJson { max_bytes } | FeedAssetKind::ZipStream { max_bytes } => {
@@ -215,7 +238,7 @@ pub async fn serve_updates_feed_file(
 
     let resolved = tokio::task::spawn_blocking(move || {
         let refs: Vec<&str> = owned_segments.iter().map(String::as_str).collect();
-        resolve_regular_feed_file_sync(&site_root, &refs, max_bytes)
+        resolve_regular_feed_file_sync(v2, &site_root, &refs, max_bytes)
     })
     .await
     .ok()
@@ -225,6 +248,12 @@ pub async fn serve_updates_feed_file(
         return StatusCode::NOT_FOUND.into_response();
     };
 
+    if expected
+        .as_ref()
+        .is_some_and(|(path, _)| path != &file_path)
+    {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    }
     match kind {
         FeedAssetKind::SmallJson { .. } => {
             let Ok(bytes) = tokio::fs::read(&file_path).await else {
@@ -233,8 +262,18 @@ pub async fn serve_updates_feed_file(
             if bytes.is_empty() || bytes.len() as u64 > max_bytes {
                 return StatusCode::NOT_FOUND.into_response();
             }
-            let etag = format!("\"{:x}\"", Sha256::digest(&bytes));
+            let hash = format!("{:x}", Sha256::digest(&bytes));
+            if expected.is_some_and(|(_, h)| h != hash) {
+                return StatusCode::SERVICE_UNAVAILABLE.into_response();
+            }
+            let etag = format!("\"{hash}\"");
             let mut resp_headers = base_headers(mime, &etag);
+            if v2 {
+                resp_headers.insert(
+                    header::CACHE_CONTROL,
+                    HeaderValue::from_static("public, no-cache"),
+                );
+            }
             if if_none_match_matches(&headers, &etag) {
                 return (StatusCode::NOT_MODIFIED, resp_headers).into_response();
             }
@@ -244,8 +283,28 @@ pub async fn serve_updates_feed_file(
             (StatusCode::OK, resp_headers, Body::from(bytes)).into_response()
         }
         FeedAssetKind::ZipStream { .. } => {
-            let etag = format!("\"{len:x}-{mtime_nanos:x}\"");
+            let etag = if v2 {
+                let p = file_path.clone();
+                let Ok(Ok(hash)) =
+                    tokio::task::spawn_blocking(move || opendash_engine::package_fs::hash_file(&p))
+                        .await
+                else {
+                    return StatusCode::NOT_FOUND.into_response();
+                };
+                if expected.is_some_and(|(_, h)| h != hash) {
+                    return StatusCode::SERVICE_UNAVAILABLE.into_response();
+                }
+                format!("\"{hash}\"")
+            } else {
+                format!("\"{len:x}-{mtime_nanos:x}\"")
+            };
             let mut resp_headers = base_headers(mime, &etag);
+            if v2 {
+                resp_headers.insert(
+                    header::CACHE_CONTROL,
+                    HeaderValue::from_static("public, no-cache"),
+                );
+            }
             if if_none_match_matches(&headers, &etag) {
                 return (StatusCode::NOT_MODIFIED, resp_headers).into_response();
             }

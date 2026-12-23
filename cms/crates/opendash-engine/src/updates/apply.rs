@@ -108,6 +108,7 @@ async fn apply_inner(
         .updates_service
         .get_or_refresh_feed(&state.db, &state.coordinator, false)
         .await?;
+    let initial_policy = crate::storage::updates::load_updates_policy(&state.db).await?;
     let Some(release) = snap
         .index
         .packages
@@ -160,7 +161,11 @@ async fn apply_inner(
         ));
     };
     let current_generation = p.install_generation;
-    if snap.stale || load_updates_state(&state.db).await?.last_error.is_some() {
+    if snap.stale
+        || !crate::storage::updates::feed_health::read(&state.db, state.updates_service.protocol)
+            .await?
+            .trusted(state.updates_service.protocol, &snap.anchor)
+    {
         return Err(UpdatesActionError::simple(
             StatusCode::SERVICE_UNAVAILABLE,
             "updates.unavailable",
@@ -336,7 +341,9 @@ async fn apply_inner(
                 })
         });
     if !trusted
-        || load_updates_state(&state.db).await?.last_error.is_some()
+        || !crate::storage::updates::feed_health::read(&state.db, state.updates_service.protocol)
+            .await?
+            .trusted(state.updates_service.protocol, &snap.anchor)
         || !fresh_installed.as_ref().is_some_and(|p| {
             super::inventory::valid(state, p)
                 && super::inventory::newer(&release.version, &p.display_version)
@@ -444,7 +451,25 @@ async fn apply_inner(
         ));
     }
 
+    // Keep the revision stable across the final DB and filesystem commit.
+    let cache = state.updates_service.feed_cache.read().await;
+    if cache.as_ref().is_none_or(|c| {
+        c.anchor != snap.anchor || !std::sync::Arc::ptr_eq(&c.revision, &snap.revision)
+    }) {
+        if let Some((_, ref stage_dir, _, _)) = staged_rollback {
+            let _ = crate::package_fs::remove_dir_all(stage_dir);
+        }
+        return Err(build_candidate_changed_err(&release));
+    }
     let options = PublishPackageOptions {
+        feed_guard: Some(crate::storage::updates::feed_health::ApplyGuard {
+            protocol: state.updates_service.protocol,
+            anchor: snap.anchor,
+            deadline: snap.deadline,
+            expires: snap.expires,
+            policy: initial_policy,
+            package: pkg_key.clone(),
+        }),
         allow_official_public_asset_expansion: true,
         allow_adopt_existing_folder: false,
         official_digest_update: Some((pkg_key, Some(release.content_digest.clone()))),
@@ -470,6 +495,7 @@ async fn apply_inner(
         }
     };
 
+    drop(cache);
     if current_generation.checked_add(1) == Some(committed.install_generation)
         && let Some((rb_root, stage_dir, final_dir, tx_stamp)) = staged_rollback
         && let Err(err) = promote_rollback_stage_dir(&rb_root, &stage_dir, &final_dir, &tx_stamp)

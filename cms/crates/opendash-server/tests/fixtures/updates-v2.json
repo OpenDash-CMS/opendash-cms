@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "sequence": 1,
+  "generated_at": "2020-01-01T00:00:00Z",
+  "core": {
+    "latest_version": "0.7.1",
+    "security_advisory": false,
+    "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v0.7.1",
+    "changelog_highlights": []
+  },
+  "packages": []
+}

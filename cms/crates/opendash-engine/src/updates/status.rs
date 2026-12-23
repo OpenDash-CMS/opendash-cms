@@ -42,7 +42,26 @@ pub async fn build_updates_status(
         .as_ref()
         .map(|g| g.policy.clone())
         .unwrap_or_default();
-    let stored_state = load_updates_state(&state.db).await?;
+    let mut stored_state = load_updates_state(&state.db).await?;
+    let protocol = state.updates_service.protocol;
+    let health = crate::storage::updates::feed_health::read(&state.db, protocol).await?;
+    stored_state.last_verified_sequence = health.anchor.as_ref().map_or(0, |a| a.sequence);
+    stored_state.last_verified_key_id = health.anchor.as_ref().map(|a| a.key_id.clone());
+    stored_state.last_checked_at = health.last_attempt_at;
+    stored_state.last_error = health.last_error;
+    let mut feed_snapshot = feed_snapshot;
+    if let Some(ref mut s) = feed_snapshot {
+        s.stale |= health.anchor.as_ref() != Some(&s.anchor)
+            || state
+                .updates_service
+                .cached_snapshot()
+                .await
+                .is_none_or(|c| {
+                    !std::sync::Arc::ptr_eq(&c.revision, &s.revision)
+                        || c.anchor != s.anchor
+                        || c.stale
+                });
+    }
     let current_cms = env!("CARGO_PKG_VERSION").to_owned();
     let channel = detect_deployment_channel(&state.runtime_config);
     let auto_set: BTreeSet<&str> = policy
@@ -75,6 +94,9 @@ pub async fn build_updates_status(
 
     let paths = state.coordinator.paths();
     let feed_status = match &feed_snapshot {
+        _ if state.updates_service.is_safe_mode() || state.updates_service.is_disabled() => {
+            "unavailable"
+        }
         None => "unavailable",
         Some(s) if s.stale || degraded_error.is_some() || stored_state.last_error.is_some() => {
             "stale"
@@ -210,6 +232,10 @@ pub async fn build_updates_status(
         feed_status,
         policy,
         state: UpdatesStateView {
+            feed_protocol: protocol,
+            last_success_at: health.last_success_at,
+            prolonged_failure: prolonged(health.failure_since.as_deref(), jiff::Timestamp::now()),
+            failure_since: health.failure_since,
             last_verified_sequence: stored_state.last_verified_sequence,
             last_checked_at: stored_state.last_checked_at,
             last_auto_run_at: stored_state.last_auto_run_at,
@@ -270,4 +296,21 @@ pub async fn build_updates_summary(
         safe_mode: status.safe_mode,
         updates_disabled: status.updates_disabled,
     })
+}
+
+fn prolonged(since: Option<&str>, now: jiff::Timestamp) -> bool {
+    since
+        .and_then(|s| s.parse::<jiff::Timestamp>().ok())
+        .is_some_and(|t| now.as_nanosecond() - t.as_nanosecond() >= 172800_000_000_000)
+}
+#[test]
+fn updates_v2_alert_boundary() {
+    let first = "2020-01-01T00:00:00Z";
+    for (now, want) in [
+        ("2020-01-02T23:59:59.999Z", false),
+        ("2020-01-03T00:00:00Z", true),
+    ] {
+        assert_eq!(prolonged(Some(first), now.parse().unwrap()), want);
+        assert!(!prolonged(None, now.parse().unwrap()));
+    }
 }

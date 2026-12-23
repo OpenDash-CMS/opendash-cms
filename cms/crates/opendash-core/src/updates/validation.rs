@@ -107,25 +107,32 @@ pub fn validate_updates_index(
     if index.generated_at.trim().is_empty() || index.expires_at.trim().is_empty() {
         return Err(UpdatesCoreError::MissingTimestamp);
     }
-    SemverVersion::parse(&index.core.latest_version)?;
-    validate_public_release_note_url(&index.core.release_url)?;
-    if index.core.changelog_highlights.len() > 24 {
+    validate_contents(&index.core, &index.packages, base_url)
+}
+
+pub(super) fn validate_contents(
+    core: &super::CoreReleaseChannelV1,
+    packages: &[super::OfficialPackageReleaseV1],
+    base_url: &Url,
+) -> Result<(), UpdatesCoreError> {
+    SemverVersion::parse(&core.latest_version)?;
+    validate_public_release_note_url(&core.release_url)?;
+    if core.changelog_highlights.len() > 24 {
         return Err(UpdatesCoreError::TooManyHighlights);
     }
-    if index
-        .core
+    if core
         .changelog_highlights
         .iter()
         .any(|item| item.len() > 512)
     {
         return Err(UpdatesCoreError::HighlightTooLong);
     }
-    if index.packages.len() > MAX_UPDATE_PACKAGES {
+    if packages.len() > MAX_UPDATE_PACKAGES {
         return Err(UpdatesCoreError::TooManyPackages);
     }
 
-    let mut seen = HashSet::with_capacity(index.packages.len());
-    for pkg in &index.packages {
+    let mut seen = HashSet::with_capacity(packages.len());
+    for pkg in packages {
         crate::id::validate_package_id(&pkg.package_id)
             .map_err(|_| UpdatesCoreError::InvalidPackageId(pkg.package_id.clone()))?;
         if !crate::package_storage::valid_package_slug(&pkg.slug) {

@@ -178,7 +178,8 @@ fn try_hardlink_vault_zip(
     dest_path: &Path,
 ) -> ApiResult<bool> {
     if record.kind != BackupFileKind::PublishedFeedFile
-        || !record.logical_key.starts_with("updates/v1/")
+        || !(record.logical_key.starts_with("updates/v1/")
+            || record.logical_key.starts_with("updates/v2/"))
         || !record.logical_key.ends_with(".zip")
     {
         return Ok(false);
