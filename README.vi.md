@@ -43,4 +43,4 @@ File thực thi nằm trong cms/target/release. Dùng tag tương ứng nếu c�
 
 [Đóng góp](CONTRIBUTING.md) · [Quy tắc cộng đồng](CODE_OF_CONDUCT.md) · [Báo lỗ hổng riêng tư](SECURITY.md) · [Rà soát giấy phép](docs/operations/licensing/README.md)
 
-Mã nguồn được công khai để mọi người xem. Dự án đang chuẩn bị GPL phiên bản 2 trở lên cho mã Core tự viết và GPL phiên bản 3 cho bản thực thi kết hợp. Đề xuất này chưa cấp quyền phân phối lại. Hãy kiểm tra điều khoản đi kèm phiên bản bạn sử dụng. Plugin SDK khai báo MIT OR Apache-2.0. Các phần mở rộng độc lập, font và tài nguyên bên thứ ba có điều khoản riêng. Bạn kiểm soát dữ liệu website của mình.
+OpenDash CMS là phần mềm tự do và mã nguồn mở. Bạn có thể sử dụng, nghiên cứu, sửa đổi và chia sẻ mã Core gốc theo [GPL phiên bản 2 trở lên](LICENSE). Bản thực thi kết hợp được phân phối theo [GPL phiên bản 3](LICENSES/GPL-3.0.txt). Plugin SDK giữ MIT OR Apache-2.0. Xem [phạm vi và ngoại lệ](NOTICE) và [thông báo bên thứ ba](THIRD_PARTY_NOTICES.txt). Các phiên bản cũ có điều khoản riêng.

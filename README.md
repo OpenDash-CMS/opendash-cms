@@ -43,4 +43,4 @@ The executable is in cms/target/release. Use the matching tag for older versions
 
 [Contribute](CONTRIBUTING.md) · [Community rules](CODE_OF_CONDUCT.md) · [Report a vulnerability privately](SECURITY.md) · [License review](docs/operations/licensing/README.md)
 
-The source is publicly readable. The project is preparing GPL version 2 or later for original Core code and GPL version 3 for the combined executable. This proposal does not grant redistribution rights. Check the terms supplied with your version. The plugin SDK declares MIT OR Apache-2.0. Independent extensions, fonts and other third-party materials have separate terms. You retain control of your site data.
+OpenDash CMS is free and open-source software. You may use, study, modify and share the original Core under [GPL version 2 or later](LICENSE). The combined executable is distributed under [GPL version 3](LICENSES/GPL-3.0.txt). The plugin SDK remains MIT OR Apache-2.0. See [scope and exceptions](NOTICE) and [third-party notices](THIRD_PARTY_NOTICES.txt). Check older versions separately.
