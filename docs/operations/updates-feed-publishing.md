@@ -89,3 +89,45 @@ Lệnh tạo:
    - Phát hành trước bản Core có thêm cặp `("opendash-2026-next", Some([...]))` trong `OFFICIAL_UPDATE_PUBKEYS`.
    - Sau khi site đã cập nhật nhận khóa mới, chuyển sang ký bằng `opendash-2026-next`.
    - Nếu khóa cũ bị nghi lộ, đưa `key_id` vào `REVOKED_UPDATE_KEY_IDS` và phát hành bản vá khẩn cấp ngay.
+
+## 5. Kiểm tra và gia hạn trước khi ký
+
+Thực hiện trên máy staging với Python 3.11+, Node 22+ và snapshot cục bộ. Dùng thư mục tên `updates-v1` hoặc gốc chứa `updates/v1`. Bản nguồn cần có index.json, index.json.sig và các ZIP theo đường dẫn packages. Không lấy khóa tin cậy từ feed. Khi xoay khóa chính thức, đồng bộ pin trong updates_readiness.py với engine/src/updates/crypto.rs. Kiểm tra lại máy chủ đang phục vụ đúng index đã tải trước khi chọn sequence.
+
+### Kiểm tra hằng ngày
+
+Workflow [Official Updates readiness](../../.github/workflows/updates-readiness.yml) đọc feed và bản GitHub stable lúc 01:17 UTC. PR chỉ chạy fixture offline. Bật thông báo lỗi GitHub Actions cho người trực release. Tải metadata GitHub mới mỗi lần kiểm tra và trước khi ký.
+
+```sh
+gh api repos/OpenDash-CMS/opendash-cms/releases/latest > release.json
+python3 cms/scripts/updates_readiness.py health --source snapshot/updates-v1 --release release.json
+```
+
+- Mã 0 khi chữ ký, thời hạn và Core khớp bản công khai có đủ gói.
+- Mã 2 khi còn trên 0 đến đúng 72 giờ. Workflow đánh dấu cần xử lý. Chuẩn bị gia hạn ngay cả khi không có release mới.
+- Mã 1 khi đã hết hạn, sai Core hoặc dữ liệu không hợp lệ. Nếu đồng thời lệch Core và sát hạn thì ưu tiên mã 1. Lỗi mạng cũng làm job thất bại. Xác minh nguồn trước khi tiếp tục.
+
+Health chỉ đọc metadata. Để đối chiếu kích thước, SHA-256, manifest và digest của từng gói, dùng lệnh offline sau. URL tuyệt đối chỉ được phép dưới base HTTPS chỉ định. Lệnh --check không xác thực chữ ký hay thời hạn.
+
+```sh
+python3 cms/scripts/build-updates-feed.py --check --output-dir snapshot/updates-v1 --base-url https://opendashcms.com/updates/v1/
+```
+
+### Chuẩn bị ứng viên riêng
+
+Với hạn 7 ngày, lập lịch xem xét mỗi 4 ngày. Đối chiếu sequence với bản phát hành được ghi nhận gần nhất và nguồn đang phục vụ. Truyền số đã đối chiếu qua biến SEQUENCE. Chọn thư mục đích mới trên cùng máy. Không dùng thư mục website.
+
+```sh
+python3 cms/scripts/updates_readiness.py prepare --source snapshot/updates-v1 \
+  --release release.json --expected-sequence "$SEQUENCE" --output candidate --hours 168
+python3 cms/scripts/build-updates-feed.py --check --output-dir candidate/updates-v1 --base-url https://opendashcms.com/updates/v1/
+```
+
+Lệnh prepare chấp nhận nguồn đã hết hạn nếu xác minh được chữ ký, thời lượng hợp lệ và sequence đúng. Ứng viên tăng sequence một đơn vị và chưa có chữ ký. Không sao chép chữ ký cũ. Giữ nguyên ZIP cũ trừ khi bổ sung `--catalog delta/updates-v1` với index và ZIP **đã được duyệt riêng** theo mục 3. Delta là đầu vào tin cậy của người phát hành, không nhận thư mục tải tùy ý. Chỉ đưa vào delta gói mới hoặc bản nâng cấp stable có slug giữ nguyên. Kiểm tra min_cms_version và ghi chú từng gói, đặc biệt trước khi thay Starter. Trùng phiên bản, xung đột hoặc quá 32 digest sẽ dừng. Không tự ý xóa digest cũ.
+
+### Checklist trước khi xin duyệt phát hành
+
+1. So sánh snapshot với ứng viên, kiểm tra Core, ngày, advisory và changelog. Khi đổi Core, công cụ đặt advisory mặc định false và để trống highlights. Người trực phải đối chiếu ghi chú GitHub và hoàn thiện hai trường này trước khi ký.
+2. Kiểm tra đủ năm artifact, SHA256SUMS và release-index. Không đưa phiên bản chưa công bố vào feed. Thử trên site mới và site đã có dữ liệu với khóa tạm và loopback. Kiểm tra inventory chỉ hiện gói đã cài, cập nhật, rollback và Summary. Không dùng khóa thử cho site thật.
+3. Tải lại metadata, kiểm tra sequence, phiên bản và digest nguồn ngay trước ký. Nếu đã đổi, bỏ ứng viên cũ và dựng lại. Xin Owner duyệt trước khi ký và công bố theo mục 3–4. Giữ snapshot cũ. Khi cần quay lui, dùng nội dung đã xác minh với sequence mới và ký lại.
+4. Sau công bố, kiểm tra lại health, --check và Admin trên hai site. Theo dõi thời hạn mới. Workflow không có khóa ký, quyền ghi hoặc bước deploy.
