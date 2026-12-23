@@ -143,6 +143,15 @@ def run(binaries):
                 sign(binary, root, keys, "v2", seq, advisory)
                 boot(root/"step", pw, binary, "0.7.1", url, key, "v2", expected, blocked)
             boot(root/"step", pw, binaries["0.7.0"], "0.7.0", url, key, "v1", 40)
+            # V1 retains its original same-sequence policy, independent of V2's hash binding.
+            for seq, advisory, expected, blocked in [(39, False, 40, True), (40, True, 40, False),
+                                                      (41, False, 41, False)]:
+                sign(binary, root, keys, "v1", seq, advisory)
+                boot(root/"step", pw, binary, "0.7.1", url, key, "v1", expected, blocked)
+            boot(root/"step", pw, binaries["0.6.0"], "0.6.0", url, key, "v1", 41)
+            # A second mirror reuses identical V2 bytes and the same persistent site anchor.
+            with serve(root / "feeds") as mirror:
+                boot(root/"step", pw, binary, "0.7.1", mirror, key, "v2", 41)
 
 
 if __name__ == "__main__":

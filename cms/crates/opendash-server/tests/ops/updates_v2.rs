@@ -84,4 +84,66 @@ pub async fn roundtrip(s: &ServerGuard, key: &Path, v1: &str, theme_hash: &str) 
         .await
         .unwrap();
     assert_eq!(sha256_hex(&zip.bytes().await.unwrap()), theme_hash);
+    // A reviewed change to release notes creates one independent V2 generation.
+    let mut core = index.core;
+    core.changelog_highlights = vec!["Updated operator guidance".into()];
+    let update = json!({"expected_sequence":1,"expected_sha256":doc["raw_sha256"],"delta":{"core":core,"packages":[]}});
+    let (code, newer) = post_json(s, PREPARE, update.clone()).await;
+    assert_eq!(code, StatusCode::OK, "{newer}");
+    assert_eq!(newer["sequence"], 2);
+    let sign = |raw: &str| {
+        let (sig, _) = crypto_v2::sign(
+            raw.as_bytes(),
+            &std::fs::read(key).unwrap(),
+            "opendash-2026-primary",
+            Some(&root.parse().unwrap()),
+        )
+        .unwrap();
+        let signature: Value = serde_json::from_slice(&sig).unwrap();
+        json!({"request":update,"raw_index_json":raw,"signature":signature})
+    };
+    let bytes = newer["raw_index_json"].as_str().unwrap();
+    let (code, result) = post_json(s, PUBLISH, sign(bytes)).await;
+    assert_eq!(code, StatusCode::OK, "{result}");
+    assert_eq!(
+        post_json(s, PUBLISH, sign(&format!("{bytes} "))).await.0,
+        StatusCode::CONFLICT
+    );
+    let dir = s.root.join("updates/v2");
+    assert_eq!(
+        std::fs::read_to_string(dir.join("PREV")).unwrap().trim(),
+        "seq-1"
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.join("CURRENT")).unwrap().trim(),
+        "seq-2"
+    );
+    assert_eq!(
+        post_json(s, "/api/admin/hub/vault/gc", json!({})).await.0,
+        StatusCode::OK
+    );
+    let file = dir.join("releases/seq-2/index.json");
+    std::fs::write(&file, b"{}").unwrap();
+    assert_eq!(
+        s.client.get(&url).send().await.unwrap().status(),
+        StatusCode::SERVICE_UNAVAILABLE
+    );
+    assert!(
+        !post_json(s, "/api/admin/hub/vault/gc", json!({}))
+            .await
+            .0
+            .is_success()
+    );
+    std::fs::write(file, bytes).unwrap();
+    assert_eq!(
+        s.client
+            .get(&url)
+            .send()
+            .await
+            .unwrap()
+            .text()
+            .await
+            .unwrap(),
+        bytes
+    );
 }
