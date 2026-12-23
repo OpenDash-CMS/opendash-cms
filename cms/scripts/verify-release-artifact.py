@@ -62,7 +62,7 @@ def verify_bundle(bundle_dir: pathlib.Path, check_native_linux: bool = True) -> 
         if not line:
             continue
         digest, rel = line.split("  ", 1)
-        if rel in seen_files or Path(rel).is_absolute() or ".." in Path(rel).parts:
+        if rel in seen_files or pathlib.Path(rel).is_absolute() or ".." in pathlib.Path(rel).parts:
             raise AssertionError("Duplicate or unsafe checksum")
         target_file = bundle_dir / rel
         if not target_file.is_file():
