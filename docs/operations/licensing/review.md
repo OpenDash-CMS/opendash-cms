@@ -4,21 +4,20 @@ The owner confirmed sole authorship of the original contributions and permission
 
 ## Scope
 
-In [rights.json](rights.json), a cleared dependency records a technical review of the indicated license choice and source evidence. It does not sign the release, claim ownership or certify legal compliance. The owner must review the exact candidate tree separately. The role column describes handling for this inventory. Build inputs include locked alternatives that may be absent from a particular build. The source bundle conservatively preserves all 570 inputs, including optional and development dependencies.
+In [rights.json](rights.json), a cleared dependency records a technical review of the indicated license choice and source evidence. It does not sign the release, claim ownership or certify legal compliance. The owner must review the exact candidate tree separately. The role column describes handling for this inventory. Build inputs include locked alternatives that may be absent from a particular build. The source bundle conservatively preserves all 582 inputs, including optional and development dependencies.
 
 ## Vendor
 
-The [archive index](../../verification/open-source-foundation-v1/archive-inventory.json) records original archive and notice hashes. We retained 864 notice files from 496 archives and reviewed the 74 remaining inputs as follows.
+The [archive index](../../verification/open-source-foundation-v1/archive-inventory.json) records original archive and notice hashes. We retained 885 notice files from 509 archives and reviewed the 73 remaining inputs as follows.
 
 | Count | Evidence and selection |
 | ---: | --- |
 | 52 | Platform builds use the matching esbuild or Rollup package notice and pinned upstream source, including nested notices. |
 | 19 | Rust packages use MIT text from their exact Cargo VCS revisions. Identical files share a digest in the [supplement](supplement.json). |
-| 1 | bech32 0.9.1 carries MIT in the first 19 lines of src/lib.rs. |
 | 1 | r-efi 6.0.0 includes the license options in AUTHORS. We chose MIT. |
 | 1 | io_tee 0.1.1 offers the Apache option in README.md. We include that declaration and the full Apache text. |
 
-Six SQLx packages carry relative pointers. The root sqlx 0.9.0 package provides the full text at the same source commit. Legacy slash declarations were checked against the accompanying license files. Combined requirements retain both terms, including Unicode data and ISC. We chose Apache for self_cell 1.3.0. See the [Apache compatibility guidance](https://www.apache.org/licenses/GPL-compatibility.html).
+The SQLx 0.9.1 crates and bech32 0.12.0 include license files in their archives. Legacy slash declarations were checked against the accompanying license files. Combined requirements retain both terms, including Unicode data and ISC. We chose Apache for self_cell 1.3.0. See the [Apache compatibility guidance](https://www.apache.org/licenses/GPL-compatibility.html).
 
 ## Native
 

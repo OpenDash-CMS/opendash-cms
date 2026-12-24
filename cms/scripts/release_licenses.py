@@ -16,6 +16,14 @@ from license_inputs import collect
 from license_evidence import check_assets, extra_notices, selection_table, supplement
 
 FILES = ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.txt", "SOURCE.md")
+# Public entry points and reviewed media needed by the offline audits.
+PUBLIC_INPUTS = frozenset({
+    "SECURITY.md", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "docs/ROADMAP.md",
+    ".github/PULL_REQUEST_TEMPLATE.md", ".github/ISSUE_TEMPLATE/bug.yml",
+    ".github/ISSUE_TEMPLATE/feature.yml",
+    *(f"docs/verification/performance-media/vi-{tab}-{width}.png"
+      for tab in ("cache", "diagnostics", "images", "videos") for width in (390, 1440)),
+})
 TEXTS = ROOT / "docs/operations/licensing/texts"
 URL = "https://github.com/OpenDash-CMS/opendash-cms/releases"
 TAG = re.compile(r"v\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?")
@@ -85,7 +93,7 @@ def source(tag, out, cache):
         for line in git(ROOT, "ls-tree", "-rz", commit).strip("\0").split("\0"):
             header, path = line.split("\t", 1)
             if not (path.startswith(("cms/", "docs/operations/licensing/", "LICENSES/", ".github/workflows/"))
-                    or path in (*FILES, "README.md", "README.vi.md", "dev.py")):
+                    or path in PUBLIC_INPUTS or path in (*FILES, "README.md", "README.vi.md", "dev.py")):
                 continue
             if path in ("cms/fixtures/baseline_0001.sqlite", "cms/crates/opendash-engine/src/smtp/smtp_tests.rs"):
                 continue  # Test-only database, never a build input.
