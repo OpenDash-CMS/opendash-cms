@@ -77,6 +77,7 @@ async fn fixture() -> (std::path::PathBuf, AppState, Vec<Value>) {
         recovery: recovery.clone(),
         runtime_config: crate::config::RuntimeConfigV1::load(&paths).unwrap(),
         updates_service: Arc::new(crate::updates::UpdatesService::from_env(recovery)),
+        data_import_wakeup: crate::data_import::shared_wakeup(),
     };
     let mut raw: Vec<Value> = crate::storage::page::embedded_core_block_defs()
         .values()

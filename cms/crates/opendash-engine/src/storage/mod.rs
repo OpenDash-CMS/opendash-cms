@@ -13,6 +13,7 @@ pub mod commerce;
 pub mod content;
 pub mod customers;
 pub mod dashboard;
+pub mod data_import;
 pub mod entries;
 pub mod entry_lifecycle;
 pub mod entry_table;

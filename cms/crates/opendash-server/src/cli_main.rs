@@ -268,6 +268,7 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         recovery: recovery.clone(),
         runtime_config: runtime_cfg.clone(),
         updates_service: Arc::new(crate::updates::UpdatesService::from_env(recovery)),
+        data_import_wakeup: crate::data_import::shared_wakeup(),
     };
 
     let port = runtime_cfg.portable.port;

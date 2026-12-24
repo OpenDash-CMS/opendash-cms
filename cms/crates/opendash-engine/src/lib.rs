@@ -11,6 +11,7 @@ pub mod config;
 pub mod contact;
 pub mod contact_sheets;
 pub mod content_render;
+pub mod data_import;
 pub mod dev_mode;
 pub mod error;
 pub mod field_hydrate;

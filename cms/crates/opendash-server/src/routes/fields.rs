@@ -243,6 +243,7 @@ mod tests {
             updates_service: Arc::new(crate::updates::UpdatesService::from_env(
                 crate::config::RecoveryState::new(false),
             )),
+            data_import_wakeup: crate::data_import::shared_wakeup(),
         };
 
         let default_locale: String =

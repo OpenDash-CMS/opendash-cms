@@ -49,6 +49,7 @@ async fn test_app_state(label: &str, safe_mode: bool) -> (std::path::PathBuf, Ap
         recovery: recovery.clone(),
         runtime_config,
         updates_service: Arc::new(crate::updates::UpdatesService::from_env(recovery)),
+        data_import_wakeup: crate::data_import::shared_wakeup(),
     };
     (root, state)
 }

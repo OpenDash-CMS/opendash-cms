@@ -113,6 +113,20 @@ pub async fn delete_locale(
         }
         Some(false) => {}
     }
+    let active_import_jobs: i64 = sqlx::query_scalar(
+        "SELECT EXISTS(
+            SELECT 1 FROM data_import_jobs
+             WHERE target_locale = ? AND state IN ('staged', 'queued', 'running')
+         )",
+    )
+    .bind(&code)
+    .fetch_one(&mut *tx)
+    .await?;
+    if active_import_jobs != 0 {
+        return Err(
+            ApiError::conflict(crate::storage::data_import::ERR_JOB_ALREADY_RUNNING).into(),
+        );
+    }
     let counts = count_locale_data_in_conn(&mut tx, &code).await?;
     sqlx::query("UPDATE site_locales SET enabled = 0, deleted_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE code = ?")
         .bind(&code).execute(&mut *tx).await?;

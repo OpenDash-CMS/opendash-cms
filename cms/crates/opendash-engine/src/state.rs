@@ -26,6 +26,7 @@ pub struct AppState {
     pub recovery: crate::config::RecoveryState,
     pub runtime_config: crate::config::RuntimeConfigV1,
     pub updates_service: Arc<crate::updates::UpdatesService>,
+    pub data_import_wakeup: Arc<crate::data_import::DataImportWakeup>,
 }
 
 impl axum::extract::FromRef<AppState> for SqlitePool {
@@ -79,6 +80,12 @@ impl axum::extract::FromRef<AppState> for Arc<crate::cache::ExtensionRenderCache
 impl axum::extract::FromRef<AppState> for Arc<crate::updates::UpdatesService> {
     fn from_ref(state: &AppState) -> Self {
         state.updates_service.clone()
+    }
+}
+
+impl axum::extract::FromRef<AppState> for Arc<crate::data_import::DataImportWakeup> {
+    fn from_ref(state: &AppState) -> Self {
+        state.data_import_wakeup.clone()
     }
 }
 
