@@ -11,6 +11,7 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 
 | Design Document | Date | Author | Status | Components | Description |
 | --- | --- | --- | --- | --- | --- |
+| [Documentation Sync & Level 1 + Level 2 Legacy Hygiene (`docs-and-legacy-hygiene`)](docs-and-legacy-hygiene.md) | 2026-12-25 | Orion | Approved | Docs, Scripts, Engine, Server, L10n | Đồng bộ tài liệu dự án theo `v0.7.1`, siết `check-plans.py` / `check-tier1-fast.py`, sửa chuỗi lỗi quota và dọn helper Format-1 chết. |
 | [Open Source Foundation V1](open-source-foundation-v1.md) | 2026-12-23 | OpenDash CMS | Approved | Core, Release, Docs, Website | GPLv2+, nguồn tương ứng, quyền đóng góp và giới thiệu EN/VI. |
 | [Official Updates V2](updates-feed-v2.md) | 2026-12-23 | Aster | [**Verified**](../verification/updates-feed-v2/README.md) | Core, Engine, Hub, Admin, Release | Feed ký theo phát hành từ 0.7.1, giữ V1 cho client cũ. |
 | [Release readiness v0.7.0](release-readiness.md) | 2026-12-22 | Aster | [Implemented](../verification/release-readiness/README.md) | Operations | Chuẩn bị và kiểm chứng feed trong staging. |

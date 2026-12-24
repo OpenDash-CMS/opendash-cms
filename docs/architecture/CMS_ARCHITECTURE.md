@@ -16,7 +16,7 @@ Mã nguồn CMS được tổ chức thành **Workspace Rust 7 crates** (`openda
 ```mermaid
 flowchart LR
     subgraph Admin["cms/admin/ (React + TS + Vite + Tailwind CSS)"]
-        Shell["Admin Shell & Feature Modules\n(Posts/Pages/CPT, Media, Themes, Patterns, Plugins, Operations)"]
+        Shell["Admin Shell & Feature Modules\n(Posts/Pages/CPT, Commerce, Media, Themes, Patterns, SEO/Redirects, Plugins, Settings)"]
         Builder["OpenDash Studio & Builder Core\n(StudioWorkspace Mode 1/2 + BuilderEditorCore, Iframe Preview)"]
         ApiClient["API Client (cms/admin/src/api/client.ts)\n(CSRF, giữ draft khi 401/412 qua EditorDraftStore)"]
         Shell --> ApiClient
@@ -38,7 +38,7 @@ flowchart LR
     subgraph Leaves["Leaf Crates"]
         Core["opendash-core (Pure Rust)"]
         TemplateSec["opendash-template-sec (MiniJinja Template Engine & HTML5 Document)"]
-        Migrations["opendash-migrations (0001+)"]
+        Migrations["opendash-migrations (0001–0002)"]
         Assets["opendash-embedded-assets (rust-embed Admin/Blocks/Starter/i18n)"]
     end
 
@@ -57,11 +57,11 @@ flowchart LR
 
 1. **`cms/crates/opendash-core` (Thư viện Rust thuần domain & kiểm tra hợp lệ):**
    - Chỉ phụ thuộc `serde`, `serde_json`, `url`. Tuyệt đối không dùng `axum`, `sqlx`, `wasmi`, `tokio`, `reqwest` hoặc `std::{fs, io, net, process, thread}`.
-   - Chứa domain models & validators ([`src/lib.rs`](../../cms/crates/opendash-core/src/lib.rs)): `admin_extensions`, `backup`, `block_schema`, `builder`, `builder_blocks`, `contact`, `content`, `field_schema`, `hooks`, `i18n`, `icons`, `id`, `l10n`, `media`, `package_storage`, `plugin`, `redirects`, `registry`, `revisions`, `richtext`, `search`, `theme`, `totp`, `totp_qr`...
+   - Chứa domain models & validators (`38` public modules + `1` internal QR table module trong [`src/lib.rs`](../../cms/crates/opendash-core/src/lib.rs)): `admin_extensions`, `api_auth`, `backup`, `backup_manifest_v2`, `block_schema`, `blueprint`, `builder`, `builder_blocks`, `cloud_library`, `commerce`, `contact`, `content`, `field_discovery`, `field_schema`, `hooks`, `hub`, `i18n`, `icons`, `id`, `l10n`, `mail`, `media`, `package_storage`, `plugin`, `redirects`, `registry`, `revisions`, `richtext`, `runtime_policies`, `schemas`, `search`, `seo`, `sheets`, `theme`, `totp`, `totp_qr`, `updates`, `v1_migration`.
 2. **`cms/crates/opendash-embedded-assets` (Leaf crate tài nguyên nhúng):**
-   - Tách riêng `rust-embed` cho `cms/admin/dist/` (`debug-embed`), `build.rs` biên dịch `cms/l10n/vi.po` → `vi.mo`, `opendash-starter-vi.mo` và `opendash-storefront-{vi,en}.mo`, `builtin_blocks/`, pre-installed `opendash-starter` + `opendash-storefront` theme + CSS/JS, `error_codes.json` và `opendash.pot`.
+   - Tách riêng `rust-embed` cho `cms/admin/dist/` (`debug-embed`), `build.rs` biên dịch `cms/l10n/vi.po` → `vi.mo`, `opendash-starter-vi.mo` và `opendash-storefront-{vi,en}.mo`, `builtin_blocks/` (`87` core blocks), pre-installed `opendash-starter` (`v3.0.0`) + `opendash-storefront` (`v1.1.0`) theme + CSS/JS, `error_codes.json` và `opendash.pot`.
 3. **`cms/crates/opendash-migrations` (Leaf crate migrations SQLite):**
-   - Chỉ phụ thuộc `sqlx`; đóng gói `sqlx::migrate!("../../migrations")` phía sau `pub fn migrator()` để tách khỏi compile graph của HTTP/domain crates.
+   - Chỉ phụ thuộc `sqlx`; đóng gói `sqlx::migrate!("../../migrations")` (`0001_v1_baseline.sql` và `0002_commerce_wave3_wishlist_flash_sales.sql`) phía sau `pub fn migrator()` để tách khỏi compile graph của HTTP/domain crates.
 4. **`cms/crates/opendash-template-sec` (Crate biên dịch template & chuẩn hóa HTML5):**
    - Chứa `template_sec/` (MiniJinja Template Engine với chế độ `Trusted` cho Theme/Plugin + `AutoEscape::Html` + giới hạn fuel/bộ nhớ; `TemplateTrustMode` và opt-out `render_trusted_html: false` đã được gỡ bỏ) và `document/` (`normalize_public_document`), không phụ thuộc `sqlx`, `axum`, `tokio`, `wasmi`, `reqwest` hay `std::{fs, net, process}`.
 5. **`cms/crates/opendash-engine` (Engine nghiệp vụ, SQLite & Plugin Runtime):**
@@ -73,8 +73,8 @@ flowchart LR
 7. **`cms/crates/opendash-plugin-sdk` (Rust Guest SDK cho Plugin WASM):**
    - Thư viện không phụ thuộc ngoài (`edition = "2024"`) nhắm tới `opendash_v1` ABI v1/v1.1 với macro `export_plugin!`, typed wrappers và `MockHost`.
 8. **`cms/admin/` (Giao diện quản trị và Builder trên trình duyệt):**
-   - **`api/` (`41` modules):** Mọi lời gọi HTTP đi qua [`client.ts`](../../cms/admin/src/api/client.ts).
-   - **`shell/`:** `AdminShell.tsx` (điều hướng 3 nhóm `Nội dung`, `Giao diện`, `Hệ thống`), `router.ts`, `AuthPanel.tsx`.
+   - **`api/` (`44` TypeScript files — `client.ts`, `index.ts` barrel + `42` domain modules):** Mọi lời gọi HTTP đi qua [`client.ts`](../../cms/admin/src/api/client.ts).
+   - **`shell/`:** `AdminShell.tsx` & `AdminShellMenu.tsx` (điều hướng 4 nhóm `Content`, `Appearance`, `Site Tools`, `System` cùng `Dashboard`), `router.ts`, `studioRouter.ts`, `commerceRoutes.ts`, `AuthPanel.tsx`.
    - **`builder/` & `studio/`:** `StudioWorkspace.tsx` (Mode 1 Customizer + Mode 2 Entry/Pattern UX Builder), `StudioBlockTree.tsx`, `StudioBlockCatalog.tsx`, `BuilderEditorCore.tsx`, `BuilderInspector.tsx`, `BuilderPreviewFrame.tsx` (`BuilderWorkspace.tsx`, `BuilderCanvas.tsx` và `BuilderTree.tsx` cũ đã được gỡ bỏ hoàn toàn).
    - **`features/` (`cloud-library/`, `updates/`, `contact/`, ...):** `contact/`, `content/`, `dashboard/`, `editor/` (`SingleEditWorkspace.tsx`, `EditorDraftStore.ts`), `extensions/`, `library/`, `media/`, `operations/`, `patterns/`, `plugins/`, `seo/`, `settings/`, `shared/`, `system/`, `taxonomy/`, `themes/`, `users/`.
 
@@ -82,10 +82,10 @@ flowchart LR
 
 - **Xem trước (Preview):** Gửi dữ liệu chưa lưu lên route preview có xác thực và `sequence ID` cục bộ; server dùng cùng bộ render MiniJinja (`opendash-template-sec`) trả HTML vào `iframe sandbox=""`. Thay đổi chưa lưu **không ghi đè trang công khai**.
 - **Lưu vs Xuất bản:**
-  - Với `post`, `page` và các CPT cấu hình `publication: "draft_publish"` (`0038_content_type_settings.sql`), thao tác **Lưu** trên bản `draft` chỉ ghi DB (không công khai URL, archive, sitemap hoặc media ACL); chỉ thao tác **Xuất bản** mới công khai.
+  - Với `post`, `page` và các CPT cấu hình `publication: "draft_publish"` (`content_types.publication` trong `0001_v1_baseline.sql`), thao tác **Lưu** trên bản `draft` chỉ ghi DB (không công khai URL, archive, sitemap hoặc media ACL); chỉ thao tác **Xuất bản** mới công khai.
   - Với **OpenDash Studio** (template overrides, Global Options, Menus, Reading Settings, Pattern riêng tư và entry CPT cấu hình `immediate`) cùng các CPT `immediate`, thao tác **Lưu** cập nhật trực tiếp ngay; riêng `post`, `page` và CPT `draft_publish` chỉnh sửa trong Studio Mode 2 vẫn giữ ranh giới `draft` / `published`.
 - **Tách biệt Dữ liệu Website & Mã nguồn (`SitePaths`):**
-  - Toàn bộ dữ liệu runtime của website tách khỏi mã nguồn trong `cms/` thông qua `SitePaths` (`OPENDASH_SITE_ROOT`, `OPENDASH_DB_PATH`): `database/opendash.sqlite`, `database/secrets/smtp/`, `themes/<slug>/`, `plugins/<slug>/`, `uploads/YYYY/MM/`, `uploads/.quarantine/`, `backups/artifacts/`, `config/site.json`, `runtime/site.lock`.
+  - Toàn bộ dữ liệu runtime của website tách khỏi mã nguồn trong `cms/` thông qua `SitePaths` (`OPENDASH_SITE_ROOT`, `OPENDASH_DB_PATH`): `database/opendash.sqlite`, `database/plugins/<plugin_id>.db`, `database/secrets/{auth,smtp,plugins,themes}/`, `themes/<slug>/`, `plugins/<slug>/`, `uploads/YYYY/MM/`, `uploads/.quarantine/`, `backups/artifacts/`, `config/site.json`, `runtime/site.lock`.
   - Staging cùng ổ đĩa (`runtime/staging/`, `.staging/<run_uuid>/`) đảm bảo `std::fs::rename` nguyên tử trên cả Windows và POSIX.
   - Mọi integration test và smoke script bắt buộc trỏ `OPENDASH_SITE_ROOT` vào thư mục tạm riêng, không ghi đè dữ liệu tại root repository.
 
@@ -107,13 +107,13 @@ opendash-cms/
 │   │   ├── opendash-engine/src/            # Core runtime engine: storage/ (100% SQL), plugin/, theme/, media/, backup/
 │   │   ├── opendash-plugin-sdk/src/        # Rust Guest SDK cho Plugin WASM (opendash_v1 ABI v1/v1.1)
 │   │   └── opendash-server/src/            # Server [lib] + thin [[bin]] (cli_main.rs): routes/, app*, cli*, mcp/, tests/
-│   ├── admin/src/                          # React + TS + Vite + Tailwind CSS (api/, shell/, studio/, builder/, i18n/, features/)
-│   ├── migrations/                         # 1 migration nền V1 (0001_v1_baseline.sql, hợp nhất 0001–0086)
-│   ├── fixtures/                           # baseline_0001.sqlite, m7/ (website corpus moved to opendashcms-website)
-│   ├── packages/                           # @opendash/sdk & opendash-theme-kit
+│   ├── admin/src/                          # React + TS + Vite + Tailwind CSS (api/, shell/, studio/, builder/, fields/, i18n/, features/)
+│   ├── migrations/                         # 2 migrations V1 (0001_v1_baseline.sql hợp nhất 0001–0086 + 0002_commerce_wave3_wishlist_flash_sales.sql)
+│   ├── fixtures/                           # baseline_0001.sqlite, m7/, storefront-demo/ (website corpus moved to opendashcms-website)
+│   ├── packages/                           # @opendash/sdk (opendash-sdk; opendash-theme-kit chuyển sang OpenDash-CMS/opendash-skills)
 │   ├── sdk/                                # Canonical JS Plugin SDK type contract (sdk/js/opendash.d.ts)
-│   ├── examples/                           # Plugin/Theme mẫu (theme-js-starter, plugin-js-example, rust-seo-plugin, ...)
-│   ├── deploy/                             # Installer (install.sh/install.ps1), systemd, Caddy/Nginx & Docker Distroless
+│   ├── examples/                           # Plugin/Theme mẫu (theme-js-starter, plugin-js-example, rust-seo-plugin, vietqr-webhook-plugin)
+│   ├── deploy/                             # Installer (get-opendash.sh phát hành thành install.sh, install-linux.sh, install.ps1), systemd, Caddy/Nginx & Docker Distroless
 │   └── scripts/                            # build.ps1, build-release-linux.sh, check-standards.py, check-plans.py, E2E scripts
 ├── docs/                                   # Tài liệu sản phẩm, kiến trúc, contracts, designs (EGM), verification, archive
 ├── database/, themes/, plugins/, uploads/  # Thư mục dữ liệu website ở root (tách khỏi cms/)
