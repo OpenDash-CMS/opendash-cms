@@ -1,6 +1,20 @@
 # Báo cáo kiểm chứng
 
-- [Full Page Cache V1](full-page-cache.md) · E2E, benchmark OFF/ON và hướng dẫn bật thử.
+- [Open Source Foundation V1 — audit kỹ thuật trước khi cấp phép (2026-12-23)](open-source-foundation-v1/README.md) · kiểm kê 422 crate Rust, 155 gói npm và 14 gói ZIP trước phát hành.
+
+- [Official Updates V2 — kiểm chứng trên máy phát triển](updates-feed-v2/README.md)
+
+- [Official Updates — kiểm chứng trước v0.7.0 (`release-readiness`)](release-readiness/README.md)
+
+- [Performance V1.1 — E2E & benchmark trước/sau](performance-v1-1/README.md)
+
+- [Performance V1.1.1 — đặc tả & benchmark](performance-v1-1-1/README.md) · [Tái hiện & đề xuất](performance-v1-1-1-research.md) · [EGM Drift Report](performance-v1-1-1/2026-12-22_DRIFT_REPORT.md) · [Goldfish Review](performance-v1-1-1/goldfish_review_report.md)
+
+- [Performance V1 — Media benchmark & Admin E2E](performance-media/README.md)
+
+- [Admin System & Performance (2026-12-21)](admin-system-performance.md)
+
+- [Full Page Cache V1](full-page-cache.md) · E2E, benchmark OFF/ON và hướng dẫn bật thử · [EGM Drift Report (2026-12-21)](2026-12-21_DRIFT_REPORT.md).
 
 - [Đợt Kiểm chứng Tầng 2 (`--release`) Chuẩn bị Phát hành `v0.6.0`: `commerce-blocks-polish` & Đồng bộ `opendash-skills` (`PR #811`, `2026-12-19`)](2026-12-19-tier2-v0-6-0-pre-release-verified.md) — nâng trạng thái `Verified` cho `commerce-blocks-polish` trên nền `d8b3d72c` (giữ nguyên version `0.5.0`); mở PR đồng bộ `OpenDash-CMS/opendash-skills#15` (`1e276b9`, `87` Core blocks, `PASS theme kit contracts`, `30/30` tests); Rust `--release` toàn workspace `1,282/1,282` (`2eb57ec0`, `4` skipped), `compiled_schema_budget` `507/1,024`, Admin `198/198` (`536` modules), `check-studio-blocks.py` (`87` / `803` / `0` errors), `17/17` cổng Tầng 1, `12/12` Chrome Playwright E2E, release binary `147,738,752 B` (`SHA-256 d6e56cc6e0...`) & smoke CLI/HTTP.
 
@@ -12,7 +26,25 @@
 
 - [Portable taxonomy data for theme demos](demo-taxonomy.md) · V2 `terms.json`, `capabilities --json`, create-only install, Skills & Studio tooling verification.
 
-- [Studio Block Experience BX01–BX12](studio-block-experience.md) · Trải nghiệm dựng trang trực quan, 99 Core blocks, kiểm kê consumer, đo cuộn Add block (`-95.4%`) và Playwright E2E.
+- [Blueprint Homepage and Posts Page (2026-12-16)](blueprint-posts-page.md)
+
+- [Dynamic Data Binding — linked term fields & accordion (2026-12-15)](dynamic-data-binding.md)
+
+- [Studio Block Experience BX01–BX12](studio-block-experience.md) · Trải nghiệm dựng trang trực quan, 87 Core blocks, kiểm kê consumer, đo cuộn Add block (`-95.4%`) và Playwright E2E.
+
+- [Conditional Shop media (2026-12-14)](conditional-shop-media.md)
+
+- [Theme Admin readiness and paged audit (2026-12-14)](theme-admin-readiness.md)
+
+- [Builder editing policies and contextual lists — R08–R09 (2026-12-13)](theme-builder-queries.md)
+
+- [Theme Development Kit K10–K11 verification (2026-12-13)](theme-kit-acceptance.md)
+
+- [Theme Kit 1.4.0 candidate verification (2026-12-13)](theme-kit-distribution.md)
+
+- [Skills repository migration (2026-12-13)](skills-migration.md)
+
+- [Commerce theme S01 baseline (2026-12-12)](2026-12-12-commerce-theme-baseline.md)
 
 - [Field Controls FC10–FC11](field-controls.md) · Tích hợp Admin, Studio và kiểm tra dữ liệu trên site tạm.
 
@@ -50,6 +82,20 @@
 - [Studio full-document templates — feature acceptance](2026-12-01-studio-full-document-templates.md) — actual five-target Studio editing, A/B/A isolation, full-document contract and two-theme visual receipts; Verified after [PR #651](https://github.com/thientran2359/opendash-cms/pull/651) (`f2f3309e8`).
 
 - [Readable public asset URLs](2026-12-01-readable-public-asset-urls.md) — exact public paths, compatibility aliases, Chrome imports, and filename visibility.
+
+- [Package 4 — Open Extensibility Bus (Custom Hooks, Media Uploads, Taxonomy Write & Persistent Plugin Jobs)](open-extensibility-hooks-media-jobs.md)
+
+- [Package 3 — Plugin Admin UI, Editor Metaboxes, Customer Accounts & Theme-Overridable Templates](open-plugin-ui-metabox-customer-templates.md)
+
+- [TinyMCE Editor — Feature Acceptance (2026-12-04)](tinymce-editor.md)
+
+- [Combined Redirects & 404 menu (2026-12-03)](combined-redirects-menu.md)
+
+- [Media Library Usability — Feature Verification (2026-12-02)](media-library-usability.md)
+
+- [Admin Sidebar — Site Tools and Content Models (2026-12-02)](admin-sidebar-site-tools.md)
+
+- [Studio full documents — EGM Drift Report (2026-12-01)](2026-12-01_STUDIO_FULL_DOCUMENTS_DRIFT_REPORT.md)
 
 - [Direct package/calendar storage — feature verification](2026-11-30-direct-storage.md) — isolated schema-0068 migration, crash recovery, encrypted archives and current package/media UI; final feature regression receipt.
 

@@ -1,6 +1,6 @@
 # OpenDash Studio — Block Tree & Field Controls UX (`studio-tree-and-field-controls-ux`)
 
-**Status:** Approved
+**Status:** Implemented
 **Approved By:** Owner
 **Approval Evidence:** Owner confirmed "làm cả 3 mục đi" in chat on 2026-12-02
 **Goldfish Review:** Exempt (Owner-requested UI-only Studio Builder enhancement)

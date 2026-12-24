@@ -1,6 +1,6 @@
 # OpenDash Commerce Master Plan
 
-**Status:** Draft · 2026-12-12 · Codex / Elephant
+**Status:** Implemented · 2026-12-12 · Codex / Elephant
 
 **Baseline:** v0.4.0 · `a7b19b2a` · [Kiểm chứng bản phát hành](../verification/2026-12-12-v0-4-0-release-verified.md)
 

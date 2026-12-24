@@ -1,5 +1,7 @@
 # ADR-0018 — Owner Admin review notes01–07
 
+> **Trạng thái lịch sử (Historical / Superseded):** Biên bản tiếp nhận review Admin cũ (`ADMIN_REVIEW_2026_11.md` đã lưu trữ). Giao diện Admin và định tuyến hiện hành xem tại [`ADMIN_NAVIGATION_AND_EDIT_SCREEN.md`](../product/ADMIN_NAVIGATION_AND_EDIT_SCREEN.md) và [`ADMIN_UI_STYLE_A.md`](../contracts/ADMIN_UI_STYLE_A.md).
+
 **Owner:** Aster · **Date:** 2026-11-17 · **Status:** ACCEPTED, effective after merge.
 **Authorization:** Owner completed seven-note review and instructed Aster to prepare
 contracts and Harbor tasks. Aster has final technical/self-review authority under

@@ -2,7 +2,7 @@
 
 - **Author:** Orion / Elephant
 - **Date:** 2026-12-04
-- **Status:** Approved
+- **Status:** Implemented
 - **Baseline:** `origin/main@6126d3f9a` (post PR #672 TinyMCE)
 - **Owner Request:** Thiết kế và triển khai website `opendashcms.com` trên chính OpenDash CMS theo gói **Theme Format V1** thống nhất gồm trọn bộ 6 trang (`/`, `/features`, `/docs`, `/showcase`, `/blog`, `/download`), sử dụng thiết kế đã duyệt trên Google Stitch.
 - **Approved By:** Owner

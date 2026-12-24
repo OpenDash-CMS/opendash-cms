@@ -16,7 +16,7 @@ Nếu V2 gián đoạn, quản trị viên có thể tạm chọn v1 sau khi xá
 ### Chuẩn bị và ký
 
 1. Sao lưu DB, vault và hai cây feed cùng thời điểm, giữ riêng bản tương thích Hub cũ. Dùng Hub Unix hỗ trợ fsync thư mục. Kiểm tra GET /api/admin/hub/updates/v2/status bằng phiên quản trị. Các lệnh POST dưới đây dùng phiên admin cùng origin và CSRF, không truyền khóa ký tới Hub. Bảo đảm metadata CPT và ZIP đã publish khớp với nội dung duyệt.
-2. Chốt [manifest](updates/approved-v2.json) độc lập trong review. Bản đầu là stable 0.7.0 có 14 gói, gồm lịch sử Starter 1.2.1 và 3.0.0. Mỗi bản mới cập nhật cả thông báo Core, advisory và lịch sử digest. Lưu index và chữ ký đang phục vụ vào thư mục nguồn. Khi bootstrap dùng V1 còn hạn với N=0. Các lần sau dùng V2 với N bằng sequence đã ghi nhận độc lập. Mỗi lần dùng thư mục làm việc mới.
+2. Chốt [manifest](updates/approved-v2.json) độc lập trong review. Bản bootstrap V2 đầu tiên là stable `0.7.0` (14 gói, gồm Starter `1.2.1` và `3.0.0`), và manifest hiện theo dõi bản phát hành hiện tại (`0.7.1`). Mỗi bản mới cập nhật cả thông báo Core, advisory và lịch sử digest. Lưu index và chữ ký đang phục vụ vào thư mục nguồn. Khi bootstrap dùng V1 còn hạn với `N=0`. Các lần sau dùng V2 với `N` bằng sequence đã ghi nhận độc lập. Mỗi lần dùng thư mục làm việc mới.
 3. Tạo request. POST nguyên file request.json tới /api/admin/hub/updates/v2/prepare. Lưu JSON phản hồi vào prepared.json. Đối chiếu diff và skipped_packages với thay đổi đã duyệt. Kiểm tra độc lập trước khi ký.
 
 ~~~bash

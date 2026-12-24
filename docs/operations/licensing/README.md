@@ -1,6 +1,6 @@
 # Release rights review
 
-The policy records proposed distribution terms. It does not grant a license. See the [technical inventory](../../verification/open-source-foundation-v1/README.md) for scope. Do not infer permission from a public Git repository, author name or package description.
+This directory holds the technical licensing inventory and distribution records accompanying the repository's shipped terms (`LICENSE` GPLv2+ for original Core, `LICENSES/GPL-3.0.txt` GPLv3 for the combined executable, and `MIT OR Apache-2.0` for `opendash-plugin-sdk`). See the [technical inventory](../../verification/open-source-foundation-v1/README.md), [`NOTICE`](../../../NOTICE), and [`THIRD_PARTY_NOTICES.txt`](../../../THIRD_PARTY_NOTICES.txt) for scope. Do not infer broader rights than those stated in each component's license file or external theme/plugin package manifest.
 
 ## Reproduce the review
 
@@ -19,7 +19,7 @@ Keep private records outside Git. For each item record origin, author or rights 
 
 The project owner confirmed authorship of the original work and distribution rights for the twelve original media files. See the [technical review](review.md). Technical decisions cover the recorded inputs. Only the owner can approve the final tree. Keep private confirmations outside Git.
 
-The owner reviews the final local tree before any public grant. The external JSON receipt contains commit, tree, policy (SHA-256 of policy.json) and owner_review (private decision reference). Store that receipt in a protected environment controlled by the release owner. It is a binding to reviewed bytes, not an identity signature. Recheck on every merge or release SHA. An approval for a different tree is unusable.
+The owner reviews the final local tree before publishing a tagged release and its `SOURCE.md` / notice bundle. An external JSON receipt captures the commit, tree, policy digest (`policy.json`) and owner review reference; store that receipt in a protected environment controlled by the release owner. Recheck the tree and dependency notices on every release SHA.
 
 Keep prior terms, public source and signed ZIPs intact. For each earlier tag, investigate missing material separately, retain the matching source and add corrective information only after confirmation. Never edit existing package bytes. See [the package inventory](../../verification/open-source-foundation-v1/packages.tsv).
 
@@ -31,7 +31,7 @@ The reference texts in texts/ come from [SPDX license-list-data](https://github.
 python3 cms/scripts/prepare_license_review.py --out "$PRIVATE/proposal" --cache "$PRIVATE/vendor"
 ~~~
 
-Review each exception, missing file, source attribution, bundled native component, image and exact SDK copyright before applying the proposed files locally. Supply any missing notices and preferred sources. The automatic collection is deliberately overinclusive. A reviewer must resolve license choices and remove irrelevant material. A full review also covers paths outside the main source package. Use an approved clean tree and separately approve its release commit. The public distribution job requires a fresh protected OPENDASH_RELEASE_RIGHTS receipt for that commit and all review categories cleared.
+Review each exception, missing file, source attribution, bundled native component, image and exact SDK copyright before updating notices or shipping a release bundle. Supply any missing notices and preferred sources. The automatic collection is deliberately overinclusive. A reviewer must resolve license choices and remove irrelevant material. A full review also covers paths outside the main source package. Use an approved clean tree and separately approve its release commit. The public distribution job requires a fresh protected OPENDASH_RELEASE_RIGHTS receipt for that commit and all review categories cleared. External theme and plugin packages retain their own declared licenses.
 
 Generate a local archive outside a clean checkout with the following commands. A local preview includes a warning instead of a grant.
 

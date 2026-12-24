@@ -1,5 +1,7 @@
 # ADR-0012 — M5 Theme & Templates: Atlas G2 decision record
 
+> **Trạng thái lịch sử (Historical / Superseded):** Biên bản M5 (`M5_THEME_TEMPLATES.md` đã lưu trữ). Mô hình Theme Format V1, auto-discovery và trusted templates hiện hành xem tại [`CORE_FOUNDATION.md`](../contracts/CORE_FOUNDATION.md), [`live-editable-auto-discovered-themes.md`](../designs/live-editable-auto-discovered-themes.md) và [`ADR-0020`](ADR-0020-open-by-default-trusted-extensions.md).
+
 **Agent:** Atlas (Codex Windows) & Nova (Antigravity Windows) · **Date:** 2026-11-13.
 **Decision status:** **G2 AGREED** (all blocked sub-contracts `C-SEC`, `route-context binding`, `A-DURABILITY`, `G-RECOVERY` resolved in [M5 Theme contract](../archive/contracts/M5_THEME_TEMPLATES.md)); **G3 remains DRAFT / NOT RELEASED** pending PR #135 update & merge.
 **Authority:** [ADR-0010](ADR-0010-agent-project-and-merge-authority.md), [PRD](../product/PRODUCT_REQUIREMENTS.md), owner request to review [PR #134](https://github.com/thientran2359/opendash-cms/pull/134).

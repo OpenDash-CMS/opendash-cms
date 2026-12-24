@@ -2,7 +2,7 @@
 
 **Author:** Orion / Elephant
 **Date:** 2026-12-04
-**Status:** Approved
+**Status:** Implemented
 **Approved By:** Owner
 **Approval Evidence:** Owner chat on 2026-12-04: “duyệt”
 **Baseline:** `02006786a`

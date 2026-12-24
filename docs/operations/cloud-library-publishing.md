@@ -39,7 +39,7 @@ Khi thêm hoặc chỉnh sửa mẫu trong repo nguồn `OpenDash-CMS/opendash-t
 2. Build `opendash` (nếu đã sửa server/blocks) và tái tạo toàn bộ ảnh chụp `.webp` Desktop (`800×500`) + Mobile (`390×620`) từ instance CMS thật (đồng thời xác thực `POST /api/admin/cloud-library/import` trên toàn bộ mẫu):
    ```bash
    cargo build --manifest-path cms/Cargo.toml -p opendash-server --bin opendash
-   "/Users/thientran/Local Sites/opendash-workspace/.venv-e2e/bin/python" cms/scripts/capture-cloud-library-previews.py --source-dir ../opendash-templates
+   ../../.venv-e2e/bin/python cms/scripts/capture-cloud-library-previews.py --source-dir ../opendash-templates
    ```
 
 ---
@@ -73,7 +73,7 @@ curl -fsSI https://opendashcms.com/cloud-library/v1/index.json | grep -iE 'http|
 
 ### Fast-Path Caddy (Tuỳ chọn)
 
-Trong `Caddyfile`, có thể giữ nguyên `reverse_proxy 127.0.0.1:3000` (đơn giản nhất vì `opendash` tự trả `ETag`/`304`), hoặc nếu muốn Caddy phục vụ tĩnh trực tiếp từ cùng `<site_root>/cloud-library/v1`:
+Trong `Caddyfile`, có thể giữ nguyên `reverse_proxy 127.0.0.1:18766` (đơn giản nhất vì `opendash` tự trả `ETag`/`304`), hoặc nếu muốn Caddy phục vụ tĩnh trực tiếp từ cùng `<site_root>/cloud-library/v1`:
 
 ```caddy
 handle_path /cloud-library/v1/* {

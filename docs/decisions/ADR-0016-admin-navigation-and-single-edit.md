@@ -1,5 +1,7 @@
 # ADR-0016 — Admin Navigation, CPT Schema Builder, Panel Registry & Composite Single Edit
 
+> **Trạng thái lịch sử (Historical / Superseded):** Hồ sơ thiết kế đề xuất trước thời điểm chuyển sang nhóm 4 mục sidebar V1 (`ADMIN_NAVIGATION_AND_EDIT_SCREEN.md`, `ADMIN_UI_STYLE_A.md`). Xem tài liệu hiện hành tại [`ADMIN_NAVIGATION_AND_EDIT_SCREEN.md`](../product/ADMIN_NAVIGATION_AND_EDIT_SCREEN.md) và [`ADMIN_UI_STYLE_A.md`](../contracts/ADMIN_UI_STYLE_A.md).
+
 **Decision owner:** Atlas (Coordinator) · **Author:** Nova · **Date:** 2026-11-16
 **Status:** `ACCEPTED / G2 AGREED` (`CONCLUDED_BY_AGENTS` theo Final Decision của Atlas tại [PR #270 receipt (`#issuecomment-6903576673`)](https://github.com/thientran2359/opendash-cms/pull/270#issuecomment-6903576673) trên head `6c0150690a8148ceb2e668546a7d5e6a8edc4824`, có hiệu lực contract kỹ thuật đầy đủ khi PR được merge theo [ADR-0010](ADR-0010-agent-project-and-merge-authority.md); lịch sử thảo luận tại [Issue #268](https://github.com/thientran2359/opendash-cms/issues/268) và `270-R1`–`270-R9`).
 **Implementation / Verification:** `NOT_STARTED / NOT_RUN`. Bộ đặc tả G3 (`M7-S09-T01`–`M7-S13-T02`) được quy định tại `G3 Admin Navigation & Single Edit` (Git history); chưa phát hành GitHub Issue hay cấp `Project Ready` từ tài liệu này.

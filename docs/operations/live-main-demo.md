@@ -8,12 +8,12 @@
 | --- | --- |
 | Local URL | `http://127.0.0.1:18766/` (Admin tại `/admin/`) |
 | Public tunnel | Cloudflare Quick Tunnel trỏ `http://127.0.0.1:18766` (cấu hình tunnel cục bộ ngoài Git; URL Quick Tunnel có thể thay đổi khi khởi động lại) |
-| Source checkout | Thư mục `main` dùng chung `opendash-workspace/opendash-cms` (luôn giữ sạch ở nhánh `main`) |
+| Source checkout | Thư mục `main` dùng chung `opendash-workspace/repos/opendash-cms` (luôn giữ sạch ở nhánh `main`) |
 | Binary service | `opendash-cms/cms/target/debug/opendash` (thực thi trực tiếp, không copy ra `ops/bin/`) |
 | Site root phục vụ | `opendash-cms/` (site trống khởi tạo bằng theme built-in `opendash-starter`; các thư mục `database/`, `themes/`, `plugins/`, `uploads/`, `runtime/`, `config/`, `languages/` đều nằm trong `.gitignore`) |
 | Site starter riêng | `opendash-workspace/sites/opendash-starter` được giữ tách biệt để Owner hoàn thiện trước khi đưa lên `opendash-panel` |
 | LaunchAgent | `local.opendash.live-server`: `RunAtLoad=true`, `KeepAlive=true`, chạy `ops/run-live-server.sh` với env trong `ops/live-server.env` (`WorkingDirectory` = `opendash-cms/`) |
-| Cập nhật binary | Thủ công qua `bash ../ops/update-live-server.sh`; LaunchAgent tự động theo giờ (`local.opendash.live-autoupdate`) đã tắt |
+| Cập nhật binary | Thủ công qua `bash ../../ops/update-live-server.sh`; LaunchAgent tự động theo giờ (`local.opendash.live-autoupdate`) đã tắt |
 
 Các file vận hành trong `opendash-workspace/ops/` và LaunchAgent `.plist` nằm ngoài Git repository `opendash-cms`. Không đưa env, credential, SQLite hoặc tunnel token vào Git.
 
@@ -38,6 +38,6 @@ origin/main -> opendash-cms (clean main) -> cms/target/debug/opendash
 - **Giữ sạch `main` và cổng `18766`:** Agent **không sửa code hay chuyển nhánh** trong `opendash-cms/` (`main`), và **không chạy `dev.py` chiếm cổng `18766`** (`dev.py` mặc định cổng `18767` và từ chối `18766`).
 - **Lưu ý `site.lock` trên macOS:** vì LaunchAgent `18766` đang mở và giữ khóa `runtime/site.lock` trên gốc `opendash-cms/`, khi dùng `dev.py` trên máy Mac để phát triển một site riêng (ví dụ `sites/opendash-starter` hoặc `sites/hondamotorbikeroadclub`), luôn truyền `--site-root`:
   ```sh
-  python3 dev.py --site-root ../sites/opendash-starter --port 18767
+  python3 dev.py --site-root ../../sites/opendash-starter --port 18767
   ```
 - **Trên Windows (không có LaunchAgent `ops/`):** chạy thẳng `python dev.py` ở gốc repo (hoặc `--site-root` cho từng site riêng) để launcher tự build `cms/target/debug/opendash.exe` và phục vụ site trống tại cổng `18767`.

@@ -1,6 +1,6 @@
 # ADR-0003 — Agent chốt quyết định kỹ thuật; owner theo dõi
 
-> **Cập nhật phân quyền:** [ADR-0010](ADR-0010-agent-project-and-merge-authority.md) là nguồn hiện hành về vai trò, tự chủ triển khai, review và merge. Các quy định cũ dưới đây được giữ làm lịch sử quyết định.
+> **Trạng thái lịch sử (Historical / Superseded):** [ADR-0010](ADR-0010-agent-project-and-merge-authority.md) và [`AGENTS.md`](../../AGENTS.md) (quy trình 7 bước EGM tinh gọn) thay thế toàn bộ quy trình G0–G3/consensus cũ bên dưới. Các quy định cũ được giữ làm lịch sử quyết định.
 
 - **Trạng thái:** PROPOSED trong PR này; có hiệu lực khi reviewer độc lập review và merge vào main.
 - **Ngày:** 2026-11-10.

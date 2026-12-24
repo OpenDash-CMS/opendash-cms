@@ -1,5 +1,7 @@
 # ADR-0004 — M3 Post/Page publication boundary (G2 Final Decision)
 
+> **Trạng thái lịch sử (Historical / Superseded):** Biên bản G2 giai đoạn M3 (`Harbor`, G0–G5 đã lưu trữ). Hợp đồng hiện hành xem tại [`CORE_FOUNDATION.md`](../contracts/CORE_FOUNDATION.md) và [`M8_WRITER_INVENTORY.md`](../contracts/M8_WRITER_INVENTORY.md).
+
 - **State:** **G2 AGREED — OWNER-DIRECT APPROVAL, 2026-11-10**. This is a design decision; G4/G5 are not complete.
 - **Scope:** M3-P07/P08/P16 only, across CNT-01/02/04/05 and SITE-02; M3 remains PARTIAL.
 - **Authority:** the owner explicitly agreed to Harbor's integrated G2 proposal in Chat On Steroids, 2026-11-10, and waived the **formal GitHub review for this G2 decision only**. There was **no Atlas/Nova review**, recorded independent consensus or GitHub review. No immutable chat URL is available; do not invent one.

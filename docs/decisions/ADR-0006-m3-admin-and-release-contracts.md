@@ -1,5 +1,7 @@
 # ADR-0006 — Hợp đồng Admin và nghiệm thu phần M3 còn lại
 
+> **Trạng thái lịch sử (Historical / Superseded):** Quyết định giai đoạn M3 (`Forge`/`Harbor` đã lưu trữ). Hợp đồng lõi, Admin UI và quy trình phát hành hiện hành xem tại [`CORE_FOUNDATION.md`](../contracts/CORE_FOUNDATION.md) và [`AGENTS.md`](../../AGENTS.md).
+
 **Trạng thái:** `AGREED` · **Tác giả:** Atlas · **Baseline nghiên cứu:** `origin/main@2c679ce3825a10fbc69f2e12e212a43ec5194174`.
 
 [Issue #45](https://github.com/thientran2359/opendash-cms/issues/45) · [PR #46](https://github.com/thientran2359/opendash-cms/pull/46) · `G1 và ma trận 19 candidate` (Git history) · `M3 Task Plan` (Git history).

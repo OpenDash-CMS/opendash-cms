@@ -1,6 +1,6 @@
 # OpenDash English Default Localization (`en`)
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Owner:** Orion
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat directive 2026-12-02 ("làm trọn đi")

@@ -1,6 +1,6 @@
 # Release readiness v0.7.0 — kiểm chứng Official Updates
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Approved By:** Owner (Thiên Trần)
 - **Approval Evidence:** “Mình duyệt phương án xử lý R01 và R02 nhé. Bạn tách feature riêng, triển khai trọn gói cả 4 slice, chạy test và mở PR cho mình nhé. Chưa thay feed công khai, tạo tag hay publish vội.”
 - **Goldfish Review:** Một vòng độc lập. Tiếp nhận 3 Major và 1 Minor về URL, chữ ký, lịch sử digest và biên thời gian.

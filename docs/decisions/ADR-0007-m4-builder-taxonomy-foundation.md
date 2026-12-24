@@ -1,5 +1,7 @@
 # ADR-0007 — Nền tảng Visual Builder và Taxonomy M4
 
+> **Trạng thái lịch sử (Historical / Superseded):** Biên bản thiết kế giai đoạn M4 (gắn với mô hình `builder_homepage` cũ). Tài liệu hiện hành về Builder AST và Unified Fields xem tại [`studio-unified-recursive-ast.md`](../designs/studio-unified-recursive-ast.md) và [`UNIFIED_FIELD_SCHEMA.md`](../contracts/UNIFIED_FIELD_SCHEMA.md).
+
 **Quyết định G2:** Chủ dự án chọn hướng đề xuất G1 ngày 2026-11-11. Áp dụng khi [PR #66](https://github.com/thientran2359/opendash-cms/pull/66) merge vào `main`. **Baseline:** `326ef65a0f8fa482c99d7d8f5883023bfbc907f0`. `Nghiên cứu G1` (Git history) · `Kế hoạch M4` (Git history) · [PRD](../product/PRODUCT_REQUIREMENTS.md).
 
 Phạm vi quyết định gồm P01/P02 và P09/P10. P03–P08 tiêu thụ các hợp đồng ở đây. Chi tiết tương tác canvas, responsive và binding thuộc các lát cắt tương ứng. Template composition và URL taxonomy công khai thuộc M5. Theme/plugin registration tiếp tục theo M5/M6.
