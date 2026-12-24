@@ -23,9 +23,11 @@
 
 | Script | Purpose & CLI Interface |
 | --- | --- |
-| [`check-tier1-fast.py`](check-tier1-fast.py) | Parallel static Tier-1 runner (`[--workers 4] [--skip-i18n] [--json] [--dry-run] [--self-test]`): standards, plans, agent artifacts, bump-version/run-tests/run-e2e/worktree/theme-kit checks, `cargo fmt --check`, `check-i18n --strict`, `@opendash/sdk` parity, and `git diff --check`. |
+| [`check-tier1-fast.py`](check-tier1-fast.py) | Parallel static Tier-1 runner (`19` CI checks; `[--workers 4] [--skip-i18n] [--json] [--dry-run] [--self-test]`): standards, plans, agent artifacts, bump-version/run-tests/run-e2e/worktree/theme-kit/public-docs/studio-blocks checks, `cargo fmt --check`, `check-i18n --strict`, `@opendash/sdk` parity, and `git diff --check`. |
 | [`check-standards.py`](check-standards.py) & [`check_admin_style_a.py`](check_admin_style_a.py) | Enforces 7-crate layering (`100%` SQL in `opendash-engine/src/storage/`), Style A UI primitives/tokens, and LOC ratchets (`[--self-test]`). |
 | [`check-plans.py`](check-plans.py) | Validates relative Markdown links, `SITEMAP.md` registration, EGM `Approved` provenance, and `docs/verification/` links (`[--self-test]`). |
+| [`check-studio-blocks.py`](check-studio-blocks.py) & [`check_public_docs.py`](check_public_docs.py) | Validates the 87 Core Block manifests/schema contracts and public documentation self-tests/links (`[--self-test]`). |
+| [`release_licenses.py`](release_licenses.py), [`prepare_license_review.py`](prepare_license_review.py) & [`audit_licenses.py`](audit_licenses.py) | Dependency/asset license auditing and reproducible `SOURCE.md` / vendor notice packaging (`test_audit_licenses.py`, `test_release_licenses.py`). |
 | [`check-i18n.mjs`](check-i18n.mjs) & [`i18n-inventory.mjs`](i18n-inventory.mjs) | Checks POT/VI Gettext coverage and `check-i18n-inventory.json` dispositions (`[--strict]`). |
 | [`codegraph-index-docs.mjs`](codegraph-index-docs.mjs) & [`codegraph-query.mjs`](codegraph-query.mjs) | Indexes contracts/ADRs/specs into local `.codegraph/` and provides cross-platform CodeGraph queries. |
 

@@ -1,6 +1,6 @@
 # OpenDash Theme Development Master Plan
 
-* **Status:** Draft
+* **Status:** Implemented
 * **Date:** 2026-12-12
 * **Baseline:** `a7b19b2a` và hai nhánh Commerce [#756](https://github.com/OpenDash-CMS/opendash-cms/pull/756), [#757](https://github.com/OpenDash-CMS/opendash-cms/pull/757) đang chờ tích hợp.
 

@@ -19,7 +19,7 @@ description: "Dùng khi Atlas, Aster, Nova hoặc Orion được yêu cầu revi
 1. Đọc metadata + diff của head SHA `H` và base SHA `B`, đối chiếu với Design Spec gốc (`docs/designs/<feature>.md`). Không tin lời "đã test" nếu thiếu bằng chứng hoặc CI fail.
 2. **Đối chiếu theo loại PR:**
    - **PR Design Spec (EGM):** xác minh đã qua Goldfish review (theo cỡ tính năng), giải thích tự nhiên cho Owner, đăng ký trong [`docs/designs/SITEMAP.md`](../../../docs/designs/SITEMAP.md), có `## Detailed Implementation Plan` + `### Verification Plan`, và `python3 cms/scripts/check-plans.py` PASS.
-   - **Feature PR (`feat/<slug>`):** xác minh đã code đủ các Slice trong spec, chạy **1 lần đầy đủ Tầng 1** (`check-standards.py`, `check-plans.py`, `rustfmt --check`, `npm run build` + `check-i18n.mjs --strict` nếu sửa Admin, `python3 cms/scripts/run-tests.py --changed`, E2E của tính năng) và kiểm tra drift gọn trước khi mở PR.
+   - **Feature PR (`feat/<slug>`):** xác minh đã code đủ các Slice trong spec, chạy **1 lần đầy đủ Tầng 1** (`python3 cms/scripts/check-tier1-fast.py` gồm `19` cổng CI, `npm --prefix cms/admin run build` nếu sửa Admin, `python3 cms/scripts/run-tests.py --changed`, E2E của tính năng) và kiểm tra drift gọn trước khi mở PR.
 3. Kiểm tra CI/check-runs **tại đúng head SHA `H`**: mọi required check phải `SUCCESS` (nếu ruleset đang bật); empty/pending/failed ⇒ chưa eligible.
 4. Ghi `Self-review: <Agent> — reviewed head <SHA>` (hoặc verdict reviewer kèm file/dòng nếu review PR khác) cùng kết quả kiểm chứng thực chạy lên PR.
 
@@ -38,7 +38,7 @@ Chỉ merge khi **tất cả** điều kiện sau đạt:
 3. Nếu API lỗi/timeout sau lệnh merge ⇒ `MERGE_UNKNOWN`; đọc lại PR để xác minh thực tế trước khi tiếp tục.
 4. Sau khi xác nhận đã merge vào `main`:
    - Cập nhật trạng thái trong [`docs/designs/SITEMAP.md`](../../../docs/designs/SITEMAP.md) (`Implemented` hoặc `**Verified**` kèm link `docs/verification/*.md`) và chạy `codegraph sync` (hoặc `node cms/scripts/codegraph-index-docs.mjs`).
-   - **Dọn dẹp worktree & branch:** xóa branch `feat/<slug>` (local + remote), chạy `git worktree remove ...` và dọn `cms/target` của worktree vừa hoàn thành.
+   - **Dọn dẹp worktree & branch:** xóa branch `feat/<slug>` (local + remote) và dọn worktree + gỡ an toàn symlink `cms/target` bằng `python3 cms/scripts/worktree.py remove <slug> --agent <Agent> --delete-branch` (không xóa `.cargo-target-<agent>` dùng chung; dùng `clean-cache` riêng khi kết thúc cache).
 
 ## Kết quả
 

@@ -31156,8 +31156,8 @@ msgstr "Định nghĩa bởi người dùng"
 msgid "Valid"
 msgstr "Hợp lệ"
 
-msgid "Value exceeds the limit of 512 KB."
-msgstr "Value vượt quá giới hạn 512 KB."
+msgid "Value exceeds the limit of 1 MiB."
+msgstr "Value vượt quá giới hạn 1 MiB."
 
 msgid "Version '{0}' of plugin '{1}' already exists with different content."
 msgstr "Phiên bản '{0}' của plugin '{1}' đã tồn tại với nội dung khác."
@@ -31528,17 +31528,17 @@ msgstr "ký hiệu peseta"
 msgid "peso sign"
 msgstr "ký hiệu peso"
 
-msgid "quota_exceeded: Exceeded 64 KV operations per run."
-msgstr "quota_exceeded: Vượt quá 64 thao tác KV mỗi lần chạy."
+msgid "quota_exceeded: Exceeded 256 KV operations per run."
+msgstr "quota_exceeded: Vượt quá 256 thao tác KV mỗi lần chạy."
 
-msgid "quota_exceeded: Exceeded the limit of 20 logs per run."
-msgstr "quota_exceeded: Vượt quá giới hạn 20 log mỗi lần chạy."
+msgid "quota_exceeded: Exceeded the limit of 100 logs per run."
+msgstr "quota_exceeded: Vượt quá giới hạn 100 log mỗi lần chạy."
 
 msgid "quota_exceeded: Exceeded the limit of {0} HTTP requests per run."
 msgstr "quota_exceeded: Vượt quá giới hạn {0} HTTP requests mỗi lần chạy."
 
-msgid "quota_exceeded: Total staged_kv size exceeds 2 MiB."
-msgstr "quota_exceeded: Tổng kích thước staged_kv vượt quá 2 MiB."
+msgid "quota_exceeded: Total staged_kv size exceeds 8 MiB."
+msgstr "quota_exceeded: Tổng kích thước staged_kv vượt quá 8 MiB."
 
 msgid "rbac_revoked: Account permissions have been revoked."
 msgstr "rbac_revoked: Quyền của tài khoản đã bị thu hồi."

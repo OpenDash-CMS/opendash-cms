@@ -1,6 +1,6 @@
-# Review of the licensing candidate
+# Licensing verification review
 
-The owner confirmed sole authorship of the original contributions and permission to distribute the twelve original media files under the proposed terms. Personal attestations stay outside Git. The [asset list](assets.json) records exact paths and digests. The [policy](policy.json) describes the intended terms. This review grants no rights.
+Repository audit at base commit `182e95f5` (prior to the v0.7.1 release grant). The owner confirmed sole authorship of the original contributions and permission to distribute the twelve original media files under the shipped terms. Personal attestations stay outside Git. The [asset list](assets.json) records exact paths and digests. The [policy](policy.json) and [rights inventory](rights.json) document the license and notice baseline verified before shipping `LICENSE` (GPLv2+), `LICENSES/GPL-3.0.txt` (GPLv3), `NOTICE`, and `THIRD_PARTY_NOTICES.txt`.
 
 ## Scope
 
@@ -37,4 +37,4 @@ The TinyMCE 8.11.1 npm license offers GPL version 2 or later. Use its GPL option
 
 ## Source
 
-The proposed grant covers original Core work and documentation. Keep the SDK under MIT OR Apache-2.0. The proposed combined executable uses GPLv3. The notices and source supplement ship with the candidate. The owner must approve the tree, base commit, exceptions and policy digest before the grant can be pushed. A change to any path invalidates that approval. Existing releases and external theme and plugin packages retain their own terms.
+The shipped grant covers original Core work and documentation under GPLv2+ (`LICENSE`), keeps the SDK under `MIT OR Apache-2.0`, distributes the combined executable under GPLv3 (`LICENSES/GPL-3.0.txt`), and ships `NOTICE` + `THIRD_PARTY_NOTICES.txt` + `SOURCE.md` with releases. Re-verify dependency trees, exceptions and third-party notices whenever lockfiles, bundled assets or distribution targets change. Existing releases before v0.7.1 and external theme and plugin packages retain their own terms.

@@ -1,6 +1,6 @@
 # Admin Activity History (User & AI Agent)
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat approval 2026-12-02 ("duyệt. bạn triển khai cả đi")
 - **Goldfish Review:** egm-design + egm-codebase-details · 2026-12-02 · baseline 6c6dbbc94 (0 Blocker, 2 Major & 4 Minor resolved)

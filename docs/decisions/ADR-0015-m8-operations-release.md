@@ -1,5 +1,7 @@
 # ADR-0015 — Consistent recovery and verifiable V1 release
 
+> **Trạng thái lịch sử (Historical / Superseded):** Biên bản giai đoạn M8 (`migration 0031`). Chuẩn writer, lease/coordinator và release V1 hiện hành xem tại [`M8_WRITER_INVENTORY.md`](../contracts/M8_WRITER_INVENTORY.md) và [`TECH_STACK.md`](../architecture/TECH_STACK.md).
+
 **Decision owner:** Atlas · **Date:** 2026-11-14 · **Status:** ACCEPTED / G2 AGREED effective on merge with contract/G3 under ADR-0010. Implementation NOT_STARTED, verification NOT_RUN.
 
 ## Context

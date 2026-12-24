@@ -63,7 +63,7 @@ define_core_blocks! {
     "icon" => None,
     "divider" => None,
     "spacer" => None,
-    // Runtime & Template (25 NativeRust)
+    // Runtime & Template (26 NativeRust)
     "list" => None,
     "term-list" => None,
     "contact-form" => None,

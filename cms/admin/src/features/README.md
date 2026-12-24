@@ -63,12 +63,12 @@ Active `features/*` subdirectories (`24` directories on disk; no per-subdirector
 ## Verification
 
 - TypeScript check & Vite build (`cms/admin/package.json`):
-  ```powershell
+  ```sh
   npm --prefix cms/admin run typecheck
   npm --prefix cms/admin run build
   ```
 - Standards & i18n checks (`cms/scripts/`):
-  ```powershell
-  python cms/scripts/check-standards.py
-  node cms/scripts/check-i18n.mjs
+  ```sh
+  python3 cms/scripts/check-standards.py
+  node cms/scripts/check-i18n.mjs --strict
   ```

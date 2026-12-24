@@ -1,5 +1,7 @@
 # ADR-0002 — Cơ chế mở rộng lõi M2.5
 
+> **Trạng thái lịch sử (Historical / Superseded):** Hồ sơ thiết kế M2.5 trước khi hợp nhất V1 (`0001_v1_baseline.sql` và `0002_*`, gỡ `theme_blocks` / `home_page`). Hợp đồng hiện hành xem tại [`CORE_FOUNDATION.md`](../contracts/CORE_FOUNDATION.md) và [`PLUGIN_ABI.md`](../contracts/PLUGIN_ABI.md).
+
 - Ngày: 2026-11-07
 - Trạng thái thiết kế: AGREED trong phạm vi triển khai M2.5 chủ dự án giao; kiểm chứng ghi riêng.
 - Liên quan: `M2.5-core-foundation.md` (Git history), [contract](../contracts/CORE_FOUNDATION.md).

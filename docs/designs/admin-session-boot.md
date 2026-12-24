@@ -1,6 +1,6 @@
 # Admin session bootstrap
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Approved By:** Owner (Thiên Trần)
 - **Approval Evidence:** 2026-12-21 · “Mình duyệt hướng này nhé. Bạn làm EGM gọn, triển khai trọn gói, chạy Tier 1 và E2E desktop/mobile.”
 - **Goldfish Review:** One independent readiness pass, no Blocker or Major. Adopt AbortSignal and isolate post-login loading from the identity check. Test delayed plugins.

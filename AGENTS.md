@@ -13,13 +13,13 @@ OpenDash áp dụng **quy trình 7 bước EGM Tinh gọn (Feature Worktree + Te
 4. **Duyệt hướng (Owner):** Owner đồng ý hoặc chỉnh sửa → chốt `Status: Approved` trên spec với đủ 3 trường provenance (`**Approved By:**`, `**Approval Evidence:**`, `**Goldfish Review:**`) và không còn `TODO`/`TBD` ([ADR-0010](docs/decisions/ADR-0010-agent-project-and-merge-authority.md)).
 5. **Triển khai trọn gói trên Feature Worktree (`feat/<slug>`):**
    - Agent code tuần tự từng Slice theo kế hoạch trên nhánh/worktree riêng `feat/<slug>`.
-   - **Tầng 0 giữa các Slice trung gian (`S01..S(n-1)`):** **KHÔNG build binary, KHÔNG chạy test, KHÔNG mở PR lẻ** — chỉ chạy `python cms/scripts/run-tests.py --check` (và `npm --prefix cms/admin run typecheck` nếu sửa Admin) rồi `git commit` checkpoint.
+   - **Tầng 0 giữa các Slice trung gian (`S01..S(n-1)`):** **KHÔNG build binary, KHÔNG chạy test, KHÔNG mở PR lẻ** — chỉ chạy `python3 cms/scripts/run-tests.py --check` (và `npm --prefix cms/admin run typecheck` nếu sửa Admin) rồi `git commit` checkpoint.
    - **Gom build & chạy test vào một đợt sau khi code xong toàn bộ tính năng:** đồng bộ `git fetch origin main && git merge origin/main` **1 lần** trước đợt kiểm chứng duy nhất, sau đó chạy Tầng 1 (`check-tier1-fast.py` / `check-standards.py`, `check-plans.py`, `rustfmt --check`, `npm run build` nếu sửa Admin, `run-tests.py --changed`, E2E của tính năng) kèm 1 lượt kiểm tra drift gọn (`/egm-drift-report`) ngay trên `feat/<slug>` trước khi mở 1 Feature PR duy nhất.
 6. **Báo cáo bằng ngôn ngữ tự nhiên (Agent):** Trình bày rõ ràng trong chat: **các tính năng/hạng mục đã làm xong, kết quả test thực chạy đạt mức nào, giới hạn còn lại (nếu có) và link Feature PR**.
 7. **Chốt, Merge & Dọn Worktree (Owner duyệt → Agent thực hiện):**
    - Kéo `origin/main` vào `feat/<slug>` nếu `main` mới tiến lên thêm sau Bước 5 (nếu chưa tiến lên thì dùng luôn kết quả kiểm chứng cuối Bước 5 không cần build/test lại), xác nhận không conflict → merge **1 Feature PR duy nhất** vào `main`.
    - Cập nhật `docs/designs/SITEMAP.md` (`Implemented` hoặc `**Verified**` kèm link [`docs/verification/`](docs/verification/README.md)) + đồng bộ CodeGraph (`codegraph sync` hoặc `node cms/scripts/codegraph-index-docs.mjs`).
-   - **Xóa branch, xóa worktree và dọn `cms/target` của feature ngay sau khi merge.**
+   - **Xóa branch, xóa worktree và dọn symlink `cms/target` (hoặc chạy `worktree.py clean-cache` khi đổi máy/dọn cache dùng chung) ngay sau khi merge.**
 
 ### Quy tắc Tiết kiệm Token bắt buộc cho EGM
 - **Lọc `GoldfishContext` theo phạm vi:** Lõi mặc định chỉ gồm [`PRODUCT_REQUIREMENTS.md`](docs/product/PRODUCT_REQUIREMENTS.md) + [`CORE_FOUNDATION.md`](docs/contracts/CORE_FOUNDATION.md). Chỉ thêm [`PLUGIN_ABI.md`](docs/contracts/PLUGIN_ABI.md), [`M8_WRITER_INVENTORY.md`](docs/contracts/M8_WRITER_INVENTORY.md) hoặc [`UNIFIED_FIELD_SCHEMA.md`](docs/contracts/UNIFIED_FIELD_SCHEMA.md) khi spec thực sự đụng plugin / writer-lease / field schema.
@@ -43,7 +43,7 @@ OpenDash áp dụng **quy trình 7 bước EGM Tinh gọn (Feature Worktree + Te
       `python3 cms/scripts/worktree.py remove <slug> --agent <Agent> --delete-branch` *(kèm `worktree.py clean-cache --agent <Agent>` khi đổi sang máy khác/dọn cache)*
   - **Đặt trước số migration** ngay tại Bước 2 để các nhánh không trùng số khi merge.
   - **Đóng băng đồng bộ giữa chừng:** trong lúc đang code S01–Sn không kéo `origin/main` liên tục (tránh mất cache compile Rust); chỉ sync `origin/main` **1 lần** ngay trước đợt Tầng 1 cuối Bước 5 (và Bước 7 nếu `main` có commit mới).
-  - Giới hạn tối đa **2–3 worktree active/máy** và dọn worktree + `cms/target` ngay sau khi merge ở Bước 7.
+  - Giới hạn tối đa **2–3 worktree active/máy** và dọn worktree + symlink `cms/target` ngay sau khi merge ở Bước 7 bằng `worktree.py remove`.
 - **Default to Action (`Owner Directive 2026-11-21`):** Làm trọn luồng trong thẩm quyền [ADR-0010](docs/decisions/ADR-0010-agent-project-and-merge-authority.md) trong cùng một lượt. Chỉ dừng ở **2 cổng Owner** (Bước 4 duyệt spec và Bước 7 chốt merge) hoặc khi: (a) cần **Owner quyết định** đổi PRD/schema/bảo mật; (b) có ≥ 2 hướng trái ngược không suy được từ repo; (c) gặp Blocker thật sự hoặc 2 lượt lỗi/CI fail liên tiếp.
 - **Không trả lời thụ động:** Tự kiểm tra repo/branch/PR live trước và đề xuất sẵn phương án mặc định.
 - **Khối bắt buộc cuối mọi lượt trả lời:** `Bước tiếp theo (Next Step)` gồm 3 ý: **Đã xong** (link PR/SHA) · **Đang chờ** · **Bước tiếp theo đề xuất**.
@@ -73,7 +73,10 @@ python3 cms/scripts/run-tests.py --check
 
 # Tầng 1 (một đợt khi code xong toàn bộ tính năng, sau khi sync origin/main cuối Bước 5):
 python3 cms/scripts/check-tier1-fast.py
-# (Hoặc chạy từng cổng CI tương đương: check-standards.py [+ --self-test], check-plans.py [+ --self-test], check-agent-artifacts.py, bump-version.py --self-test, run-tests.py --self-test, worktree.py --self-test, cargo fmt --all --check, node cms/scripts/check-i18n.mjs --strict, git diff --check)
+# Chạy 19 cổng CI đồng bộ: check-standards.py (+ --self-test), check-plans.py (+ --self-test),
+# check-agent-artifacts.py, bump-version.py --self-test, run-tests.py --self-test, worktree.py --self-test,
+# release_licenses.py / license tests, admin lint/typecheck/unit tests (26 suites), check-studio-blocks.py,
+# check_public_docs.py --self-test, cargo fmt --all --check, node cms/scripts/check-i18n.mjs --strict, git diff --check
 # (+ `npm --prefix cms/admin run build` nếu sửa cms/admin/)
 python3 cms/scripts/run-tests.py --changed
 # Khi sửa schema/migration, kiểm ngân sách compiled schema và hiện cảnh báo 75%:

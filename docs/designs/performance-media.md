@@ -1,6 +1,6 @@
 # Performance V1 — Tải media trên trang công khai
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Approved By:** Owner (Thiên Trần)
 - **Approval Evidence:** “Mình duyệt spec Performance V1 nhé. Bạn triển khai trọn gói cả 5 slice, chạy Tier 1, E2E desktop/mobile, benchmark trước và sau trên cả 3 theme rồi mở PR cho mình nhé.”
 - **Document ID:** performance-media

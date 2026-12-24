@@ -1,6 +1,6 @@
 # OpenDash Studio — Sidebar/Preview Redesign & Role-Aware Public Admin Bar (`studio-sidebar-and-public-admin-bar`)
 
-**Status:** Approved
+**Status:** Implemented
 **Approved By:** Owner
 **Approval Evidence:** Owner confirmed bundled 1-PR scope for Studio sidebar/preview + Public Admin Bar (admin & editor) on 2026-12-02
 **Goldfish Review:** Exempt (Owner-requested bundled UI & public admin bar feature)

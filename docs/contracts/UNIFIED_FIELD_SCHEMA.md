@@ -53,7 +53,7 @@ Mỗi `FieldType` có đúng **1 tên `snake_case` chuẩn duy nhất**:
 | | `radio_buttons` | `string` | ✅ | ✅ | ✅ | ✅ *(resp, css)* | `options: SelectOption[]` (`1..=12`, hỗ trợ `icon`), `layout: "buttons" \| "radio"` |
 | | `boolean` | `bool` | ✅ | ✅ | ✅ | ✅ | Render `ToggleSwitchControl`, tùy chọn `on_label`, `off_label` |
 | **4. Visual & Date/Time** | `color` | `string` | ✅ | ✅ | ❌ | ✅ *(css)* | `#RGB`/`#RRGGBB`/`#RRGGBBAA`, `rgb(r, g, b)`/`rgba(r, g, b, a)` (`<= 48` bytes ASCII), `transparent`, `currentColor`, hoặc 9 semantic tokens `--od-token-*` (`primary`, `accent`, `surface`, `surface-alt`, `muted`, `text`, `border`, `contrast`, `contrast-text`) |
-| | `icon` | `string` (kebab icon key) | ✅ | ✅ | ❌ | ✅ | Chỉ nhận khóa hợp lệ trong curated registry `opendash_core::icons::CORE_ICONS` |
+| | `icon` | `string` (kebab icon key) | ✅ | ✅ | ❌ | ✅ | `FieldType::Icon` kiểm qua `icons::valid_custom_icon_name` (nhận `200` khóa trong `CORE_ICONS`, theme `icons/*.svg` và plugin `ui_icons` `p-<24hex>-<name>`); riêng `menu_icon` của CPT / Options Page giới hạn trong `CORE_ICONS` |
 | | `date` | `string` (`YYYY-MM-DD`) | ✅ | ✅ | ❌ | ✅ | ISO-8601 date, `min_date`, `max_date` |
 | | `datetime` | `string` (ISO-8601 UTC) | ✅ | ✅ | ❌ | ✅ | Lưu UTC chuẩn (`YYYY-MM-DDTHH:MM:SSZ`), hiển thị theo Site Timezone (`jiff`) |
 | | `time` | `string` (`HH:MM` hoặc `HH:MM:SS`) | ✅ | ✅ | ❌ | ✅ | Giờ chuẩn 24h |
@@ -153,7 +153,7 @@ Thay vì khai báo lặp lại từng `FieldSpec` trong nhiều `block.json`, c�
   - *Query (4):* `core/entry_query`, `core/product_query`, `core/term_query`, `core/product_target`.
   - *Layout & Surface (7):* `core/grid_layout`, `core/carousel_controls`, `core/flex_alignment`, `core/box_spacing`, `core/box_surface`, `core/background_media`, `core/motion_reveal`.
   - *Content & Display (9):* `core/section_header`, `core/typography_style`, `core/cta_button`, `core/media_frame`, `core/product_card_display`, `core/entry_card_display`, `core/taxonomy_filter_bar`, `core/pagination_controls`, `core/empty_fallback`.
-  - Xem chi tiết hợp đồng & đại cấu trúc 99 core blocks tại [Wave 1](../designs/block-field-sets-wave1.md), [Wave 2](../designs/block-field-sets-wave2.md) và [Wave 3](../designs/block-field-sets-wave3.md) (mở rộng cùng các block Commerce/Marketing).
+  - Xem chi tiết hợp đồng & đại cấu trúc 87 core blocks tại [Wave 1](../designs/block-field-sets-wave1.md), [Wave 2](../designs/block-field-sets-wave2.md), [Wave 3](../designs/block-field-sets-wave3.md) và [Commerce Blocks Polish](../designs/commerce-blocks-polish.md).
 
 ---
 
@@ -209,15 +209,15 @@ Mọi bề mặt dùng chung **1 quy tắc hydrate chuẩn (Zero-N+1 batching)**
 
 ---
 
-## 7. Phân chia Ranh giới Song song giữa các Luồng Thiết kế & Triển khai
+## 7. Phân chia Ranh giới Song song giữa các Luồng Thiết kế & Triển khai *(Đã hoàn tất, hợp nhất vào `0001_v1_baseline.sql`)*
 
-Để các luồng **Builder Blocks** và **Content Structure (ACF)** làm việc độc lập mà không xung đột:
+Bảng lịch sử điều phối lúc triển khai ban đầu giúp các luồng **Builder Blocks** và **Content Structure (ACF)** làm việc độc lập (cả 2 đợt đã hợp nhất vào `0001_v1_baseline.sql` cùng `87` Core Blocks hiện hành):
 
 | Luồng / Giai đoạn | File Ownership chính | Điều kiện phối hợp |
 |---|---|---|
-| **Đợt 1 — Unified Field Engine *(Nền chung — merge trước)*** | `opendash-core/src/field_schema.rs`, `block_schema.rs`, `opendash-template-sec/src/ & opendash-engine/src/{page/,content_render/,storage/{settings/,media_refs.rs}}`, `cms/admin/src/fields/`, cập nhật `7` builtin blocks + `opendash-starter` + examples/fixtures | Hiện thực hóa §2, §3, §4, §6; xóa bỏ 4 hệ field cũ. |
-| **Luồng A — Builder Blocks *(Độc lập sau Đợt 1; thiết kế song song ngay)*** | `builtin_blocks/<new-block>/{block.json,render.html}`, theme blocks/patterns, Studio Block Catalog & Canvas UX | Mọi `block.json` & `render.html` mới tuân thủ đúng §2, §3, §6 của hợp đồng này. |
-| **Luồng B — Content Structure ACF *(Đợt 2 & Đợt 3 — Độc lập với Luồng A)*** | `opendash-core/src/content.rs`, `migrations/0057+*`, `opendash-engine/src/storage/{content,taxonomy,entries,permalinks}/`, `routes/{content,taxonomy}.rs`, `cms/admin/src/features/{content,taxonomy,editor}/` | Hiện thực hóa §5 (CPT v2, Taxonomies v2, Field Groups + Location Rules, Term Meta, Relational `entry_ref`/`term_ref`, Custom Options Pages, Hierarchical CPT). |
+| **Đợt 1 — Unified Field Engine *(Đã hợp nhất vào `0001_v1_baseline.sql`)*** | `opendash-core/src/field_schema.rs`, `block_schema.rs`, `opendash-template-sec/src/ & opendash-engine/src/{page/,content_render/,storage/{settings/,media_refs.rs}}`, `cms/admin/src/fields/`, cập nhật builtin blocks + `opendash-starter` + examples/fixtures | Hiện thực hóa §2, §3, §4, §6; xóa bỏ 4 hệ field cũ. |
+| **Luồng A — Builder Blocks *(Đã hoàn tất)*** | `builtin_blocks/<new-block>/{block.json,render.html}`, theme blocks/patterns, Studio Block Catalog & Canvas UX | Mọi `block.json` & `render.html` mới tuân thủ đúng §2, §3, §6 của hợp đồng này. |
+| **Luồng B — Content Structure ACF *(Đã hợp nhất vào `0001_v1_baseline.sql`)*** | `opendash-core/src/content.rs`, `cms/migrations/0001_v1_baseline.sql`, `opendash-engine/src/storage/{content,taxonomy,entries,permalinks}/`, `routes/{content,taxonomy}.rs`, `cms/admin/src/features/{content,taxonomy,editor}/` | Hiện thực hóa §5 (CPT v2, Taxonomies v2, Field Groups + Location Rules, Term Meta, Relational `entry_ref`/`term_ref`, Custom Options Pages, Hierarchical CPT). |
 
 ## Linked term fields and Accordion
 

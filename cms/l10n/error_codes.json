@@ -18310,8 +18310,8 @@
     ],
     [
       "cms.message.a22f6e2005544c1d",
-      "Value vượt quá giới hạn 512 KB.",
-      "Value exceeds the limit of 512 KB."
+      "Value vượt quá giới hạn 1 MiB.",
+      "Value exceeds the limit of 1 MiB."
     ],
     [
       "cms.message.b2359baf1a7bed94",
@@ -18770,18 +18770,18 @@
     ],
     [
       "cms.message.74062f96d5804071",
-      "quota_exceeded: Tổng kích thước staged_kv vượt quá 2 MiB.",
-      "quota_exceeded: Total staged_kv size exceeds 2 MiB."
+      "quota_exceeded: Tổng kích thước staged_kv vượt quá 8 MiB.",
+      "quota_exceeded: Total staged_kv size exceeds 8 MiB."
     ],
     [
       "cms.message.c1b0328ff8a64e3a",
-      "quota_exceeded: Vượt quá 64 thao tác KV mỗi lần chạy.",
-      "quota_exceeded: Exceeded 64 KV operations per run."
+      "quota_exceeded: Vượt quá 256 thao tác KV mỗi lần chạy.",
+      "quota_exceeded: Exceeded 256 KV operations per run."
     ],
     [
       "cms.message.ae40704b4d7390b9",
-      "quota_exceeded: Vượt quá giới hạn 20 log mỗi lần chạy.",
-      "quota_exceeded: Exceeded the limit of 20 logs per run."
+      "quota_exceeded: Vượt quá giới hạn 100 log mỗi lần chạy.",
+      "quota_exceeded: Exceeded the limit of 100 logs per run."
     ],
     [
       "cms.message.7c295dc807f91ad3",

@@ -1,6 +1,6 @@
 # GitHub profile handoff
 
-Public metadata review on 2026-12-23. Read all fields again before writing. An empty cell below means null. The proposed copy is neutral until the exact license grant is in effect. None of these changes is applied by opening the CMS pull request.
+Historical pre-release GitHub metadata snapshot (reviewed 2026-12-23 prior to shipping `LICENSE` and `v0.7.1`). Preserved verbatim in the table below for `cms/scripts/profile_preview.py`; check live repository settings before updating GitHub metadata again.
 
 | Resource | Current description | Proposed description | Proposed destination |
 | --- | --- | --- | --- |
@@ -11,7 +11,7 @@ Public metadata review on 2026-12-23. Read all fields again before writing. An e
 | opendash-skills | Official OpenDash skills for building and verifying editable CMS themes with REST and MCP | Build and verify editable OpenDash themes using REST and MCP. | https://github.com/OpenDash-CMS/opendash-skills#readme |
 | opendash-templates | Research, design specs, and CloudLibraryV1 template collections for OpenDash CMS | Reusable templates and design references for OpenDash CMS. | https://github.com/OpenDash-CMS/opendash-templates#readme |
 
-All repository homepages, topics and organization blog were empty at review. Only merge cms, rust, sqlite and self-hosted into CMS topics. Add open-source and change the opening sentence to “Free, open-source CMS built with Rust and SQLite.” only after rights clearance and verification of the matching release. No visibility, membership, permission, discussion or package changes.
+All repository homepages, topics and organization blog were empty at the 2026-12-23 review. Note that once `LICENSE` (`GPL-2.0-or-later`), `NOTICE`, and `SOURCE.md` shipped with `open-source-foundation-v1`, the CMS repository now uses open-source metadata (`cms`, `rust`, `sqlite`, `self-hosted`, `open-source`) while keeping external repos scoped to their own shipped licenses.
 
 ## Applying an approved diff
 

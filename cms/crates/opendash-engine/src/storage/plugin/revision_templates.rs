@@ -1,12 +1,10 @@
-use std::{collections::BTreeMap, fs, path::Path};
+use std::{collections::BTreeMap, path::Path};
 
 use opendash_core::block_schema::BlockSchema;
 use sha2::{Digest, Sha256};
 use sqlx::SqlitePool;
 
-use super::{
-    PluginStorageError, install_plugin_revision_with_l10n_and_templates, write_durable_file,
-};
+use super::{PluginStorageError, install_plugin_revision_with_l10n_and_templates};
 use crate::plugin::manifest::PluginManifest;
 
 pub async fn install_plugin_revision(
@@ -98,25 +96,4 @@ pub(in crate::storage) fn compute_plugin_revision_digest_with_l10n_and_templates
         .iter()
         .map(|b| format!("{b:02x}"))
         .collect()
-}
-
-pub(in crate::storage) fn stage_plugin_template_files(
-    staging_dir: &Path,
-    template_files: &BTreeMap<String, Vec<u8>>,
-) -> Result<(), String> {
-    for (rel, bytes) in template_files {
-        if !rel.starts_with("templates/")
-            || !rel.ends_with(".html")
-            || opendash_core::backup::validate_safe_relative_key(rel).is_err()
-        {
-            return Err("Invalid plugin templates/ path.".to_owned());
-        }
-        let target = staging_dir.join(rel);
-        if let Some(parent) = target.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|e| format!("Could not create templates/ dir: {e}"))?;
-        }
-        write_durable_file(&target, bytes)?;
-    }
-    Ok(())
 }

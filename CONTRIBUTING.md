@@ -7,7 +7,7 @@ Start with a documentation fix, a reproducible [issue](https://github.com/OpenDa
 3. Run `python3 cms/scripts/check-plans.py` for docs. For code, run `python3 cms/scripts/check-tier1-fast.py` and `python3 cms/scripts/run-tests.py --changed` with an up-to-date main reference. Build Admin after UI changes and include desktop and mobile results.
 4. Open a pull request explaining what changed, what you tested and any limitations. Include the origin and terms of any imported code or assets.
 
-Submit only work you are authorized to contribute under the applicable terms of the affected component. For components still under [license review](docs/operations/licensing/README.md), discuss terms with maintainers before submitting code. Keep third-party notices intact.
+Submit only work you are authorized to contribute under the applicable terms of the affected component: original Core and Admin code follow [GPL version 2 or later](LICENSE) (combined executable distributed under [GPL version 3](LICENSES/GPL-3.0.txt)), `opendash-plugin-sdk` uses `MIT OR Apache-2.0`, and third-party notices in [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) remain intact. See [licensing scope and records](docs/operations/licensing/README.md) before modifying license or notice files.
 
 ## Đóng góp
 

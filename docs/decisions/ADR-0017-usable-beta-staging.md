@@ -1,5 +1,7 @@
 # ADR-0017 — Usable Beta trước common RC và V1 public
 
+> **Trạng thái lịch sử (Historical / Superseded):** Chỉ đạo giai đoạn Beta (`Aster`/`Harbor`). Quy trình 7 bước EGM hiện hành (đã ngừng giao Harbor/Forge) xem tại [`AGENTS.md`](../../AGENTS.md) và [`ADR-0010`](ADR-0010-agent-project-and-merge-authority.md).
+
 ## Owner directive — macOS Beta and Harbor, 2026-11-17
 
 Chủ dự án chuyển ưu tiên Usable Beta sang **macOS**. Aster điều phối, chốt

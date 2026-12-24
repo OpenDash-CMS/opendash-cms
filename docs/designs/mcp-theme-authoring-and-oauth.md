@@ -1,6 +1,6 @@
 # AI Theme Authoring (Full Code + `functions.js`), Non-Active Theme Preview & OAuth 2.1 / DCR for MCP
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat approval ("duyệt", 2026-12-04)
 - **Author:** Nova / Elephant

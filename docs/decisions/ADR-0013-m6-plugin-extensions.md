@@ -1,5 +1,7 @@
 # ADR-0013 — M6 Plugin Extensions: G2 Decision Record
 
+> **Trạng thái lịch sử (Historical / Superseded):** Biên bản M6 (`M6_PLUGIN_EXTENSIONS.md` đã lưu trữ). Kiến trúc Plugin & Extensibility V1 hiện hành (Wasmi + Boa JS `--plugin-worker`, Schema v4, Hooks) xem tại [`PLUGIN_ABI.md`](../contracts/PLUGIN_ABI.md) và [`ADR-0020`](ADR-0020-open-by-default-trusted-extensions.md)–[`ADR-0023`](ADR-0023-open-extensibility-hooks-media-and-jobs.md).
+
 **Agent:** Nova (Antigravity Windows, tiếp nhận hoàn tất thay Atlas theo chỉ đạo chủ dự án) · **Date:** 2026-11-13.
 **Decision status:** **G2 AGREED** (all blockers `D01–D10` resolved in [M6 Plugin Extensions Contract](../archive/contracts/M6_PLUGIN_EXTENSIONS.md)); **G3 READY** upon merge of `M6 G3 specification` (Git history).
 **Authority:** [ADR-0010](ADR-0010-agent-project-and-merge-authority.md), [PRD](../product/PRODUCT_REQUIREMENTS.md), `Planning Workflow` (Git history).

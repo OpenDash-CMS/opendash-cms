@@ -2,12 +2,14 @@
 """Validate OpenDash EGM documentation and design sitemap consistency.
 
 Python 3.11+ standard library only. Run from any directory:
-    python cms/scripts/check-plans.py
-    python cms/scripts/check-plans.py --self-test
+    python3 cms/scripts/check-plans.py
+    python3 cms/scripts/check-plans.py --self-test
 
 Checks:
-1. All active Markdown links across README.md, AGENTS.md, docs/ and .agents/
-   (excluding .agents/archive/) are relative and resolve to existing paths.
+1. All active Markdown links across README.md, README.vi.md, AGENTS.md,
+   CONTRIBUTING.md, SECURITY.md, CODE_OF_CONDUCT.md, root runtime READMEs,
+   docs/ and .agents/ (excluding .agents/archive/) are relative and resolve to
+   existing paths.
 2. docs/designs/SITEMAP.md exists, contains valid design table rows, and every
    design document in docs/designs/*.md (except SITEMAP.md) is registered in
    docs/designs/SITEMAP.md.
@@ -27,7 +29,7 @@ from urllib.parse import unquote, urlsplit
 
 MARKDOWN_LINK = re.compile(r"\]\(([^)]+)\)")
 FENCE = re.compile(r"^\s*(?:`{3,}|~{3,})")
-STATUS_BOLD = re.compile(r"^\*\*([^*]+)\*\*")
+STATUS_BOLD = re.compile(r"^\[?\*\*([^*]+)\*\*")
 EGM_STATUS_LINE = re.compile(r"^\s*(?:[-*]\s+)?\*\*Status:\*\*\s*(.+?)\s*$", re.I)
 EGM_META_LINE = re.compile(r"^\s*(?:[-*]\s+)?\*\*([^*:]+):\*\*\s*(.*?)\s*$")
 EGM_PLACEHOLDER = re.compile(r"\b(?:TODO|TBD)\b", re.I)
@@ -86,7 +88,7 @@ def is_verification_link(file: Path, row: str, root: Path) -> bool:
         if not target_path:
             continue
         target = (file.parent / target_path).resolve()
-        if target.parent == verified_dir and target.is_file() and target.suffix == ".md":
+        if (verified_dir in target.parents or target.parent == verified_dir) and target.is_file() and target.suffix == ".md":
             return True
     return False
 
@@ -124,7 +126,20 @@ def check(root: Path) -> list[str]:
             if "node_modules" not in f.parts and "target" not in f.parts
         )
     files += [
-        file for file in (root / "README.md", root / "AGENTS.md") if file.is_file()
+        file
+        for file in (
+            root / "README.md",
+            root / "README.vi.md",
+            root / "AGENTS.md",
+            root / "CONTRIBUTING.md",
+            root / "SECURITY.md",
+            root / "CODE_OF_CONDUCT.md",
+            root / "database" / "README.md",
+            root / "plugins" / "README.md",
+            root / "themes" / "README.md",
+            root / "uploads" / "README.md",
+        )
+        if file.is_file()
     ]
     for file in files:
         for number, line in content_lines(file):
@@ -263,6 +278,8 @@ def fixture(root: Path) -> None:
     verification = root / "docs" / "verification"
     verification.mkdir(parents=True, exist_ok=True)
     (verification / "test.md").write_text("# Real test evidence\n", encoding="utf-8")
+    (verification / "sub").mkdir(parents=True, exist_ok=True)
+    (verification / "sub" / "README.md").write_text("# Nested test evidence\n", encoding="utf-8")
     (designs / "README.md").write_text("# EGM Designs Guide\n", encoding="utf-8")
     (designs / "feature-a.md").write_text(
         "# Feature A\n\n"
@@ -279,16 +296,22 @@ def fixture(root: Path) -> None:
         "### Verification Plan\n\n- Run tests\n",
         encoding="utf-8",
     )
+    (designs / "feature-b.md").write_text("# Feature B\n", encoding="utf-8")
     (designs / "SITEMAP.md").write_text(
         "# Design Sitemap\n\n"
         "| Design Document | Date | Author | Status | Components | Description |\n"
         "| --- | --- | --- | --- | --- | --- |\n"
         "| [Guide](README.md) | 2026-11-20 | Owner | Approved | `docs/designs/` | Guide |\n"
-        "| [Feature A](feature-a.md) | 2026-11-20 | Owner | **Verified** [test](../verification/test.md) | `cms/` | Spec |\n",
+        "| [Feature A](feature-a.md) | 2026-11-20 | Owner | **Verified** [test](../verification/test.md) | `cms/` | Spec |\n"
+        "| [Feature B](feature-b.md) | 2026-11-20 | Owner | [**Verified**](../verification/sub/README.md) | `cms/` | Nested |\n",
         encoding="utf-8",
     )
     (root / "README.md").write_text(
         "[Sitemap](docs/designs/SITEMAP.md)\n", encoding="utf-8"
+    )
+    (root / "plugins").mkdir(parents=True, exist_ok=True)
+    (root / "plugins" / "README.md").write_text(
+        "[Root](../README.md)\n", encoding="utf-8"
     )
 
 
@@ -300,8 +323,10 @@ def self_test() -> None:
         ("unregistered_design", "not registered in docs/designs/SITEMAP.md"),
         ("missing_row_link", "table row missing Markdown link"),
         ("broken_link", "broken Markdown link"),
+        ("broken_runtime_link", "broken Markdown link"),
         ("absolute_link", "absolute Markdown link"),
         ("missing_evidence", "missing direct docs/verification"),
+        ("linked_verified_missing_evidence", "missing direct docs/verification"),
         ("approved_missing_impl", "missing '## Detailed Implementation Plan'"),
         ("approved_missing_verify", "missing '### Verification Plan'"),
         ("approved_open_oq", "unresolved Open Questions"),
@@ -325,12 +350,21 @@ def self_test() -> None:
                     out.write("| Plain text without link | 2026-11-20 | Owner | Draft | `cms/` | — |\n")
             elif name == "broken_link":
                 (root / "README.md").write_text("[Missing](docs/no-such-file.md)\n", encoding="utf-8")
+            elif name == "broken_runtime_link":
+                (root / "plugins" / "README.md").write_text("[Missing](../no-such-plugin.md)\n", encoding="utf-8")
             elif name == "absolute_link":
                 (root / "README.md").write_text("[Abs](/docs/designs/SITEMAP.md)\n", encoding="utf-8")
             elif name == "missing_evidence":
                 sitemap.write_text(
                     sitemap.read_text(encoding="utf-8").replace(
                         " [test](../verification/test.md)", ""
+                    ),
+                    encoding="utf-8",
+                )
+            elif name == "linked_verified_missing_evidence":
+                sitemap.write_text(
+                    sitemap.read_text(encoding="utf-8").replace(
+                        "../verification/sub/README.md", "../../README.md"
                     ),
                     encoding="utf-8",
                 )

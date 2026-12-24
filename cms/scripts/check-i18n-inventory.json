@@ -2249,22 +2249,6 @@
       "placeholder_policy": "No format placeholders."
     },
     {
-      "id": "cda8591a3c16ba0d840d1a0e",
-      "file": "cms/crates/opendash-engine/src/storage/plugin/revision_templates.rs",
-      "kind": "rust-error",
-      "source": "Err(\"Invalid plugin templates/ path.\"",
-      "message": "Invalid plugin templates/ path.",
-      "consumer": "Plugin revision templates/ archive extraction guard -> install/storage error.",
-      "disposition": "technical",
-      "reason": "Internal archive path safety diagnostic for malformed templates/ ZIP entry paths.",
-      "scanner_false_negative": false,
-      "existing_code": null,
-      "en": "Invalid plugin templates/ path.",
-      "vi": "Invalid plugin templates/ path.",
-      "line": null,
-      "placeholder_policy": "No format placeholders."
-    },
-    {
       "id": "3dc8a4cd37c882539d4e2102",
       "file": "cms/crates/opendash-core/src/plugin/permissions_validate.rs",
       "kind": "rust-error",

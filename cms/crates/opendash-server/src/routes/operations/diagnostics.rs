@@ -158,10 +158,6 @@ pub fn mount_dx_routes(router: axum::Router<AppState>) -> axum::Router<AppState>
             "/api/admin/themes/{theme_id}",
             delete(crate::routes::themes::theme_delete),
         )
-        .route(
-            "/api/admin/themes/revisions/{revision_id}",
-            delete(crate::routes::themes::theme_revision_delete),
-        )
         .route("/api/admin/system/diagnostics", get(system_diagnostics))
         .route(
             "/api/admin/system/cache-clear",

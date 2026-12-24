@@ -1,6 +1,6 @@
 # Full Page Cache cho khách ẩn danh
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Approved By:** Owner
 - **Approval Evidence:** “Mình duyệt V1, auto accept các đề xuất của Goldfish. Bạn hoàn thiện spec và chạy review vòng 2 nhé.”
 - **Goldfish Review:** R1 implementation-readiness và codebase-details, 7 phát hiện gộp 5 mục, đã tiếp nhận toàn bộ. R2 ngày 2026-12-21 cả hai reviewer xác nhận đóng 1 Blocker và 6 Major trong phạm vi R1 ở mức thiết kế.

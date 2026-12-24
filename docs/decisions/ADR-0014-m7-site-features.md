@@ -1,5 +1,7 @@
 # ADR-0014 — M7 site domains and bounded public delivery
 
+> **Trạng thái lịch sử (Historical / Superseded):** Biên bản giai đoạn M7 (`M7 TASK_PLAN` đã lưu trữ). Tính năng site domain & delivery hiện hành xem tại [`CORE_FOUNDATION.md`](../contracts/CORE_FOUNDATION.md) và [`PRODUCT_REQUIREMENTS.md`](../product/PRODUCT_REQUIREMENTS.md).
+
 **Decision owner:** Atlas · **Date:** 2026-11-14 · **State:** ACCEPTED / G2 AGREED, effective on merge of this decision, contract and G3 to main under ADR-0010. Design authority is distinct from implementation/G5.
 
 ## Context

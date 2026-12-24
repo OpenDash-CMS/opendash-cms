@@ -573,7 +573,7 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
             }
             if ctx.staged_logs.len() >= MAX_STAGED_LOGS {
                 return HostOperationResponse::err(
-                    "quota_exceeded: Exceeded the limit of 20 logs per run.",
+                    "quota_exceeded: Exceeded the limit of 100 logs per run.",
                 );
             }
             let clean = sanitize_plain_text(&message, MAX_LOG_MESSAGE_CHARS);

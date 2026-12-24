@@ -31113,7 +31113,7 @@ msgstr ""
 msgid "Valid"
 msgstr ""
 
-msgid "Value exceeds the limit of 512 KB."
+msgid "Value exceeds the limit of 1 MiB."
 msgstr ""
 
 msgid "Version '{0}' of plugin '{1}' already exists with different content."
@@ -31485,16 +31485,16 @@ msgstr ""
 msgid "peso sign"
 msgstr ""
 
-msgid "quota_exceeded: Exceeded 64 KV operations per run."
+msgid "quota_exceeded: Exceeded 256 KV operations per run."
 msgstr ""
 
-msgid "quota_exceeded: Exceeded the limit of 20 logs per run."
+msgid "quota_exceeded: Exceeded the limit of 100 logs per run."
 msgstr ""
 
 msgid "quota_exceeded: Exceeded the limit of {0} HTTP requests per run."
 msgstr ""
 
-msgid "quota_exceeded: Total staged_kv size exceeds 2 MiB."
+msgid "quota_exceeded: Total staged_kv size exceeds 8 MiB."
 msgstr ""
 
 msgid "rbac_revoked: Account permissions have been revoked."

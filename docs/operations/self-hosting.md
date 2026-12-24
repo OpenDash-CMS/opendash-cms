@@ -90,7 +90,7 @@ opendash serve --site ./my-site --open
 
 ## 4. Backups, Copy-First Upgrades & Safe Rollbacks
 
-1. **Before every upgrade**, export and verify a `.odbackup.age` encrypted archive in Admin (`#/operations/backup`) and store its passphrase securely outside the server.
+1. **Before every upgrade**, export and verify a `.odbackup.age` encrypted archive in Admin (`#/tools/backup`) and store its passphrase securely outside the server.
 2. **Linux VPS upgrade (copy-first preflight across all active sites):**
    ```sh
    sudo /usr/local/lib/opendash/current/deploy/install-linux.sh \

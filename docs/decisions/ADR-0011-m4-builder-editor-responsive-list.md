@@ -1,5 +1,7 @@
 # ADR-0011 — Editor, responsive và danh sách homepage M4
 
+> **Trạng thái lịch sử (Historical / Superseded):** Biên bản thiết kế M4 cho homepage Builder cũ. Hệ thống OpenDash Studio V1 hiện hành xem tại [`studio-unified-recursive-ast.md`](../designs/studio-unified-recursive-ast.md) và [`CORE_FOUNDATION.md`](../contracts/CORE_FOUNDATION.md).
+
 **Final Decision: Atlas · AGREED khi merge · Baseline `7b7e2201f475950d5a17bde7b0d417eb6a19351a`.** Theo [ADR-0010](ADR-0010-agent-project-and-merge-authority.md). Nguồn gồm [PRD](../product/PRODUCT_REQUIREMENTS.md), [ADR-0007](ADR-0007-m4-builder-taxonomy-foundation.md), [ADR-0009](ADR-0009-m4-core-element-field-binding.md), `thử nghiệm Atlas` (Git history) và [đề xuất Forge](https://github.com/thientran2359/opendash-cms/pull/96). Phạm vi homepage Builder M4. `Bộ handoff G3` (Git history).
 
 ## M4-P03 · Editor và Preview

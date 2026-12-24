@@ -11,7 +11,7 @@ The private website team owns content changes. Start from bc1ab11 in a separate 
 | Terms | Website terms apply to this service. Software, extension and asset rights depend on the applicable release and component. | Điều khoản website áp dụng cho dịch vụ này. Quyền đối với phần mềm, tiện ích và tài nguyên phụ thuộc từng phiên bản và thành phần. |
 | Footer | OpenDash CMS · Source on GitHub | OpenDash CMS · Mã nguồn trên GitHub |
 
-Link to the public CMS repository, contributions guide and private disclosure page. Use neutral wording until the actual grant exists. Neither the SDK's dual license nor feed signatures describe all downloads. Remove hardcoded version labels on dynamic pages. Preserve historical release entries.
+Link to the public CMS repository, `CONTRIBUTING.md`, `SECURITY.md`, and the exact license terms for each component (`GPL-2.0-or-later` / `GPL-3.0-only` for Core and combined executable, `MIT OR Apache-2.0` for `opendash-plugin-sdk`; neither SDK dual license nor update feed signatures describe all downloads). Remove hardcoded version labels on dynamic pages and preserve historical release entries.
 
 ## Acceptance
 

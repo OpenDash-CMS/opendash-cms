@@ -1,5 +1,7 @@
 # ADR-0001 — Cấu trúc Rust workspace và giao diện Admin
 
+> **Trạng thái lịch sử (Historical / Superseded):** Quyết định giai đoạn scaffold M1 (`2` crate). Cấu trúc V1 hiện hành gồm `7` workspace crates dưới `cms/` và bố cục site được chuẩn hóa trong [`CMS_ARCHITECTURE.md`](../architecture/CMS_ARCHITECTURE.md) và [`TECH_STACK.md`](../architecture/TECH_STACK.md).
+
 - **Ngày:** 2026-11-06
 - **Trạng thái:** AGREED — đã tạo scaffold 2 crate dưới `cms/` và đặt dữ liệu website ở gốc; chưa triển khai đầy đủ CMS V1.
 - **Phạm vi:** Tổ chức repository và ranh giới phụ thuộc; không thay đổi tính năng V1.

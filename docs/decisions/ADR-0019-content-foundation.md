@@ -1,5 +1,7 @@
 # ADR-0019 — Configurable content foundation
 
+> **Trạng thái lịch sử (Historical / Superseded):** Biên bản giai đoạn Beta (`CONTENT_FOUNDATION_2026_11.md` đã lưu trữ, `Harbor`). Hợp đồng Content/Taxonomy/Permalinks V1 hiện hành xem tại [`CORE_FOUNDATION.md`](../contracts/CORE_FOUNDATION.md) và [`AGENTS.md`](../../AGENTS.md).
+
 **Owner:** Aster · **Date:** 2026-11-18 · **Status:** ACCEPTED on merge.
 Owner approved CPT → custom taxonomy → permalinks → plugin/theme integration,
 with Harbor implementing and Aster deciding/self-reviewing contracts.
