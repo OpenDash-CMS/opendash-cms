@@ -1,6 +1,6 @@
 # Documentation Sync & Level 1 + Level 2 Legacy Hygiene (`docs-and-legacy-hygiene`)
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Date:** 2026-12-25
 - **Author:** Orion
 - **Approved By:** Owner
@@ -92,7 +92,7 @@ This specification aligns all living project documentation (`docs/`, `.agents/`,
 
 ### Slice S04: Level-2 Rust Dead Format-1 Cleanup, Quota Error String Alignment & Full Tier-1 Verification
 - **Dependencies:** S03.
-- **File Ownership:** `cms/crates/opendash-embedded-assets/src/builtin_blocks.rs`, `cms/crates/opendash-engine/src/plugin/host_ops/{kv_ops,policy}.rs`, `cms/crates/opendash-engine/src/storage/theme/write.rs`, `cms/crates/opendash-engine/src/storage/plugin/{write,revision_templates,tests/s03_revision_tests}.rs`, `cms/crates/opendash-server/src/routes/operations/diagnostics.rs`, `cms/l10n/{error_codes.json,opendash.pot,vi.po}`, `cms/scripts/check-i18n-inventory.json`, `docs/designs/{docs-and-legacy-hygiene,SITEMAP}.md`.
+- **File Ownership:** `cms/crates/opendash-embedded-assets/src/builtin_blocks.rs`, `cms/crates/opendash-engine/src/plugin/package_l10n.rs`, `cms/crates/opendash-engine/src/plugin/host_ops/{kv_ops,policy}.rs`, `cms/crates/opendash-engine/src/storage/theme/write.rs`, `cms/crates/opendash-engine/src/storage/plugin/{types,write,revision_templates,tests/s03_revision_tests}.rs`, `cms/crates/opendash-server/src/routes/operations/diagnostics.rs`, `cms/l10n/{error_codes.json,opendash.pot,vi.po}`, `cms/scripts/check-i18n-inventory.json`, `docs/designs/{docs-and-legacy-hygiene,SITEMAP}.md`.
 - **Acceptance Criteria:** Zero dead Format-1 disk-revision helpers remain in `storage/theme/write.rs` or `storage/plugin/{write,revision_templates}.rs`; `diagnostics.rs` drops the broken 1-param route; quota error messages and `cms/l10n/*` match runtime constants; `check-tier1-fast.py`, `test_*licenses.py`, `run-tests.py --changed`, and `git diff --check` pass after syncing `origin/main`.
 - **Rollback:** Revert Slice S04 commit on `feat/docs-and-legacy-hygiene`.
 

@@ -19,24 +19,14 @@ fn blockless_plugin_digest_is_backward_compatible() {
         legacy,
         compute_plugin_revision_digest_with_blocks_json(manifest, wasm, None, None)
     );
-    let root = std::env::temp_dir().join(format!(
-        "od-s03-legacy-plugin-{}",
-        crate::auth::generate_random_token()
-    ));
-    stage_and_publish_plugin_revision(&root, "test", &legacy, manifest, wasm).unwrap();
-    assert!(
-        !root
-            .join("revisions")
-            .join(&legacy)
-            .join("blocks.json")
-            .exists()
+    assert_eq!(
+        legacy,
+        compute_plugin_revision_digest_with_l10n(manifest, wasm, None, None, None)
     );
-    assert!(verify_plugin_revision_durability(&root, &legacy).is_ok());
-    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
-fn canonical_block_revision_digest_detects_disk_tampering() {
+fn canonical_block_and_l10n_revision_digests_detect_changes() {
     let manifest = r#"{"id":"demo-plugin","version":"1.0.0","api_version":1,"manifest_schema":4,"min_host_version":"0.4.0","name":"Sample","entrypoint":"plugin.wasm","permissions":{}}"#;
     let wasm = b"test wasm";
     let blocks = vec![(sample_schema(), "<p>Safe</p>".to_string())];
@@ -47,28 +37,15 @@ fn canonical_block_revision_digest_detects_disk_tampering() {
     let old_digest = compute_plugin_revision_digest(manifest, wasm);
     assert_ne!(digest, old_digest);
 
-    let root = std::env::temp_dir().join(format!(
-        "od-s03-plugin-blocks-{}",
-        crate::auth::generate_random_token()
-    ));
-    stage_and_publish_plugin_revision_with_blocks(
-        &root,
-        "test",
-        &digest,
-        manifest,
-        wasm,
-        None,
-        Some(&json),
-    )
-    .unwrap();
-    assert!(verify_plugin_revision_durability(&root, &digest).is_ok());
-    fs::write(
-        root.join("revisions").join(&digest).join("blocks.json"),
-        "{}",
-    )
-    .unwrap();
-    assert!(verify_plugin_revision_durability(&root, &digest).is_err());
-    let _ = fs::remove_dir_all(root);
+    let mut l10n = BTreeMap::new();
+    l10n.insert("languages/vi.mo".to_string(), b"mo-bytes".to_vec());
+    let l10n_digest =
+        compute_plugin_revision_digest_with_l10n(manifest, wasm, None, Some(&json), Some(&l10n));
+    assert_ne!(l10n_digest, digest);
+    assert_ne!(
+        compute_plugin_revision_digest_with_blocks_json(manifest, wasm, None, Some("{}")),
+        digest
+    );
 }
 
 #[tokio::test]
@@ -104,5 +81,5 @@ async fn install_rejects_cross_provider_claim_before_disk_staging() {
     assert!(matches!(result, Err(PluginStorageError::Conflict(_))));
     assert!(!root.join("demo-plugin").exists());
     assert!(!root.join("revisions").exists());
-    let _ = fs::remove_dir_all(root);
+    let _ = std::fs::remove_dir_all(root);
 }

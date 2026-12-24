@@ -277,7 +277,7 @@ pub(super) fn check_kv_write_preconditions(
     }
     if !ctx.staged_kv.contains_key(key) && ctx.staged_kv.len() >= MAX_STAGED_KV_OPS {
         return Err(HostOperationResponse::err(
-            "quota_exceeded: Exceeded 64 KV operations per run.",
+            "quota_exceeded: Exceeded 256 KV operations per run.",
         ));
     }
     Ok(())
@@ -296,7 +296,7 @@ pub(super) fn handle_kv_set(
         Err(_) => return HostOperationResponse::err("Could not convert value to JSON."),
     };
     if serialized_len > MAX_KV_VALUE_BYTES {
-        return HostOperationResponse::err("Value exceeds the limit of 512 KB.");
+        return HostOperationResponse::err("Value exceeds the limit of 1 MiB.");
     }
     let old_size = ctx
         .staged_kv

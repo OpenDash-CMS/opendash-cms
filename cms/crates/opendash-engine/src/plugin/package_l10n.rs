@@ -1,6 +1,6 @@
-//! Validation, disk loading, and MO compilation helpers for plugin `languages/` packs.
+//! Validation and MO compilation helpers for plugin `languages/` packs.
 
-use std::{collections::BTreeMap, fs, path::Path};
+use std::collections::BTreeMap;
 
 use crate::l10n::{L10nScope, registry::parse_pack_stem};
 use crate::package::validate_theme_relative_path;
@@ -47,51 +47,6 @@ pub(crate) fn validate_and_collect_plugin_l10n(
         validated.insert(clean, bytes.clone());
     }
     Ok(validated)
-}
-
-pub(crate) fn read_and_validate_plugin_l10n_dir(
-    rev_dir: &Path,
-) -> Result<BTreeMap<String, Vec<u8>>, String> {
-    let lang_dir = rev_dir.join("languages");
-    let meta = match fs::symlink_metadata(&lang_dir) {
-        Ok(m) => m,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(BTreeMap::new()),
-        Err(e) => return Err(format!("Could not read languages/ directory: {e}")),
-    };
-    if meta.file_type().is_symlink() || !meta.is_dir() {
-        return Err("Invalid languages/ directory in plugin revision.".to_owned());
-    }
-    crate::secrets::ensure_no_reparse_or_symlink(&lang_dir)
-        .map_err(|_| "The languages/ directory contains a forbidden symlink.".to_owned())?;
-
-    let mut raw = BTreeMap::new();
-    let entries =
-        fs::read_dir(&lang_dir).map_err(|e| format!("Could not traverse languages/: {e}"))?;
-    for entry in entries {
-        let entry = entry.map_err(|e| format!("Error reading entry in languages/: {e}"))?;
-        let fname = entry.file_name();
-        let name = fname
-            .to_str()
-            .ok_or_else(|| "Filename in languages/ is not UTF-8.".to_owned())?;
-        let rel = format!("languages/{name}");
-        let p = entry.path();
-        let emeta = fs::symlink_metadata(&p)
-            .map_err(|e| format!("Could not inspect metadata for '{rel}': {e}"))?;
-        if emeta.file_type().is_symlink() || !emeta.is_file() {
-            return Err(format!("Entry '{rel}' is not a valid regular file."));
-        }
-        crate::secrets::ensure_no_reparse_or_symlink(&p)
-            .map_err(|_| format!("File '{rel}' contains a forbidden symlink."))?;
-        if emeta.len() > MAX_PLUGIN_L10N_FILE_BYTES as u64 {
-            return Err(format!("File '{rel}' exceeds the limit of 256 KiB."));
-        }
-        let bytes = fs::read(&p).map_err(|e| format!("Could not read '{rel}': {e}"))?;
-        raw.insert(rel, bytes);
-        if raw.len() > MAX_PLUGIN_L10N_FILES {
-            return Err("Plugin revision exceeds 32 languages/ files.".to_owned());
-        }
-    }
-    validate_and_collect_plugin_l10n(&raw).map_err(str::to_owned)
 }
 
 pub(crate) fn compile_l10n_files_to_mo_map(

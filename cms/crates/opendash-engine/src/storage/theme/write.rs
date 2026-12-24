@@ -41,37 +41,6 @@ pub(in crate::storage) fn safe_relative_path(raw: &str) -> ApiResult<PathBuf> {
     Ok(clean)
 }
 
-/// Ensure `<site_root>/themes/{.staging,revisions,archives}` exist and clean up
-/// any stale `.staging/*` directories left by crashed runs without touching `revisions/`.
-pub fn ensure_themes_layout_and_quarantine_stale(themes_root: &Path) -> ApiResult<usize> {
-    let staging = themes_root.join(".staging");
-    let revisions = themes_root.join("revisions");
-    let archives = themes_root.join("archives");
-    for dir in [&staging, &revisions, &archives] {
-        fs::create_dir_all(dir)
-            .map_err(|_| ApiError::internal("Không thể khởi tạo thư mục themes/."))?;
-    }
-    let mut cleaned = 0usize;
-    let entries = fs::read_dir(&staging)
-        .map_err(|_| ApiError::internal("Không thể đọc thư mục themes/.staging."))?;
-    for entry in entries {
-        let entry =
-            entry.map_err(|_| ApiError::internal("Không thể duyệt thư mục themes/.staging."))?;
-        let path = entry.path();
-        if path.is_dir() {
-            fs::remove_dir_all(&path).map_err(|_| {
-                ApiError::internal("Không thể dọn staging cũ trong themes/.staging.")
-            })?;
-        } else {
-            fs::remove_file(&path).map_err(|_| {
-                ApiError::internal("Không thể dọn file staging cũ trong themes/.staging.")
-            })?;
-        }
-        cleaned += 1;
-    }
-    Ok(cleaned)
-}
-
 /// Verify A-DURABILITY `.complete` marker and file SHA-256 digests on disk.
 pub fn verify_revision_durability(
     themes_root: &Path,
