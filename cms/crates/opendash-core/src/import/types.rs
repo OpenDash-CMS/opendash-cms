@@ -302,11 +302,14 @@ pub(super) struct ActiveItem {
 }
 
 pub(super) fn finalize_term_into(
-    term: ActiveTerm,
+    mut term: ActiveTerm,
     seen_terms: &mut BTreeSet<(String, String)>,
     parsed: &mut WxrParsedExport,
 ) {
-    if !matches!(term.taxonomy.as_str(), "category" | "post_tag") {
+    if term.taxonomy == "post_tag" {
+        term.taxonomy = "tag".into();
+    }
+    if !matches!(term.taxonomy.as_str(), "category" | "tag") {
         return;
     }
     let norm_slug = normalize_kebab_slug(&term.slug, &term.name, "t-", 64);
@@ -363,10 +366,7 @@ pub(super) fn finalize_item_into(
         *parsed.ignored_post_types.entry(ptype).or_insert(0) += 1;
         return;
     }
-    for (tax, refs) in [
-        ("category", &item.category_refs),
-        ("post_tag", &item.tag_refs),
-    ] {
+    for (tax, refs) in [("category", &item.category_refs), ("tag", &item.tag_refs)] {
         for (slug, label) in refs {
             if parsed.terms.len() < MAX_WXR_TERMS && seen_terms.insert((tax.into(), slug.clone())) {
                 let (name, _) = normalize_term_name(label, slug);

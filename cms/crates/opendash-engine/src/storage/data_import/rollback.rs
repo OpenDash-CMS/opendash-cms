@@ -33,12 +33,15 @@ pub async fn rollback_import_job(
     }
 
     let pre = load_and_validate_rollback_target(db, id, expected_version).await?;
-    let mut summary = ImportRollbackSummary {
-        media_retained_count: pre.media_count,
-        ..ImportRollbackSummary::default()
+    let mut ctx = RollbackCtx {
+        summary: ImportRollbackSummary {
+            media_retained_count: pre.media_count,
+            ..ImportRollbackSummary::default()
+        },
+        warnings: pre.existing_warnings,
+        warnings_total: 0,
     };
-    let mut warnings = pre.existing_warnings;
-    let mut warnings_total = warnings.len();
+    ctx.warnings_total = ctx.warnings.len();
 
     for chunk in pre.redirect_ids.chunks(200) {
         let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
@@ -49,7 +52,7 @@ pub async fn rollback_import_job(
         .bind(ids_json)
         .execute(&mut *tx)
         .await?;
-        summary.redirects_deleted += usize::try_from(res.rows_affected()).unwrap_or(0);
+        ctx.summary.redirects_deleted += usize::try_from(res.rows_affected()).unwrap_or(0);
         tx.commit().await?;
     }
 
@@ -57,16 +60,8 @@ pub async fn rollback_import_job(
     for chunk in pre.entry_ids.chunks(50) {
         let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
         for &entry_id in chunk {
-            rollback_single_entry_in_tx(
-                &mut tx,
-                id,
-                entry_id,
-                &created_entry_set,
-                &mut summary,
-                &mut warnings,
-                &mut warnings_total,
-            )
-            .await?;
+            rollback_single_entry_in_tx(&mut tx, id, entry_id, &created_entry_set, &mut ctx)
+                .await?;
         }
         tx.commit().await?;
     }
@@ -88,9 +83,7 @@ pub async fn rollback_import_job(
                 term_id,
                 &remaining_terms,
                 &mut skipped_terms,
-                &mut summary,
-                &mut warnings,
-                &mut warnings_total,
+                &mut ctx,
             )
             .await?
             {
@@ -108,23 +101,24 @@ pub async fn rollback_import_job(
     if !remaining_terms.is_empty() {
         let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
         for term_id in remaining_terms {
-            detach_source_map_row(&mut tx, id, "target_term_id", term_id).await?;
-            summary.terms_skipped_referenced += 1;
-            let ext = format!("term:{term_id}");
-            push_warn(
-                &mut warnings,
-                &mut warnings_total,
+            record_rollback_skip(
+                &mut tx,
+                id,
+                "term",
+                term_id,
                 "rollback_term_referenced",
-                ImportWarningSeverity::Warning,
-                Some(&ext),
-                format!("Retained term #{term_id} because child terms or references remain."),
-            );
+                "Retained term because child terms or references remain.",
+                &mut ctx,
+            )
+            .await?;
         }
         tx.commit().await?;
     }
 
-    summary.warnings_count = warnings_total;
-    warnings.truncate(MAX_IMPORT_WARNINGS_STORED);
+    ctx.summary.warnings_count = ctx.warnings_total;
+    ctx.warnings.truncate(MAX_IMPORT_WARNINGS_STORED);
+    let summary = ctx.summary;
+    let warnings = ctx.warnings;
 
     let detail = finalize_rollback_transaction(
         db,
@@ -202,34 +196,11 @@ async fn load_and_validate_rollback_target(
         return Err(ApiError::precondition_failed(ERR_JOB_VERSION_MISMATCH));
     }
 
-    let redirect_ids: Vec<i64> = sqlx::query_scalar(
-        "SELECT target_redirect_id
-           FROM data_import_source_map
-          WHERE created_by_job_id = ? AND source_entity_kind = 'redirect' AND target_redirect_id IS NOT NULL",
-    )
-    .bind(id)
-    .fetch_all(&mut *tx)
-    .await?;
-    let entry_ids: Vec<i64> = sqlx::query_scalar(
-        "SELECT target_entry_id
-           FROM data_import_source_map
-          WHERE created_by_job_id = ? AND source_entity_kind = 'entry' AND target_entry_id IS NOT NULL",
-    )
-    .bind(id)
-    .fetch_all(&mut *tx)
-    .await?;
-    let term_ids: Vec<i64> = sqlx::query_scalar(
-        "SELECT target_term_id
-           FROM data_import_source_map
-          WHERE created_by_job_id = ? AND source_entity_kind = 'term' AND target_term_id IS NOT NULL",
-    )
-    .bind(id)
-    .fetch_all(&mut *tx)
-    .await?;
+    let redirect_ids = load_created_ids(&mut tx, id, "redirect", "target_redirect_id").await?;
+    let entry_ids = load_created_ids(&mut tx, id, "entry", "target_entry_id").await?;
+    let term_ids = load_created_ids(&mut tx, id, "term", "target_term_id").await?;
     let media_count: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*)
-           FROM data_import_source_map
-          WHERE created_by_job_id = ? AND source_entity_kind = 'media'",
+        "SELECT COUNT(*) FROM data_import_source_map WHERE created_by_job_id = ? AND source_entity_kind = 'media'",
     )
     .bind(id)
     .fetch_one(&mut *tx)
@@ -250,19 +221,21 @@ async fn load_and_validate_rollback_target(
     })
 }
 
+struct RollbackCtx {
+    summary: ImportRollbackSummary,
+    warnings: Vec<ImportWarningItem>,
+    warnings_total: usize,
+}
+
 async fn rollback_single_entry_in_tx(
     tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
     job_id: &str,
     entry_id: i64,
     created_entry_set: &HashSet<i64>,
-    summary: &mut ImportRollbackSummary,
-    warnings: &mut Vec<ImportWarningItem>,
-    warnings_total: &mut usize,
+    ctx: &mut RollbackCtx,
 ) -> ApiResult<()> {
     let last_job: Option<String> = sqlx::query_scalar(
-        "SELECT last_job_id
-           FROM data_import_source_map
-          WHERE created_by_job_id = ? AND source_entity_kind = 'entry' AND target_entry_id = ?",
+        "SELECT last_job_id FROM data_import_source_map WHERE created_by_job_id = ? AND source_entity_kind = 'entry' AND target_entry_id = ?",
     )
     .bind(job_id)
     .bind(entry_id)
@@ -270,15 +243,14 @@ async fn rollback_single_entry_in_tx(
     .await?
     .flatten();
     if last_job.as_deref().is_some_and(|lj| lj != job_id) {
-        return skip_entry(
+        return record_rollback_skip(
             &mut **tx,
             job_id,
+            "entry",
             entry_id,
             "rollback_entry_modified_by_later_job",
             "Retained entry modified by later import job.",
-            summary,
-            warnings,
-            warnings_total,
+            ctx,
         )
         .await;
     }
@@ -290,15 +262,14 @@ async fn rollback_single_entry_in_tx(
     .fetch_one(&mut **tx)
     .await?;
     if in_reading != 0 {
-        return skip_entry(
+        return record_rollback_skip(
             &mut **tx,
             job_id,
+            "entry",
             entry_id,
             "rollback_entry_in_reading_settings",
             "Retained entry assigned in Reading Settings.",
-            summary,
-            warnings,
-            warnings_total,
+            ctx,
         )
         .await;
     }
@@ -310,15 +281,14 @@ async fn rollback_single_entry_in_tx(
     .fetch_one(&mut **tx)
     .await?;
     if in_menu != 0 {
-        return skip_entry(
+        return record_rollback_skip(
             &mut **tx,
             job_id,
+            "entry",
             entry_id,
             "rollback_entry_in_menu",
             "Retained entry linked in Navigation Menus.",
-            summary,
-            warnings,
-            warnings_total,
+            ctx,
         )
         .await;
     }
@@ -329,15 +299,14 @@ async fn rollback_single_entry_in_tx(
             .fetch_all(&mut **tx)
             .await?;
     if child_ids.iter().any(|cid| !created_entry_set.contains(cid)) {
-        return skip_entry(
+        return record_rollback_skip(
             &mut **tx,
             job_id,
+            "entry",
             entry_id,
             "rollback_entry_has_external_children",
             "Retained entry referenced by non-imported children.",
-            summary,
-            warnings,
-            warnings_total,
+            ctx,
         )
         .await;
     }
@@ -360,12 +329,7 @@ async fn rollback_single_entry_in_tx(
         .bind(entry_id)
         .execute(&mut **tx)
         .await?;
-    sqlx::query(
-        "DELETE FROM permalink_route_redirects WHERE target_kind = 'entry' AND target_id = CAST(? AS TEXT)",
-    )
-    .bind(entry_id)
-    .execute(&mut **tx)
-    .await?;
+    delete_route_history_for_target_in_tx(&mut **tx, "entry", entry_id).await?;
     sqlx::query(
         "DELETE FROM seo_public_media_refs WHERE source_kind = 'entry_seo' AND source_id = ?",
     )
@@ -382,33 +346,8 @@ async fn rollback_single_entry_in_tx(
         .await?
         .rows_affected();
     if deleted == 1 {
-        summary.entries_deleted += 1;
+        ctx.summary.entries_deleted += 1;
     }
-    Ok(())
-}
-
-#[allow(clippy::too_many_arguments)]
-async fn skip_entry(
-    conn: &mut SqliteConnection,
-    job_id: &str,
-    entry_id: i64,
-    code: &str,
-    msg: &str,
-    summary: &mut ImportRollbackSummary,
-    warnings: &mut Vec<ImportWarningItem>,
-    warnings_total: &mut usize,
-) -> ApiResult<()> {
-    detach_source_map_row(conn, job_id, "target_entry_id", entry_id).await?;
-    summary.entries_skipped_protected += 1;
-    let ext = format!("entry:{entry_id}");
-    push_warn(
-        warnings,
-        warnings_total,
-        code,
-        ImportWarningSeverity::Warning,
-        Some(&ext),
-        format!("{msg} (#{entry_id})"),
-    );
     Ok(())
 }
 
@@ -418,16 +357,13 @@ enum TermRollbackOutcome {
     DeferToNextPass,
 }
 
-#[allow(clippy::too_many_arguments)]
 async fn try_delete_term_in_tx(
     tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
     job_id: &str,
     term_id: i64,
     remaining_terms: &[i64],
     skipped_terms: &mut HashSet<i64>,
-    summary: &mut ImportRollbackSummary,
-    warnings: &mut Vec<ImportWarningItem>,
-    warnings_total: &mut usize,
+    ctx: &mut RollbackCtx,
 ) -> ApiResult<TermRollbackOutcome> {
     let exists: i64 =
         sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM taxonomy_terms WHERE id = ?)")
@@ -449,17 +385,18 @@ async fn try_delete_term_in_tx(
     .fetch_one(&mut **tx)
     .await?;
     if referenced != 0 {
-        return skip_term(
-            tx,
+        skipped_terms.insert(term_id);
+        record_rollback_skip(
+            &mut **tx,
             job_id,
+            "term",
             term_id,
-            skipped_terms,
-            summary,
-            warnings,
-            warnings_total,
+            "rollback_term_referenced",
             "Retained term referenced by entries or site settings.",
+            ctx,
         )
-        .await;
+        .await?;
+        return Ok(TermRollbackOutcome::Skipped);
     }
 
     let child_ids: Vec<i64> =
@@ -474,17 +411,18 @@ async fn try_delete_term_in_tx(
         {
             return Ok(TermRollbackOutcome::DeferToNextPass);
         }
-        return skip_term(
-            tx,
+        skipped_terms.insert(term_id);
+        record_rollback_skip(
+            &mut **tx,
             job_id,
+            "term",
             term_id,
-            skipped_terms,
-            summary,
-            warnings,
-            warnings_total,
+            "rollback_term_referenced",
             "Retained term referenced by retained child terms.",
+            ctx,
         )
-        .await;
+        .await?;
+        return Ok(TermRollbackOutcome::Skipped);
     }
 
     sqlx::query(
@@ -493,38 +431,42 @@ async fn try_delete_term_in_tx(
     .bind(term_id)
     .execute(&mut **tx)
     .await?;
+    delete_route_history_for_target_in_tx(&mut **tx, "term", term_id).await?;
     sqlx::query("DELETE FROM taxonomy_terms WHERE id = ?")
         .bind(term_id)
         .execute(&mut **tx)
         .await?;
-    summary.terms_deleted += 1;
+    ctx.summary.terms_deleted += 1;
     Ok(TermRollbackOutcome::Deleted)
 }
 
-#[allow(clippy::too_many_arguments)]
-async fn skip_term(
-    tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
+async fn record_rollback_skip(
+    conn: &mut SqliteConnection,
     job_id: &str,
-    term_id: i64,
-    skipped_terms: &mut HashSet<i64>,
-    summary: &mut ImportRollbackSummary,
-    warnings: &mut Vec<ImportWarningItem>,
-    warnings_total: &mut usize,
+    kind: &str,
+    target_id: i64,
+    code: &str,
     msg: &str,
-) -> ApiResult<TermRollbackOutcome> {
-    detach_source_map_row(&mut **tx, job_id, "target_term_id", term_id).await?;
-    skipped_terms.insert(term_id);
-    summary.terms_skipped_referenced += 1;
-    let ext = format!("term:{term_id}");
+    ctx: &mut RollbackCtx,
+) -> ApiResult<()> {
+    let col = if kind == "entry" {
+        ctx.summary.entries_skipped_protected += 1;
+        "target_entry_id"
+    } else {
+        ctx.summary.terms_skipped_referenced += 1;
+        "target_term_id"
+    };
+    detach_source_map_row(conn, job_id, col, target_id).await?;
+    let ext = format!("{kind}:{target_id}");
     push_warn(
-        warnings,
-        warnings_total,
-        "rollback_term_referenced",
+        &mut ctx.warnings,
+        &mut ctx.warnings_total,
+        code,
         ImportWarningSeverity::Warning,
         Some(&ext),
-        format!("{msg} (#{term_id})"),
+        format!("{msg} (#{target_id})"),
     );
-    Ok(TermRollbackOutcome::Skipped)
+    Ok(())
 }
 
 async fn detach_source_map_row(
@@ -541,6 +483,44 @@ async fn detach_source_map_row(
         .bind(target_id)
         .execute(conn)
         .await?;
+    Ok(())
+}
+
+async fn load_created_ids(
+    conn: &mut SqliteConnection,
+    job_id: &str,
+    entity_kind: &str,
+    target_col: &str,
+) -> ApiResult<Vec<i64>> {
+    let sql = format!(
+        "SELECT {target_col} FROM data_import_source_map WHERE created_by_job_id = ? AND source_entity_kind = ? AND {target_col} IS NOT NULL"
+    );
+    Ok(sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+        .bind(job_id)
+        .bind(entity_kind)
+        .fetch_all(conn)
+        .await?)
+}
+
+async fn delete_route_history_for_target_in_tx(
+    conn: &mut SqliteConnection,
+    kind: &str,
+    id: i64,
+) -> ApiResult<()> {
+    sqlx::query(
+        "DELETE FROM permalink_route_claims WHERE target_kind = ? AND target_id = CAST(? AS TEXT)",
+    )
+    .bind(kind)
+    .bind(id)
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query(
+        "DELETE FROM permalink_route_redirects WHERE target_kind = ? AND target_id = CAST(? AS TEXT)",
+    )
+    .bind(kind)
+    .bind(id)
+    .execute(conn)
+    .await?;
     Ok(())
 }
 

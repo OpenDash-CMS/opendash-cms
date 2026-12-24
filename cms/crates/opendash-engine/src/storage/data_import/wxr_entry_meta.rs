@@ -160,7 +160,7 @@ pub(crate) fn collect_entry_term_ids(
 
     for (tax, refs, max_count) in [
         ("category", &entry.category_refs, 32usize),
-        ("post_tag", &entry.tag_refs, 64usize),
+        ("tag", &entry.tag_refs, 64usize),
     ] {
         if !eligible.iter().any(|k| k == tax) || !rules.contains_key(tax) {
             continue;

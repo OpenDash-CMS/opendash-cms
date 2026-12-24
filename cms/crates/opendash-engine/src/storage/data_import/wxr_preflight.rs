@@ -120,7 +120,7 @@ pub async fn analyze_wxr_preflight(
     for term in &parsed.terms {
         match term.taxonomy.as_str() {
             "category" => counts.categories += 1,
-            "post_tag" => counts.tags += 1,
+            "tag" => counts.tags += 1,
             _ => {}
         }
     }

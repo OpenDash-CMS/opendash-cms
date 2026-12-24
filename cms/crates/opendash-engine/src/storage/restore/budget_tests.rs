@@ -485,7 +485,13 @@ async fn sanitize_restored_db_cleans_staged_and_interrupts_active_data_imports()
     let fixture = Fixture::new();
     let mut conn = fixture.connection().await;
     compiled_migrator().run(&mut conn).await.unwrap();
-    sqlx::query("INSERT INTO data_import_jobs (id, source_kind, source_scope, target_locale, state, staged_rel_path) VALUES (?, 'wordpress_wxr', 'old.site', 'en', 'staged', 'a.xml'), (?, 'wordpress_wxr', 'old.site', 'en', 'running', 'b.xml'), (?, 'wordpress_wxr', 'old.site', 'en', 'succeeded', 'c.xml')")
+    sqlx::query(
+        "INSERT INTO users(username,password_hash,role,email) VALUES('imp_admin','test-hash','admin','imp@example.com')",
+    )
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO data_import_jobs (id, source_kind, source_scope, target_locale, state, staged_rel_path) VALUES (?, 'wordpress_wxr', 'old.site', 'vi', 'staged', 'a.xml'), (?, 'wordpress_wxr', 'old.site', 'vi', 'running', 'b.xml'), (?, 'wordpress_wxr', 'old.site', 'vi', 'succeeded', 'c.xml')")
         .bind("1".repeat(64))
         .bind("2".repeat(64))
         .bind("3".repeat(64))

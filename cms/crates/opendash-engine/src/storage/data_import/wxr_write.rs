@@ -88,7 +88,7 @@ pub async fn upsert_wxr_entry_chunk_in_tx(
 
     let eligible_post_tax =
         crate::storage::content::load_effective_taxonomies_in_tx(&mut *tx, "post").await?;
-    let tax_rules = load_taxonomy_rules_in_tx(&mut *tx, &["category", "post_tag"]).await?;
+    let tax_rules = load_taxonomy_rules_in_tx(&mut *tx, &["category", "tag"]).await?;
 
     let mut touched_ids: Vec<i64> = Vec::with_capacity(prepared.len());
     let mut redirect_candidates: Vec<(i64, String, String)> = Vec::new();

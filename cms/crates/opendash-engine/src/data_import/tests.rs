@@ -30,7 +30,8 @@ static TEST_SEQ: AtomicU64 = AtomicU64::new(0);
 
 async fn engine_test_state(label: &str) -> (std::path::PathBuf, AppState) {
     let seq = TEST_SEQ.fetch_add(1, Ordering::Relaxed);
-    let root = std::env::temp_dir().join(format!(
+    let temp_base = std::fs::canonicalize(std::env::temp_dir()).unwrap();
+    let root = temp_base.join(format!(
         "od-data-import-{label}-{}-{seq}",
         std::process::id()
     ));
@@ -202,7 +203,7 @@ async fn preflight_missing_scope_fails_422_and_staged_quota_enforced_429() {
         &StagedJobCreateInput {
             id: format!("{:064x}", 6),
             source_kind: "wordpress_wxr".into(),
-            source_scope: report.resolved_source_scope,
+            source_scope: report.resolved_source_scope.clone(),
             target_locale: "vi".into(),
             actor_user_id: None,
             original_filename: "export.xml".into(),
@@ -257,7 +258,11 @@ async fn locale_delete_blocked_409_by_active_import_job() {
     .await
     .unwrap();
 
-    let err = crate::storage::settings::delete_locale(&state.db, &sec_code)
+    let loc_ver = crate::storage::settings::list_locales(&state.db)
+        .await
+        .unwrap()
+        .version;
+    let err = crate::storage::settings::delete_locale(&state.db, &sec_code, loc_ver)
         .await
         .expect_err("active staged job blocks locale delete");
     match err {
@@ -271,7 +276,7 @@ async fn locale_delete_blocked_409_by_active_import_job() {
     request_cancel_import_job(&state.db, &jid, Some(job.version))
         .await
         .unwrap();
-    crate::storage::settings::delete_locale(&state.db, &sec_code)
+    crate::storage::settings::delete_locale(&state.db, &sec_code, loc_ver)
         .await
         .expect("cancelled job unblocks locale delete");
 
@@ -475,7 +480,7 @@ async fn full_wxr_execution_collision_matrix_redirects_and_clean_rollback() {
     let summary = final_job.summary.clone().unwrap();
     assert_eq!(summary.entries_created, 2);
     assert_eq!(summary.terms_created, 3);
-    assert_eq!(summary.redirects_created, 1); // /company/about-us -> /about-us
+    assert_eq!(summary.redirects_created, 2); // /2025/01/hello-wp -> /hello-wp and /company/about-us -> /about-us
     assert!(final_job.can_rollback);
 
     // Verify page flattened and excerpt warning emitted.
@@ -514,7 +519,7 @@ async fn full_wxr_execution_collision_matrix_redirects_and_clean_rollback() {
     .unwrap();
     assert_eq!(rolled.state, "rolled_back");
     let rb = rolled.rollback_summary.unwrap();
-    assert_eq!(rb.redirects_deleted, 1);
+    assert_eq!(rb.redirects_deleted, 2);
     assert_eq!(rb.entries_deleted, 2);
     assert_eq!(rb.terms_deleted, 3);
 
@@ -532,7 +537,7 @@ async fn full_wxr_execution_collision_matrix_redirects_and_clean_rollback() {
         &StagedJobCreateInput {
             id: format!("{:064x}", 101),
             source_kind: "wordpress_wxr".into(),
-            source_scope: report.resolved_source_scope,
+            source_scope: report.resolved_source_scope.clone(),
             target_locale: "vi".into(),
             actor_user_id: Some(admin_id),
             original_filename: "wp2.xml".into(),

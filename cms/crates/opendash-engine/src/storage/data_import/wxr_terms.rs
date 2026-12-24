@@ -71,12 +71,12 @@ pub async fn upsert_wxr_terms_chunk_in_tx(
     warnings_total: &mut usize,
 ) -> ApiResult<()> {
     verify_import_actor_and_locale_in_conn(&mut *tx, actor_user_id, target_locale).await?;
-    let tax_defs = load_taxonomy_rules_in_tx(&mut *tx, &["category", "post_tag"]).await?;
+    let tax_defs = load_taxonomy_rules_in_tx(&mut *tx, &["category", "tag"]).await?;
 
     let existing_rows: Vec<(i64, String, String)> = sqlx::query_as(
         "SELECT id, kind, slug
            FROM taxonomy_terms
-          WHERE locale = ? AND kind IN ('category', 'post_tag')",
+          WHERE locale = ? AND kind IN ('category', 'tag')",
     )
     .bind(target_locale)
     .fetch_all(&mut **tx)

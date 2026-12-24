@@ -254,12 +254,12 @@ pub(crate) mod test_support {
         }
         sqlx::query(
             "INSERT INTO site_locales (code, bcp47_tag, label, direction, is_default, enabled, position)
-             VALUES ('en', 'en-US', 'English', 'ltr', 0, 1, 2)",
+             VALUES ('fr', 'fr', 'French', 'ltr', 0, 1, 2)",
         )
         .execute(&mut *conn)
         .await
         .unwrap();
-        "en".to_owned()
+        "fr".to_owned()
     }
 
     pub(crate) async fn get_media_mime(db: &SqlitePool, id: &str) -> String {

@@ -290,7 +290,7 @@ impl WxrStreamParser {
                     }
                     let tax = match open.name.as_str() {
                         "wp:category" => "category",
-                        "wp:tag" => "post_tag",
+                        "wp:tag" => "tag",
                         _ => "",
                     };
                     self.active_term = Some(ActiveTerm {
@@ -475,7 +475,10 @@ mod tests {
     fn rejects_dtd_entity_declarations() {
         let evil =
             b"<?xml version=\"1.0\"?><!DOCTYPE rss [<!ENTITY x \"bomb\">]><rss><channel/></rss>";
-        assert_eq!(parse_wxr_bytes(evil), Err(WxrParseError::EntityForbidden));
+        assert_eq!(
+            parse_wxr_bytes(evil).unwrap_err(),
+            WxrParseError::EntityForbidden
+        );
     }
 
     #[test]

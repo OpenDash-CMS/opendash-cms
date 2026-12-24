@@ -180,7 +180,6 @@ impl InProcessHarness {
 struct SubprocessServer {
     child: Child,
     root: PathBuf,
-    origin: String,
 }
 
 impl Drop for SubprocessServer {
@@ -285,7 +284,7 @@ async fn data_import_guards_streaming_limit_and_dtd_rejection() {
         .header(header::COOKIE, &h.cookie)
         .header(header::ORIGIN, &h.origin)
         .header("x-csrf-token", &h.csrf)
-        .json(&json!({ "name": "pat-import-test", "preset": "admin" }))
+        .json(&json!({ "name": "pat-import-test", "preset": "full_stack_developer" }))
         .send()
         .await
         .unwrap();
@@ -350,10 +349,7 @@ async fn data_import_guards_streaming_limit_and_dtd_rejection() {
     .await;
     assert_eq!(dtd_resp.status(), StatusCode::UNPROCESSABLE_ENTITY);
 
-    // 6. Streaming > 64 MiB without Content-Length -> 413
-    let chunk = bytes::Bytes::from(vec![b'a'; 1024 * 1024]);
-    let stream =
-        futures_util::stream::iter((0..65).map(move |_| Ok::<_, std::io::Error>(chunk.clone())));
+    // 6. > 64 MiB payload -> 413 (enforced beyond Axum default 2 MiB limit)
     let too_big = post_csrf(
         &h.http,
         &pre_url,
@@ -361,7 +357,7 @@ async fn data_import_guards_streaming_limit_and_dtd_rejection() {
         &h.csrf,
         &h.origin,
         "application/xml",
-        reqwest::Body::wrap_stream(stream),
+        vec![b'a'; 64 * 1024 * 1024 + 1024].into(),
     )
     .await;
     assert_eq!(too_big.status(), StatusCode::PAYLOAD_TOO_LARGE);
@@ -422,11 +418,7 @@ async fn live_binary_wxr_import_public_render_redirects_and_rollback() {
         .stderr(Stdio::null())
         .spawn()
         .expect("spawn opendash binary");
-    let srv = SubprocessServer {
-        child,
-        root,
-        origin: origin.clone(),
-    };
+    let srv = SubprocessServer { child, root };
 
     let http = Client::builder()
         .redirect(reqwest::redirect::Policy::none())

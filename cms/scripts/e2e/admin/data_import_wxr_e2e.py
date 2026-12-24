@@ -245,11 +245,15 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> None:
 
                             conn = sqlite3.connect(root / "database/opendash.sqlite")
                             try:
-                                redirs_left = conn.execute("SELECT COUNT(*) FROM redirects").fetchone()[0]
-                                entries_left = conn.execute(
-                                    "SELECT COUNT(*) FROM entries WHERE slug = 'migrated-post'"
+                                manual_left = conn.execute("SELECT COUNT(*) FROM manual_redirects").fetchone()[0]
+                                canonical_left = conn.execute(
+                                    "SELECT COUNT(*) FROM permalink_route_redirects WHERE origin = 'canonical'"
                                 ).fetchone()[0]
-                                assert redirs_left == 0, f"expected 0 redirect tombstones, got {redirs_left}"
+                                entries_left = conn.execute(
+                                    "SELECT COUNT(*) FROM content_entries WHERE slug = 'migrated-post'"
+                                ).fetchone()[0]
+                                assert manual_left == 0, f"expected 0 manual redirects, got {manual_left}"
+                                assert canonical_left == 0, f"expected 0 canonical tombstones, got {canonical_left}"
                                 assert entries_left == 0, f"expected 0 migrated entries, got {entries_left}"
                             finally:
                                 conn.close()
