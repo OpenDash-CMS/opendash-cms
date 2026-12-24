@@ -44518,3 +44518,33 @@ msgstr "Kiểm tra thất bại từ {{time}}"
 #: admin:updates.feed_health.4
 msgid "Last successful check {{time}}"
 msgstr "Lần kiểm tra thành công gần nhất vào {{time}}"
+
+msgid "The WordPress WXR XML file is invalid or malformed."
+msgstr "Tệp XML WordPress WXR không hợp lệ hoặc bị hỏng."
+
+msgid "The XML file contains forbidden DTD or ENTITY declarations."
+msgstr "Tệp XML chứa khai báo DTD hoặc ENTITY không được phép."
+
+msgid "The WXR export exceeds the maximum allowed item or size limit."
+msgstr "Tệp WXR vượt quá giới hạn mục hoặc dung lượng cho phép."
+
+msgid "The WXR export is missing a source site URL; please provide a source scope identifier."
+msgstr "Tệp WXR thiếu URL nguồn; vui lòng nhập mã định danh nguồn."
+
+msgid "The selected target locale is disabled or unavailable."
+msgstr "Ngôn ngữ đích chưa được bật hoặc không hợp lệ."
+
+msgid "Too many staged import files are pending; discard one before uploading another."
+msgstr "Có quá nhiều tệp import đang chờ xử lý; hãy xóa bớt trước khi tải thêm."
+
+msgid "Another data import job is currently running."
+msgstr "Đang có một tiến trình import khác hoạt động."
+
+msgid "The import job state does not allow this action."
+msgstr "Trạng thái tiến trình import không cho phép thực hiện thao tác này."
+
+msgid "The staged XML file is missing or corrupted; please upload it again."
+msgstr "Tệp XML tạm đã bị xóa hoặc không còn nguyên vẹn; vui lòng tải lại."
+
+msgid "Cannot roll back an active import job or missing confirmation."
+msgstr "Không thể hoàn tác tiến trình import đang chạy hoặc thiếu xác nhận."

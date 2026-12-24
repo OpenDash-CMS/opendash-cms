@@ -205,6 +205,11 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         .await
         .map_err(|e| format!("{}: {}", e.0, e.1))?;
     media_store.cleanup_staging().await;
+    let (_interrupted_imports, retained_import_files) =
+        storage::data_import::recover_interrupted_imports(&db)
+            .await
+            .map_err(|e| format!("{}: {}", e.0, e.1))?;
+    crate::data_import::sweep_stale_staged_import_files(&paths, &retained_import_files).await;
     crate::updates::cleanup_stale_rollback_temp_dirs(&paths);
 
     let allow_loopback = env::var("OPENDASH_PLUGIN_ALLOW_LOOPBACK")
@@ -320,6 +325,11 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         eprintln!("Official Updates V2 recovery pending: {}", e.1);
     }
     crate::updates::spawn_updates_scheduler(state.clone(), shutdown_rx.clone());
+    crate::data_import::spawn_data_import_worker(
+        state.clone(),
+        state.data_import_wakeup.clone(),
+        shutdown_rx.clone(),
+    );
 
     let app = build_router_with_telemetry(
         state,

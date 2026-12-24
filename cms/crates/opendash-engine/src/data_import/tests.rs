@@ -227,30 +227,10 @@ async fn locale_delete_blocked_409_by_active_import_job() {
         "https://wp.example.com/a.png",
     );
     let parsed = parse_wxr_bytes(&xml).unwrap();
+    let sec_code =
+        crate::storage::data_import::source_map::test_support::setup_secondary_locale(&state.db)
+            .await;
     let mut conn = state.db.acquire().await.unwrap();
-    sqlx::query("UPDATE site_locales_state SET multilingual_enabled = 1 WHERE id = 1")
-        .execute(&mut *conn)
-        .await
-        .unwrap();
-    let loc = sqlx::query_scalar::<_, String>(
-        "SELECT code FROM site_locales WHERE is_default = 0 AND enabled = 1 LIMIT 1",
-    )
-    .fetch_optional(&mut *conn)
-    .await
-    .unwrap();
-    let sec_code = match loc {
-        Some(c) => c,
-        None => {
-            sqlx::query(
-                "INSERT INTO site_locales (code, bcp47_tag, label, direction, is_default, enabled, position)
-                 VALUES ('en', 'en-US', 'English', 'ltr', 0, 1, 2)",
-            )
-            .execute(&mut *conn)
-            .await
-            .unwrap();
-            "en".to_owned()
-        }
-    };
 
     let report = analyze_wxr_preflight(&mut conn, &parsed, &sec_code, None)
         .await
@@ -411,11 +391,9 @@ async fn sideload_ssrf_and_content_type_sniffing_enforced() {
         )
         .await;
     assert!(ssrf_redir.is_none());
-    let stored_mime: String = sqlx::query_scalar("SELECT mime_type FROM media_assets WHERE id = ?")
-        .bind(&ok_mid)
-        .fetch_one(&state.db)
-        .await
-        .unwrap();
+    let stored_mime =
+        crate::storage::data_import::source_map::test_support::get_media_mime(&state.db, &ok_mid)
+            .await;
     assert_eq!(stored_mime, "image/webp");
     let _ = std::fs::remove_dir_all(&root);
 }
@@ -434,17 +412,11 @@ async fn full_wxr_execution_collision_matrix_redirects_and_clean_rollback() {
         .unwrap();
     drop(conn);
 
-    // Pre-insert an admin user so actor verification succeeds.
-    sqlx::query(
-        "INSERT INTO users (username, password_hash, role) VALUES ('admin_test', 'x', 'admin')",
+    let admin_id = crate::storage::data_import::source_map::test_support::seed_admin_user(
+        &state.db,
+        "admin_test",
     )
-    .execute(&state.db)
-    .await
-    .unwrap();
-    let admin_id: i64 = sqlx::query_scalar("SELECT id FROM users WHERE username = 'admin_test'")
-        .fetch_one(&state.db)
-        .await
-        .unwrap();
+    .await;
 
     let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
     let worker =
@@ -507,12 +479,10 @@ async fn full_wxr_execution_collision_matrix_redirects_and_clean_rollback() {
     assert!(final_job.can_rollback);
 
     // Verify page flattened and excerpt warning emitted.
-    let page_row: (Option<i64>, String, String) = sqlx::query_as(
-        "SELECT parent_id, values_json, publication_status FROM content_entries WHERE slug = 'about-us'",
+    let page_row = crate::storage::data_import::source_map::test_support::get_entry_summary(
+        &state.db, "about-us",
     )
-    .fetch_one(&state.db)
-    .await
-    .unwrap();
+    .await;
     assert_eq!(page_row.0, None);
     assert_eq!(page_row.2, "published");
     assert!(
@@ -523,12 +493,12 @@ async fn full_wxr_execution_collision_matrix_redirects_and_clean_rollback() {
     );
 
     // Verify 301 redirect created cleanly.
-    let redir_tgt: Option<String> = sqlx::query_scalar(
-        "SELECT target_url FROM manual_redirects WHERE source_path = '/company/about-us'",
-    )
-    .fetch_optional(&state.db)
-    .await
-    .unwrap();
+    let redir_tgt =
+        crate::storage::data_import::source_map::test_support::get_manual_redirect_target(
+            &state.db,
+            "/company/about-us",
+        )
+        .await;
     assert_eq!(redir_tgt.as_deref(), Some("/about-us"));
 
     // Rollback cleans entries, redirects, terms, and tombstones cleanly.
@@ -548,12 +518,11 @@ async fn full_wxr_execution_collision_matrix_redirects_and_clean_rollback() {
     assert_eq!(rb.entries_deleted, 2);
     assert_eq!(rb.terms_deleted, 3);
 
-    let tombstones: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM permalink_route_redirects WHERE origin = 'canonical'",
-    )
-    .fetch_one(&state.db)
-    .await
-    .unwrap();
+    let tombstones =
+        crate::storage::data_import::source_map::test_support::count_canonical_tombstones(
+            &state.db,
+        )
+        .await;
     assert_eq!(tombstones, 0);
 
     // Startup crash recovery marks queued jobs interrupted cleanly.

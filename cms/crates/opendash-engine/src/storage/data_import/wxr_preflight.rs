@@ -5,15 +5,55 @@ use opendash_core::import::{
     WxrPreflightCounts, WxrPreflightReport, WxrPreflightSampleItem, has_meaningful_seo,
     normalize_entry_title, normalize_kebab_slug,
 };
-use sqlx::SqliteConnection;
+use sqlx::{SqliteConnection, SqlitePool};
 
 use crate::error::{ApiError, ApiResult};
 use crate::storage::settings::list_enabled_locales_in_conn;
 
 use super::source_map::{entry_external_id, load_scope_source_map_in_conn};
 use super::{
-    ERR_LOCALE_UNAVAILABLE, ERR_SOURCE_SCOPE_REQUIRED, compact_bounded_scope, push_warning_capped,
+    ERR_LOCALE_UNAVAILABLE, ERR_SOURCE_SCOPE_REQUIRED, ERR_STAGED_QUOTA_EXCEEDED,
+    MAX_STAGED_IMPORT_JOBS, STALE_STAGED_HOURS, compact_bounded_scope, push_warning_capped,
 };
+
+pub async fn check_wxr_preflight_eligibility(
+    db: &SqlitePool,
+    target_locale: &str,
+) -> ApiResult<Vec<String>> {
+    let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
+    let enabled_locales = list_enabled_locales_in_conn(&mut tx).await?;
+    if !enabled_locales.iter().any(|l| l.code == target_locale) {
+        return Err(ApiError::unprocessable(ERR_LOCALE_UNAVAILABLE));
+    }
+    let stale_window = format!("-{STALE_STAGED_HOURS} hours");
+    let stale_paths: Vec<String> = sqlx::query_scalar(
+        "SELECT staged_rel_path
+           FROM data_import_jobs
+          WHERE state = 'staged'
+            AND created_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?)
+            AND staged_rel_path IS NOT NULL",
+    )
+    .bind(&stale_window)
+    .fetch_all(&mut *tx)
+    .await?;
+    sqlx::query(
+        "DELETE FROM data_import_jobs
+          WHERE state = 'staged'
+            AND created_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?)",
+    )
+    .bind(&stale_window)
+    .execute(&mut *tx)
+    .await?;
+    let staged_count: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM data_import_jobs WHERE state = 'staged'")
+            .fetch_one(&mut *tx)
+            .await?;
+    if staged_count >= MAX_STAGED_IMPORT_JOBS {
+        return Err(ApiError::too_many_requests(ERR_STAGED_QUOTA_EXCEEDED));
+    }
+    tx.commit().await?;
+    Ok(stale_paths)
+}
 
 pub fn resolve_wxr_source_scope(
     parsed: &WxrParsedExport,

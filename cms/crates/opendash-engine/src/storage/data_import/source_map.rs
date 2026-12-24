@@ -232,3 +232,83 @@ pub async fn count_created_entities_for_jobs_in_conn(
     }
     Ok(out)
 }
+
+#[cfg(test)]
+pub(crate) mod test_support {
+    use sqlx::SqlitePool;
+
+    pub(crate) async fn setup_secondary_locale(db: &SqlitePool) -> String {
+        let mut conn = db.acquire().await.unwrap();
+        sqlx::query("UPDATE site_locales_state SET multilingual_enabled = 1 WHERE id = 1")
+            .execute(&mut *conn)
+            .await
+            .unwrap();
+        let existing = sqlx::query_scalar::<_, String>(
+            "SELECT code FROM site_locales WHERE is_default = 0 AND enabled = 1 LIMIT 1",
+        )
+        .fetch_optional(&mut *conn)
+        .await
+        .unwrap();
+        if let Some(code) = existing {
+            return code;
+        }
+        sqlx::query(
+            "INSERT INTO site_locales (code, bcp47_tag, label, direction, is_default, enabled, position)
+             VALUES ('en', 'en-US', 'English', 'ltr', 0, 1, 2)",
+        )
+        .execute(&mut *conn)
+        .await
+        .unwrap();
+        "en".to_owned()
+    }
+
+    pub(crate) async fn get_media_mime(db: &SqlitePool, id: &str) -> String {
+        sqlx::query_scalar("SELECT mime_type FROM media_assets WHERE id = ?")
+            .bind(id)
+            .fetch_one(db)
+            .await
+            .unwrap()
+    }
+
+    pub(crate) async fn seed_admin_user(db: &SqlitePool, username: &str) -> i64 {
+        sqlx::query("INSERT INTO users (username, password_hash, role) VALUES (?, 'x', 'admin')")
+            .bind(username)
+            .execute(db)
+            .await
+            .unwrap()
+            .last_insert_rowid()
+    }
+
+    pub(crate) async fn get_entry_summary(
+        db: &SqlitePool,
+        slug: &str,
+    ) -> (Option<i64>, String, String) {
+        sqlx::query_as(
+            "SELECT parent_id, values_json, publication_status FROM content_entries WHERE slug = ?",
+        )
+        .bind(slug)
+        .fetch_one(db)
+        .await
+        .unwrap()
+    }
+
+    pub(crate) async fn get_manual_redirect_target(
+        db: &SqlitePool,
+        source_path: &str,
+    ) -> Option<String> {
+        sqlx::query_scalar("SELECT target_url FROM manual_redirects WHERE source_path = ?")
+            .bind(source_path)
+            .fetch_optional(db)
+            .await
+            .unwrap()
+    }
+
+    pub(crate) async fn count_canonical_tombstones(db: &SqlitePool) -> i64 {
+        sqlx::query_scalar(
+            "SELECT COUNT(*) FROM permalink_route_redirects WHERE origin = 'canonical'",
+        )
+        .fetch_one(db)
+        .await
+        .unwrap()
+    }
+}

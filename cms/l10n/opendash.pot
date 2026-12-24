@@ -44477,3 +44477,33 @@ msgstr ""
 #: admin:updates.feed_health.4
 msgid "Last successful check {{time}}"
 msgstr ""
+
+msgid "The WordPress WXR XML file is invalid or malformed."
+msgstr ""
+
+msgid "The XML file contains forbidden DTD or ENTITY declarations."
+msgstr ""
+
+msgid "The WXR export exceeds the maximum allowed item or size limit."
+msgstr ""
+
+msgid "The WXR export is missing a source site URL; please provide a source scope identifier."
+msgstr ""
+
+msgid "The selected target locale is disabled or unavailable."
+msgstr ""
+
+msgid "Too many staged import files are pending; discard one before uploading another."
+msgstr ""
+
+msgid "Another data import job is currently running."
+msgstr ""
+
+msgid "The import job state does not allow this action."
+msgstr ""
+
+msgid "The staged XML file is missing or corrupted; please upload it again."
+msgstr ""
+
+msgid "Cannot roll back an active import job or missing confirmation."
+msgstr ""

@@ -2,7 +2,7 @@
 
 ## Overview
 
-Owns **100% of SQLite queries (`sqlx::query*`, `sqlx::raw_sql`)** in OpenDash across domain storage modules wired through [`mod.rs`](mod.rs) (plus tests and `settings_timezones_2026f.txt`). Configures SQLite WAL mode, `foreign_keys = ON`, and `5s` `busy_timeout`, runs `preflight_builtin_key_collisions`, applies V1 migrations (`0001_v1_baseline.sql` and `0002_commerce_wave3_wishlist_flash_sales.sql`) from `cms/migrations/`, and seeds embedded core blocks in `[mod.rs:init_db]`.
+Owns **100% of SQLite queries (`sqlx::query*`, `sqlx::raw_sql`)** in OpenDash across domain storage modules wired through [`mod.rs`](mod.rs) (plus tests and `settings_timezones_2026f.txt`). Configures SQLite WAL mode, `foreign_keys = ON`, and `5s` `busy_timeout`, runs `preflight_builtin_key_collisions`, applies V1 migrations (`0001_v1_baseline.sql`–`0003_data_import_pipeline.sql`) from `cms/migrations/`, and seeds embedded core blocks in `[mod.rs:init_db]`.
 
 See [Core Foundation](../../../../../docs/contracts/CORE_FOUNDATION.md) and [M8 Writer Inventory](../../../../../docs/contracts/M8_WRITER_INVENTORY.md) for persistence and admission rules.
 
@@ -45,6 +45,8 @@ See [Core Foundation](../../../../../docs/contracts/CORE_FOUNDATION.md) and [M8 
   - `[operations.rs:create_job]`, `[operations.rs:find_active_job_by_kind]`, `[operations.rs:transition_job_cas]`, `[operations.rs:mark_interrupted_on_startup]`, `[operations.rs:bump_maintenance_generation]`, `[operations.rs:prune_old_receipts]`.
   - `[backup.rs:vacuum_into_snapshot]`, `[backup.rs:collect_backup_inventory]`.
   - `[restore.rs:build_expected_schema_objects]`, `[restore.rs:validate_restored_db_read_only]`, `[restore.rs:validate_and_rebase_copy]`, `[restore.rs:verify_restored_db_references]`.
+- **Data Import Pipeline** ([`data_import/`](data_import/mod.rs)):
+  - `[data_import/jobs.rs:insert_staged_job]`, `[data_import/jobs.rs:list_import_jobs]`, `[data_import/jobs.rs:get_import_job_detail]`, `[data_import/jobs.rs:start_import_job_cas]`, `[data_import/jobs.rs:claim_next_queued_import_job]`, `[data_import/jobs.rs:request_cancel_import_job]`, `[data_import/jobs.rs:recover_interrupted_imports]`, `[data_import/wxr_preflight.rs:analyze_wxr_preflight]`, `[data_import/wxr_terms.rs:upsert_wxr_terms_chunk_in_tx]`, `[data_import/wxr_write.rs:upsert_wxr_entry_chunk_in_tx]`, `[data_import/rollback.rs:rollback_import_job]`.
 
 ## Invariants
 
@@ -56,7 +58,7 @@ See [Core Foundation](../../../../../docs/contracts/CORE_FOUNDATION.md) and [M8 
 
 ## Side Effects
 
-- Creates/opens the site SQLite database in WAL mode, executes `0001_v1_baseline.sql` and `0002_commerce_wave3_wishlist_flash_sales.sql`, and reads/writes all CMS tables (`[mod.rs:init_db]`).
+- Creates/opens the site SQLite database in WAL mode, executes `0001_v1_baseline.sql`–`0003_data_import_pipeline.sql`, and reads/writes all CMS tables (`[mod.rs:init_db]`).
 - Manages direct package folders under `themes/<slug>/` and `plugins/<slug>/` (`installed_packages` + `runtime/staging/`) with `[package_installations]`, `[builtin_sync.rs:ensure_builtin_themes]`, and Format-2 guards in `[storage_layout.rs]`.
 - Creates consistent SQLite snapshot files via `VACUUM INTO` during backup jobs (`[backup.rs:vacuum_into_snapshot]`).
 

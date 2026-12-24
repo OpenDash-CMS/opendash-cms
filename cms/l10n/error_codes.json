@@ -23397,6 +23397,56 @@
       "commerce.wishlist_merge_too_many",
       "wishlist_merge_too_many: Tối đa 100 sản phẩm mỗi lần đồng bộ danh sách yêu thích.",
       "wishlist_merge_too_many: Maximum 100 items per wishlist sync request."
+    ],
+    [
+      "import.wxr_invalid_xml",
+      "Tệp XML WordPress WXR không hợp lệ hoặc bị hỏng.",
+      "The WordPress WXR XML file is invalid or malformed."
+    ],
+    [
+      "import.wxr_entity_forbidden",
+      "Tệp XML chứa khai báo DTD hoặc ENTITY không được phép.",
+      "The XML file contains forbidden DTD or ENTITY declarations."
+    ],
+    [
+      "import.wxr_quota_exceeded",
+      "Tệp WXR vượt quá giới hạn mục hoặc dung lượng cho phép.",
+      "The WXR export exceeds the maximum allowed item or size limit."
+    ],
+    [
+      "import.source_scope_required",
+      "Tệp WXR thiếu URL nguồn; vui lòng nhập mã định danh nguồn.",
+      "The WXR export is missing a source site URL; please provide a source scope identifier."
+    ],
+    [
+      "import.locale_unavailable",
+      "Ngôn ngữ đích chưa được bật hoặc không hợp lệ.",
+      "The selected target locale is disabled or unavailable."
+    ],
+    [
+      "import.staged_quota_exceeded",
+      "Có quá nhiều tệp import đang chờ xử lý; hãy xóa bớt trước khi tải thêm.",
+      "Too many staged import files are pending; discard one before uploading another."
+    ],
+    [
+      "import.job_already_running",
+      "Đang có một tiến trình import khác hoạt động.",
+      "Another data import job is currently running."
+    ],
+    [
+      "import.job_invalid_state",
+      "Trạng thái tiến trình import không cho phép thực hiện thao tác này.",
+      "The import job state does not allow this action."
+    ],
+    [
+      "import.staged_file_missing",
+      "Tệp XML tạm đã bị xóa hoặc không còn nguyên vẹn; vui lòng tải lại.",
+      "The staged XML file is missing or corrupted; please upload it again."
+    ],
+    [
+      "import.rollback_conflict",
+      "Không thể hoàn tác tiến trình import đang chạy hoặc thiếu xác nhận.",
+      "Cannot roll back an active import job or missing confirmation."
     ]
   ],
   "templates": [
