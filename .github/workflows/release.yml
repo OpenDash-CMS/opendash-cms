@@ -82,6 +82,13 @@ jobs:
         run: |
           python3 cms/scripts/release_licenses.py source --tag "${{ needs.validate-tag.outputs.tag }}" --out "$RUNNER_TEMP/src" > "$RUNNER_TEMP/digest"
           echo "digest=$(cat "$RUNNER_TEMP/digest")" >> "$GITHUB_OUTPUT"
+      - name: Check public docs and license evidence outside the checkout
+        run: |
+          audit_dir="$(mktemp -d)"
+          tar -xzf "$RUNNER_TEMP"/src/*.tar.gz -C "$audit_dir"
+          cd "$audit_dir"
+          python3 cms/scripts/audit_licenses.py
+          python3 cms/scripts/check_public_docs.py --check
       - uses: actions/upload-artifact@v4
         with:
           name: opendash-source
