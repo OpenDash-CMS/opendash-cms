@@ -10,6 +10,42 @@ from release_gate import next_step, TARGETS, HELPERS, validate
 
 
 class Release(unittest.TestCase):
+    def test_archive_public_inputs(self):
+        import tarfile
+        from release_licenses import PUBLIC_INPUTS, ROOT, source
+
+        # Run the real archive filter over a small synthetic Git tree.
+        media = {name for name in json.loads(
+            (ROOT/"docs/operations/licensing/assets.json").read_text()
+        ) if name.startswith("docs/verification/performance-media/")}
+        expected = media | {
+            "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SECURITY.md", "docs/ROADMAP.md",
+            ".github/PULL_REQUEST_TEMPLATE.md", ".github/ISSUE_TEMPLATE/bug.yml",
+            ".github/ISSUE_TEMPLATE/feature.yml",
+        }
+        self.assertEqual(PUBLIC_INPUTS, expected)
+        excluded = {"docs/verification/performance-media/private.png", ".github/private.md"}
+        tree = "".join(f"100644 blob dummy\t{name}\0" for name in sorted(expected | excluded))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in expected | excluded:
+                (root/name).parent.mkdir(parents=True, exist_ok=True)
+                (root/name).write_bytes(b"fixture")
+            with (patch("release_licenses.ROOT", root),
+                  patch("release_licenses.git", side_effect=["", "1", "a"*40, tree]),
+                  patch("release_licenses.revision", return_value="b"*40),
+                  patch("release_licenses.check_assets"),
+                  patch("release_licenses.collect", return_value=[]),
+                  patch("release_licenses.supplement", return_value=[])):
+                evidence = root/"docs/verification/open-source-foundation-v1"
+                evidence.mkdir(parents=True)
+                for name in ("archive-inventory.json", "rust.tsv", "npm.tsv"):
+                    (evidence/name).write_bytes(b"fixture")
+                archive = source("v0.7.1", root/"out", root/"cache")
+            with tarfile.open(archive) as tar:
+                self.assertTrue(expected.issubset(tar.getnames()))
+                self.assertTrue(excluded.isdisjoint(tar.getnames()))
+
     def test_notice_formatting(self):
         from release_licenses import format_notices
         raw = b"Title  \r\n\t  indented  text\t\n  \nCopyright \xc2\xa9 2026\r\n\r\n"

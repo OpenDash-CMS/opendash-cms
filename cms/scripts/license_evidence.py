@@ -58,7 +58,6 @@ def extra_notices(cache):
                     if f.isfile() and re.match(r"^(license|copying|notice)([.-]|$)", Path(f.name).name, re.I):
                         yield name+"/"+f.name, tar.extractfile(f).read()
     for archive, member, limit in [
-        ("bech32-0.9.1", "src/lib.rs", 19),
         ("r-efi-6.0.0", "AUTHORS", None),
         ("io_tee-0.1.1", "README.md", None),
     ]:
@@ -115,6 +114,6 @@ def validate_decisions(rights, root=ROOT):
                  other == "npm:node_modules/lightningcss@"+key.rsplit("@", 1)[1]))
         else:
             ok = ref.startswith("vendor/"+archives[key]["archive"]+"#") and key in {
-                "cargo:r-efi@6.0.0", "cargo:io_tee@0.1.1", "cargo:bech32@0.9.1", "cargo:libwebp-sys@0.9.6"}
+                "cargo:r-efi@6.0.0", "cargo:io_tee@0.1.1", "cargo:libwebp-sys@0.9.6"}
         if not ok:
             raise ValueError("mismatched evidence: "+key)
