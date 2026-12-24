@@ -38,7 +38,7 @@ class Audit(unittest.TestCase):
         cases = [("cargo:ring@0.17.14", "selected", "ISC"),
                  ("cargo:self_cell@1.3.0", "selected", "GPL-2.0-only"),
                  ("cargo:age@0.13.0", "evidence", "archive-inventory.json#cargo:age@0.13.0"),
-                 ("cargo:bech32@0.9.1", "preferred_source", "missing")]
+                 ("cargo:bech32@0.12.0", "preferred_source", "missing")]
         for key, field, changed in cases:
             row = rights["records"][key]
             original = row[field]
