@@ -2,7 +2,7 @@
 
 ## Overview
 
-Single HTTP transport and typed endpoint layer for the OpenDash React Admin (`cms/admin/`). All requests to `/auth/*`, `/api/health`, `/api/i18n/admin`, `/api/themes/*`, and `/api/admin/*` flow through [`client.ts`](client.ts) across 44 TypeScript files (`index.ts` barrel plus 43 modules). See [Core Foundation](../../../../docs/contracts/CORE_FOUNDATION.md) and [CMS Architecture](../../../../docs/architecture/CMS_ARCHITECTURE.md).
+Single HTTP transport and typed endpoint layer for the OpenDash React Admin (`cms/admin/`). All requests to `/auth/*`, `/api/health`, `/api/i18n/admin`, `/api/themes/*`, and `/api/admin/*` flow through [`client.ts`](client.ts) across 45 TypeScript files (`index.ts` barrel plus 44 modules). See [Core Foundation](../../../../docs/contracts/CORE_FOUNDATION.md) and [CMS Architecture](../../../../docs/architecture/CMS_ARCHITECTURE.md).
 
 ## Interface
 
@@ -24,7 +24,7 @@ Single HTTP transport and typed endpoint layer for the OpenDash React Admin (`cm
   - `[builder.ts:getTemplateOverrides]`, `[builder.ts:putTemplateOverride]`, `[builder.ts:resetTemplateOverride]`, `[builder.ts:getEntryBuilder]`, `[builder.ts:previewEntryBuilder]`, `[builder.ts:saveEntryBuilder]`, `[builder.ts:getBlockSchemas]`, `[builder.ts:getPrivatePreviewMedia]`.
   - `[themes.ts:getThemes]`, `[themes.ts:installTheme]`, `[themes.ts:activateThemeRevision]`, `[themes.ts:getActiveThemeLayouts]`, `[themes.ts:getThemeOptions]`, `[themes.ts:saveThemeOptions]`, `[themes.ts:isV1ThemeInstall]`.
   - `[menus.ts:listMenus]`, `[menus.ts:createMenu]`, `[menus.ts:getMenu]`, `[menus.ts:updateMenu]`, `[menus.ts:deleteMenu]`, `[menus.ts:getMenuSlots]`, `[menus.ts:putMenuSlots]`.
-- **Settings, Locales, SEO, Plugins, Contact & Operations (`settings.ts`, `locales.ts`, `seo.ts`, `plugins.ts`, `contact.ts`, `smtp.ts`, `operations.ts`):**
+- **Settings, Locales, SEO, Plugins, Contact & Operations (`settings.ts`, `locales.ts`, `seo.ts`, `plugins.ts`, `contact.ts`, `smtp.ts`, `operations.ts`, `dataImport.ts`):**
   - `[settings.ts:getGeneralSettings]`, `[settings.ts:saveGeneralSettings]`, `[settings.ts:getTimezoneCatalog]`, `[settings.ts:getPublicSiteSettings]`, `[settings.ts:savePublicSiteSettings]`, `[settings.ts:getPermalinkSettings]`, `[settings.ts:savePermalinkSettings]`, `[settings.ts:getReadingSettings]`, `[settings.ts:saveReadingSettings]`, `[settings.ts:getGlobalSiteOptions]`, `[settings.ts:saveGlobalSiteOptions]`.
   - `[locales.ts:listLocales]`, `[locales.ts:deriveAdminLocaleState]`, `[locales.ts:createLocale]`, `[locales.ts:updateLocale]`, `[locales.ts:setDefaultLocale]`, `[locales.ts:setMultilingualEnabled]`, `[locales.ts:deleteLocale]`, `[locales.ts:listOrphanedLocales]`, `[locales.ts:purgeOrphanedLocale]`.
   - `[seo.ts:getEntryRoute]`, `[seo.ts:getEntrySeo]`, `[seo.ts:getHomeSeo]`, `[seo.ts:putHomeSeo]`.
@@ -32,6 +32,7 @@ Single HTTP transport and typed endpoint layer for the OpenDash React Admin (`cm
   - `[contact.ts:listContactForms]`, `[contact.ts:createContactForm]`, `[contact.ts:updateContactForm]`, `[contact.ts:deleteContactForm]`, `[contact.ts:listContactSubmissions]`, `[contact.ts:getContactSubmission]`, `[contact.ts:deleteContactSubmission]`.
   - `[smtp.ts:getSmtpSettings]`, `[smtp.ts:updateSmtpSettings]`, `[smtp.ts:testSmtpSettings]`, `[smtp.ts:notifyContactSubmission]`.
   - `[operations.ts:getOperationsDiagnostics]`, `[operations.ts:planReconcile]`, `[operations.ts:applyReconcile]`, `[operations.ts:purgeQuarantine]`, `[operations.ts:listBackups]`, `[operations.ts:createBackup]`, `[operations.ts:getOperationJob]`, `[operations.ts:cancelOperationJob]`, `[operations.ts:deleteBackupArtifact]`, `[operations.ts:getBackupDownloadUrl]`, `[operations.ts:uploadRestoreArchive]`, `[operations.ts:createRestoreJob]`, `[operations.ts:getRecoveryStatus]`, `[operations.ts:activateRecovery]`.
+  - `[dataImport.ts:listDataImports]`, `[dataImport.ts:getDataImportJob]`, `[dataImport.ts:preflightWxrImport]`, `[dataImport.ts:startDataImportJob]`, `[dataImport.ts:cancelDataImportJob]`, `[dataImport.ts:rollbackDataImportJob]`.
   - `[redirects.ts:listManualRedirects]`, `[redirects.ts:getManualRedirect]`, `[redirects.ts:createManualRedirect]`, `[redirects.ts:updateManualRedirect]`, `[redirects.ts:deleteManualRedirect]`, `[redirects.ts:importRedirectsCsv]`, `[redirects.ts:exportRedirectsCsvBlob]`, `[redirects.ts:listNotFoundLogs]`, `[redirects.ts:deleteNotFoundLog]`, `[redirects.ts:bulkDeleteNotFoundLogs]`, `[redirects.ts:clearNotFoundLogs]`.
 
 ## Invariants

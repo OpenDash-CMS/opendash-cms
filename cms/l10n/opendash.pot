@@ -44507,3 +44507,228 @@ msgstr ""
 
 msgid "Cannot roll back an active import job or missing confirmation."
 msgstr ""
+
+msgid "Could not load data imports."
+msgstr ""
+
+msgid "Could not load the import job details."
+msgstr ""
+
+msgid "Could not analyze the WXR export file."
+msgstr ""
+
+msgid "The WXR file exceeds the 64 MiB upload limit."
+msgstr ""
+
+msgid "Could not start the data import job."
+msgstr ""
+
+msgid "Could not cancel the data import job."
+msgstr ""
+
+msgid "Could not roll back the data import job."
+msgstr ""
+
+msgid "Could not complete data import request."
+msgstr ""
+
+msgid "Data import"
+msgstr ""
+
+msgid "Importing categories and tags"
+msgstr ""
+
+msgid "Importing posts, pages, and media"
+msgstr ""
+
+msgid "Creating 301 redirects"
+msgstr ""
+
+msgid "Finalizing search and route caches"
+msgstr ""
+
+msgid "Completed"
+msgstr ""
+
+msgid "WordPress import finished successfully."
+msgstr ""
+
+msgid "Data import failed."
+msgstr ""
+
+msgid "Import job cancelled."
+msgstr ""
+
+msgid "Lost connection while checking import status."
+msgstr ""
+
+msgid "WXR export analyzed. Review counts and options below before starting import."
+msgstr ""
+
+msgid "Staged import discarded."
+msgstr ""
+
+msgid "Could not discard the staged import."
+msgstr ""
+
+msgid "Cancellation requested for active import job."
+msgstr ""
+
+msgid "Could not cancel the active import job."
+msgstr ""
+
+msgid "Import rolled back cleanly. Created entries, terms, and redirects were removed."
+msgstr ""
+
+msgid "Migrate content safely from WordPress WXR (1.0–1.2) exports with preflight preview, media sideloading, 301 redirects, and transactional rollback."
+msgstr ""
+
+msgid "Target site locale"
+msgstr ""
+
+msgid "Source scope identifier (optional fallback)"
+msgstr ""
+
+msgid "https://example.com or legacy-blog"
+msgstr ""
+
+msgid "WordPress WXR XML file (max 64 MiB)"
+msgstr ""
+
+msgid "Upload WordPress WXR (.xml)"
+msgstr ""
+
+msgid "Active import"
+msgstr ""
+
+msgid "Cancel import"
+msgstr ""
+
+msgid "Terms: {{done}}/{{total}} · Entries: {{edone}}/{{etotal}} · Media downloaded: {{media}} · Redirects: {{redir}}"
+msgstr ""
+
+msgid "Confirm import rollback"
+msgstr ""
+
+msgid "This removes entries, taxonomy terms, and 301 redirects newly created by \"{{file}}\". Media files retained safely in uploads can still be managed from Media reconciliation."
+msgstr ""
+
+msgid "Scope to remove: {{entries}} entries · {{terms}} terms · {{redirects}} redirects"
+msgstr ""
+
+msgid "Keep imported data"
+msgstr ""
+
+msgid "Attachment"
+msgstr ""
+
+msgid "Update mapped"
+msgstr ""
+
+msgid "Skip duplicate"
+msgstr ""
+
+msgid "Attachments"
+msgstr ""
+
+msgid "SEO entries"
+msgstr ""
+
+msgid "Previously mapped"
+msgstr ""
+
+msgid "Preflight analysis"
+msgstr ""
+
+msgid "Ignored custom post types (not imported in WordPress WXR Wave 1):"
+msgstr ""
+
+msgid "Detected {{active}} unmapped slug collisions and {{trashed}} trashed slug collisions."
+msgstr ""
+
+msgid "Import options"
+msgstr ""
+
+msgid "Existing item conflict policy"
+msgstr ""
+
+msgid "Upsert mapped entries and keep collision suffixes safe"
+msgstr ""
+
+msgid "Skip entries already mapped from this source"
+msgstr ""
+
+msgid "Sideload WordPress attachments from source site and rewrite internal media URLs"
+msgstr ""
+
+msgid "Also sideload external remote image URLs referenced inside HTML bodies (opt-in)"
+msgstr ""
+
+msgid "Generate 301 redirects when source WordPress URL path differs from OpenDash URL"
+msgstr ""
+
+msgid "Preserve original WordPress GMT publication timestamps"
+msgstr ""
+
+msgid "Strip unsupported WordPress block comments and bracket shortcodes"
+msgstr ""
+
+msgid "Import all entries as drafts for manual editorial review before publishing"
+msgstr ""
+
+msgid "Sample items preview"
+msgstr ""
+
+msgid "No posts or pages detected in this WXR file."
+msgstr ""
+
+msgid "Entry heading"
+msgstr ""
+
+msgid "Discard staged file"
+msgstr ""
+
+msgid "Start WordPress import"
+msgstr ""
+
+msgid "Staged"
+msgstr ""
+
+msgid "Rolled back"
+msgstr ""
+
+msgid "Unsupported custom post type skipped: {{detail}}"
+msgstr ""
+
+msgid "Existing unmapped slug collision handled: {{detail}}"
+msgstr ""
+
+msgid "Existing trashed slug collision handled: {{detail}}"
+msgstr ""
+
+msgid "Media download failed; skipped media attachment: {{detail}}"
+msgstr ""
+
+msgid "Import history"
+msgstr ""
+
+msgid "No data import runs recorded yet."
+msgstr ""
+
+msgid "Started"
+msgstr ""
+
+msgid "Rolled back {{entries}} entries, {{redirects}} redirects"
+msgstr ""
+
+msgid "{{created}} created · {{updated}} updated · {{media}} media · {{redirects}} redirects"
+msgstr ""
+
+msgid "Warnings ({{count}})"
+msgstr ""
+
+msgid "Import warnings & notices"
+msgstr ""
+
+msgid "No stored warnings for this run."
+msgstr ""

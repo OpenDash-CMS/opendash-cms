@@ -44548,3 +44548,228 @@ msgstr "Tệp XML tạm đã bị xóa hoặc không còn nguyên vẹn; vui lò
 
 msgid "Cannot roll back an active import job or missing confirmation."
 msgstr "Không thể hoàn tác tiến trình import đang chạy hoặc thiếu xác nhận."
+
+msgid "Could not load data imports."
+msgstr "Không thể tải danh sách tiến trình import dữ liệu."
+
+msgid "Could not load the import job details."
+msgstr "Không thể tải chi tiết tiến trình import."
+
+msgid "Could not analyze the WXR export file."
+msgstr "Không thể phân tích tệp xuất WXR."
+
+msgid "The WXR file exceeds the 64 MiB upload limit."
+msgstr "Tệp WXR vượt quá giới hạn tải lên 64 MiB."
+
+msgid "Could not start the data import job."
+msgstr "Không thể bắt đầu tiến trình import dữ liệu."
+
+msgid "Could not cancel the data import job."
+msgstr "Không thể hủy tiến trình import dữ liệu."
+
+msgid "Could not roll back the data import job."
+msgstr "Không thể hoàn tác tiến trình import dữ liệu."
+
+msgid "Could not complete data import request."
+msgstr "Không thể hoàn tất yêu cầu import dữ liệu."
+
+msgid "Data import"
+msgstr "Import dữ liệu"
+
+msgid "Importing categories and tags"
+msgstr "Đang import chuyên mục và thẻ"
+
+msgid "Importing posts, pages, and media"
+msgstr "Đang import bài viết, trang và media"
+
+msgid "Creating 301 redirects"
+msgstr "Đang tạo chuyển hướng 301"
+
+msgid "Finalizing search and route caches"
+msgstr "Đang cập nhật chỉ mục tìm kiếm và bộ nhớ đệm đường dẫn"
+
+msgid "Completed"
+msgstr "Hoàn tất"
+
+msgid "WordPress import finished successfully."
+msgstr "Đã import từ WordPress thành công."
+
+msgid "Data import failed."
+msgstr "Import dữ liệu thất bại."
+
+msgid "Import job cancelled."
+msgstr "Đã hủy tiến trình import."
+
+msgid "Lost connection while checking import status."
+msgstr "Mất kết nối khi kiểm tra trạng thái import."
+
+msgid "WXR export analyzed. Review counts and options below before starting import."
+msgstr "Đã phân tích xong tệp WXR. Hãy rà soát số lượng và tùy chọn bên dưới trước khi bắt đầu."
+
+msgid "Staged import discarded."
+msgstr "Đã loại bỏ bản phân tích tạm."
+
+msgid "Could not discard the staged import."
+msgstr "Không thể loại bỏ bản phân tích tạm."
+
+msgid "Cancellation requested for active import job."
+msgstr "Đã gửi yêu cầu hủy tiến trình import đang chạy."
+
+msgid "Could not cancel the active import job."
+msgstr "Không thể hủy tiến trình import đang chạy."
+
+msgid "Import rolled back cleanly. Created entries, terms, and redirects were removed."
+msgstr "Đã hoàn tác gọn gàng. Các nội dung, phân loại và chuyển hướng mới tạo đã được xóa."
+
+msgid "Migrate content safely from WordPress WXR (1.0–1.2) exports with preflight preview, media sideloading, 301 redirects, and transactional rollback."
+msgstr "Di chuyển nội dung an toàn từ tệp xuất WordPress WXR (1.0–1.2) với xem trước phân tích, tải media tự động, chuyển hướng 301 và hoàn tác giao dịch."
+
+msgid "Target site locale"
+msgstr "Ngôn ngữ trang đích"
+
+msgid "Source scope identifier (optional fallback)"
+msgstr "Mã định danh nguồn (tùy chọn dự phòng)"
+
+msgid "https://example.com or legacy-blog"
+msgstr "https://example.com hoặc blog-cu"
+
+msgid "WordPress WXR XML file (max 64 MiB)"
+msgstr "Tệp XML WordPress WXR (tối đa 64 MiB)"
+
+msgid "Upload WordPress WXR (.xml)"
+msgstr "Tải lên WordPress WXR (.xml)"
+
+msgid "Active import"
+msgstr "Tiến trình import đang chạy"
+
+msgid "Cancel import"
+msgstr "Hủy import"
+
+msgid "Terms: {{done}}/{{total}} · Entries: {{edone}}/{{etotal}} · Media downloaded: {{media}} · Redirects: {{redir}}"
+msgstr "Phân loại: {{done}}/{{total}} · Nội dung: {{edone}}/{{etotal}} · Media đã tải: {{media}} · Chuyển hướng: {{redir}}"
+
+msgid "Confirm import rollback"
+msgstr "Xác nhận hoàn tác import"
+
+msgid "This removes entries, taxonomy terms, and 301 redirects newly created by \"{{file}}\". Media files retained safely in uploads can still be managed from Media reconciliation."
+msgstr "Thao tác này sẽ xóa các nội dung, phân loại và chuyển hướng 301 mới do \"{{file}}\" tạo ra. Các tệp media được giữ an toàn trong uploads vẫn có thể quản lý qua Đối soát media."
+
+msgid "Scope to remove: {{entries}} entries · {{terms}} terms · {{redirects}} redirects"
+msgstr "Phạm vi xóa: {{entries}} nội dung · {{terms}} phân loại · {{redirects}} chuyển hướng"
+
+msgid "Keep imported data"
+msgstr "Giữ dữ liệu đã import"
+
+msgid "Attachment"
+msgstr "Tệp đính kèm"
+
+msgid "Update mapped"
+msgstr "Cập nhật mục đã ánh xạ"
+
+msgid "Skip duplicate"
+msgstr "Bỏ qua mục trùng"
+
+msgid "Attachments"
+msgstr "Tệp đính kèm"
+
+msgid "SEO entries"
+msgstr "Mục SEO"
+
+msgid "Previously mapped"
+msgstr "Đã ánh xạ trước đó"
+
+msgid "Preflight analysis"
+msgstr "Phân tích trước khi import"
+
+msgid "Ignored custom post types (not imported in WordPress WXR Wave 1):"
+msgstr "Các Custom Post Type bị bỏ qua (chưa import trong WordPress WXR Đợt 1):"
+
+msgid "Detected {{active}} unmapped slug collisions and {{trashed}} trashed slug collisions."
+msgstr "Phát hiện {{active}} trùng lặp slug chưa ánh xạ và {{trashed}} trùng lặp slug trong thùng rác."
+
+msgid "Import options"
+msgstr "Tùy chọn import"
+
+msgid "Existing item conflict policy"
+msgstr "Chính sách xử lý mục trùng lặp"
+
+msgid "Upsert mapped entries and keep collision suffixes safe"
+msgstr "Cập nhật mục đã ánh xạ và giữ hậu tố an toàn khi trùng slug"
+
+msgid "Skip entries already mapped from this source"
+msgstr "Bỏ qua các mục đã từng ánh xạ từ nguồn này"
+
+msgid "Sideload WordPress attachments from source site and rewrite internal media URLs"
+msgstr "Tải tệp đính kèm WordPress từ site nguồn và viết lại URL media nội bộ"
+
+msgid "Also sideload external remote image URLs referenced inside HTML bodies (opt-in)"
+msgstr "Tải thêm các URL ảnh ngoài được chèn trực tiếp trong nội dung HTML (tùy chọn)"
+
+msgid "Generate 301 redirects when source WordPress URL path differs from OpenDash URL"
+msgstr "Tạo chuyển hướng 301 khi đường dẫn WordPress gốc khác với đường dẫn OpenDash"
+
+msgid "Preserve original WordPress GMT publication timestamps"
+msgstr "Giữ nguyên thời điểm xuất bản GMT gốc từ WordPress"
+
+msgid "Strip unsupported WordPress block comments and bracket shortcodes"
+msgstr "Loại bỏ chú thích block WordPress và shortcode ngoặc vuông chưa hỗ trợ"
+
+msgid "Import all entries as drafts for manual editorial review before publishing"
+msgstr "Import toàn bộ nội dung ở trạng thái nháp để biên tập kiểm tra trước khi xuất bản"
+
+msgid "Sample items preview"
+msgstr "Xem trước mẫu nội dung"
+
+msgid "No posts or pages detected in this WXR file."
+msgstr "Không phát hiện bài viết hay trang nào trong tệp WXR này."
+
+msgid "Entry heading"
+msgstr "Tiêu đề mục"
+
+msgid "Discard staged file"
+msgstr "Bỏ tệp phân tích"
+
+msgid "Start WordPress import"
+msgstr "Bắt đầu import WordPress"
+
+msgid "Staged"
+msgstr "Đã phân tích"
+
+msgid "Rolled back"
+msgstr "Đã hoàn tác"
+
+msgid "Unsupported custom post type skipped: {{detail}}"
+msgstr "Đã bỏ qua Custom Post Type chưa hỗ trợ: {{detail}}"
+
+msgid "Existing unmapped slug collision handled: {{detail}}"
+msgstr "Đã xử lý trùng lặp slug chưa ánh xạ: {{detail}}"
+
+msgid "Existing trashed slug collision handled: {{detail}}"
+msgstr "Đã xử lý trùng lặp slug trong thùng rác: {{detail}}"
+
+msgid "Media download failed; skipped media attachment: {{detail}}"
+msgstr "Tải media thất bại; đã bỏ qua tệp đính kèm: {{detail}}"
+
+msgid "Import history"
+msgstr "Lịch sử import"
+
+msgid "No data import runs recorded yet."
+msgstr "Chưa có lượt import dữ liệu nào được ghi nhận."
+
+msgid "Started"
+msgstr "Thời gian"
+
+msgid "Rolled back {{entries}} entries, {{redirects}} redirects"
+msgstr "Đã hoàn tác {{entries}} nội dung, {{redirects}} chuyển hướng"
+
+msgid "{{created}} created · {{updated}} updated · {{media}} media · {{redirects}} redirects"
+msgstr "{{created}} mới · {{updated}} cập nhật · {{media}} media · {{redirects}} chuyển hướng"
+
+msgid "Warnings ({{count}})"
+msgstr "Cảnh báo ({{count}})"
+
+msgid "Import warnings & notices"
+msgstr "Cảnh báo & lưu ý khi import"
+
+msgid "No stored warnings for this run."
+msgstr "Không có cảnh báo nào được lưu cho lượt này."
