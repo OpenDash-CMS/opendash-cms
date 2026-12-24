@@ -1,14 +1,13 @@
 {
   "core": {
-    "latest_version": "0.7.0",
-    "released_at": "2026-12-23T05:22:59Z",
-    "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v0.7.0",
+    "latest_version": "0.7.1",
+    "released_at": "2026-12-24T07:09:21Z",
+    "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v0.7.1",
     "security_advisory": false,
     "changelog_highlights": [
-      "Full Page Cache for eligible guest pages, with automatic warmup and hit diagnostics.",
-      "Smarter image loading, responsive WebP variants and deferred videos, posters and embeds.",
-      "New Performance settings, System Overview and installed-only theme and plugin updates.",
-      "Smoother Admin sign-in, fewer unnecessary update requests and improved caching behind HTTPS tunnels."
+      "Check for updates using the signed V2 feed without a 30-day expiry. Older sites can still use V1.",
+      "Download the corresponding source, license texts and third-party notices for each release bundle.",
+      "Updated dependencies for SMTP, SQLite, encrypted backups, JSON and URL handling."
     ]
   },
   "packages": [
