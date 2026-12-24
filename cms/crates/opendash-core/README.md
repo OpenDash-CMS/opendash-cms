@@ -2,7 +2,7 @@
 
 ## Overview
 
-Pure-Rust domain crate (`Cargo.toml` dependencies: `serde`, `serde_json`, `url` only; zero SQL, HTTP, filesystem I/O, or Wasm runtime code). Defines canonical identifiers, ownership-aware registry catalogs, lifecycle hook/filter envelopes, unified field schemas (`field_schema.rs`), content-type schemas, responsive media variants & `srcset` rendering contracts (`media/`), the unified recursive Builder AST V1 (`BuilderDocument { schema_version: 1, blocks: Vec<BlockNode> }`) and its `<!-- od:... -->` comment-block codec, declarative block schemas, RichText HTML sanitization, SVG icons, thematic v1 manifests, plugin `manifest_schema: 4` manifests, typed admin extensions, contact forms, CMS UI language catalog, gettext localization (`l10n`), manual redirect/404 normalization & CSV codec (`redirects/`), and backup/restore manifest contracts across the 19 modules exported by [`src/lib.rs`](src/lib.rs).
+Pure-Rust domain crate (`Cargo.toml` dependencies: `serde`, `serde_json`, `url` only; zero SQL, HTTP, filesystem I/O, or Wasm runtime code). Defines canonical identifiers, ownership-aware registry catalogs, lifecycle hook/filter envelopes, unified field schemas (`field_schema.rs`), content-type schemas, responsive media variants & `srcset` rendering contracts (`media/`), the unified recursive Builder AST V1 (`BuilderDocument { schema_version: 1, blocks: Vec<BlockNode> }`) and its `<!-- od:... -->` comment-block codec, declarative block schemas, RichText HTML sanitization, SVG icons (`200` built-in + custom icon validator), thematic v1 manifests, plugin `manifest_schema: 4` manifests, typed admin extensions, contact forms, CMS UI language catalog, gettext localization (`l10n`), manual redirect/404 normalization & CSV codec (`redirects/`), and backup/restore manifest contracts across 38 submodules exported by [`src/lib.rs`](src/lib.rs).
 
 See [Core Foundation](../../../docs/contracts/CORE_FOUNDATION.md) and [CMS Architecture](../../../docs/architecture/CMS_ARCHITECTURE.md) for cross-crate boundaries.
 
@@ -17,7 +17,7 @@ See [Core Foundation](../../../docs/contracts/CORE_FOUNDATION.md) and [CMS Archi
 - **Ownership Registry** ([`src/registry.rs`](src/registry.rs)):
   - `[registry.rs:ResourceOwner]`, `[registry.rs:ProviderStatus]`, `[registry.rs:DeclarationState]`, `[registry.rs:OwnedDescriptor]`, `[registry.rs:RegistryCatalog]`, and `[registry.rs:RegistryError]`.
 - **Hooks, Filters & Diagnostics** ([`src/hooks.rs`](src/hooks.rs)):
-  - `[hooks.rs:HookEvent]` (15 lifecycle hooks and `filter:*` variants), `[hooks.rs:HookEnvelope]`, `[hooks.rs:PluginEnvelopeV2]`, `[hooks.rs:EnvelopeKind]`, `[hooks.rs:ExecutionPrincipal]`, `[hooks.rs:HookExecutionMode]`, `[hooks.rs:ContentBeforeSaveDecision]`, and `[hooks.rs:sanitize_plain_text]`.
+  - `[hooks.rs:HookEvent]` (18 lifecycle hooks and `filter:*` variants), `[hooks.rs:HookEnvelope]`, `[hooks.rs:PluginEnvelopeV2]`, `[hooks.rs:EnvelopeKind]`, `[hooks.rs:ExecutionPrincipal]`, `[hooks.rs:HookExecutionMode]`, `[hooks.rs:ContentBeforeSaveDecision]`, and `[hooks.rs:sanitize_plain_text]`.
 - **Content Types, Fields & Editor Layout** ([`src/content.rs`](src/content/mod.rs)):
   - `[content.rs:ContentTypeDefinition]`, `[content.rs:ContentTypeDefinitionInput]`, `[content.rs:ContentTypeSettings]`, `[content.rs:ContentPublication]`, `[content.rs:ContentSupport]`, `[content.rs:ContentMode]`, `[field_schema.rs:FieldType]`, `[field_schema.rs:FieldSpec]`, `[field_schema.rs:FieldRole]`, `[field_schema.rs:PublicExposure]`, `[field_schema.rs:FieldScopeKind]`.
   - `[content.rs:ManifestFieldGroupInput]`, `[content.rs:UserFieldGroupInput]`, `[content.rs:FieldGroupRecord]`, `[content.rs:EffectiveContentSchema]`, `[content.rs:verify_effective_schema_transition]`, `[content.rs:CntDeclarations]`, `[content.rs:TaxonomyDefinition]`, `[content.rs:ContentEntryInput]`, `[content.rs:PatchField]`.
@@ -48,7 +48,7 @@ See [Core Foundation](../../../docs/contracts/CORE_FOUNDATION.md) and [CMS Archi
 - **Ownership Non-Takeover & Data Preservation**: `RegistryCatalog::register` and `redeclare` reject claims by a different `ResourceOwner` with `RegistryError::OwnerConflict`, while `deactivate_owner` and `withdraw` retain descriptors (`[registry.rs:RegistryCatalog]`). `verify_effective_schema_transition` blocks removing fields with existing entries and forbids changing field types (`[content.rs:verify_effective_schema_transition]`).
 - **Field ACL & Exposure Safety**: `validate_field_specs` forbids `min_edit_role < min_view_role`, forbids `PublicExposure::Public` when `min_view_role == Admin`, and requires `default` for admin-only required declared fields (`[field_schema.rs:validate_field_specs]`). `plugin_can_read_field` and `plugin_can_write_field` enforce `PluginManifest` grants, action capabilities, and `FieldRole` (`[plugin.rs:plugin_can_read_field]`, `[plugin.rs:plugin_can_write_field]`).
 - **Bounded Trees, HTML & URL Safety**: `BuilderDocument` enforces `MAX_BUILDER_DEPTH` (8), `MAX_BUILDER_NODES` (512), `MAX_BUILDER_JSON_BYTES` (256 KiB), `MAX_BUILDER_LISTS` (8), and preserves unresolved elements only when identical to trusted `previous` state (`[builder.rs:BuilderDocument::validate_for_save_with_schemas]`). `builder_blocks` caps `MAX_BUILDER_BLOCK_BODY_BYTES` (384 KiB) and escapes `<`, `>`, `--` inside comment JSON (`[builder_blocks.rs:encode_comment_json]`). `sanitize_richtext` caps input (64 KiB), output (32 KiB), and nesting depth (`MAX_RICHTEXT_DEPTH = 16`), decodes HTML5 entities before checking `<a href>` with `valid_safe_url`, and strips active/foreign tags (`[richtext.rs:sanitize_richtext]`).
-- **Manifest & Backup Bounds**: `PluginManifest::validate` rejects wildcards in `ScopedFieldGrant` and `plugin_secrets_read`, forbids combining `kv_write`/`kv_delete`, `content_write`, and `content_delete` in a single action, and enforces `manifest_schema == 4` and `min_host_version` (`[plugin.rs:PluginManifest::validate]`). `validate_manifest_v1` enforces sorted unique `logical_key` values, flat `entry_name` (`00000001.bin`..), Windows reserved-name rejection, `db/main.sqlite` presence, and size caps (`[backup.rs:validate_manifest_v1]`).
+- **Manifest & Backup Bounds**: `PluginManifest::validate` rejects wildcards in `ScopedFieldGrant` and `plugin_secrets_read`, isolates `content_restore`/`content_purge` from `kv_write`/`kv_delete`/`db_write`/`content_write`/`content_delete`/`commerce_write`/`http`/`mail_send` in a single action, and enforces `manifest_schema == 4` and `min_host_version` (`[plugin.rs:PluginManifest::validate]`). `validate_manifest_v1` enforces sorted unique `logical_key` values, flat `entry_name` (`00000001.bin`..), Windows reserved-name rejection, `db/main.sqlite` presence, and size caps (`[backup.rs:validate_manifest_v1]`).
 
 ## Side Effects
 
@@ -58,7 +58,7 @@ None. `opendash-core` performs zero I/O, spawns no threads or processes, and mut
 
 Run the workspace core tests and standards checks from the repository root:
 
-```powershell
+```sh
 cargo test --manifest-path cms/Cargo.toml -p opendash-core --locked
-python cms/scripts/check-standards.py
+python3 cms/scripts/check-standards.py
 ```

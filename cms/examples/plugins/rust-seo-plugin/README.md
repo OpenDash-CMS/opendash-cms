@@ -2,7 +2,7 @@
 
 ## Overview
 
-Standalone Rust WebAssembly plugin example (`id: "rust-seo-plugin"`, `version: "0.1.0"`, `api_version: 1`, `manifest_schema: 4`) built with [`opendash-plugin-sdk`](../../../crates/opendash-plugin-sdk/src/lib.rs) (ABI v1.1, `Envelope` v2, 15 host ops, and `MockHost`). It conforms to [Plugin ABI](../../../../docs/contracts/PLUGIN_ABI.md) and demonstrates write-time `entry.ext["rust-seo-plugin"]` view projection (such as theme parts inspecting `entry.ext["rust-seo-plugin"]`, as in built-in [`opendash-starter`](../../../crates/opendash-server/src/builtin_themes/opendash-starter/)).
+Standalone Rust WebAssembly plugin example (`id: "rust-seo-plugin"`, `version: "0.1.0"`, `api_version: 1`, `manifest_schema: 4`) built with [`opendash-plugin-sdk`](../../../crates/opendash-plugin-sdk/src/lib.rs) (ABI v1.1, `Envelope` v2, and `MockHost`; calls 4 host ops from the SDK's 58 helpers over 50 host ops). It conforms to [Plugin ABI](../../../../docs/contracts/PLUGIN_ABI.md) and demonstrates write-time `entry.ext["rust-seo-plugin"]` view projection (such as theme parts inspecting `entry.ext["rust-seo-plugin"]`, as in built-in [`opendash-starter`](../../../crates/opendash-server/src/builtin_themes/opendash-starter/)).
 
 Directory layout:
 - [Cargo.toml](Cargo.toml): Standalone `[workspace]` crate (`crate-type = ["cdylib", "rlib"]`, `edition = "2024"`) targeting `wasm32-unknown-unknown` without modifying the root `cms/Cargo.toml` workspace.
@@ -41,7 +41,7 @@ Run host-side `MockHost` unit tests (no `wasm32-unknown-unknown` toolchain requi
 cargo test --manifest-path cms/examples/plugins/rust-seo-plugin/Cargo.toml --release
 ```
 
-Build the WebAssembly module, package `manifest.json` and `plugin.wasm` into a ZIP archive, and validate offline via `[cms/crates/opendash-server/src/plugin/package.rs:check_plugin_path]`:
+Build the WebAssembly module, package `manifest.json` and `plugin.wasm` into a ZIP archive, and validate offline via `[cms/crates/opendash-engine/src/plugin/package.rs:check_plugin_path]`:
 
 ```bash
 rustup target add wasm32-unknown-unknown

@@ -2,7 +2,7 @@
 
 ## Overview
 
-Owns **100% of SQLite queries (`sqlx::query*`, `sqlx::raw_sql`)** in OpenDash across domain storage modules wired through [`mod.rs`](mod.rs) (plus tests and `settings_timezones_2026f.txt`). Configures SQLite WAL mode, `foreign_keys = ON`, and `5s` `busy_timeout`, runs `preflight_builtin_key_collisions`, applies the squashed V1 baseline migration `0001_v1_baseline.sql` from `cms/migrations/`, and seeds embedded core blocks in `[mod.rs:init_db]`.
+Owns **100% of SQLite queries (`sqlx::query*`, `sqlx::raw_sql`)** in OpenDash across domain storage modules wired through [`mod.rs`](mod.rs) (plus tests and `settings_timezones_2026f.txt`). Configures SQLite WAL mode, `foreign_keys = ON`, and `5s` `busy_timeout`, runs `preflight_builtin_key_collisions`, applies V1 migrations (`0001_v1_baseline.sql` and `0002_commerce_wave3_wishlist_flash_sales.sql`) from `cms/migrations/`, and seeds embedded core blocks in `[mod.rs:init_db]`.
 
 See [Core Foundation](../../../../../docs/contracts/CORE_FOUNDATION.md) and [M8 Writer Inventory](../../../../../docs/contracts/M8_WRITER_INVENTORY.md) for persistence and admission rules.
 
@@ -56,7 +56,7 @@ See [Core Foundation](../../../../../docs/contracts/CORE_FOUNDATION.md) and [M8 
 
 ## Side Effects
 
-- Creates/opens the site SQLite database in WAL mode, executes `0001_v1_baseline.sql`, and reads/writes all CMS tables (`[mod.rs:init_db]`).
+- Creates/opens the site SQLite database in WAL mode, executes `0001_v1_baseline.sql` and `0002_commerce_wave3_wishlist_flash_sales.sql`, and reads/writes all CMS tables (`[mod.rs:init_db]`).
 - Manages direct package folders under `themes/<slug>/` and `plugins/<slug>/` (`installed_packages` + `runtime/staging/`) with `[package_installations]`, `[builtin_sync.rs:ensure_builtin_themes]`, and Format-2 guards in `[storage_layout.rs]`.
 - Creates consistent SQLite snapshot files via `VACUUM INTO` during backup jobs (`[backup.rs:vacuum_into_snapshot]`).
 
@@ -64,7 +64,7 @@ See [Core Foundation](../../../../../docs/contracts/CORE_FOUNDATION.md) and [M8 
 
 Run the storage unit/integration tests and standards checks from the repository root:
 
-```powershell
-python cms/scripts/check-standards.py
-cargo test --manifest-path cms/Cargo.toml -p opendash-server --locked storage::
+```sh
+python3 cms/scripts/check-standards.py
+cargo test --manifest-path cms/Cargo.toml -p opendash-engine --locked --lib storage::
 ```

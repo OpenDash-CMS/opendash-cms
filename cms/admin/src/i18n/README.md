@@ -17,8 +17,8 @@ Site-wide UI localization, pluralization, and locale-aware date/number formattin
 
 ## Verification
 
-```powershell
-node cms/scripts/check-i18n.mjs
+```sh
+node cms/scripts/check-i18n.mjs --strict
 npm --prefix cms/admin run typecheck
 npm --prefix cms/admin run build
 ```

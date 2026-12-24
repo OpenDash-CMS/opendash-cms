@@ -40,12 +40,12 @@ Reusable React presentation, form, and localization UI primitives shared across 
 ## Verification
 
 - TypeScript check & Vite build (`cms/admin/package.json`):
-  ```powershell
+  ```sh
   npm --prefix cms/admin run typecheck
   npm --prefix cms/admin run build
   ```
 - i18n and standards verification (`cms/scripts/`):
-  ```powershell
-  node cms/scripts/check-i18n.mjs
-  python cms/scripts/check-standards.py
+  ```sh
+  node cms/scripts/check-i18n.mjs --strict
+  python3 cms/scripts/check-standards.py
   ```

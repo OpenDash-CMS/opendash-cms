@@ -22,7 +22,9 @@ Deterministic, synthetic, test-only media fixture used by the M7 E2E and video s
 
 Run the M7 E2E and media/SMTP integration tests:
 
-```powershell
-cargo test --manifest-path cms/Cargo.toml --locked --test m7_s08_t01_e2e
-cargo test --manifest-path cms/Cargo.toml --locked --test m7_s07_t01_video_upload --test m7_s07_t02_video_delivery --test m7_s06_t01_smtp
+```sh
+cargo test --manifest-path cms/Cargo.toml --locked -p opendash-server --test site_media_seo site_features_e2e
+cargo test --manifest-path cms/Cargo.toml --locked -p opendash-server --test site_media_seo video_upload
+cargo test --manifest-path cms/Cargo.toml --locked -p opendash-server --test site_media_seo video_delivery
+cargo test --manifest-path cms/Cargo.toml --locked -p opendash-server --test site_media_seo smtp_notifications
 ```

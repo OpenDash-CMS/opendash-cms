@@ -34,9 +34,9 @@ See [Core Foundation](../../../docs/contracts/CORE_FOUNDATION.md), [CMS Architec
 
 Run the standards, formatting, build, and test suites from the repository root:
 
-```powershell
-python cms/scripts/check-standards.py
+```sh
+python3 cms/scripts/check-standards.py
 cargo fmt --manifest-path cms/Cargo.toml --all --check
 cargo check --manifest-path cms/Cargo.toml --workspace --all-targets --locked
-python cms/scripts/run-tests.py --changed
+python3 cms/scripts/run-tests.py --changed
 ```

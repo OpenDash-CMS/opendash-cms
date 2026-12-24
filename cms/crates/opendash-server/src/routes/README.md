@@ -2,13 +2,13 @@
 
 ## Overview
 
-Axum HTTP presentation and request-validation layer for OpenDash, exporting 26 handler modules via [`mod.rs`](mod.rs) and mounted by [`../app.rs`](../app.rs) (`build_router_with_telemetry`). Handlers enforce authentication, RBAC, CSRF tokens, `If-Match` / ETag optimistic concurrency, body size limits, and `AdmittedMutation` maintenance leases while delegating all SQLite queries to [`../storage/README.md`](../../../opendash-engine/src/storage/README.md).
+Axum HTTP presentation and request-validation layer for OpenDash, exporting 48 handler modules via [`mod.rs`](mod.rs) and mounted by [`../app.rs`](../app.rs) (`build_router_with_telemetry`). Handlers enforce authentication, RBAC, CSRF tokens, `If-Match` / ETag optimistic concurrency, body size limits, and `AdmittedMutation` maintenance leases while delegating all SQLite queries to [`../storage/README.md`](../../../opendash-engine/src/storage/README.md).
 
 See [Core Foundation](../../../../../docs/contracts/CORE_FOUNDATION.md) and [M8 Writer Inventory](../../../../../docs/contracts/M8_WRITER_INVENTORY.md) for writer admission and boundary rules.
 
 ## Interface
 
-- **Module Index** ([`mod.rs`](mod.rs)): exports 27 submodules (`auth`, `builder`, `contact`, `contact_sheets`, `content`, `dashboard`, `entries`, `extensions`, `fields`, `health`, `import`, `l10n`, `media`, `menu`, `operations`, `patterns`, `plugin`, `public`, `public_content`, `redirects`, `seo`, `settings`, `sitemap`, `smtp`, `taxonomy`, `themes`, `users`).
+- **Module Index** ([`mod.rs`](mod.rs)): exports 48 submodules (`activity`, `api_v1`, `auth`, `auth_security`, `auth_tokens`, `builder`, `builder_assets`, `cloud_library`, `cloud_library_export`, `commerce`, `contact`, `contact_export`, `contact_sheets`, `contact_triage`, `content`, `customer_auth`, `dashboard`, `design_tokens_admin`, `entries`, `extensions`, `fields`, `health`, `hub`, `l10n`, `mcp_http`, `media`, `menu`, `oauth`, `operations`, `options_pages`, `patterns`, `plugin`, `public`, `public_content`, `public_csp`, `redirects`, `revisions`, `search`, `seo`, `seo_authoring`, `seo_proposals`, `settings`, `sitemap`, `smtp`, `taxonomy`, `themes`, `updates`, `users`).
 - **Auth, Users & Dashboard** ([`auth.rs`](auth.rs), [`users.rs`](users.rs), [`dashboard.rs`](dashboard.rs)):
   - `[auth.rs:auth_setup]`, `[auth.rs:auth_login]`, `[auth.rs:auth_me]`, `[auth.rs:auth_logout]` (`/auth/*`).
   - `[users.rs:user_list]`, `[users.rs:user_create]`, `[users.rs:user_patch]`, `[users.rs:user_reset_password]`, `[users.rs:user_delete]`, `[users.rs:profile_get]`, `[users.rs:profile_put]` (`/api/admin/users/*`, `/api/admin/profile`).
@@ -59,7 +59,7 @@ See [Core Foundation](../../../../../docs/contracts/CORE_FOUNDATION.md) and [M8 
 
 Run the server route integration tests and standards boundary checks from the repository root:
 
-```powershell
-python cms/scripts/check-standards.py
+```sh
+python3 cms/scripts/check-standards.py
 cargo test --manifest-path cms/Cargo.toml -p opendash-server --locked
 ```

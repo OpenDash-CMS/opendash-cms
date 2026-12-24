@@ -2,7 +2,7 @@
 
 ## Overview
 
-Single HTTP transport and typed endpoint layer for the OpenDash React Admin (`cms/admin/`). All requests to `/auth/*`, `/api/health`, `/api/i18n/admin`, `/api/themes/*`, and `/api/admin/*` flow through [`client.ts`](client.ts) across 24 TypeScript modules (`index.ts` barrel plus 23 domain modules). See [Core Foundation](../../../../docs/contracts/CORE_FOUNDATION.md) and [CMS Architecture](../../../../docs/architecture/CMS_ARCHITECTURE.md).
+Single HTTP transport and typed endpoint layer for the OpenDash React Admin (`cms/admin/`). All requests to `/auth/*`, `/api/health`, `/api/i18n/admin`, `/api/themes/*`, and `/api/admin/*` flow through [`client.ts`](client.ts) across 44 TypeScript files (`index.ts` barrel plus 43 modules). See [Core Foundation](../../../../docs/contracts/CORE_FOUNDATION.md) and [CMS Architecture](../../../../docs/architecture/CMS_ARCHITECTURE.md).
 
 ## Interface
 
@@ -50,12 +50,12 @@ Single HTTP transport and typed endpoint layer for the OpenDash React Admin (`cm
 ## Verification
 
 - TypeScript check & production bundle (`cms/admin/package.json`):
-  ```powershell
+  ```sh
   npm --prefix cms/admin run typecheck
   npm --prefix cms/admin run build
   ```
 - Standards & i18n checks from workspace root (`cms/scripts/`):
-  ```powershell
-  python cms/scripts/check-standards.py
-  node cms/scripts/check-i18n.mjs
+  ```sh
+  python3 cms/scripts/check-standards.py
+  node cms/scripts/check-i18n.mjs --strict
   ```
