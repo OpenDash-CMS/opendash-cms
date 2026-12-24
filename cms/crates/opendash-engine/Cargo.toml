@@ -23,7 +23,7 @@ reqwest = { workspace = true }
 ring = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-sha2 = { workspace = true }
+sha2 = { workspace = true, features = ["std"] }
 sqlx = { workspace = true }
 subtle = { workspace = true }
 tokio = { workspace = true }
