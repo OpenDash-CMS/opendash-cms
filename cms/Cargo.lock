@@ -2187,7 +2187,7 @@ checksum = "cfe21416a02c693fb9f980befcb230ecc70b0b3d1cc4abf88b9675c4c1457f0c"
 
 [[package]]
 name = "opendash-core"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -2196,14 +2196,14 @@ dependencies = [
 
 [[package]]
 name = "opendash-embedded-assets"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "rust-embed",
 ]
 
 [[package]]
 name = "opendash-engine"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "age",
  "argon2",
@@ -2242,14 +2242,14 @@ dependencies = [
 
 [[package]]
 name = "opendash-migrations"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "sqlx",
 ]
 
 [[package]]
 name = "opendash-plugin-sdk"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -2257,7 +2257,7 @@ dependencies = [
 
 [[package]]
 name = "opendash-server"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "age",
  "axum",
@@ -2281,7 +2281,7 @@ dependencies = [
 
 [[package]]
 name = "opendash-template-sec"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "jiff",
  "minijinja",
