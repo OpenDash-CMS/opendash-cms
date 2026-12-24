@@ -24,13 +24,13 @@
     "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
     "url": "https://raw.githubusercontent.com/zbraniecki/pluralrules/d0715d5b7cca72e228d6e6c4de154bd30dfdd06a/intl_pluralrules/LICENSE-MIT"
   },
-  "c775f6102aead463c9d606fd34d47a3c2218148f.txt": {
+  "be76859e15521b697a69a22db6dd6253027a9fc0.txt": {
     "package": [
-      "cargo:age-core@0.11.0",
-      "cargo:age@0.11.2"
+      "cargo:age-core@0.13.0",
+      "cargo:age@0.13.0"
     ],
     "sha256": "fe56c030c2d8c3404a37fe711cebb27ebea13d0aacf7e3524db4198335ad8cd1",
-    "url": "https://raw.githubusercontent.com/str4d/rage/17446612f865c705e44fe392d9d41dd102fed137/LICENSE-MIT"
+    "url": "https://raw.githubusercontent.com/str4d/rage/be76859e15521b697a69a22db6dd6253027a9fc0/LICENSE-MIT"
   },
   "caniuse-lite.tar.gz": {
     "package": "npm:node_modules/caniuse-lite@1.0.30001822",
