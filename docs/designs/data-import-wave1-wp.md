@@ -3,7 +3,9 @@
 - **Document ID:** data-import-wave1-wp
 - **Date:** 2026-12-25
 - **Author:** Orion
-- **Status:** In Review
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner approval in session chat ("duyệt.", 2026-12-25)
 - **Reserved Migration:** 0003_data_import_pipeline.sql
 - **Scope:** Core, Migrations, Engine, Server, Admin, Contracts, L10n
 - **Goldfish Review:** Round 1 & Round 2 (`egm-structural`, `egm-design`, `egm-codebase-details`, `egm-implementation-readiness`) · 2026-12-25 · baseline `98ae064a` · Approved (0 Blockers, 0 Majors remaining); resolved canonical `/media/{id}/file` RichText `<img>` storage & pin refs, two-step `'draft' -> 'published'` trigger compliance, flat `page` (`hierarchical: false`, no `Excerpt`) handling + `301` redirect preservation, auth-first raw-`Body` XML streaming (`DefaultBodyLimit::disable()`, `app.rs` 1-line `.merge(...)`, `check-standards.py` + `run-tests.py`), SSRF/redirect/`.no_proxy()`/`BindMode::Loopback` hardening + CDN format sniffing, Wave-2-ready `0003` FKs & hashed `source_external_id`, per-chunk `sync_claims_in_tx`, tombstone-free rollback + `delete_locale` active-job guard, full DTO & `error_codes.json` tables, flat Style A UI, and 1:1 Target/Slice file symmetry.
