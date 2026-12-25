@@ -9,10 +9,10 @@ fn now_millis() -> u64 {
 }
 
 fn child_exec_mode(caller_mode: HookExecutionMode) -> HookExecutionMode {
-    if caller_mode == HookExecutionMode::RouteGet {
-        HookExecutionMode::RouteGet
-    } else {
-        HookExecutionMode::Standard
+    match caller_mode {
+        HookExecutionMode::RouteGet => HookExecutionMode::RouteGet,
+        HookExecutionMode::AsyncPostCommit => HookExecutionMode::AsyncPostCommit,
+        _ => HookExecutionMode::Standard,
     }
 }
 
@@ -267,7 +267,7 @@ impl HookDispatcher {
                     ExecutionPrincipal::System,
                     HookExecutionMode::AsyncPostCommit,
                     caller_depth,
-                    Some(Duration::from_secs(5)),
+                    Some(Duration::from_secs(10)),
                 )
                 .await;
         });

@@ -361,6 +361,31 @@ async fn order_refunded_low_stock_four_paths_and_review_events() {
             .iter()
             .any(|p| p["review_id"] != g_id && p["auto_approved"] == true)
     );
+
+    let logs = fetch_comm_logs(&site).await;
+    let err_logs: Vec<&Value> = logs["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|it| it["level"] == "error")
+        .collect();
+    assert!(
+        err_logs.is_empty(),
+        "unexpected comm-events error logs: {err_logs:?}"
+    );
+}
+
+async fn fetch_comm_logs(site: &CommerceSite) -> Value {
+    site.admin_req(
+        Method::GET,
+        "/api/admin/plugins/comm-events/logs?limit=100",
+        None,
+        None,
+    )
+    .await
+    .json()
+    .await
+    .unwrap()
 }
 
 async fn expect_hook(
@@ -375,17 +400,7 @@ async fn expect_hook(
         .map(|e| e["payload"].clone())
         .collect();
     if items.len() != expected {
-        let logs: Value = site
-            .admin_req(
-                Method::GET,
-                "/api/admin/plugins/comm-events/logs?limit=100",
-                None,
-                None,
-            )
-            .await
-            .json()
-            .await
-            .unwrap();
+        let logs = fetch_comm_logs(site).await;
         panic!(
             "expected {expected} {hook}, got {}; events={events:?}; logs={logs}",
             items.len()

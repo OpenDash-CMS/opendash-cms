@@ -164,7 +164,18 @@ impl PluginRuntime {
         principal: ExecutionPrincipal,
         dispatch_depth: u8,
     ) -> Result<tokio::sync::OwnedSemaphorePermit, PluginError> {
-        if dispatch_depth > 0 {
+        if execution_mode == HookExecutionMode::AsyncPostCommit && dispatch_depth <= 1 {
+            // Burst post-commit dispatches (checkout low_stock loops / auto-approve reviews)
+            // enter at dispatch_depth <= 1; queue on the 2-permit background pool before
+            // nested custom hook checks so they never drop at 0ms on try_acquire_owned().
+            tokio::time::timeout(
+                Duration::from_secs(8),
+                self.background_public_semaphore.clone().acquire_owned(),
+            )
+            .await
+            .map_err(|_| PluginError::ConcurrencyLimit)?
+            .map_err(|_| PluginError::ConcurrencyLimit)
+        } else if dispatch_depth > 0 {
             self.nested_custom_hook_semaphore
                 .clone()
                 .try_acquire_owned()
@@ -188,16 +199,6 @@ impl PluginRuntime {
             tokio::time::timeout(
                 PUBLIC_RENDER_SEMAPHORE_WAIT,
                 self.cart_validation_semaphore.clone().acquire_owned(),
-            )
-            .await
-            .map_err(|_| PluginError::ConcurrencyLimit)?
-            .map_err(|_| PluginError::ConcurrencyLimit)
-        } else if execution_mode == HookExecutionMode::AsyncPostCommit {
-            // Burst post-commit dispatches (checkout low_stock loops / auto-approve reviews)
-            // share the 2-permit background pool; queue briefly instead of dropping at 0ms.
-            tokio::time::timeout(
-                Duration::from_secs(4),
-                self.background_public_semaphore.clone().acquire_owned(),
             )
             .await
             .map_err(|_| PluginError::ConcurrencyLimit)?
