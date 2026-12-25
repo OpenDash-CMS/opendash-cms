@@ -367,7 +367,6 @@ fn wave2_events_gates_modes_and_taxonomy_field_acls() {
     }]];
     let make_schema = |public: bool| {
         let mut pub_field = FieldSpec::new(FieldType::Text, "badge", "Badge");
-        pub_field.public = true;
         pub_field.acl = Some(FieldAcl::canonical(
             FieldRole::Editor,
             FieldRole::Admin,
