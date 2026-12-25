@@ -24,7 +24,9 @@ test-group = "heavy-ops"
 [[profile.default.overrides]]
 filter = "binary(=opendash_engine) & test(/plugin::tests::/)"
 test-group = "heavy-ops"
+threads-required = "num-test-threads"
 
 [[profile.default.overrides]]
 filter = "binary(=wave3_hooks)"
-test-group = "plugin-workers"
+test-group = "heavy-ops"
+threads-required = "num-test-threads"
