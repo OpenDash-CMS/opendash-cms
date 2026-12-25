@@ -394,7 +394,7 @@ async fn shopify_csv_worker_reimport_preserves_inventory_and_rolls_back() {
         "Handle,Title,Body (HTML),Product Category,Type,Tags,Published,Status,Gift Card,Option1 Name,Option1 Value,Variant SKU,Variant Grams,Variant Inventory Tracker,Variant Inventory Qty,Variant Price,Variant Compare At Price,Cost per item,Image Src,Image Position\n",
         "shopify-mug,Minimal Mug,<p>Ceramic</p>,Home > Kitchen,Mugs,\"mug, gift\",TRUE,active,FALSE,Title,Default Title,SHP-MUG-1,320,shopify,14,120.000,150.000,70.000,,\n",
         "shopify-tee,Shopify Tee,<p>Cotton</p>,Apparel > Tees,,summer,TRUE,active,FALSE,Size,S,SHP-TEE-S,200,shopify,9,180.000,,,,\n",
-        "shopify-tee,,,,,,,,M,,SHP-TEE-M,210,shopify,5,190.000,,,,\n"
+        "shopify-tee,,,,,,,,,,M,SHP-TEE-M,210,shopify,5,190.000,,,,\n"
     )
     .as_bytes()
     .to_vec();

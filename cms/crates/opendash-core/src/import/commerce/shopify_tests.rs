@@ -118,7 +118,7 @@ fn compacts_sparse_axes_synthesizes_variant_axis_and_skips_zero_variant_groups()
         "sparse-ax,Sparse Axis Product,Weight,,Color,Red,Material,Cotton,SPA-1,50000\n",
         "sparse-ax,,,,,Blue,,Wool,SPA-2,55000\n",
         "no-axes,Two SKUs Without Axes,,,,,,,SKU-A,10000\n",
-        "no-axes,,,,,,,,,SKU-A,12000\n",
+        "no-axes,,,,,,,,SKU-A,12000\n",
         "broken-prod,No Valid Price,,,,, , ,BAD-1,abc\n",
         "missing-title-prod,,,,,,,,NO-TITLE-1,42000\n",
         ",Orphan Row Without Handle,,,,,,,ORPHAN,10000\n"
