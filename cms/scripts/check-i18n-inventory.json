@@ -8449,11 +8449,11 @@
       "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
     },
     {
-      "id": "41f98f391e9686ad63cff4fb",
+      "id": "6fa2e1cecdb8480e0f8bb5d1",
       "file": "cms/crates/opendash-engine/src/plugin/host_ops/customer_ops.rs",
       "kind": "rust-error",
-      "source": "Err(\"od.customer.verifyPassword is forbidden in auth guard filters.\"",
-      "message": "od.customer.verifyPassword is forbidden in auth guard filters.",
+      "source": "Err(\"od.customer.verifyPassword is forbidden in auth/cart guard filters.\"",
+      "message": "od.customer.verifyPassword is forbidden in auth/cart guard filters.",
       "consumer": "cms/crates/opendash-engine/src/plugin/host_ops/customer_ops.rs",
       "disposition": "internal-only",
       "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
@@ -8609,24 +8609,24 @@
       "reason": "Route or SMTP boundary diagnostic/validation message mapped at the Admin/API client or mail outcome boundary."
     },
     {
-      "id": "4d47244514e8ed295e21e799",
+      "id": "35f0a2d0130641f808772226",
       "file": "cms/crates/opendash-core/src/plugin/permissions_validate.rs",
       "kind": "rust-error",
-      "source": "Err(\"Wave 1/2 hooks/filters require min_host_version >= 0.7.1.\"",
-      "message": "Wave 1/2 hooks/filters require min_host_version >= 0.7.1.",
+      "source": "Err(\"Wave 1–3 hooks/filters require min_host_version >= 0.7.1.\"",
+      "message": "Wave 1–3 hooks/filters require min_host_version >= 0.7.1.",
       "consumer": "cms/crates/opendash-core/src/plugin/permissions_validate.rs",
       "disposition": "internal-only",
-      "reason": "Internal Wave 2 extension/filter policy guard, manifest version check, or host-boundary diagnostic."
+      "reason": "Internal Wave 1–3 extension/filter policy guard, manifest version check, or host-boundary diagnostic."
     },
     {
-      "id": "dd5d848669bb3f72380f8be2",
+      "id": "06abb8110bc3eeea7dc4fbd3",
       "file": "cms/crates/opendash-core/src/theme/manifest.rs",
       "kind": "rust-error",
-      "source": "Err(\n                \"Theme functions using Wave 1/2 hooks/filters require min_host_version >= 0.7.1 when specified.\"",
-      "message": "Theme functions using Wave 1/2 hooks/filters require min_host_version >= 0.7.1 when specified.",
+      "source": "Err(\n                \"Theme functions using Wave 1–3 hooks/filters require min_host_version >= 0.7.1 when specified.\"",
+      "message": "Theme functions using Wave 1–3 hooks/filters require min_host_version >= 0.7.1 when specified.",
       "consumer": "cms/crates/opendash-core/src/theme/manifest.rs",
       "disposition": "internal-only",
-      "reason": "Internal Wave 2 extension/filter policy guard, manifest version check, or host-boundary diagnostic."
+      "reason": "Internal Wave 1–3 extension/filter policy guard, manifest version check, or host-boundary diagnostic."
     },
     {
       "id": "77873c44e3b607b7fb527ee4",
@@ -8697,6 +8697,26 @@
       "consumer": "cms/crates/opendash-engine/src/plugin/host_ops/wave1_policy.rs",
       "disposition": "internal-only",
       "reason": "Internal Wave 2 extension/filter policy guard, manifest version check, or host-boundary diagnostic."
+    },
+    {
+      "id": "479d766f673fd813dc867bce",
+      "file": "cms/crates/opendash-engine/src/plugin/host_ops/wave1_policy.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Host operation is forbidden in filter:commerce/cart_validation.\"",
+      "message": "Host operation is forbidden in filter:commerce/cart_validation.",
+      "consumer": "cms/crates/opendash-engine/src/plugin/host_ops/wave1_policy.rs",
+      "disposition": "internal-only",
+      "reason": "Internal Wave 3 extension/filter policy guard diagnostic enforced at runtime host boundary."
+    },
+    {
+      "id": "aee5a6bd80726be7ffb44cd3",
+      "file": "cms/crates/opendash-engine/src/hooks/types/dispatch_custom.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(format!(\n                                \"{code}: {msg}\"",
+      "message": "{code}: {msg}",
+      "consumer": "cms/crates/opendash-engine/src/hooks/types/dispatch_custom.rs",
+      "disposition": "typed-boundary",
+      "reason": "Sanitized plugin cart_validation rejection code and localized or sanitized reason formatted at the cart boundary."
     }
   ]
 }

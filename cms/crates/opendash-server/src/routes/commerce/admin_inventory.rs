@@ -42,7 +42,7 @@ pub async fn list_inventory_ledger_handler(
 }
 
 pub async fn adjust_inventory_handler(
-    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     State(state): State<AppState>,
     headers: HeaderMap,
     HostJson(input): HostJson<AdjustInventoryInput>,
@@ -56,6 +56,11 @@ pub async fn adjust_inventory_handler(
     let expected_version = resolve_cas_version(&headers, input.expected_version)?;
     let res =
         commerce_storage::adjust_variant_stock(&state.db, &actor, expected_version, input).await?;
+    if let Some(payload) = res.low_stock_hook.clone() {
+        state
+            .hooks
+            .spawn_commerce_custom_hook("commerce/low_stock", payload, lease);
+    }
     Ok((
         StatusCode::OK,
         no_store_headers(Some(res.version)),

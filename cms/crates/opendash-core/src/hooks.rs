@@ -122,6 +122,18 @@ macro_rules! define_hook_events {
     };
 }
 
+pub const WAVE3_COMMERCE_CUSTOM_EVENTS: [&str; 5] = [
+    "filter:commerce/cart_validation",
+    "commerce/order_refunded",
+    "commerce/low_stock",
+    "commerce/review_submitted",
+    "commerce/review_approved",
+];
+
+pub fn is_wave3_v071_commerce_event(wire_name: &str) -> bool {
+    WAVE3_COMMERCE_CUSTOM_EVENTS.contains(&wire_name)
+}
+
 define_hook_events! {
     PageAfterSave => ("page/after_save", false, false, false, false);
     ContentBeforeSave => ("content/before_save", false, false, false, false);
@@ -234,6 +246,7 @@ pub enum HookExecutionMode {
     FilterSeoSitemap,
     FilterMediaBeforeUpload,
     FilterTaxonomyPrepareSave,
+    FilterCommerceCartValidation,
     RouteGet,
     RoutePost,
 }
@@ -251,6 +264,7 @@ impl HookExecutionMode {
                 | Self::FilterSeoSitemap
                 | Self::FilterMediaBeforeUpload
                 | Self::FilterTaxonomyPrepareSave
+                | Self::FilterCommerceCartValidation
         )
     }
 }

@@ -387,27 +387,37 @@ pub(crate) async fn try_render_commerce_fallback(
         &["od-commerce-storefront"],
         &enqueued,
         true,
-    )
-    .and_then(|h| content_render::finalize_document_icons(h, &budget.render_budget.icon_nonces))
-    .and_then(|h| content_render::finalize_document_images(h, &budget.render_budget.image_nonces))
-    .and_then(|h| {
-        content_render::finalize_document_richtext(h, &budget.render_budget.richtext_nonces)
-    })
-    .and_then(|h| {
-        content_render::finalize_document_blocks_js(h, budget.render_budget.needs_blocks_js)
-    })
-    .and_then(|h| {
-        content_render::finalize_document_commerce_shell(
-            h,
-            services.commerce_shell_config(&resolved_locale).as_ref(),
-        )
-    })?;
-
-    if doc.contains("data-od-product-context") {
+    )?;
+    if !matches!(route, StorefrontRoute::Shop) || doc.contains("data-od-product-context") {
         services
             .cart_used
             .store(true, std::sync::atomic::Ordering::Relaxed);
     }
+    let canonical_query =
+        crate::cache::canonicalize_commerce_catalog_query(if preview { None } else { raw_query });
+    let doc = crate::routes::public_content::apply_public_render_hooks(
+        doc,
+        Some(services),
+        "commerce",
+        &canonical_path,
+        &canonical_query,
+        false,
+        &resolved_locale,
+        &theme_context,
+        &budget,
+    )
+    .await?;
+    let doc = content_render::finalize_document_icons(doc, &budget.render_budget.icon_nonces)?;
+    let doc = content_render::finalize_document_images(doc, &budget.render_budget.image_nonces)?;
+    let doc =
+        content_render::finalize_document_richtext(doc, &budget.render_budget.richtext_nonces)?;
+    let doc =
+        content_render::finalize_document_blocks_js(doc, budget.render_budget.needs_blocks_js)?;
+    let doc = content_render::finalize_document_commerce_shell(
+        doc,
+        services.commerce_shell_config(&resolved_locale).as_ref(),
+    )?;
+
     let mut resp = crate::routes::public::rendered_layout_with_effective_csp(
         db,
         doc,

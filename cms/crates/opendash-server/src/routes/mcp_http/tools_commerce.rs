@@ -179,7 +179,7 @@ async fn commerce_upsert_product(
     {
         return err_text(e.1.to_string());
     }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
+    let Ok(lease) = state.coordinator.admit_mutation() else {
         return err_text("Site is currently draining for maintenance.".into());
     };
     let Some(slug) = args
@@ -273,7 +273,7 @@ async fn commerce_upsert_product(
         }
     };
 
-    let commerce = match commerce_storage::save_product_commerce(
+    let (commerce, low_stock_hooks) = match commerce_storage::save_product_commerce_with_hooks(
         &state.db,
         actor,
         entry.id,
@@ -282,9 +282,16 @@ async fn commerce_upsert_product(
     )
     .await
     {
-        Ok(c) => c,
+        Ok(res) => res,
         Err(e) => return err_text(e.1.into_owned()),
     };
+    if existing_id.is_some() {
+        for payload in low_stock_hooks {
+            state
+                .hooks
+                .spawn_commerce_custom_hook("commerce/low_stock", payload, lease.clone());
+        }
+    }
 
     if let Some(st) = status_opt
         && st != entry.publication_status
@@ -330,7 +337,7 @@ async fn commerce_adjust_inventory(
     {
         return err_text(e.1.to_string());
     }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
+    let Ok(lease) = state.coordinator.admit_mutation() else {
         return err_text("Site is currently draining for maintenance.".into());
     };
     let Ok(input) = serde_json::from_value::<AdjustInventoryInput>(args.clone()) else {
@@ -341,6 +348,11 @@ async fn commerce_adjust_inventory(
     };
     match commerce_storage::adjust_variant_stock(&state.db, actor, expected_ver, input).await {
         Ok(res) => {
+            if let Some(payload) = res.low_stock_hook.clone() {
+                state
+                    .hooks
+                    .spawn_commerce_custom_hook("commerce/low_stock", payload, lease);
+            }
             record_bearer_audit(
                 &state.db,
                 actor,
@@ -371,7 +383,7 @@ async fn moderate_commerce_review(
     {
         return err_text(e.1.to_string());
     }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
+    let Ok(lease) = state.coordinator.admit_mutation() else {
         return err_text("Site is currently draining for maintenance.".into());
     };
     let Some(review_id) = args
@@ -395,7 +407,7 @@ async fn moderate_commerce_review(
             .map(str::to_owned),
         expected_version: Some(expected_ver),
     };
-    match commerce_storage::moderate_product_review(
+    match commerce_storage::moderate_product_review_with_hooks(
         &state.db,
         actor,
         review_id,
@@ -404,7 +416,12 @@ async fn moderate_commerce_review(
     )
     .await
     {
-        Ok(dto) => {
+        Ok((dto, hook_payload)) => {
+            if let Some(payload) = hook_payload {
+                state
+                    .hooks
+                    .spawn_commerce_custom_hook("commerce/review_approved", payload, lease);
+            }
             let safe: SafeProductReviewDto = dto.into();
             record_bearer_audit(
                 &state.db,

@@ -267,6 +267,7 @@ pub async fn submit_checkout_handler(
             vietqr_svg,
             email_job,
             hook_payload,
+            low_stock_hooks,
             paid_zero_total,
             payment_status,
             payment_method,
@@ -301,6 +302,13 @@ pub async fn submit_checkout_handler(
                 state.hooks.spawn_commerce_custom_hook(
                     "commerce/order_paid",
                     hook_payload.clone(),
+                    lease.clone(),
+                );
+            }
+            for low_stock_payload in low_stock_hooks {
+                state.hooks.spawn_commerce_custom_hook(
+                    "commerce/low_stock",
+                    low_stock_payload,
                     lease.clone(),
                 );
             }

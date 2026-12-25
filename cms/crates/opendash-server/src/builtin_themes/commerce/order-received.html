@@ -82,6 +82,7 @@
       <a href="{{ commerce.account_orders_url }}" class="underline">{{ commerce.labels.account_orders }}</a>
       <a href="{{ commerce.shop_url }}" class="underline">{{ commerce.labels.continue_shopping }}</a>
     </div>
+    {{ od_hook("order_received_after") }}
   </div>
   {% else %}
   <div class="rounded-lg border border-od-border p-6 space-y-3 text-sm">

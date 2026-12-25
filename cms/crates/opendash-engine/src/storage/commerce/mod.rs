@@ -85,6 +85,8 @@ pub use storefront_enrich::*;
 pub use storefront_filters::*;
 pub use storefront_hydration::*;
 pub use wishlist::*;
+pub mod wave3_hooks;
+pub use wave3_hooks::*;
 
 /// Disposes transient shopping carts and checkout reservations when restoring a backup copy,
 /// while preserving saved products, variants, and immutable order history.

@@ -70,17 +70,23 @@ pub(super) async fn render_extension_html_document(
                 "Could not build the HTML document for the extension route.",
             )
         })?;
-        let doc = content_render::finalize_document_commerce_shell(
-            doc.replace(content_render::HEAD_END_MARKER, ""),
-            commerce_shell_cfg.as_ref(),
-        )
-        .map_err(|_| {
-            json_error_response(
-                StatusCode::BAD_GATEWAY,
-                "invalid_html_output",
-                "Could not finalize Commerce shell for the extension route.",
-            )
-        })?;
+        let doc = content_render::apply_render_hooks_to_document(doc, "", &[], &[], "", &[])
+            .map_err(|_| {
+                json_error_response(
+                    StatusCode::BAD_GATEWAY,
+                    "invalid_html_output",
+                    "Could not sanitize render markers for the extension route.",
+                )
+            })?;
+        let doc =
+            content_render::finalize_document_commerce_shell(doc, commerce_shell_cfg.as_ref())
+                .map_err(|_| {
+                    json_error_response(
+                        StatusCode::BAD_GATEWAY,
+                        "invalid_html_output",
+                        "Could not finalize Commerce shell for the extension route.",
+                    )
+                })?;
         return Ok(doc);
     }
 
@@ -114,6 +120,7 @@ pub(super) async fn render_extension_html_document(
         )
     })?;
     let mut budget = overrides::PublicCompositionBudget::default();
+    budget.render_budget.enable_convention_slots = false;
     let (site_opts, opts) = settings::get_active_public_theme_options_for_locale_with_nonces(
         db,
         None,
@@ -378,7 +385,15 @@ pub(super) async fn render_extension_html_document(
         true,
     )
     .and_then(|html| {
-        let html = html.replace(content_render::HEAD_END_MARKER, "");
+        let cleared: Vec<(String, String)> = budget
+            .render_budget
+            .hook_nonces
+            .entries()
+            .iter()
+            .map(|s| (s.nonce.clone(), String::new()))
+            .collect();
+        let html =
+            content_render::apply_render_hooks_to_document(html, "", &[], &[], "", &cleared)?;
         let html =
             content_render::finalize_document_icons(html, &budget.render_budget.icon_nonces)?;
         let html =

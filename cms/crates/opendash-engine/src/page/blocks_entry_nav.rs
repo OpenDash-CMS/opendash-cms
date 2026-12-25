@@ -101,11 +101,36 @@ pub(super) fn render_entry_terms(
     Some(format!("<div class=\"{}\">{inner}</div>", cls.join(" ")))
 }
 
+fn wrap_entry_convention_slots(
+    inner: String,
+    td: Option<&TemplateRenderData<'_>>,
+    is_preview: bool,
+    budget: &mut RenderBudget,
+) -> String {
+    if !budget.enable_convention_slots || is_preview || td.and_then(|d| d.entry).is_none() {
+        return inner;
+    }
+    let before = budget
+        .hook_nonces
+        .register_slot_once("entry_before_content", Value::Null)
+        .unwrap_or_default();
+    let after = budget
+        .hook_nonces
+        .register_slot_once("entry_after_content", Value::Null)
+        .unwrap_or_default();
+    if before.is_empty() && after.is_empty() {
+        inner
+    } else {
+        format!("{before}{inner}{after}")
+    }
+}
+
 pub(super) fn render_entry_content(
     node: &BlockNode,
     td: Option<&TemplateRenderData<'_>>,
     fallback_content_html: Option<&str>,
     is_preview: bool,
+    budget: &mut RenderBudget,
 ) -> (Option<String>, usize) {
     let raw_html = match td {
         Some(d) => d.entry_body_html,
@@ -123,10 +148,13 @@ pub(super) fn render_entry_content(
                 _ => "od-entry-content od-prose max-w-3xl",
             }
         };
-        return (
-            Some(format!("<div class=\"{cls}\">{body}</div>")),
-            body.len(),
+        let html = wrap_entry_convention_slots(
+            format!("<div class=\"{cls}\">{body}</div>"),
+            td,
+            is_preview,
+            budget,
         );
+        return (Some(html), body.len());
     }
 
     if bool_prop(&node.props, "fallback_to_fields", false)
@@ -144,12 +172,15 @@ pub(super) fn render_entry_content(
             ));
         }
         if !dl_items.is_empty() {
-            return (
-                Some(format!(
+            let html = wrap_entry_convention_slots(
+                format!(
                     "<div class=\"od-entry-content\"><dl class=\"grid gap-3 sm:grid-cols-2\">{dl_items}</dl></div>"
-                )),
-                0,
+                ),
+                td,
+                is_preview,
+                budget,
             );
+            return (Some(html), 0);
         }
     }
 

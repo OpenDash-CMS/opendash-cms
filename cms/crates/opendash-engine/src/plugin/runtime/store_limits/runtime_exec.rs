@@ -23,6 +23,7 @@ impl PluginRuntime {
                 MAX_BACKGROUND_PUBLIC_INVOCATIONS,
             )),
             public_render_semaphore: Arc::new(Semaphore::new(MAX_PUBLIC_RENDER_INVOCATIONS)),
+            cart_validation_semaphore: Arc::new(Semaphore::new(MAX_CART_VALIDATION_INVOCATIONS)),
             nested_custom_hook_semaphore: Arc::new(Semaphore::new(
                 MAX_NESTED_CUSTOM_HOOK_INVOCATIONS,
             )),

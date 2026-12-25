@@ -330,12 +330,13 @@ pub(crate) async fn render_entry_response_with_cache(
                 )
             })
             .unwrap_or_else(|| "/shop".to_owned());
-        crate::page::blocks_commerce::render_default_single_product_section(
+        crate::page::blocks_commerce::render_default_single_product_section_with_budget(
             &view,
             &related_products,
             reviews_opt.as_ref(),
             &entry_locale,
             &shop_href,
+            &mut entry_render_budget,
         )
     } else {
         String::new()

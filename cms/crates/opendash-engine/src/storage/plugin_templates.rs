@@ -354,6 +354,7 @@ pub async fn render_plugin_template_for_route(
     .await?;
     budget.set_locale_context(active.as_ref(), &resolved_locale, locale_ctx.clone());
     budget.render_budget.locale = resolved_locale.clone();
+    budget.render_budget.enable_convention_slots = false;
 
     let menus = menu::resolve_active_slot_menus_for_path(db, None, Some(&resolved_locale)).await?;
     let theme_assets = active
@@ -454,6 +455,21 @@ pub async fn render_plugin_template_for_route(
         Some(&qb),
     )
     .await?;
+    let cleared: Vec<(String, String)> = budget
+        .render_budget
+        .hook_nonces
+        .entries()
+        .iter()
+        .map(|s| (s.nonce.clone(), String::new()))
+        .collect();
+    let html = content_render::finalize_document_richtext(
+        content_render::finalize_document_images(
+            content_render::finalize_document_icons(html, &budget.render_budget.icon_nonces)?,
+            &budget.render_budget.image_nonces,
+        )?,
+        &budget.render_budget.richtext_nonces,
+    )?;
+    let html = content_render::apply_render_hooks_to_document(html, "", &[], &[], "", &cleared)?;
     Ok(RenderedPluginTemplate {
         html,
         tier: resolved.tier,

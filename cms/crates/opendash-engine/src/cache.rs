@@ -214,6 +214,79 @@ pub fn canonicalize_public_query(raw_query: Option<&str>, scope: QueryScope) -> 
     pairs.finish()
 }
 
+/// Canonicalizes Commerce `/shop` and taxonomy catalog query params for cache keys.
+pub fn canonicalize_commerce_catalog_query(raw_query: Option<&str>) -> String {
+    let Some(raw) = raw_query.map(str::trim).filter(|s| !s.is_empty()) else {
+        return String::new();
+    };
+    let mut page: Option<i64> = None;
+    let mut singles = std::collections::BTreeMap::new();
+    let mut attrs = std::collections::BTreeMap::<String, Vec<String>>::new();
+
+    for (key, value) in url::form_urlencoded::parse(raw.as_bytes()) {
+        let val = value.trim();
+        if val.is_empty() || val.len() > 160 || val.bytes().any(|b| b.is_ascii_control()) {
+            continue;
+        }
+        if key == "page" {
+            if let Ok(p) = val.parse::<i64>()
+                && (2..=crate::public_context::MAX_ARCHIVE_PAGE).contains(&p)
+            {
+                page = Some(p);
+            }
+            continue;
+        }
+        if let Some(code) = key.strip_prefix("attr.") {
+            if (1..=64).contains(&code.len())
+                && code
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+            {
+                let entry = attrs.entry(code.to_owned()).or_default();
+                for clean in val.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+                    if clean.len() <= 64 && !entry.iter().any(|e| e == clean) && entry.len() < 20 {
+                        entry.push(clean.to_owned());
+                    }
+                }
+            }
+            continue;
+        }
+        if matches!(
+            key.as_ref(),
+            "brand"
+                | "category"
+                | "collection"
+                | "flash_sale_only"
+                | "in_stock"
+                | "max_price"
+                | "min_price"
+                | "on_sale"
+                | "q"
+                | "sort"
+                | "stars"
+                | "tag"
+        ) {
+            singles.insert(key.into_owned(), val.to_owned());
+        }
+    }
+
+    let mut pairs = url::form_urlencoded::Serializer::new(String::new());
+    if let Some(p) = page {
+        pairs.append_pair("page", &p.to_string());
+    }
+    for (k, v) in &singles {
+        pairs.append_pair(k, v);
+    }
+    for (code, mut vals) in attrs {
+        if !vals.is_empty() {
+            vals.sort();
+            pairs.append_pair(&format!("attr.{code}"), &vals.join(","));
+        }
+    }
+    let out = pairs.finish();
+    if out.len() > 512 { String::new() } else { out }
+}
+
 /// Computes the canonical route cache key segment according to `RenderCachePolicy`.
 /// All 404 responses collapse onto `"not_found"` to prevent LRU thrashing.
 pub fn canonical_route_key(

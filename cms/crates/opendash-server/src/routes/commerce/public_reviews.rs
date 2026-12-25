@@ -65,7 +65,7 @@ pub async fn post_product_review_handler(
     HostPath(entry_id): HostPath<i64>,
     HostJson(input): HostJson<SubmitProductReviewInput>,
 ) -> ApiResult<Response> {
-    let _lease = admit_public_commerce_mutation(
+    let lease = admit_public_commerce_mutation(
         &state,
         &rate_limiter,
         &listener_origin,
@@ -100,5 +100,19 @@ pub async fn post_product_review_handler(
         }),
     };
     let outcome = commerce_storage::submit_product_review(&state.db, entry_id, auth, input).await?;
+    if let Some(ref hooks) = outcome.hook_payloads {
+        state.hooks.spawn_commerce_custom_hook(
+            "commerce/review_submitted",
+            hooks.submitted.clone(),
+            lease.clone(),
+        );
+        if let Some(ref approved) = hooks.approved {
+            state.hooks.spawn_commerce_custom_hook(
+                "commerce/review_approved",
+                approved.clone(),
+                lease,
+            );
+        }
+    }
     Ok((StatusCode::CREATED, no_store_headers(None), Json(outcome)).into_response())
 }

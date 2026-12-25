@@ -254,8 +254,27 @@ export interface OdHttpResponse {
   body: string;
 }
 
+export type OdStandardRenderSlotName =
+  | "body_open"
+  | "header_after"
+  | "footer_before"
+  | "entry_before_content"
+  | "entry_after_content"
+  | "archive_before_loop"
+  | "shop_before_loop"
+  | "shop_after_loop"
+  | "product_before_summary"
+  | "product_after_price"
+  | "product_after_add_to_cart"
+  | "product_after_summary"
+  | "cart_before_items"
+  | "cart_after_totals"
+  | "checkout_before_submit"
+  | "order_received_after"
+  | (string & {});
+
 export interface OdRenderPayload {
-  slot?: string;
+  slot?: OdStandardRenderSlotName;
   args?: unknown;
   route_kind: string;
   route_path?: string;
@@ -1081,13 +1100,139 @@ export type OdPublicNotFoundDecision =
   | { decision: "pass" }
   | { decision: "redirect"; status?: 301 | 302 | 307 | 308; location: string };
 
+export interface OdCustomFilterEnvelope<TValue = unknown, TContext = unknown>
+  extends OdEnvelope<{
+    value: TValue;
+    context: TContext;
+    emitter_plugin_id?: string;
+  }> {}
+
+export interface OdCartValidationItem {
+  entry_id: number;
+  product_slug: string;
+  product_title: string;
+  variant_id: number;
+  variant_title: string;
+  sku?: string | null;
+  unit_price_minor: number;
+  track_inventory: boolean;
+  available_qty: number | null;
+  existing_qty: number;
+  requested_qty: number;
+  proposed_qty: number;
+}
+
+export interface OdCartValidationSummary {
+  line_count: number;
+  total_items: number;
+  subtotal_minor: number;
+  currency_code: string;
+}
+
+export interface OdCartValidationContext {
+  operation: "add" | "update";
+  locale: string;
+  customer_id: number | null;
+  cart_exists: boolean;
+  item: OdCartValidationItem;
+  cart: OdCartValidationSummary;
+}
+
+export interface OdCartValidationDecision {
+  valid: boolean;
+  decision?: "allow" | "reject";
+  code?: string;
+  message?: string;
+}
+
+export interface OdCommerceOrderRefundedPayload {
+  order_id: number;
+  order_number: string;
+  locale: string;
+  customer_id: number | null;
+  currency_code: string;
+  total_minor: number;
+  refunded_amount_minor: number;
+  cumulative_refunded_minor: number;
+  is_full_refund: boolean;
+  payment_method: string;
+  payment_status: string;
+  fulfillment_status: string;
+  restocked: boolean;
+  note?: string | null;
+  emitter_plugin_id?: string;
+}
+
+export interface OdCommerceLowStockPayload {
+  entry_id: number;
+  product_title: string;
+  product_slug: string;
+  locale: string;
+  variant_id: number;
+  variant_title: string;
+  sku?: string | null;
+  previous_stock: number;
+  stock_qty: number;
+  threshold: number;
+  crossed_threshold: boolean;
+  out_of_stock: boolean;
+  reason: "checkout" | "admin_adjustment" | "quick_update" | "product_save";
+  order_id?: number | null;
+  order_number?: string | null;
+  emitter_plugin_id?: string;
+}
+
+export interface OdCommerceReviewHookPayload {
+  review_id: number;
+  entry_id: number;
+  product_title: string;
+  product_slug: string;
+  locale: string;
+  customer_id: number | null;
+  order_id: number | null;
+  rating: number;
+  author_name: string;
+  title: string;
+  body: string;
+  verified_purchase: boolean;
+  status: string;
+  auto_approved: boolean;
+  admin_reply?: string | null;
+  created_at: string;
+  emitter_plugin_id?: string;
+}
+
 export interface OpenDashHostApi {
+  on(
+    event: "commerce/order_refunded",
+    handler: (env: OdEnvelope<OdCommerceOrderRefundedPayload>) => unknown,
+    priority?: number
+  ): void;
+  on(
+    event: "commerce/low_stock",
+    handler: (env: OdEnvelope<OdCommerceLowStockPayload>) => unknown,
+    priority?: number
+  ): void;
+  on(
+    event: "commerce/review_submitted" | "commerce/review_approved",
+    handler: (env: OdEnvelope<OdCommerceReviewHookPayload>) => unknown,
+    priority?: number
+  ): void;
   on<TPayload = Record<string, unknown>>(
     event: HookEventName | (string & {}),
     handler: (env: OdEnvelope<TPayload>) => unknown,
     priority?: number
   ): void;
 
+  addFilter(
+    filterName: "filter:commerce/cart_validation",
+    handler: (
+      decision: OdCartValidationDecision,
+      context: OdCartValidationContext,
+      env: OdCustomFilterEnvelope<OdCartValidationDecision, OdCartValidationContext>
+    ) => OdCartValidationDecision | void | Promise<OdCartValidationDecision | void>,
+    priority?: number
+  ): void;
   addFilter<TPayload = Record<string, unknown>, TResult = unknown>(
     filterName: FilterEventName | (string & {}),
     handler: (env: OdEnvelope<TPayload>) => TResult,

@@ -73,6 +73,8 @@ pub struct AdjustInventoryResponse {
     pub stock_qty: i64,
     pub delta_qty: i64,
     pub version: i64,
+    #[serde(skip_serializing)]
+    pub low_stock_hook: Option<serde_json::Value>,
 }
 
 pub(crate) async fn record_variant_stock_delta_in_tx(
@@ -287,6 +289,16 @@ pub async fn adjust_variant_stock(
 
     let affected = HashSet::from([entry_id]);
     recompute_product_meta_stock_in_conn(&mut tx, &affected).await?;
+    let low_stock_hook = super::wave3_hooks::load_variant_low_stock_payload_in_conn(
+        &mut tx,
+        input.variant_id,
+        prev_stock,
+        next_stock,
+        "admin_adjustment",
+        None,
+        None,
+    )
+    .await?;
     tx.commit().await?;
     Ok(AdjustInventoryResponse {
         variant_id: input.variant_id,
@@ -295,5 +307,6 @@ pub async fn adjust_variant_stock(
         stock_qty: next_stock,
         delta_qty: actual_delta,
         version: new_ver,
+        low_stock_hook,
     })
 }

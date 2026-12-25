@@ -5,10 +5,12 @@ pub(super) async fn sitemap_document(
     root: Option<Extension<ThemeStoreRoot>>,
     locale: &str,
     path: &str,
+    canonical_query: &str,
     body: &str,
     seo: &crate::seo::SeoView,
-    menu_filter: Option<&crate::storage::template_queries::bridge::PublicMenuFilterCtx>,
+    services: Option<&PublicRenderServices>,
 ) -> ApiResult<(String, bool)> {
+    let menu_filter = services.map(PublicRenderServices::menu_filter_ctx);
     let active = match root {
         Some(Extension(root)) => theme_storage::load_render_theme(db, &root.0).await?,
         None => None,
@@ -16,6 +18,7 @@ pub(super) async fn sitemap_document(
     let general = settings::get_general_for_locale(db, Some(locale)).await?;
     let public = settings::get_public(db).await?;
     let mut budget = overrides::PublicCompositionBudget::default();
+    budget.render_budget.enable_convention_slots = false;
     budget.render_budget.locale = locale.into();
     budget.render_budget.page_title = Some(seo.title.clone());
     budget.render_budget.page_canonical_url = seo.canonical_url.clone();
@@ -36,7 +39,7 @@ pub(super) async fn sitemap_document(
     let mut menus =
         crate::storage::menu::resolve_active_slot_menus_for_path(db, Some(path), Some(locale))
             .await?;
-    if let Some(mf) = menu_filter {
+    if let Some(ref mf) = menu_filter {
         mf.apply(&mut menus, locale, Some(path), false).await;
     }
     let assets = active
@@ -123,6 +126,18 @@ pub(super) async fn sitemap_document(
         &enqueued,
         active.is_some(),
     )?;
+    let html = super::apply_public_render_hooks(
+        html,
+        services,
+        "sitemap",
+        path,
+        canonical_query,
+        false,
+        locale,
+        &context,
+        &budget,
+    )
+    .await?;
     let html = content_render::finalize_document_richtext(
         content_render::finalize_document_images(
             content_render::finalize_document_icons(html, &budget.render_budget.icon_nonces)?,

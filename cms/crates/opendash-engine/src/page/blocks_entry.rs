@@ -484,6 +484,7 @@ pub(super) fn render_entry_block_with_context(
             td,
             fallback_content_html,
             is_preview,
+            budget,
         ))),
         "core/entry-terms" => Ok(Some((render_entry_terms(node, entry, is_preview), 0))),
         "core/entry-field" => render_entry_field(

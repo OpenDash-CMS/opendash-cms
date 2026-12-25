@@ -120,7 +120,7 @@ GROUPS: tuple[GroupSpec, ...] = (
     GroupSpec(
         name="plugin",
         description="Plugin runtime (Wasmi/JS), Hooks, Egress SSRF, Projections, Admin Extensions & SDK",
-        test_patterns=("plugin", "plugin_egress_ssrf"),
+        test_patterns=("plugin", "plugin_egress_ssrf", "wave3_hooks"),
         unit_filters=(
             "plugin::",
             "hooks::",
@@ -215,7 +215,7 @@ GROUPS: tuple[GroupSpec, ...] = (
     GroupSpec(
         name="commerce",
         description="OpenDash Commerce Core (Products, Variants, Carts, Checkout, Orders, Storefront & Blocks)",
-        test_patterns=("commerce", "commerce_*"),
+        test_patterns=("commerce", "commerce_*", "wave3_hooks"),
         unit_filters=(
             "storage::commerce",
             "storage::settings::commerce_settings",
@@ -418,6 +418,8 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
                 "ops": "ops",
                 "commerce": "commerce",
             }
+            if top_dir == "wave3_hooks":
+                return {"plugin", "commerce"}, set(), False, False
             if top_dir in dir_to_group:
                 return {dir_to_group[top_dir]}, set(), False, False
             return set(ALL_GROUP_NAMES), set(), True, False

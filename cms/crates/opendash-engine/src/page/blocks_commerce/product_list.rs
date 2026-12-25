@@ -413,7 +413,21 @@ pub(super) fn render_product_list_node(
         },
         budget,
     )?;
-    Ok(wrap_margin_if_needed(&mar_cls, mar_fb, html))
+    let slotted =
+        if budget.enable_convention_slots && !is_preview && is_main_catalog && !html.is_empty() {
+            let before = budget
+                .hook_nonces
+                .register_slot_once("shop_before_loop", Value::Null)
+                .unwrap_or_default();
+            let after = budget
+                .hook_nonces
+                .register_slot_once("shop_after_loop", Value::Null)
+                .unwrap_or_default();
+            format!("{before}{html}{after}")
+        } else {
+            html
+        };
+    Ok(wrap_margin_if_needed(&mar_cls, mar_fb, slotted))
 }
 
 pub(super) fn render_related_products_node(

@@ -120,10 +120,12 @@ pub(crate) async fn try_render_builder_shop(
         &enqueued,
         true,
     )?;
-    let canonical_query = crate::cache::canonicalize_public_query(
-        raw_query,
-        crate::public_context::QueryScope::ContentArchive,
-    );
+    if doc.contains("data-od-product-context") {
+        services
+            .cart_used
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+    let canonical_query = crate::cache::canonicalize_commerce_catalog_query(raw_query);
     let doc = crate::routes::public_content::apply_public_render_hooks(
         doc,
         Some(services),
@@ -149,11 +151,6 @@ pub(crate) async fn try_render_builder_shop(
         services.commerce_shell_config(resolved_locale).as_ref(),
     )?;
 
-    if doc.contains("data-od-product-context") {
-        services
-            .cart_used
-            .store(true, std::sync::atomic::Ordering::Relaxed);
-    }
     let mut resp = crate::routes::public::rendered_layout_with_effective_csp(
         &state.db,
         doc,

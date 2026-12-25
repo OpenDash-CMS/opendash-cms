@@ -64,6 +64,7 @@ pub enum CheckoutExecutionOutcome {
         vietqr_svg: Option<String>,
         email_job: Option<CommerceOrderEmailJob>,
         hook_payload: Value,
+        low_stock_hooks: Vec<Value>,
         paid_zero_total: bool,
         payment_status: String,
         payment_method: String,

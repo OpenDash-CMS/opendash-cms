@@ -140,6 +140,26 @@ impl HookNonceTable {
     pub fn extend(&mut self, additions: Vec<HookSlotInvocation>) {
         self.entries.extend(additions);
     }
+
+    pub fn has_slot(&self, slot: &str) -> bool {
+        self.entries.iter().any(|entry| entry.slot == slot)
+    }
+
+    pub fn register_slot_once(&mut self, slot: &str, args: serde_json::Value) -> Option<String> {
+        if !valid_hook_slot_name(slot)
+            || self.has_slot(slot)
+            || self.entries.len() >= MAX_HOOKS_PER_REQUEST
+        {
+            return None;
+        }
+        let nonce = new_hook_nonce().ok()?;
+        self.entries.push(HookSlotInvocation {
+            nonce: nonce.clone(),
+            slot: slot.to_owned(),
+            args,
+        });
+        Some(nonce)
+    }
 }
 
 pub(super) fn install_hook_function(
@@ -196,6 +216,7 @@ pub struct RenderBudget {
     pub image_nonces: ImageNonceTable,
     pub richtext_nonces: RichTextNonceTable,
     pub hook_nonces: HookNonceTable,
+    pub enable_convention_slots: bool,
     pub needs_blocks_js: bool,
     pub page_canonical_url: Option<String>,
     pub page_title: Option<String>,
@@ -271,6 +292,7 @@ impl PreviewCompositionBudget {
             image_nonces: self.image_nonces.clone(),
             richtext_nonces: self.richtext_nonces.clone(),
             hook_nonces: self.hook_nonces.clone(),
+            enable_convention_slots: false,
             needs_blocks_js: self.needs_blocks_js,
             page_canonical_url: self.page_canonical_url.clone(),
             page_title: self.page_title.clone(),

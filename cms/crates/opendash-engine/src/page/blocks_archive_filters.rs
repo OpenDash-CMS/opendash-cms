@@ -211,11 +211,21 @@ pub(super) fn render_archive_loop_block(
         )
     };
 
+    let archive_before_nonce = if budget.enable_convention_slots && !is_preview {
+        budget
+            .hook_nonces
+            .register_slot_once("archive_before_loop", Value::Null)
+            .unwrap_or_default()
+    } else {
+        String::new()
+    };
     let out = match nav_opt {
         Some(nav_html) => {
-            format!("<div class=\"od-archive-loop-wrap\">{nav_html}{body_html}</div>")
+            format!(
+                "<div class=\"od-archive-loop-wrap\">{nav_html}{archive_before_nonce}{body_html}</div>"
+            )
         }
-        None => body_html,
+        None => format!("{archive_before_nonce}{body_html}"),
     };
     Ok(Some(wrap_margin_if_needed(&mar_tw, mar_fb, out)))
 }

@@ -24,6 +24,7 @@
   <p class="text-sm" data-od-cart-msg role="status"></p>
   <div data-od-cart-body class="grid grid-cols-1 gap-8 lg:grid-cols-12"{% if commerce.cart.items | length == 0 %} hidden{% endif %}>
     <div data-od-cart-items class="space-y-3 lg:col-span-8">
+      {{ od_hook("cart_before_items") }}
       {% for item in commerce.cart.items %}
       <article data-od-cart-row="{{ item.variant_id }}" class="flex flex-col gap-3 rounded-lg border border-od-border bg-od-surface p-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex items-start gap-3 min-w-0 flex-1">
@@ -77,6 +78,7 @@
         <div data-od-cart-tax-row class="flex justify-between gap-2"{% if commerce.cart.tax_minor <= 0 %} hidden{% endif %}><dt>{{ commerce.labels.tax }}</dt><dd data-od-cart-tax class="whitespace-nowrap tabular-nums">{{ od_money(commerce.cart.tax_minor) }}</dd></div>
         <div class="flex justify-between gap-2 border-t border-od-border pt-2 text-base font-bold"><dt>{{ commerce.labels.total }}</dt><dd data-od-cart-total class="whitespace-nowrap tabular-nums">{{ od_money(commerce.cart.total_minor) }}</dd></div>
       </dl>
+      {{ od_hook("cart_after_totals") }}
       <a href="{{ commerce.checkout_url }}" data-od-commerce-action class="block w-full rounded bg-od-primary px-5 py-2.5 text-center text-sm font-medium text-od-primary-text no-underline hover:opacity-90">{{ commerce.labels.proceed_checkout }}</a>
     </aside>
   </div>

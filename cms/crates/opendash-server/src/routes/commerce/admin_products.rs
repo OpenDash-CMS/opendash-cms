@@ -59,7 +59,7 @@ pub async fn get_product_commerce_handler(
 }
 
 pub async fn put_product_commerce_handler(
-    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     State(state): State<AppState>,
     headers: HeaderMap,
     HostPath(entry_id): HostPath<i64>,
@@ -67,9 +67,15 @@ pub async fn put_product_commerce_handler(
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &state.db).await?;
     let if_match = parse_optional_if_match(&headers)?;
-    let detail =
-        commerce_storage::save_product_commerce(&state.db, &actor, entry_id, &input, if_match)
-            .await?;
+    let (detail, low_stock_hooks) = commerce_storage::save_product_commerce_with_hooks(
+        &state.db, &actor, entry_id, &input, if_match,
+    )
+    .await?;
+    for payload in low_stock_hooks {
+        state
+            .hooks
+            .spawn_commerce_custom_hook("commerce/low_stock", payload, lease.clone());
+    }
     Ok((no_store_headers(Some(detail.meta.version)), Json(detail)).into_response())
 }
 
@@ -95,7 +101,7 @@ pub async fn bulk_commerce_products_handler(
 }
 
 pub async fn quick_update_variant_handler(
-    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     State(state): State<AppState>,
     headers: HeaderMap,
     HostPath(variant_id): HostPath<i64>,
@@ -130,6 +136,11 @@ pub async fn quick_update_variant_handler(
         input,
     )
     .await?;
+    if let Some(payload) = res.low_stock_hook.clone() {
+        state
+            .hooks
+            .spawn_commerce_custom_hook("commerce/low_stock", payload, lease);
+    }
     Ok((
         axum::http::StatusCode::OK,
         no_store_headers(Some(res.version)),

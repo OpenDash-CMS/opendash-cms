@@ -176,6 +176,24 @@ pub async fn upsert_product_commerce_in_tx(
     expected_version_override: Option<i64>,
     actor_label: Option<&str>,
 ) -> ApiResult<ProductCommerceDetail> {
+    upsert_product_commerce_in_tx_with_hooks(
+        conn,
+        entry_id,
+        raw_input,
+        expected_version_override,
+        actor_label,
+    )
+    .await
+    .map(|(detail, _)| detail)
+}
+
+pub async fn upsert_product_commerce_in_tx_with_hooks(
+    conn: &mut SqliteConnection,
+    entry_id: i64,
+    raw_input: &ProductCommerceInput,
+    expected_version_override: Option<i64>,
+    actor_label: Option<&str>,
+) -> ApiResult<(ProductCommerceDetail, Vec<serde_json::Value>)> {
     let entry_row: Option<(String, Option<String>)> =
         sqlx::query_as("SELECT content_type_key, trashed_at FROM content_entries WHERE id = ?")
             .bind(entry_id)
@@ -320,6 +338,7 @@ pub async fn upsert_product_commerce_in_tx(
         }
     }
 
+    let mut low_stock_candidates: Vec<(i64, i64, i64)> = Vec::new();
     for (pos, v) in clean.variants.iter().enumerate() {
         let title = v.title.as_deref().unwrap_or("Default");
         if let Some(vid) = v.id.filter(|id| keep_ids.contains(id)) {
@@ -352,6 +371,12 @@ pub async fn upsert_product_commerce_in_tx(
             .map_err(map_sku_error)?;
             if v.track_inventory {
                 let (was_trk, prev_qty) = prev_stock_map.get(&vid).copied().unwrap_or((false, 0));
+                if was_trk
+                    && v.stock_qty < prev_qty
+                    && v.stock_qty <= super::wave3_hooks::LOW_STOCK_THRESHOLD
+                {
+                    low_stock_candidates.push((vid, prev_qty, v.stock_qty));
+                }
                 let delta = if was_trk {
                     v.stock_qty - prev_qty
                 } else {
@@ -468,9 +493,26 @@ pub async fn upsert_product_commerce_in_tx(
     }
 
     super::attributes::sync(conn, entry_id, &clean).await?;
-    get_product_commerce_in_conn(conn, entry_id)
+    let detail = get_product_commerce_in_conn(conn, entry_id)
         .await?
-        .ok_or_else(|| ApiError::internal("Không thể đọc lại dữ liệu sản phẩm sau khi lưu."))
+        .ok_or_else(|| ApiError::internal("Không thể đọc lại dữ liệu sản phẩm sau khi lưu."))?;
+    let mut low_stock_hooks = Vec::new();
+    for (vid, prev_qty, next_qty) in low_stock_candidates {
+        if let Some(payload) = super::wave3_hooks::load_variant_low_stock_payload_in_conn(
+            conn,
+            vid,
+            prev_qty,
+            next_qty,
+            "product_save",
+            None,
+            None,
+        )
+        .await?
+        {
+            low_stock_hooks.push(payload);
+        }
+    }
+    Ok((detail, low_stock_hooks))
 }
 
 pub async fn save_product_commerce(
@@ -480,8 +522,20 @@ pub async fn save_product_commerce(
     input: &ProductCommerceInput,
     expected_version_override: Option<i64>,
 ) -> ApiResult<ProductCommerceDetail> {
+    save_product_commerce_with_hooks(db, actor, entry_id, input, expected_version_override)
+        .await
+        .map(|(detail, _)| detail)
+}
+
+pub async fn save_product_commerce_with_hooks(
+    db: &SqlitePool,
+    actor: &SessionContext,
+    entry_id: i64,
+    input: &ProductCommerceInput,
+    expected_version_override: Option<i64>,
+) -> ApiResult<(ProductCommerceDetail, Vec<serde_json::Value>)> {
     let mut tx = crate::storage::entries::begin_entry_write(db, actor).await?;
-    let detail = upsert_product_commerce_in_tx(
+    let (detail, hooks) = upsert_product_commerce_in_tx_with_hooks(
         &mut tx,
         entry_id,
         input,
@@ -491,5 +545,5 @@ pub async fn save_product_commerce(
     .await?;
     tx.commit().await?;
     crate::cache::SiteCacheEpoch::global().bump();
-    Ok(detail)
+    Ok((detail, hooks))
 }

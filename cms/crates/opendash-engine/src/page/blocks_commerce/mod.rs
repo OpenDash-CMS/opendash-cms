@@ -151,6 +151,25 @@ pub fn render_default_single_product_section(
     locale: &str,
     shop_url: &str,
 ) -> String {
+    let mut default_budget = RenderBudget::default();
+    render_default_single_product_section_with_budget(
+        view,
+        related_products,
+        reviews,
+        locale,
+        shop_url,
+        &mut default_budget,
+    )
+}
+
+pub fn render_default_single_product_section_with_budget(
+    view: &EntryView,
+    related_products: &[ProductSummaryView],
+    reviews: Option<&PublicProductReviewsPage>,
+    locale: &str,
+    shop_url: &str,
+    budget: &mut RenderBudget,
+) -> String {
     let Some(ref pval) = view.product else {
         return String::new();
     };
@@ -186,16 +205,29 @@ pub fn render_default_single_product_section(
         vi,
         Some(None),
     );
-    let buy = buy_box::render_product_buy_box_html(
+    let buy = buy_box::render_product_buy_box_with_opts(
         &pv,
-        if vi {
-            "Thêm vào giỏ"
-        } else {
-            "Add to cart"
+        buy_box::BuyBoxOptions {
+            button_label: if vi {
+                "Thêm vào giỏ"
+            } else {
+                "Add to cart"
+            },
+            show_sku: true,
+            show_stock: true,
+            show_buy_now: true,
+            buy_now_label: if vi { "Mua ngay" } else { "Buy now" },
+            sticky_mobile: true,
+            show_wishlist: false,
+            show_compare: false,
+            show_sold_count: false,
+            extra_cls: &[],
+            has_bg: false,
+            pad_fb: false,
+            vi,
         },
-        true,
-        true,
-        vi,
+        false,
+        Some(budget),
     );
     let (shop_lbl, cart_lbl, related_lbl, rev_lbl) = if vi {
         (
@@ -313,7 +345,7 @@ pub(super) fn render_commerce_block(
             state, node, context, is_preview, vi,
         ))),
         "core/product-buy-box" => Ok(Some(buy_box::render_product_buy_box_node(
-            state, node, context, is_preview, vi,
+            state, node, context, is_preview, budget, vi,
         ))),
         "core/product-reviews" => {
             let entry_ctx = context
