@@ -512,6 +512,7 @@ Order Refund / Stock Decrease / Review Submission & Moderation
 | `cms/crates/opendash-server/tests/wave3_hooks/commerce_hooks_tests.rs` | Create | S04 | End-to-end tests for `order_refunded`, 4 `low_stock` paths, and `review_submitted`/`review_approved` (`<= 400` LOC) |
 | `cms/scripts/run-tests.py` | Modify | S04 | Map `wave3_hooks` integration tests into `plugin` and `commerce` groups + `wave3_hooks/` directory routing |
 | `cms/scripts/check-i18n-inventory.json` | Modify | S04 | Update stale `0.7.1`/auth-cart guard dispositions and classify Wave 3 `FilterCommerceCartValidation` errors |
+| `cms/.config/nextest.toml` | Modify | S04 | Serialize `opendash_engine` `plugin::tests::*` under `heavy-ops` and bound `wave3_hooks` under `plugin-workers` |
 
 ---
 
