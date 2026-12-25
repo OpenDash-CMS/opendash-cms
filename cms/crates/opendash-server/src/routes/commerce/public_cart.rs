@@ -136,7 +136,7 @@ pub async fn add_cart_item_handler(
     let _lease = if state.hooks.has_commerce_cart_validation_subscribers().await {
         if !(1..=999).contains(&input.qty) {
             return Err(ApiError::unprocessable(
-                "Số lượng sản phẩm thêm vào giỏ phải từ 1..=999.",
+                "Số lượng sản phẩm phải từ 1..=999.",
             ));
         }
         let (ctx_opt, proposed_qty, locale) = commerce_storage::load_cart_validation_context(
@@ -149,9 +149,7 @@ pub async fn add_cart_item_handler(
         )
         .await?;
         if proposed_qty > 999 {
-            return Err(ApiError::unprocessable(
-                "Tổng số lượng cho mỗi biến thể trong giỏ tối đa 999.",
-            ));
+            return Err(ApiError::unprocessable("Số lượng mỗi dòng tối đa là 999."));
         }
         if let Some(ctx) = ctx_opt {
             drop(lease);
@@ -245,9 +243,7 @@ pub async fn update_cart_item_handler(
         .map(|s| s.customer.id);
     let _lease = if input.qty > 0 && state.hooks.has_commerce_cart_validation_subscribers().await {
         if input.qty > 999 {
-            return Err(ApiError::unprocessable(
-                "Tổng số lượng cho mỗi biến thể trong giỏ tối đa 999.",
-            ));
+            return Err(ApiError::unprocessable("Số lượng mỗi dòng tối đa là 999."));
         }
         let (ctx_opt, _, locale) = commerce_storage::load_cart_validation_context(
             &state.db,

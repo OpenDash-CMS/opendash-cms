@@ -426,7 +426,7 @@ Order Refund / Stock Decrease / Review Submission & Moderation
   - `routes/api_v1/commerce.rs` (`564 / 600`): `+12` LOC (`<= 578 / 600`, updating `update_product` & `adjust_inventory` only).
   - `render_entry_response_with_cache.rs` (`555 / 600`): `+4` LOC (`559 / 600`).
   - `storage/commerce/orders.rs` (`538 / 600`), `product_ops.rs` (`541 / 600`), `cache.rs` (`519 / 600`), `product_list.rs` (`506 / 600`), `plugin_templates.rs` (`501 / 600`), `taxonomy_render.rs` (`500 / 600`): all stay `<= 565` LOC.
-  - New files (`storage/commerce/wave3_hooks.rs` `<= 260` LOC, `opendash-plugin-sdk/src/wave3_hooks.rs` `<= 220` LOC, integration test files under `opendash-server/tests/` each `<= 450` LOC) stay strictly `<= 600` LOC.
+  - New files (`storage/commerce/wave3_hooks.rs` `<= 270` LOC, `opendash-plugin-sdk/src/wave3_hooks.rs` `<= 220` LOC, integration test files under `opendash-server/tests/` each `<= 500` LOC) stay strictly `<= 600` LOC.
 - **Security & Privacy Invariants:** `--safe-mode` bypasses convention slot dispatch and `filter:commerce/cart_validation`; `commerce/order_refunded` and `commerce/review_*` omit `customer_email`, `customer_phone`, `author_email`, and `lookup_token`; `FilterCommerceCartValidation` forbids outbound HTTP (`0`), Argon2, writes, `plugin_logs` DB writes (`record_owner_hook_failure` forbidden), and secret reads; personalized Commerce routes force `bypass_cache = true`.
 - **Layer Boundaries:** `opendash-core` contains pure Rust names/gates only; SQLite queries live exclusively in `opendash-engine/src/storage/`; `opendash-server` manages lease admission, worker IPC lease handoff, and async post-commit spawning.
 
@@ -484,9 +484,9 @@ Order Refund / Stock Decrease / Review Submission & Moderation
 | `cms/crates/opendash-server/src/routes/public_content/html_sitemap_chrome.rs` | Modify | S02 | Force `enable_convention_slots = false`, keep `active.is_some()`, and wire `apply_public_render_hooks` (`"sitemap"`) before `finalize_document_icons` |
 | `cms/crates/opendash-engine/src/storage/plugin_templates.rs` | Modify | S02 | Force `enable_convention_slots = false` and finalize/clear icon, image, richtext, and hook nonces in `render_plugin_template_for_route` |
 | `cms/crates/opendash-server/src/routes/extensions/theme_layout.rs` | Modify | S02 | Force `enable_convention_slots = false` and clear markers/hook nonces via `apply_render_hooks_to_document` on both `!use_theme_layout` and `use_theme_layout` |
-| `cms/crates/opendash-engine/src/hooks/types/dispatch_custom.rs` | Modify | S03 | Add `has_commerce_cart_validation_subscribers` & `apply_commerce_cart_validation_filter` (lease-free, `FilterCommerceCartValidation`, fail-open via `tracing::warn!` without SQLite writes, `422` on reject) |
+| `cms/crates/opendash-engine/src/hooks/types/dispatch_custom.rs` | Modify | S03 | Add `has_commerce_cart_validation_subscribers` & `apply_commerce_cart_validation_filter` (lease-free, `FilterCommerceCartValidation`, fail-open via `eprintln!` without SQLite writes, `422` on reject) |
 | `cms/crates/opendash-engine/src/storage/commerce/mod.rs` | Modify | S03 | Declare and re-export `mod wave3_hooks;` |
-| `cms/crates/opendash-engine/src/storage/commerce/wave3_hooks.rs` | Create | S03 | Implement `LOW_STOCK_THRESHOLD = 5`, `load_cart_validation_context`, `collect_checkout_low_stock_in_conn`, `load_variant_low_stock_payload_in_conn`, and `build_review_hook_payload` (`<= 260` LOC) |
+| `cms/crates/opendash-engine/src/storage/commerce/wave3_hooks.rs` | Create | S03 | Implement `LOW_STOCK_THRESHOLD = 5`, `load_cart_validation_context`, `collect_checkout_low_stock_in_conn`, `load_variant_low_stock_payload_in_conn`, and `build_review_hook_payload` (`<= 270` LOC) |
 | `cms/crates/opendash-server/src/routes/commerce/public_cart.rs` | Modify | S03 | Keep `admit_public_commerce_mutation` first (`check-standards.py`), handle `qty` bounds & `qty == 0` bypass, drop lease across `cart_validation` IPC, and re-acquire `admit_mutation` before `upsert_cart_item` |
 | `cms/crates/opendash-engine/src/storage/commerce/orders.rs` | Modify | S03 | Propagate `prev_refunded`, capture `restocked = restock_order_items_in_tx(...).await?`, and emit `commerce/order_refunded` payload |
 | `cms/crates/opendash-engine/src/storage/commerce/checkout_prep.rs` | Modify | S03 | Add `low_stock_hooks: Vec<Value>` field to `CheckoutExecutionOutcome::Created` |
@@ -509,7 +509,9 @@ Order Refund / Stock Decrease / Review Submission & Moderation
 | `cms/crates/opendash-server/tests/wave3_hooks.rs` | Create | S04 | Root integration test harness entry declaring `slots_tests`, `cart_validation_tests`, and `commerce_hooks_tests` (`<= 120` LOC) |
 | `cms/crates/opendash-server/tests/wave3_hooks/slots_tests.rs` | Create | S04 | End-to-end tests for all 16 convention slots, zero leaked `OD_HOOK_*`, `/shop` filter cache isolation, `/sitemaps/html` & `/p/*` (`<= 500` LOC) |
 | `cms/crates/opendash-server/tests/wave3_hooks/cart_validation_tests.rs` | Create | S04 | End-to-end tests for `filter:commerce/cart_validation` (`0.7.1` gate, chaining, `422`/native form, `qty=0` bypass, fail-open with 0 `plugin_logs`, read-only policy) (`<= 300` LOC) |
-| `cms/crates/opendash-server/tests/wave3_hooks/commerce_hooks_tests.rs` | Create | S04 | End-to-end tests for `order_refunded`, 4 `low_stock` paths, and `review_submitted`/`review_approved` (`<= 390` LOC) |
+| `cms/crates/opendash-server/tests/wave3_hooks/commerce_hooks_tests.rs` | Create | S04 | End-to-end tests for `order_refunded`, 4 `low_stock` paths, and `review_submitted`/`review_approved` (`<= 400` LOC) |
+| `cms/scripts/run-tests.py` | Modify | S04 | Map `wave3_hooks` integration tests into `plugin` and `commerce` groups + `wave3_hooks/` directory routing |
+| `cms/scripts/check-i18n-inventory.json` | Modify | S04 | Update stale `0.7.1`/auth-cart guard dispositions and classify Wave 3 `FilterCommerceCartValidation` errors |
 
 ---
 
@@ -614,7 +616,7 @@ Order Refund / Stock Decrease / Review Submission & Moderation
   - [ ] `commerce/order_refunded` propagates `prev_refunded` and uses the actual `bool` return from `restock_order_items_in_tx` on `PartiallyRefunded` / `Refunded` without PII fields.
   - [ ] `commerce/low_stock` fires post-commit (`prev_track && next_track && next_stock < prev_stock && next_stock <= 5` on non-trashed `product` entries) across `checkout`, `adjust_variant_stock`, `quick_update_variant`, and `save_product_commerce_with_hooks`.
   - [ ] `commerce/review_submitted` omits `author_email` and includes product `locale`; auto-approved verified reviews also fire `commerce/review_approved` (`auto_approved: true`); Admin / API v1 / MCP moderation fires `commerce/review_approved` (`auto_approved: false`) only upon transitioning into `"approved"`.
-  - [ ] Every modified/new file stays `<= 600` LOC (`cart.rs` untouched at `583`, `checkout.rs <= 592`, `wave3_hooks.rs <= 260`) and `python3 cms/scripts/run-tests.py --check` passes.
+  - [ ] Every modified/new file stays `<= 600` LOC (`cart.rs` untouched at `583`, `checkout.rs <= 592`, `wave3_hooks.rs <= 270`) and `python3 cms/scripts/run-tests.py --check` passes.
 - **Rollback:** Revert Slice S03 commit on `feat/extensibility-hooks-wave3`.
 
 ### Slice S04: `PLUGIN_ABI.md`, End-to-End Integration Suite & Full Tier 1 Verification
