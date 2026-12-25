@@ -11,8 +11,8 @@ use axum::{
     routing::{get, post},
 };
 use opendash_core::import::{
-    MAX_WXR_BYTES, WxrParseError, WxrParsedExport, WxrRunOptions, WxrStreamParser,
-    decode_percent_utf8_lossy,
+    CommerceRunOptions, MAX_WXR_BYTES, WxrParseError, WxrParsedExport, WxrRunOptions,
+    WxrStreamParser, decode_percent_utf8_lossy,
 };
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -28,13 +28,13 @@ use crate::storage::data_import::{
     DataImportJobDetailDto, DataImportListResponseDto, ERR_JOB_INVALID_STATE,
     ERR_STAGED_FILE_MISSING, ERR_STAGED_QUOTA_EXCEEDED, ERR_WXR_ENTITY_FORBIDDEN,
     ERR_WXR_INVALID_XML, ERR_WXR_QUOTA_EXCEEDED, StagedJobCreateInput, analyze_wxr_preflight,
-    check_wxr_preflight_eligibility, get_import_job_detail, insert_staged_job, list_import_jobs,
-    request_cancel_import_job, rollback_import_job, start_import_job_cas,
+    check_import_preflight_eligibility, get_import_job_detail, insert_staged_job, list_import_jobs,
+    request_cancel_import_job, rollback_import_job, start_import_job_generic_cas,
 };
 
 const WXR_UPLOAD_TIMEOUT: Duration = Duration::from_secs(120);
 const MAX_IMPORT_JSON_BYTES: usize = 16 * 1024;
-static WXR_UPLOAD_SEMAPHORE: Semaphore = Semaphore::const_new(2);
+pub(super) static IMPORT_UPLOAD_SEMAPHORE: Semaphore = Semaphore::const_new(2);
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -44,12 +44,14 @@ pub struct WxrPreflightQuery {
     pub source_scope: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StartImportRequest {
     pub expected_version: i64,
     #[serde(default)]
-    pub options: WxrRunOptions,
+    pub options: Option<WxrRunOptions>,
+    #[serde(default)]
+    pub commerce_options: Option<CommerceRunOptions>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -71,6 +73,16 @@ pub fn router() -> Router<AppState> {
         .route(
             "/api/admin/operations/imports/wxr/preflight",
             post(crate::routes::operations::data_import::preflight_wxr)
+                .layer(DefaultBodyLimit::disable()),
+        )
+        .route(
+            "/api/admin/operations/imports/woocommerce/preflight",
+            post(crate::routes::operations::data_import_commerce::preflight_woocommerce)
+                .layer(DefaultBodyLimit::disable()),
+        )
+        .route(
+            "/api/admin/operations/imports/shopee/preflight",
+            post(crate::routes::operations::data_import_commerce::preflight_shopee)
                 .layer(DefaultBodyLimit::disable()),
         )
         .route(
@@ -170,20 +182,28 @@ pub async fn preflight_wxr(
     }
 
     let target_locale = query.target_locale.trim().to_ascii_lowercase();
-    let stale_paths = check_wxr_preflight_eligibility(&state.db, &target_locale).await?;
+    let stale_paths = check_import_preflight_eligibility(
+        &state.db,
+        Some(&state.coordinator),
+        &target_locale,
+        false,
+    )
+    .await?;
     let paths = state.coordinator.paths().clone();
     for rel in stale_paths {
         remove_staged_import_file(&paths, Some(&rel)).await;
     }
 
-    let _permit = tokio::time::timeout(Duration::from_secs(5), WXR_UPLOAD_SEMAPHORE.acquire())
+    let _permit = tokio::time::timeout(Duration::from_secs(5), IMPORT_UPLOAD_SEMAPHORE.acquire())
         .await
         .map_err(|_| ApiError::too_many_requests(ERR_STAGED_QUOTA_EXCEEDED))?
         .map_err(|_| ApiError::too_many_requests(ERR_STAGED_QUOTA_EXCEEDED))?;
 
     let job_id = crate::auth::generate_random_token();
-    let filename =
-        sanitize_upload_filename(headers.get("x-file-name").and_then(|v| v.to_str().ok()));
+    let filename = sanitize_upload_filename(
+        headers.get("x-file-name").and_then(|v| v.to_str().ok()),
+        "wordpress-export.xml",
+    );
     let staging_dir = imports_staging_dir(&paths);
     crate::secrets::ensure_private_directory_tree(&staging_dir)?;
 
@@ -255,7 +275,14 @@ pub async fn start_import(
 
     let detail = {
         let _lease = state.coordinator.admit_mutation()?;
-        start_import_job_cas(&state.db, &id, req.expected_version, &req.options).await?
+        start_import_job_generic_cas(
+            &state.db,
+            &id,
+            req.expected_version,
+            req.options,
+            req.commerce_options,
+        )
+        .await?
     };
     state.data_import_wakeup.wake();
     let localized = localize_import_detail(detail, &state).await;
@@ -325,7 +352,7 @@ pub async fn rollback_import(
     ))
 }
 
-struct TempPartCleanup(Option<PathBuf>);
+pub(super) struct TempPartCleanup(pub(super) Option<PathBuf>);
 impl Drop for TempPartCleanup {
     fn drop(&mut self) {
         if let Some(p) = self.0.take() {
@@ -409,7 +436,7 @@ fn map_parse_api_err(err: WxrParseError) -> ApiError {
     }
 }
 
-fn ensure_not_safe_mode(state: &AppState) -> ApiResult<()> {
+pub(super) fn ensure_not_safe_mode(state: &AppState) -> ApiResult<()> {
     if state.recovery.is_safe_mode() {
         return Err(ApiError::service_unavailable(
             "Chế độ An toàn (Safe Mode) đang bật; thao tác nhập dữ liệu tạm khóa.",
@@ -418,7 +445,7 @@ fn ensure_not_safe_mode(state: &AppState) -> ApiResult<()> {
     Ok(())
 }
 
-fn sanitize_upload_filename(raw: Option<&str>) -> String {
+pub(super) fn sanitize_upload_filename(raw: Option<&str>, default_name: &str) -> String {
     let decoded = raw.map(decode_percent_utf8_lossy).unwrap_or_default();
     let base = decoded.rsplit(['/', '\\']).next().unwrap_or("").trim();
     let clean: String = base
@@ -427,13 +454,13 @@ fn sanitize_upload_filename(raw: Option<&str>) -> String {
         .take(180)
         .collect();
     if clean.is_empty() {
-        "wordpress-export.xml".to_owned()
+        default_name.to_owned()
     } else {
         clean
     }
 }
 
-async fn localize_import_detail(
+pub(super) async fn localize_import_detail(
     mut detail: DataImportJobDetailDto,
     state: &AppState,
 ) -> DataImportJobDetailDto {

@@ -16,14 +16,14 @@ use crate::plugin::egress::{
     PinnedDnsResolver, is_forbidden_internal_path, resolve_and_pin_addrs_async,
 };
 use crate::storage::data_import::{
-    ScopeSourceMap, is_active_image_asset, media_external_id, push_warning_capped,
-    record_media_source_map_entry, sha256_hex_bytes,
+    ScopeSourceMap, is_active_image_asset, is_import_job_cancel_requested, media_external_id,
+    push_warning_capped, record_media_source_map_entry, sha256_hex_bytes,
 };
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const TRANSFER_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_REDIRECT_HOPS: usize = 3;
-const MAX_FETCHES_PER_JOB: usize = 2_000;
+pub const MAX_FETCHES_PER_JOB: usize = 2_000;
 const MAX_BYTES_PER_JOB: usize = 1024 * 1024 * 1024;
 const MAX_CONSECUTIVE_HOST_TIMEOUTS: usize = 5;
 
@@ -32,8 +32,10 @@ pub struct SideloadContext {
     pub media_store: Arc<MediaStore>,
     pub coordinator: Arc<SiteCoordinator>,
     pub job_id: String,
+    pub source_kind: String,
     pub source_scope: String,
     pub target_locale: String,
+    pub max_fetches: usize,
     pub allow_loopback: bool,
     pub allow_external_hosts: bool,
     pub allowed_hosts: HashSet<String>,
@@ -107,7 +109,15 @@ impl SideloadContext {
             return None;
         }
 
-        if self.total_fetches >= MAX_FETCHES_PER_JOB || self.total_bytes >= MAX_BYTES_PER_JOB {
+        if *shutdown_rx.borrow()
+            || is_import_job_cancel_requested(&self.db, &self.job_id)
+                .await
+                .unwrap_or(false)
+        {
+            return None;
+        }
+
+        if self.total_fetches >= self.max_fetches || self.total_bytes >= MAX_BYTES_PER_JOB {
             self.failed_urls.insert(canonical);
             self.failed_count += 1;
             emit_media_warn(
@@ -198,16 +208,20 @@ impl SideloadContext {
         if let Ok(Some(existing_mid)) =
             crate::storage::hub::find_active_image_by_sha256(&self.db, &sha).await
         {
-            let _ = record_media_source_map_entry(
-                &self.db,
-                &self.source_scope,
-                &self.target_locale,
-                &map_key,
-                &existing_mid,
-                None,
-                &self.job_id,
-            )
-            .await;
+            if let Some(lease) = acquire_sideload_lease(&self.coordinator, shutdown_rx).await {
+                let _ = record_media_source_map_entry(
+                    &lease,
+                    &self.db,
+                    &self.source_kind,
+                    &self.source_scope,
+                    &self.target_locale,
+                    &map_key,
+                    &existing_mid,
+                    None,
+                    &self.job_id,
+                )
+                .await;
+            }
             source_map.media.insert(map_key, existing_mid.clone());
             self.url_cache.insert(canonical, existing_mid.clone());
             self.reused_count += 1;
@@ -259,16 +273,20 @@ impl SideloadContext {
             }
         };
 
-        let _ = record_media_source_map_entry(
-            &self.db,
-            &self.source_scope,
-            &self.target_locale,
-            &map_key,
-            &asset.id,
-            Some(&self.job_id),
-            &self.job_id,
-        )
-        .await;
+        if let Some(lease) = acquire_sideload_lease(&self.coordinator, shutdown_rx).await {
+            let _ = record_media_source_map_entry(
+                &lease,
+                &self.db,
+                &self.source_kind,
+                &self.source_scope,
+                &self.target_locale,
+                &map_key,
+                &asset.id,
+                Some(&self.job_id),
+                &self.job_id,
+            )
+            .await;
+        }
         source_map.media.insert(map_key, asset.id.clone());
         self.url_cache.insert(canonical, asset.id.clone());
         self.downloaded_count += 1;
@@ -291,6 +309,15 @@ impl SideloadContext {
                 "media_ssrf_blocked".to_owned(),
                 format!("Blocked unsafe media URL: {raw}"),
             ));
+        }
+        if self.allow_external_hosts && !self.allow_loopback {
+            let port = parsed.port_or_known_default().unwrap_or(0);
+            if !matches!(port, 80 | 443) {
+                return Err((
+                    "media_ssrf_blocked".to_owned(),
+                    format!("Blocked non-standard remote media port ({port}) on URL: {raw}"),
+                ));
+            }
         }
         if is_forbidden_internal_path(parsed.path()) {
             return Err((
@@ -351,6 +378,12 @@ async fn fetch_image_with_ssrf_pinning(
         let port = current
             .port_or_known_default()
             .ok_or_else(|| FetchError::Other("media_invalid_url".into(), "Invalid port".into()))?;
+        if allow_external_hosts && !allow_loopback && !matches!(port, 80 | 443) {
+            return Err(FetchError::Other(
+                "media_ssrf_blocked".into(),
+                format!("Blocked non-standard redirect port {port} on {current}"),
+            ));
+        }
 
         let pinned = resolve_and_pin_addrs_async(&host, port, allow_loopback, CONNECT_TIMEOUT)
             .await
@@ -458,7 +491,7 @@ pub(crate) fn sniff_supported_image_mime(bytes: &[u8]) -> Option<&'static str> {
     }
 }
 
-fn normalize_candidate_url(raw: &str) -> Option<String> {
+pub(super) fn normalize_candidate_url(raw: &str) -> Option<String> {
     let parsed = Url::parse(raw.trim()).ok()?;
     matches!(parsed.scheme(), "http" | "https").then(|| parsed.to_string())
 }
@@ -499,4 +532,19 @@ fn emit_media_warn(
             message: msg.to_owned(),
         },
     );
+}
+
+async fn acquire_sideload_lease(
+    coordinator: &SiteCoordinator,
+    shutdown_rx: &watch::Receiver<bool>,
+) -> Option<crate::operations::MutationLease> {
+    loop {
+        if *shutdown_rx.borrow() {
+            return None;
+        }
+        if let Ok(lease) = coordinator.admit_mutation() {
+            return Some(lease);
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
 }

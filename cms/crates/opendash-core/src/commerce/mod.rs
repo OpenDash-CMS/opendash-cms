@@ -1,4 +1,5 @@
 pub mod csv;
+pub mod csv_scanner;
 pub mod digital;
 pub mod flash_sale;
 pub mod labels;
