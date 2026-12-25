@@ -312,4 +312,124 @@ impl HookDispatcher {
         .await
         .unwrap_or(initial_value)
     }
+
+    /// Returns whether any active healthy plugin or theme subscribes to `filter:commerce/cart_validation`.
+    pub async fn has_commerce_cart_validation_subscribers(&self) -> bool {
+        if self.plugin_manager.is_safe_mode() {
+            return false;
+        }
+        !self
+            .plugin_manager
+            .owner_healthy_custom_filter_subscriptions("filter:commerce/cart_validation")
+            .await
+            .unwrap_or_default()
+            .is_empty()
+    }
+
+    /// Runs `filter:commerce/cart_validation` in read-only isolated mode and maps rejections to 422.
+    pub async fn apply_commerce_cart_validation_filter(
+        &self,
+        context: Value,
+        locale: &str,
+    ) -> crate::error::ApiResult<()> {
+        if self.plugin_manager.is_safe_mode() {
+            return Ok(());
+        }
+        let subs = match self
+            .plugin_manager
+            .owner_healthy_custom_filter_subscriptions("filter:commerce/cart_validation")
+            .await
+        {
+            Ok(s) if !s.is_empty() => s,
+            _ => return Ok(()),
+        };
+        let mut current = serde_json::json!({ "valid": true });
+        let deadline = std::time::Instant::now() + Duration::from_millis(1500);
+        for (index, sub) in subs.into_iter().enumerate() {
+            if index >= MAX_HANDLERS {
+                break;
+            }
+            let Some(rem) = deadline.checked_duration_since(std::time::Instant::now()) else {
+                eprintln!(
+                    "filter:commerce/cart_validation {} total budget exhausted; failing open",
+                    sub.owner.id
+                );
+                break;
+            };
+            let corr_id = format!("flt_{}", crate::auth::generate_random_token());
+            let payload = serde_json::json!({
+                "value": current,
+                "context": context,
+                "emitter_plugin_id": "commerce",
+            });
+            match self
+                .plugin_manager
+                .run_owner_custom_dispatch(
+                    &sub.owner,
+                    opendash_core::hooks::EnvelopeKind::Filter,
+                    "filter:commerce/cart_validation",
+                    now_millis(),
+                    corr_id,
+                    Some(locale.to_owned()),
+                    ExecutionPrincipal::Public,
+                    0,
+                    payload,
+                    HookExecutionMode::FilterCommerceCartValidation,
+                    Some(rem.min(Duration::from_millis(800))),
+                )
+                .await
+            {
+                Ok(resp) => {
+                    if let Some(next_val) = resp.data {
+                        let rejected = next_val.get("valid").and_then(|v| v.as_bool())
+                            == Some(false)
+                            || next_val.get("decision").and_then(|v| v.as_str()) == Some("reject");
+                        if rejected {
+                            let code = next_val
+                                .get("code")
+                                .and_then(|v| v.as_str())
+                                .map(|raw| {
+                                    raw.trim()
+                                        .chars()
+                                        .map(|c| c.to_ascii_lowercase())
+                                        .filter(|c| {
+                                            c.is_ascii_lowercase()
+                                                || c.is_ascii_digit()
+                                                || matches!(c, '_' | '-' | ':')
+                                        })
+                                        .take(64)
+                                        .collect::<String>()
+                                })
+                                .filter(|s| !s.is_empty())
+                                .unwrap_or_else(|| "cart_validation_rejected".to_owned());
+                            let fallback = if opendash_core::commerce::is_vi_locale(locale) {
+                                "Không thể cập nhật giỏ hàng theo quy tắc cửa hàng."
+                            } else {
+                                "Cart item rejected by store validation rule."
+                            };
+                            let msg = next_val
+                                .get("message")
+                                .and_then(|v| v.as_str())
+                                .map(|m| opendash_core::hooks::sanitize_plain_text(m, 240))
+                                .filter(|s| !s.is_empty())
+                                .unwrap_or_else(|| fallback.to_owned());
+                            return Err(crate::error::ApiError::unprocessable(format!(
+                                "{code}: {msg}"
+                            )));
+                        }
+                        if next_val.is_object() {
+                            current = next_val;
+                        }
+                    }
+                }
+                Err((_, resp)) => {
+                    eprintln!(
+                        "filter:commerce/cart_validation {} error ({:?}): {:?}",
+                        sub.owner.id, resp.code, resp.error
+                    );
+                }
+            }
+        }
+        Ok(())
+    }
 }

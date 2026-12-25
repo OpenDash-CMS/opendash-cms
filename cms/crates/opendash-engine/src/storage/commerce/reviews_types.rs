@@ -30,9 +30,18 @@ pub struct PublicProductReviewsPage {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ReviewSubmissionHookPayloads {
+    pub submitted: serde_json::Value,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approved: Option<serde_json::Value>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SubmitProductReviewResponse {
     pub review: PublicProductReviewView,
     pub status: String,
+    #[serde(skip_serializing)]
+    pub hook_payloads: Option<ReviewSubmissionHookPayloads>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

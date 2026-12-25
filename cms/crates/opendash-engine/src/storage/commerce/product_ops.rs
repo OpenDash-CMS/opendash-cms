@@ -106,6 +106,8 @@ pub struct VariantQuickUpdateDto {
     pub track_inventory: bool,
     pub stock_qty: i64,
     pub version: i64,
+    #[serde(skip_serializing)]
+    pub low_stock_hook: Option<serde_json::Value>,
 }
 
 fn push_product_filters(qb: &mut QueryBuilder<Sqlite>, filters: &AdminCommerceProductQuery) {
@@ -508,6 +510,20 @@ pub async fn quick_update_variant(
 
     let affected = HashSet::from([entry_id]);
     recompute_product_meta_stock_in_conn(&mut tx, &affected).await?;
+    let low_stock_hook = if prev_track && track_inventory {
+        super::wave3_hooks::load_variant_low_stock_payload_in_conn(
+            &mut tx,
+            variant_id,
+            prev_stock,
+            stock_qty,
+            "quick_update",
+            None,
+            None,
+        )
+        .await?
+    } else {
+        None
+    };
     tx.commit().await?;
     Ok(VariantQuickUpdateDto {
         variant_id,
@@ -518,6 +534,7 @@ pub async fn quick_update_variant(
         track_inventory,
         stock_qty,
         version: new_ver,
+        low_stock_hook,
     })
 }
 

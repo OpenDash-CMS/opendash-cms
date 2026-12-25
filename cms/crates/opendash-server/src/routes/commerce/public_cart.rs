@@ -116,7 +116,7 @@ pub async fn add_cart_item_handler(
     headers: HeaderMap,
     CartSubmission(input, native_form): CartSubmission,
 ) -> ApiResult<Response> {
-    let _lease = admit_public_commerce_mutation(
+    let lease = admit_public_commerce_mutation(
         &state,
         &rate_limiter,
         &listener_origin,
@@ -133,6 +133,41 @@ pub async fn add_cart_item_handler(
     let customer_id = resolve_customer_session_from_headers(&state.db, &headers)
         .await
         .map(|s| s.customer.id);
+    let _lease = if state.hooks.has_commerce_cart_validation_subscribers().await {
+        if !(1..=999).contains(&input.qty) {
+            return Err(ApiError::unprocessable(
+                "Số lượng sản phẩm thêm vào giỏ phải từ 1..=999.",
+            ));
+        }
+        let (ctx_opt, proposed_qty, locale) = commerce_storage::load_cart_validation_context(
+            &state.db,
+            raw_token.as_deref(),
+            customer_id,
+            input.variant_id,
+            input.qty,
+            true,
+        )
+        .await?;
+        if proposed_qty > 999 {
+            return Err(ApiError::unprocessable(
+                "Tổng số lượng cho mỗi biến thể trong giỏ tối đa 999.",
+            ));
+        }
+        if let Some(ctx) = ctx_opt {
+            drop(lease);
+            state
+                .hooks
+                .apply_commerce_cart_validation_filter(ctx, &locale)
+                .await?;
+            state.coordinator.admit_mutation().map_err(|_| {
+                ApiError::service_unavailable("Máy chủ đang bận xử lý giao dịch khác.")
+            })?
+        } else {
+            lease
+        }
+    } else {
+        lease
+    };
     let (issued_token, view) = commerce_storage::upsert_cart_item(
         &state.db,
         raw_token.as_deref(),
@@ -191,7 +226,7 @@ pub async fn update_cart_item_handler(
     HostPath(variant_id): HostPath<i64>,
     HostJson(input): HostJson<UpdateCartItemInput>,
 ) -> ApiResult<Response> {
-    let _lease = admit_public_commerce_mutation(
+    let lease = admit_public_commerce_mutation(
         &state,
         &rate_limiter,
         &listener_origin,
@@ -208,6 +243,36 @@ pub async fn update_cart_item_handler(
     let customer_id = resolve_customer_session_from_headers(&state.db, &headers)
         .await
         .map(|s| s.customer.id);
+    let _lease = if input.qty > 0 && state.hooks.has_commerce_cart_validation_subscribers().await {
+        if input.qty > 999 {
+            return Err(ApiError::unprocessable(
+                "Tổng số lượng cho mỗi biến thể trong giỏ tối đa 999.",
+            ));
+        }
+        let (ctx_opt, _, locale) = commerce_storage::load_cart_validation_context(
+            &state.db,
+            raw_token.as_deref(),
+            customer_id,
+            variant_id,
+            input.qty,
+            false,
+        )
+        .await?;
+        if let Some(ctx) = ctx_opt {
+            drop(lease);
+            state
+                .hooks
+                .apply_commerce_cart_validation_filter(ctx, &locale)
+                .await?;
+            state.coordinator.admit_mutation().map_err(|_| {
+                ApiError::service_unavailable("Máy chủ đang bận xử lý giao dịch khác.")
+            })?
+        } else {
+            lease
+        }
+    } else {
+        lease
+    };
     let (issued_token, view) = commerce_storage::upsert_cart_item(
         &state.db,
         raw_token.as_deref(),

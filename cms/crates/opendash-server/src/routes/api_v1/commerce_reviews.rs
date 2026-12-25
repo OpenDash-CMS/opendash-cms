@@ -38,7 +38,7 @@ pub(super) async fn list_reviews(
 }
 
 pub(super) async fn moderate_review(
-    AdmittedMutation(_lease): AdmittedMutation,
+    AdmittedMutation(lease): AdmittedMutation,
     State(state): State<AppState>,
     headers: HeaderMap,
     HostPath(id): HostPath<i64>,
@@ -74,8 +74,19 @@ pub(super) async fn moderate_review(
             ));
         }
     };
-    let dto = commerce_storage::moderate_product_review(&state.db, &actor, id, expected_ver, input)
-        .await?;
+    let (dto, hook_payload) = commerce_storage::moderate_product_review_with_hooks(
+        &state.db,
+        &actor,
+        id,
+        expected_ver,
+        input,
+    )
+    .await?;
+    if let Some(payload) = hook_payload {
+        state
+            .hooks
+            .spawn_commerce_custom_hook("commerce/review_approved", payload, lease);
+    }
     let version = dto.version;
     record_bearer_audit(
         &state.db,

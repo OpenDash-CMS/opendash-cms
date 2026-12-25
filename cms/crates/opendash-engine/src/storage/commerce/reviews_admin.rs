@@ -152,6 +152,18 @@ pub async fn moderate_product_review(
     expected_version: i64,
     input: ModerateReviewInput,
 ) -> ApiResult<AdminProductReviewDto> {
+    moderate_product_review_with_hooks(db, actor, review_id, expected_version, input)
+        .await
+        .map(|(dto, _)| dto)
+}
+
+pub async fn moderate_product_review_with_hooks(
+    db: &SqlitePool,
+    actor: &SessionContext,
+    review_id: i64,
+    expected_version: i64,
+    input: ModerateReviewInput,
+) -> ApiResult<(AdminProductReviewDto, Option<serde_json::Value>)> {
     let next_status_opt = match input
         .status
         .as_deref()
@@ -251,11 +263,16 @@ pub async fn moderate_product_review(
     }
 
     let dto = load_admin_review_in_conn(&mut tx, review_id).await?;
+    let hook_payload = if prev_status != "approved" && final_status == "approved" {
+        super::wave3_hooks::load_review_hook_payload_in_conn(&mut tx, review_id, false).await?
+    } else {
+        None
+    };
     tx.commit().await?;
     if prev_status == "approved" || final_status == "approved" {
         crate::cache::SiteCacheEpoch::global().bump();
     }
-    Ok(dto)
+    Ok((dto, hook_payload))
 }
 
 pub async fn delete_product_review(

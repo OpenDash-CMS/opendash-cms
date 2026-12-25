@@ -288,7 +288,7 @@ async fn create_product(
 }
 
 async fn update_product(
-    AdmittedMutation(_lease): AdmittedMutation,
+    AdmittedMutation(lease): AdmittedMutation,
     State(state): State<AppState>,
     headers: HeaderMap,
     Path(entry_id): Path<i64>,
@@ -354,7 +354,7 @@ async fn update_product(
     )
     .await?;
     if let Some(ref comm) = input.commerce {
-        commerce_storage::save_product_commerce(
+        let (_, low_stock_hooks) = commerce_storage::save_product_commerce_with_hooks(
             &state.db,
             &actor,
             entry.id,
@@ -362,6 +362,11 @@ async fn update_product(
             comm.expected_commerce_version,
         )
         .await?;
+        for payload in low_stock_hooks {
+            state
+                .hooks
+                .spawn_commerce_custom_hook("commerce/low_stock", payload, lease.clone());
+        }
     }
     if let Some(st) = target_status
         && st != entry.publication_status
@@ -482,7 +487,7 @@ async fn transition_order_fulfillment(
 }
 
 async fn adjust_inventory(
-    AdmittedMutation(_lease): AdmittedMutation,
+    AdmittedMutation(lease): AdmittedMutation,
     State(state): State<AppState>,
     headers: HeaderMap,
     Json(input): Json<AdjustInventoryInput>,
@@ -504,6 +509,11 @@ async fn adjust_inventory(
         .into());
     }
     let res = commerce_storage::adjust_variant_stock(&state.db, &actor, hdr_ver, input).await?;
+    if let Some(payload) = res.low_stock_hook.clone() {
+        state
+            .hooks
+            .spawn_commerce_custom_hook("commerce/low_stock", payload, lease);
+    }
     record_bearer_audit(
         &state.db,
         &actor,

@@ -51,7 +51,7 @@ pub async fn list_reviews_handler(
 }
 
 pub async fn moderate_review_handler(
-    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     State(state): State<AppState>,
     headers: HeaderMap,
     HostPath(id): HostPath<i64>,
@@ -60,9 +60,19 @@ pub async fn moderate_review_handler(
     let actor = require_admin_with_csrf(&headers, &state.db).await?;
     ensure_not_safe_mode(&state)?;
     let expected_version = resolve_review_cas_version(&headers, input.expected_version)?;
-    let dto =
-        commerce_storage::moderate_product_review(&state.db, &actor, id, expected_version, input)
-            .await?;
+    let (dto, hook_payload) = commerce_storage::moderate_product_review_with_hooks(
+        &state.db,
+        &actor,
+        id,
+        expected_version,
+        input,
+    )
+    .await?;
+    if let Some(payload) = hook_payload {
+        state
+            .hooks
+            .spawn_commerce_custom_hook("commerce/review_approved", payload, lease);
+    }
     Ok((
         StatusCode::OK,
         no_store_headers(Some(dto.version)),

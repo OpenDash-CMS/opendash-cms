@@ -221,7 +221,7 @@ pub async fn transition_order_payment(
     let ful_raw: String = row.try_get("fulfillment_status")?;
     let total_minor: i64 = row.try_get("total_minor")?;
     let payment_method: String = row.try_get("payment_method")?;
-    let (to, pay_row_status, rec_amount) = match input.action {
+    let (to, pay_row_status, rec_amount, prev_refunded) = match input.action {
         PaymentAction::MarkPaid => {
             if matches!(ful_raw.as_str(), "cancelled" | "returned") {
                 return Err(ApiError::conflict(
@@ -230,7 +230,7 @@ pub async fn transition_order_payment(
             }
             let amt = input.amount_minor.unwrap_or(total_minor).max(0);
             validate_payment_transition(from, PaymentStatus::Paid).map_err(ApiError::conflict)?;
-            (PaymentStatus::Paid, "succeeded", amt)
+            (PaymentStatus::Paid, "succeeded", amt, 0)
         }
         PaymentAction::MarkFailed => {
             if matches!(ful_raw.as_str(), "cancelled" | "returned") {
@@ -240,7 +240,7 @@ pub async fn transition_order_payment(
             }
             let amt = input.amount_minor.unwrap_or(total_minor).max(0);
             validate_payment_transition(from, PaymentStatus::Failed).map_err(ApiError::conflict)?;
-            (PaymentStatus::Failed, "failed", amt)
+            (PaymentStatus::Failed, "failed", amt, 0)
         }
         PaymentAction::MarkRefunded => {
             if !matches!(from, PaymentStatus::Paid | PaymentStatus::PartiallyRefunded) {
@@ -267,7 +267,7 @@ pub async fn transition_order_payment(
                 PaymentStatus::PartiallyRefunded
             };
             validate_payment_transition(from, next_status).map_err(ApiError::conflict)?;
-            (next_status, "refunded", rec_amount)
+            (next_status, "refunded", rec_amount, already_refunded)
         }
     };
 
@@ -315,7 +315,7 @@ pub async fn transition_order_payment(
     .execute(&mut *tx)
     .await?;
 
-    if matches!(
+    let restocked = if matches!(
         to,
         PaymentStatus::PartiallyRefunded | PaymentStatus::Refunded
     ) && let Some(ref items) = input.restock_items
@@ -328,8 +328,10 @@ pub async fn transition_order_payment(
             &actor.user.username,
             Some(items),
         )
-        .await?;
-    }
+        .await?
+    } else {
+        false
+    };
 
     let mut issued_grants = Vec::new();
     if to == PaymentStatus::Paid {
@@ -355,7 +357,33 @@ pub async fn transition_order_payment(
     };
     tx.commit().await?;
 
-    let hook_event = (to == PaymentStatus::Paid).then_some("commerce/order_paid");
+    let hook_event = match to {
+        PaymentStatus::Paid => Some("commerce/order_paid"),
+        PaymentStatus::PartiallyRefunded | PaymentStatus::Refunded => {
+            Some("commerce/order_refunded")
+        }
+        _ => None,
+    };
+    let hook_payload = if matches!(
+        to,
+        PaymentStatus::PartiallyRefunded | PaymentStatus::Refunded
+    ) {
+        super::wave3_hooks::build_order_refunded_payload(
+            &detail.order,
+            rec_amount,
+            prev_refunded.saturating_add(rec_amount),
+            to == PaymentStatus::Refunded,
+            restocked,
+            input.note.as_deref(),
+        )
+    } else {
+        json!({
+            "order_id": detail.order.id,
+            "order_number": &detail.order.order_number,
+            "payment_status": detail.order.payment_status,
+            "amount_minor": rec_amount,
+        })
+    };
     let email_job = if to == PaymentStatus::Paid {
         detail.order.customer_email.as_ref().map(|email| {
             let mut body = format!(
@@ -388,12 +416,7 @@ pub async fn transition_order_payment(
     };
 
     Ok(OrderTransitionOutcome {
-        hook_payload: json!({
-            "order_id": detail.order.id,
-            "order_number": &detail.order.order_number,
-            "payment_status": detail.order.payment_status,
-            "amount_minor": rec_amount,
-        }),
+        hook_payload,
         detail,
         hook_event,
         email_job,

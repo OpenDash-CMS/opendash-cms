@@ -408,8 +408,20 @@ pub async fn submit_product_review(
     .fetch_one(&mut *tx)
     .await?;
 
+    let review_id: i64 = row.try_get("id")?;
+    let auto_approved = initial_status == "approved";
+    let hook_payloads =
+        super::wave3_hooks::load_review_hook_payload_in_conn(&mut tx, review_id, auto_approved)
+            .await?
+            .map(
+                |submitted| super::reviews_types::ReviewSubmissionHookPayloads {
+                    approved: auto_approved.then(|| submitted.clone()),
+                    submitted,
+                },
+            );
+
     tx.commit().await?;
-    if initial_status == "approved" {
+    if auto_approved {
         crate::cache::SiteCacheEpoch::global().bump();
     }
 
@@ -417,7 +429,7 @@ pub async fn submit_product_review(
     let status: String = row.try_get("status")?;
     Ok(SubmitProductReviewResponse {
         review: PublicProductReviewView {
-            id: row.try_get("id")?,
+            id: review_id,
             entry_id: row.try_get("entry_id")?,
             rating: row.try_get("rating")?,
             author_name: row.try_get("author_name")?,
@@ -429,5 +441,6 @@ pub async fn submit_product_review(
             created_at: row.try_get("created_at")?,
         },
         status,
+        hook_payloads,
     })
 }

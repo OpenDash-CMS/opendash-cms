@@ -535,6 +535,8 @@ pub async fn execute_checkout(
             public_origin,
         );
 
+        let low_stock_hooks = super::wave3_hooks::collect_checkout_low_stock_in_conn(&mut conn, &state.rows, order_id, &order_number).await?;
+
         Ok(CheckoutExecutionOutcome::Created {
             order_id,
             redirect_url: format!("{order_received_url}?order={order_number}"),
@@ -542,6 +544,7 @@ pub async fn execute_checkout(
             lookup_token,
             vietqr_svg,
             email_job,
+            low_stock_hooks,
             paid_zero_total,
             payment_status: payment_status.to_owned(),
             payment_method: args.payment_method.clone(),
