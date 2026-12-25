@@ -3,7 +3,7 @@
 - **Document ID:** data-import-wave1-wp
 - **Date:** 2026-12-25
 - **Author:** Orion
-- **Status:** Approved
+- **Status:** Implemented
 - **Approved By:** Owner
 - **Approval Evidence:** Owner approval in session chat ("duyệt.", 2026-12-25)
 - **Reserved Migration:** 0003_data_import_pipeline.sql
