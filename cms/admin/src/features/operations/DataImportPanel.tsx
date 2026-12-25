@@ -22,6 +22,7 @@ import {
   MAX_COMMERCE_UPLOAD_BYTES,
   MAX_WXR_UPLOAD_BYTES,
   preflightShopeeImport,
+  preflightShopifyImport,
   preflightWooCommerceImport,
   preflightWxrImport,
   rollbackDataImportJob,
@@ -48,7 +49,7 @@ interface DataImportPanelProps {
 }
 
 function asSupportedSourceKind(kind: ImportSourceKind): SupportedImportSourceKind {
-  if (kind === 'woocommerce_csv' || kind === 'shopee_export') {
+  if (kind === 'woocommerce_csv' || kind === 'shopee_export' || kind === 'shopify_csv') {
     return kind;
   }
   return 'wordpress_wxr';
@@ -161,6 +162,8 @@ export const DataImportPanel: React.FC<DataImportPanelProps> = ({ csrfToken, onA
               setNotice(__('WooCommerce import finished successfully.'));
             } else if (detail.source_kind === 'shopee_export') {
               setNotice(__('Shopee import finished successfully.'));
+            } else if (detail.source_kind === 'shopify_csv') {
+              setNotice(__('Shopify import finished successfully.'));
             } else {
               setNotice(__('WordPress import finished successfully.'));
             }
@@ -209,7 +212,9 @@ export const DataImportPanel: React.FC<DataImportPanelProps> = ({ csrfToken, onA
         ? await preflightWooCommerceImport(csrfToken, file, queryOpts)
         : sourceKind === 'shopee_export'
           ? await preflightShopeeImport(csrfToken, file, queryOpts)
-          : await preflightWxrImport(csrfToken, file, queryOpts);
+          : sourceKind === 'shopify_csv'
+            ? await preflightShopifyImport(csrfToken, file, queryOpts)
+            : await preflightWxrImport(csrfToken, file, queryOpts);
       setStagedJob(staged);
       if (staged.options) setOptions(staged.options);
       if (staged.commerce_options) setCommerceOptions(staged.commerce_options);
@@ -327,7 +332,7 @@ export const DataImportPanel: React.FC<DataImportPanelProps> = ({ csrfToken, onA
       />
 
       <p className="m-0 text-sm text-zinc-600">
-        {__('Migrate content and product catalogs safely from WordPress WXR (1.0–1.2), WooCommerce CSV, and Shopee XLSX/CSV exports with preflight preview, media sideloading, and transactional rollback.')}
+        {__('Migrate content and product catalogs safely from WordPress WXR (1.0–1.2), WooCommerce CSV, Shopee XLSX/CSV, and Shopify CSV exports with preflight preview, media sideloading, and transactional rollback.')}
       </p>
 
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}

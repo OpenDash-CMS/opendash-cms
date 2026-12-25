@@ -51,23 +51,28 @@ export const DataImportSourceUploader: React.FC<DataImportSourceUploaderProps> =
     { id: 'wordpress_wxr' as const, label: __('WordPress WXR'), disabled: tabDisabled },
     { id: 'woocommerce_csv' as const, label: __('WooCommerce (.csv)'), disabled: tabDisabled },
     { id: 'shopee_export' as const, label: __('Shopee (.xlsx / .csv)'), disabled: tabDisabled },
+    { id: 'shopify_csv' as const, label: __('Shopify (.csv)'), disabled: tabDisabled },
   ];
 
   const fileLabel = sourceKind === 'wordpress_wxr'
     ? __('WordPress WXR XML file (max 64 MiB)')
     : sourceKind === 'woocommerce_csv'
       ? __('WooCommerce Product CSV file (max 16 MiB)')
-      : __('Shopee Mass Update XLSX or CSV file (max 16 MiB)');
+      : sourceKind === 'shopify_csv'
+        ? __('Shopify Product CSV file (max 16 MiB)')
+        : __('Shopee Mass Update XLSX or CSV file (max 16 MiB)');
 
   const uploadBtnLabel = sourceKind === 'wordpress_wxr'
     ? __('Upload WordPress WXR (.xml)')
     : sourceKind === 'woocommerce_csv'
       ? __('Upload WooCommerce CSV (.csv)')
-      : __('Upload Shopee export (.xlsx / .csv)');
+      : sourceKind === 'shopify_csv'
+        ? __('Upload Shopify CSV (.csv)')
+        : __('Upload Shopee export (.xlsx / .csv)');
 
   const acceptAttr = sourceKind === 'wordpress_wxr'
     ? '.xml,application/xml,text/xml'
-    : sourceKind === 'woocommerce_csv'
+    : sourceKind === 'woocommerce_csv' || sourceKind === 'shopify_csv'
       ? '.csv,text/csv,application/csv'
       : '.xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/csv';
 

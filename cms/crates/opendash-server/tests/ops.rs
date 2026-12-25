@@ -32,6 +32,8 @@ mod contact_sheets_backup_restore;
 mod current_packages;
 #[path = "ops/data_import_commerce.rs"]
 mod data_import_commerce;
+#[path = "ops/data_import_shopify.rs"]
+mod data_import_shopify;
 #[path = "ops/data_import_wxr.rs"]
 mod data_import_wxr;
 #[path = "ops/email_provider_backup_restore.rs"]

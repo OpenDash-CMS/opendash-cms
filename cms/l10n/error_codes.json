@@ -23482,6 +23482,11 @@
       "import.start_options_mismatch",
       "Tùy chọn khởi chạy không khớp với loại nguồn dữ liệu của tiến trình import.",
       "The start options do not match the source kind of this import job."
+    ],
+    [
+      "import.shopify_csv_type_invalid",
+      "Chỉ chấp nhận tệp CSV sản phẩm Shopify.",
+      "Only Shopify product CSV files are accepted."
     ]
   ],
   "templates": [

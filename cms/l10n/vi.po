@@ -44897,8 +44897,53 @@ msgstr "Đã phân tích xong danh mục sản phẩm. Hãy rà soát số lư�
 msgid "Could not analyze the uploaded import file."
 msgstr "Không thể phân tích tệp import vừa tải lên."
 
-msgid "Migrate content and product catalogs safely from WordPress WXR (1.0–1.2), WooCommerce CSV, and Shopee XLSX/CSV exports with preflight preview, media sideloading, and transactional rollback."
-msgstr "Di chuyển nội dung và danh mục sản phẩm an toàn từ tệp xuất WordPress WXR (1.0–1.2), WooCommerce CSV và Shopee XLSX/CSV với xem trước phân tích, tải media tự động và hoàn tác giao dịch."
+msgid "Migrate content and product catalogs safely from WordPress WXR (1.0–1.2), WooCommerce CSV, Shopee XLSX/CSV, and Shopify CSV exports with preflight preview, media sideloading, and transactional rollback."
+msgstr "Di chuyển nội dung và danh mục sản phẩm an toàn từ tệp xuất WordPress WXR (1.0–1.2), WooCommerce CSV, Shopee XLSX/CSV và Shopify CSV với xem trước phân tích, tải media tự động và hoàn tác giao dịch."
+
+msgid "Could not analyze the Shopify product CSV file."
+msgstr "Không thể phân tích tệp CSV sản phẩm Shopify."
+
+msgid "Shopify (.csv)"
+msgstr "Shopify (.csv)"
+
+msgid "Shopify Product CSV file (max 16 MiB)"
+msgstr "Tệp CSV sản phẩm Shopify (tối đa 16 MiB)"
+
+msgid "Upload Shopify CSV (.csv)"
+msgstr "Tải lên Shopify CSV (.csv)"
+
+msgid "Start Shopify import"
+msgstr "Bắt đầu import Shopify"
+
+msgid "Shopify import finished successfully."
+msgstr "Đã import từ Shopify thành công."
+
+msgid "Shopify"
+msgstr "Shopify"
+
+msgid "Shopify Gift Card skipped cleanly: {{detail}}"
+msgstr "Đã bỏ qua thẻ quà tặng Shopify: {{detail}}"
+
+msgid "Archived Shopify product saved as draft: {{detail}}"
+msgstr "Đã lưu sản phẩm Shopify lưu trữ dưới dạng nháp: {{detail}}"
+
+msgid "Unpublished active Shopify product saved as draft: {{detail}}"
+msgstr "Đã lưu sản phẩm Shopify đang hoạt động nhưng chưa xuất bản dưới dạng nháp: {{detail}}"
+
+msgid "Row skipped because Shopify Handle was empty: {{detail}}"
+msgstr "Đã bỏ qua dòng do thiếu Shopify Handle: {{detail}}"
+
+msgid "Product handle used because Shopify Title was empty: {{detail}}"
+msgstr "Đã dùng Handle làm tiêu đề vì thiếu tên sản phẩm Shopify: {{detail}}"
+
+msgid "Shopify handle skipped because no valid variants existed: {{detail}}"
+msgstr "Đã bỏ qua Handle Shopify do không có biến thể hợp lệ: {{detail}}"
+
+msgid "Invalid Shopify Compare At Price ignored: {{detail}}"
+msgstr "Đã bỏ qua giá so sánh Shopify không hợp lệ: {{detail}}"
+
+msgid "Only Shopify product CSV files are accepted."
+msgstr "Chỉ chấp nhận tệp CSV sản phẩm Shopify."
 
 msgid "Scope to remove: {{entries}} entries · {{variants}} variants · {{terms}} terms · {{redirects}} redirects"
 msgstr "Phạm vi xóa: {{entries}} nội dung · {{variants}} biến thể · {{terms}} phân loại · {{redirects}} chuyển hướng"

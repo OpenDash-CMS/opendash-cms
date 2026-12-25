@@ -13,7 +13,8 @@ export type ImportSourceKind =
 export type SupportedImportSourceKind =
   | 'wordpress_wxr'
   | 'woocommerce_csv'
-  | 'shopee_export';
+  | 'shopee_export'
+  | 'shopify_csv';
 
 export type ImportConflictMode = 'upsert' | 'skip';
 
@@ -278,7 +279,7 @@ export interface PreflightImportQueryOptions {
 export type PreflightWxrOptions = PreflightImportQueryOptions;
 
 export function isCommerceSourceKind(kind: ImportSourceKind): boolean {
-  return kind === 'woocommerce_csv' || kind === 'shopee_export';
+  return kind === 'woocommerce_csv' || kind === 'shopee_export' || kind === 'shopify_csv';
 }
 
 export function toImportListItem(detail: DataImportJobDetailDto): DataImportJobListItemDto {
@@ -427,6 +428,24 @@ export function preflightShopeeImport(
     uploadFilename: file.name,
     body: file,
     defaultErrorMessage: __("Could not analyze the Shopee export file."),
+    oversizeErrorMessage: __("The product import file exceeds the 16 MiB upload limit."),
+  });
+}
+
+export function preflightShopifyImport(
+  csrfToken: string,
+  file: File,
+  opts: PreflightImportQueryOptions,
+): Promise<DataImportJobDetailDto> {
+  const allowed = ['text/csv', 'application/csv', 'text/plain', 'application/vnd.ms-excel'];
+  const contentType = allowed.includes(file.type) ? file.type : 'text/csv';
+  return requestJson<DataImportJobDetailDto>(`/api/admin/operations/imports/shopify/preflight?${buildPreflightQuery(opts)}`, {
+    method: 'POST',
+    csrfToken,
+    contentType,
+    uploadFilename: file.name,
+    body: file,
+    defaultErrorMessage: __("Could not analyze the Shopify product CSV file."),
     oversizeErrorMessage: __("The product import file exceeds the 16 MiB upload limit."),
   });
 }

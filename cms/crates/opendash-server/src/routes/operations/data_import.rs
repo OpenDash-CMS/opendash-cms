@@ -86,6 +86,11 @@ pub fn router() -> Router<AppState> {
                 .layer(DefaultBodyLimit::disable()),
         )
         .route(
+            "/api/admin/operations/imports/shopify/preflight",
+            post(crate::routes::operations::data_import_commerce::preflight_shopify)
+                .layer(DefaultBodyLimit::disable()),
+        )
+        .route(
             "/api/admin/operations/imports",
             get(crate::routes::operations::data_import::list_imports),
         )

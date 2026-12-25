@@ -12,7 +12,8 @@ use axum::{
 use opendash_core::commerce::CurrencyConfig;
 use opendash_core::import::{
     CommerceParseError, CommerceParsedCatalog, CommerceWeightUnit, MAX_COMMERCE_UPLOAD_BYTES,
-    parse_shopee_csv_bytes, parse_shopee_export_rows, parse_woocommerce_csv_bytes,
+    parse_shopee_csv_bytes, parse_shopee_export_rows, parse_shopify_csv_bytes,
+    parse_woocommerce_csv_bytes,
 };
 use sha2::{Digest, Sha256};
 
@@ -40,6 +41,7 @@ const COMMERCE_UPLOAD_TIMEOUT: Duration = Duration::from_secs(60);
 enum CommerceUploadSource {
     WooCommerceCsv,
     ShopeeExport,
+    ShopifyCsv,
 }
 
 impl CommerceUploadSource {
@@ -47,6 +49,7 @@ impl CommerceUploadSource {
         match self {
             Self::WooCommerceCsv => "woocommerce_csv",
             Self::ShopeeExport => "shopee_export",
+            Self::ShopifyCsv => "shopify_csv",
         }
     }
 
@@ -54,6 +57,7 @@ impl CommerceUploadSource {
         match self {
             Self::WooCommerceCsv => "wc.csv",
             Self::ShopeeExport => "shopee.bin",
+            Self::ShopifyCsv => "shopify.csv",
         }
     }
 
@@ -61,6 +65,7 @@ impl CommerceUploadSource {
         match self {
             Self::WooCommerceCsv => "woocommerce-export.csv",
             Self::ShopeeExport => "shopee-export.xlsx",
+            Self::ShopifyCsv => "shopify-products.csv",
         }
     }
 }
@@ -105,6 +110,26 @@ pub async fn preflight_shopee(
     .await
 }
 
+pub async fn preflight_shopify(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    HostQuery(query): HostQuery<WxrPreflightQuery>,
+    body: Body,
+) -> ApiResult<impl IntoResponse> {
+    let admin = require_admin_with_csrf(&headers, &state.db).await?;
+    forbid_bearer_token(&admin)?;
+    ensure_not_safe_mode(&state)?;
+    handle_commerce_preflight(
+        state,
+        admin,
+        headers,
+        query,
+        body,
+        CommerceUploadSource::ShopifyCsv,
+    )
+    .await
+}
+
 fn validate_commerce_content_type(raw: &str, src: CommerceUploadSource) -> ApiResult<()> {
     let ct = raw
         .split(';')
@@ -113,7 +138,7 @@ fn validate_commerce_content_type(raw: &str, src: CommerceUploadSource) -> ApiRe
         .trim()
         .to_ascii_lowercase();
     let ok = match src {
-        CommerceUploadSource::WooCommerceCsv => matches!(
+        CommerceUploadSource::WooCommerceCsv | CommerceUploadSource::ShopifyCsv => matches!(
             ct.as_str(),
             "text/csv"
                 | "application/csv"
@@ -138,6 +163,7 @@ fn validate_commerce_content_type(raw: &str, src: CommerceUploadSource) -> ApiRe
             CommerceUploadSource::ShopeeExport => {
                 "Chỉ chấp nhận tệp bảng tính Shopee XLSX hoặc CSV."
             }
+            CommerceUploadSource::ShopifyCsv => "Chỉ chấp nhận tệp CSV sản phẩm Shopify.",
         };
         return Err(ApiError::unsupported_media_type(msg));
     }
@@ -266,7 +292,9 @@ async fn stream_and_parse_commerce(
     let mut total_bytes: usize = 0;
     let deadline = tokio::time::Instant::now() + COMMERCE_UPLOAD_TIMEOUT;
     let timeout_msg = match src {
-        CommerceUploadSource::WooCommerceCsv => ERR_COMMERCE_CSV_INVALID,
+        CommerceUploadSource::WooCommerceCsv | CommerceUploadSource::ShopifyCsv => {
+            ERR_COMMERCE_CSV_INVALID
+        }
         CommerceUploadSource::ShopeeExport => ERR_COMMERCE_XLSX_INVALID,
     };
 
@@ -322,6 +350,9 @@ async fn stream_and_parse_commerce(
             CommerceUploadSource::WooCommerceCsv => {
                 parse_woocommerce_csv_bytes(&raw, &currency, CommerceWeightUnit::Grams, true)
                     .map_err(map_parse_err)
+            }
+            CommerceUploadSource::ShopifyCsv => {
+                parse_shopify_csv_bytes(&raw, &currency, true).map_err(map_parse_err)
             }
             CommerceUploadSource::ShopeeExport => {
                 if raw.starts_with(b"PK\x03\x04") {
