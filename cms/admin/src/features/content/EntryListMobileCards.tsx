@@ -7,20 +7,23 @@ import { __, _x } from '../../i18n/index.tsx';
 import { metadataLabel } from '../../i18n/metadata.ts';
 import { safePublicPath, type HierarchicalDisplayRow } from './EntryListColumns.tsx';
 import { EntrySiteDate } from './EntrySiteDate.tsx';
+import { EntryRowActionsCell, type AdminRowActionView } from './EntryRowActionsCell.tsx';
 import type { EntryTableRow } from './types.ts';
 
 export interface EntryListMobileCardsProps {
   typeKey: string; base: string; editSuffix: string;
   rows: HierarchicalDisplayRow[]; isTrashView: boolean; hasMultipleLocales: boolean;
   csrfToken: string | null; userRole: string; selected: Set<number>;
-  bulkBusy: boolean; quickEditRowId: number | null;
+  bulkBusy: boolean; providerBusy?: boolean; quickEditRowId: number | null;
   termsEnabled: boolean; termLabels: Map<number, TaxonomyTermLabel> | null;
+  rowActionsMap?: Record<string, AdminRowActionView[]>;
   onToggleRow: (id: number, checked: boolean) => void;
   onNavigateHash: (hash: string) => void;
   onQuickEdit: (rowId: number) => void;
   onTrashRow: (row: EntryTableRow) => void;
   onRestoreRow: (row: EntryTableRow) => void;
   onPurgeRow: (row: EntryTableRow) => void;
+  onRunRowAction?: (action: AdminRowActionView, row: EntryTableRow) => void;
 }
 
 export function useIsMobileEntryList(): boolean {
@@ -38,8 +41,9 @@ export function useIsMobileEntryList(): boolean {
 
 export function EntryListMobileCards({
   typeKey, base, editSuffix, rows, isTrashView, hasMultipleLocales, csrfToken, userRole,
-  selected, bulkBusy, quickEditRowId, termsEnabled, termLabels, onToggleRow, onNavigateHash,
-  onQuickEdit, onTrashRow, onRestoreRow, onPurgeRow,
+  selected, bulkBusy, providerBusy = false, quickEditRowId, termsEnabled, termLabels,
+  rowActionsMap, onToggleRow, onNavigateHash, onQuickEdit, onTrashRow, onRestoreRow, onPurgeRow,
+  onRunRowAction,
 }: EntryListMobileCardsProps) {
   return (
     <div className="space-y-3" data-testid="entry-mobile-cards">
@@ -109,6 +113,13 @@ export function EntryListMobileCards({
                       {__("Preview")}
                     </a>
                   )}
+                  <EntryRowActionsCell
+                    items={rowActionsMap?.[String(row.id)]}
+                    busy={bulkBusy || providerBusy}
+                    compact={false}
+                    onNavigateHash={onNavigateHash}
+                    onRunAction={act => onRunRowAction?.(act, row)}
+                  />
                   {csrfToken && (
                     <AdminButton variant="danger" size="sm" data-testid={`entry-trash-btn-${row.id}`}
                       disabled={bulkBusy || row.capabilities?.trash === false}

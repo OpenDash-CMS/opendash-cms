@@ -44998,3 +44998,27 @@ msgstr "Tệp import sản phẩm vượt quá giới hạn dòng hoặc dung l�
 
 msgid "The start options do not match the source kind of this import job."
 msgstr "Tùy chọn khởi chạy không khớp với loại nguồn dữ liệu của tiến trình import."
+
+msgid "Could not load sign-in helper slots."
+msgstr "Không thể tải tiện ích màn hình đăng nhập."
+
+msgid "Could not load Admin extension slots."
+msgstr "Không thể tải tiện ích giao diện quản trị."
+
+msgid "Could not load extension row actions."
+msgstr "Không thể tải thao tác mở rộng cho danh sách."
+
+msgid "Fill credentials"
+msgstr "Điền nhanh tài khoản"
+
+msgid "Copy username"
+msgstr "Sao chép tên đăng nhập"
+
+msgid "Copy password"
+msgstr "Sao chép mật khẩu"
+
+msgid "Notice action completed."
+msgstr "Đã thực hiện thao tác trên thông báo."
+
+msgid "Dismiss notice"
+msgstr "Ẩn thông báo"

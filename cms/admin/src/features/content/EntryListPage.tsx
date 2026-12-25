@@ -41,6 +41,7 @@ import {
 import { QuickEditModal, QuickEditTrashedNotice } from './QuickEditModal.tsx';
 import { EntrySiteDate } from './EntrySiteDate.tsx';
 import { EntryListMobileCards, useIsMobileEntryList } from './EntryListMobileCards.tsx';
+import { EntryRowActionsCell, executeEntryRowAction, useEntryRowActions, type AdminRowActionView } from './EntryRowActionsCell.tsx';
 import { EntryExtraActions } from './EntryExtraActions.tsx';
 import {
   buildHierarchicalDisplayRows,
@@ -164,6 +165,7 @@ export function EntryListPage({
   const isBuiltIn = typeKey === 'post' || typeKey === 'page';
   const isTrashView = filters.status === 'trash';
   const data = dataState?.scope === scope ? dataState.value : null;
+  const rowActionsMap = useEntryRowActions(typeKey, data?.items, isTrashView, dataRevision, filters.locale);
   const error = errorState?.scope === scope ? errorState.message : '';
   const loading = loadingScope === scope || (!data && !error);
   const terms = termsState?.accountScope === accountScope ? termsState : null;
@@ -588,6 +590,9 @@ export function EntryListPage({
         : bulkBatchMeta.spec;
     void runSafeSelectedBatch(nextSpec, reconciledBulk.retryableRows, false);
   };
+
+  const runRowAction = (action: AdminRowActionView, row: EntryTableRow) =>
+    void executeEntryRowAction({ typeKey, row, action, csrfToken, scope, scopeRef, aliveRef, providerBusyRef, setProviderBusy, setProviderNotice, setPendingProviderConfirmation, confirmActionMessage, onSuccessRefresh: () => setRetry(old => old + 1), onApiError });
 
   const performProviderAction = async (column: ProviderColumn, row: EntryTableRow) => {
     if (providerBusyRef.current || bulkBusyRef.current || !csrfToken || !column.action_id ||
@@ -1382,7 +1387,7 @@ export function EntryListPage({
         </AdminEmptyState>
       ) : isMobileList ? (
         <EntryListMobileCards typeKey={typeKey} base={base} editSuffix={editSuffix} rows={displayRows} isTrashView={isTrashView}
-          hasMultipleLocales={localeState.hasMultipleLocales} csrfToken={csrfToken} userRole={user.role} selected={selected} bulkBusy={bulkBusy}
+          hasMultipleLocales={localeState.hasMultipleLocales} csrfToken={csrfToken} userRole={user.role} selected={selected} bulkBusy={bulkBusy} providerBusy={providerBusy} rowActionsMap={rowActionsMap} onRunRowAction={runRowAction}
           quickEditRowId={quickEditRowId} termsEnabled={Boolean(terms && (terms.categoryEnabled || terms.tagEnabled || customDefinitions.length))}
           termLabels={resolved?.labels ?? null} onToggleRow={toggleRow} onNavigateHash={onNavigateHash}
           onQuickEdit={id => { void openQuickEditForRow(id); }} onTrashRow={row => { void trashSingleRow(row); }}
@@ -1604,6 +1609,7 @@ export function EntryListPage({
                             </a>
                           </>
                         )}
+                        {!isTrashView && <EntryRowActionsCell items={rowActionsMap[String(row.id)]} busy={providerBusy || bulkBusy} compact onNavigateHash={onNavigateHash} onRunAction={act => runRowAction(act, row)} />}
                         {csrfToken && (
                           <>
                             <span className="text-zinc-300" aria-hidden="true">·</span>

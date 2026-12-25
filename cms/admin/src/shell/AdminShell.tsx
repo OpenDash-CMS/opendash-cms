@@ -14,6 +14,11 @@ import type { OwnedContentTypeWithSettings } from '../api/content.ts';
 import type { PluginAdminPageItem } from '../api/plugins.ts';
 import { AdminButton } from '../components/AdminPrimitives.tsx';
 import { AuthPanel } from './AuthPanel.tsx';
+import {
+  AdminNoticeSlots,
+  AdminShellBadgeSlots,
+  useAdminUiSlots,
+} from '../features/extensions/AdminShellSlots.tsx';
 import { GuestAuthCard, MandatoryTwoFactorBanner, SignedInResetGuardCard } from '../features/users/AuthSecurityForms.tsx';
 import { ActivityBellButton } from './ActivityBellButton.tsx';
 import { AdminShellProvider } from './AdminShellContext.tsx';
@@ -41,6 +46,7 @@ interface AdminShellProps {
   user: AuthUser | null;
   setupRequired?: boolean; passwordResetAvailable?: boolean; totpSetupRequired?: boolean;
   mfaChallengeToken?: string | null; setupEmail?: string; authUsername: string; authPassword: string;
+  csrfToken?: string | null; siteInstanceId?: string; onApiError?: (error: unknown, fallback: string) => void;
   statusMessage: string; isError: boolean; statusErrorCode?: string | null; onDismissStatus?: () => void;
   isProcessing: boolean; onUsernameChange: (value: string) => void; onPasswordChange: (value: string) => void;
   onSetupEmailChange?: (value: string) => void; onVerify2fa?: (code: string) => Promise<void>; onCancel2fa?: () => void;
@@ -63,6 +69,7 @@ interface AdminShellProps {
 export const AdminShell: React.FC<AdminShellProps> = ({
   user, setupRequired = false, passwordResetAvailable = false, totpSetupRequired = false,
   mfaChallengeToken = null, setupEmail = '', authUsername, authPassword,
+  csrfToken = null, siteInstanceId = 'default-site', onApiError,
   statusMessage, isError, statusErrorCode, onDismissStatus, isProcessing,
   onUsernameChange, onPasswordChange, onSetupEmailChange, onSetup, onLogin, onLogout,
   onVerify2fa, onCancel2fa,
@@ -153,6 +160,11 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   const selectedNavHash = resolveSelectedNavHash({ route, isAdmin, activeOptionsPageMeta, commerceEnabled });
   const activeChild = activeParent?.children?.find(child => child.hash === selectedNavHash);
   const isSessionActive = Boolean(user && !totpSetupRequired);
+  const uiSlots = useAdminUiSlots(
+    isSessionActive,
+    route.view,
+    route.view === 'cpt' ? route.typeKey : undefined,
+  );
   const [siteTitle, setSiteTitle] = useState(
     () => (isSessionActive ? getSiteContextSnapshot()?.site_title?.trim() : '') || 'OpenDash',
   );
@@ -350,6 +362,13 @@ export const AdminShell: React.FC<AdminShellProps> = ({
             ) : (
               <div className="px-1.5 py-0.5 text-[11px]">{__("OpenDash · Admin")}</div>
             )}
+            {isSessionActive && (
+              <AdminShellBadgeSlots
+                slots={uiSlots.shell_slots}
+                position="sidebar_footer"
+                onNavigateHash={navigate}
+              />
+            )}
           </div>
         </aside>
 
@@ -367,8 +386,22 @@ export const AdminShell: React.FC<AdminShellProps> = ({
               >
                 {__("View site ↗")}
               </a>
+              {isSessionActive && (
+                <AdminShellBadgeSlots
+                  slots={uiSlots.shell_slots}
+                  position="topbar_start"
+                  onNavigateHash={navigate}
+                />
+              )}
             </div>
             <div className="od-topbar-actions flex flex-wrap items-center gap-2">
+              {isSessionActive && (
+                <AdminShellBadgeSlots
+                  slots={uiSlots.shell_slots}
+                  position="topbar_end"
+                  onNavigateHash={navigate}
+                />
+              )}
               {devMode && (
                 <div className="flex flex-wrap items-center gap-2" data-testid="dev-mode-banner">
                   <span className="inline-flex items-center rounded-md border border-amber-300 bg-amber-100 px-2 py-0.5 text-xs font-bold tracking-wide text-amber-900"
@@ -396,6 +429,17 @@ export const AdminShell: React.FC<AdminShellProps> = ({
 
           <PageContainerTag id="admin-main" className="od-page-container px-4 py-5 sm:px-6 sm:py-6">
             {user && totpSetupRequired && <MandatoryTwoFactorBanner onGoSecurity={() => navigate('#/users/profile?tab=security')} />}
+            {isSessionActive && (
+              <AdminNoticeSlots
+                notices={uiSlots.notices}
+                siteInstanceId={siteInstanceId}
+                userId={user?.id ?? 0}
+                view={route.view}
+                csrfToken={csrfToken}
+                onNavigateHash={navigate}
+                onApiError={onApiError}
+              />
+            )}
             {user && routeForbidden && (
               <section className="od-admin-card border-rose-200 bg-rose-50" data-testid="rbac-forbidden" role="alert">
                 <h2 className="text-lg font-semibold text-rose-900">{__("403 — Access denied")}</h2>

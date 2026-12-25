@@ -44957,3 +44957,27 @@ msgstr ""
 
 msgid "The start options do not match the source kind of this import job."
 msgstr ""
+
+msgid "Could not load sign-in helper slots."
+msgstr ""
+
+msgid "Could not load Admin extension slots."
+msgstr ""
+
+msgid "Could not load extension row actions."
+msgstr ""
+
+msgid "Fill credentials"
+msgstr ""
+
+msgid "Copy username"
+msgstr ""
+
+msgid "Copy password"
+msgstr ""
+
+msgid "Notice action completed."
+msgstr ""
+
+msgid "Dismiss notice"
+msgstr ""

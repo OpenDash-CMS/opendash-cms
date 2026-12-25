@@ -259,3 +259,123 @@ export function getAdminI18nBootstrap(signal?: AbortSignal): Promise<AdminI18nBo
     defaultErrorMessage: __("Could not load the CMS language settings."),
   });
 }
+
+export type AdminLoginSlotMode = 'login' | 'setup' | 'forgot_password' | 'reset_password' | 'mfa';
+export type AdminLoginSlotPosition = 'before_form' | 'after_form' | 'footer';
+export type AdminSlotTone = 'info' | 'success' | 'warning' | 'error';
+export type AdminLoginSlotButtonVariant = 'secondary' | 'ghost';
+
+export interface AdminLoginCredential {
+  label: string;
+  username: string;
+  password?: string | null;
+  role_badge?: string | null;
+  allow_copy: boolean;
+  allow_quick_fill: boolean;
+}
+
+export interface AdminLoginFact {
+  label: string;
+  value: string;
+  copyable: boolean;
+}
+
+export interface AdminSlotLink {
+  label: string;
+  href: string;
+}
+
+export type AdminLoginSlotItemView =
+  | {
+      kind: 'callout';
+      owner_kind: 'plugin' | 'theme';
+      owner_id: string;
+      external_host?: string | null;
+      position: AdminLoginSlotPosition;
+      tone: AdminSlotTone;
+      title?: string | null;
+      message?: string | null;
+      credentials: AdminLoginCredential[];
+      facts: AdminLoginFact[];
+      link?: AdminSlotLink | null;
+    }
+  | {
+      kind: 'link_button';
+      owner_kind: 'plugin' | 'theme';
+      owner_id: string;
+      external_host?: string | null;
+      position: AdminLoginSlotPosition;
+      label: string;
+      href: string;
+      variant: AdminLoginSlotButtonVariant;
+    }
+  | {
+      kind: 'text';
+      owner_kind: 'plugin' | 'theme';
+      owner_id: string;
+      external_host?: string | null;
+      position: AdminLoginSlotPosition;
+      text: string;
+    };
+
+export interface LoginSlotsResponse {
+  items: AdminLoginSlotItemView[];
+}
+
+export interface AdminNoticeView {
+  owner_kind: 'plugin' | 'theme';
+  owner_id: string;
+  id: string;
+  tone: AdminSlotTone;
+  title?: string | null;
+  message: string;
+  dismissible: boolean;
+  link?: AdminSlotLink | null;
+  action_id?: string | null;
+  action_label?: string | null;
+}
+
+export type AdminShellSlotPosition = 'topbar_start' | 'topbar_end' | 'sidebar_footer';
+export type AdminShellSlotTone = 'neutral' | 'success' | 'warning' | 'danger';
+
+export interface AdminShellSlotView {
+  owner_kind: 'plugin' | 'theme';
+  owner_id: string;
+  id: string;
+  position: AdminShellSlotPosition;
+  tone: AdminShellSlotTone;
+  label: string;
+  tooltip?: string | null;
+  href?: string | null;
+}
+
+export interface AdminUiSlotsResponse {
+  notices: AdminNoticeView[];
+  shell_slots: AdminShellSlotView[];
+}
+
+export function getAuthLoginSlots(
+  mode: AdminLoginSlotMode,
+  signal?: AbortSignal,
+): Promise<LoginSlotsResponse> {
+  return requestJson<LoginSlotsResponse>(
+    `/api/auth/login-slots?mode=${encodeURIComponent(mode)}`,
+    {
+      signal,
+      defaultErrorMessage: __("Could not load sign-in helper slots."),
+    },
+  );
+}
+
+export function getAdminUiSlots(
+  view: string,
+  typeKey?: string | null,
+  signal?: AbortSignal,
+): Promise<AdminUiSlotsResponse> {
+  const params = new URLSearchParams({ view });
+  if (typeKey) params.set('type_key', typeKey);
+  return requestJson<AdminUiSlotsResponse>(`/api/admin/ui-slots?${params.toString()}`, {
+    signal,
+    defaultErrorMessage: __("Could not load Admin extension slots."),
+  });
+}
