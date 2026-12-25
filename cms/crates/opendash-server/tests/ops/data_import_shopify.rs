@@ -247,8 +247,19 @@ async fn poll_terminal(http: &Client, origin: &str, cookie: &str, job_id: &str) 
 #[tokio::test]
 async fn shopify_guards_csrf_409_415_422_and_options_mismatch() {
     let h = InProcessHarness::start("guards").await;
+    let init: Value = h
+        .http
+        .get(format!("{}/api/admin/operations/imports", h.origin))
+        .header(header::COOKIE, &h.cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let locale = init["default_locale"].as_str().unwrap_or("vi");
     let url = format!(
-        "{}/api/admin/operations/imports/shopify/preflight?target_locale=en",
+        "{}/api/admin/operations/imports/shopify/preflight?target_locale={locale}",
         h.origin
     );
     assert_eq!(
@@ -348,7 +359,7 @@ async fn shopify_guards_csrf_409_415_422_and_options_mismatch() {
         &h.csrf,
         &h.origin,
         "text/csv",
-        "Handle,Title,Variant SKU,Variant Price\nshopify-x,Shopify X,SH-X,19.99\n".into(),
+        "Handle,Title,Variant SKU,Variant Price\nshopify-x,Shopify X,SH-X,19000\n".into(),
     )
     .await
     .json()
