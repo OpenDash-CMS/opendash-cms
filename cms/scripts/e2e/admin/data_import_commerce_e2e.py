@@ -40,7 +40,12 @@ from e2e_helpers import (
 def start_mock_cdn_server(png_bytes: bytes) -> tuple[ThreadingHTTPServer, int, threading.Thread]:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
-            if self.path in ("/media/woo-hero.png", "/media/shopee-hero.png"):
+            if self.path in (
+                "/media/woo-hero.png",
+                "/media/shopee-hero.png",
+                "/media/shopify-hero.png",
+                "/media/shopify-gallery.png",
+            ):
                 self.send_response(200)
                 self.send_header("Content-Type", "image/png")
                 self.send_header("Content-Length", str(len(png_bytes)))
@@ -86,6 +91,18 @@ def build_woocommerce_csv(cdn_origin: str) -> str:
         f'10,variable,WOO-E2E,Woo E2E Tee,1,Short line,<p>Body line</p>,,, ,Clothing > Tees,summer,{img},,,Size,"S, M"\n'
         "11,variation,WOO-E2E-S,Woo E2E Tee S,1,,,200000,180000,6,,,,10,1,Size,S\n"
         "12,variation,WOO-E2E-M,Woo E2E Tee M,1,,,220000,,10,,,,10,2,Size,M\n"
+    )
+
+
+def build_shopify_csv(cdn_origin: str) -> str:
+    hero = f"{cdn_origin}/media/shopify-hero.png"
+    gal = f"{cdn_origin}/media/shopify-gallery.png"
+    return (
+        "Handle,Title,Body (HTML),Product Category,Type,Tags,Published,Status,Gift Card,Option1 Name,Option1 Value,Variant SKU,Variant Grams,Variant Inventory Tracker,Variant Inventory Qty,Variant Price,Image Src,Image Position\n"
+        f"shopify-e2e-hoodie,Shopify E2E Hoodie,<p>Fleece body</p>,Apparel > Hoodies,Hoodies,winter,TRUE,active,FALSE,Size,S,SHP-E2E-S,400,shopify,6,199000,{hero},1\n"
+        "shopify-e2e-hoodie,,,,,,,,,,M,SHP-E2E-M,420,shopify,4,219000,,\n"
+        f"shopify-e2e-hoodie,,,,,,,,,,,,,,,,{gal},2\n"
+        f"shopify-e2e-mug,Shopify E2E Mug,<p>Ceramic</p>,Home > Kitchen,,mug,TRUE,active,FALSE,Title,Default Title,SHP-E2E-MUG,250,shopify,10,99000,{hero},1\n"
     )
 
 
@@ -145,6 +162,8 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> None:
             wc_csv_path.write_text(build_woocommerce_csv(cdn_origin), encoding="utf-8")
             shopee_xlsx_path = tmp_path / "shopee-mass-update.xlsx"
             write_shopee_xlsx(shopee_xlsx_path, cdn_origin)
+            shopify_csv_path = tmp_path / "shopify-products.csv"
+            shopify_csv_path.write_text(build_shopify_csv(cdn_origin), encoding="utf-8")
 
             proc, base = launch_import_server(binary, root)
             try:
@@ -227,6 +246,33 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> None:
                             after_shp, _ = raw_http_status(base, "/product/shopee-e2e-bag")
                             assert after_shp == 404, after_shp
                             checks["shopee_rollback_404"] = "PASS"
+
+                            # 5. Shopify CSV preflight -> hidden weight unit -> start -> /product/shopify-e2e-hoodie -> rollback
+                            page.get_by_test_id("data-import-source-tabs-shopify_csv").click()
+                            page.get_by_test_id("data-import-file-input").set_input_files(str(shopify_csv_path))
+                            preflight3 = page.get_by_test_id("data-import-preflight-panel")
+                            expect(preflight3).to_be_visible(timeout=15000)
+                            expect(preflight3).to_contain_text("Shopify E2E Hoodie")
+                            expect(preflight3).to_contain_text("199.000")
+                            assert page.locator("#commerce-weight-unit").count() == 0, "weight unit select should be hidden for Shopify"
+                            checks["shopify_preflight_ui"] = "PASS"
+
+                            page.get_by_test_id("data-import-start-btn").click()
+                            expect(page.get_by_test_id("data-import-panel")).to_contain_text(
+                                "Shopify import finished successfully.", timeout=20000
+                            )
+                            expect(page.get_by_test_id("data-import-history-table")).to_contain_text("Shopify")
+                            sf_st, sf_html = raw_http_status(base, "/product/shopify-e2e-hoodie")
+                            assert sf_st == 200 and "/uploads/" in sf_html, sf_st
+                            checks["shopify_storefront_sideload"] = "PASS"
+
+                            page.locator("[data-testid^='data-import-rollback-btn-']").first.click()
+                            expect(page.get_by_test_id("data-import-rollback-modal")).to_be_visible()
+                            page.get_by_test_id("data-import-rollback-confirm-btn").click()
+                            expect(page.get_by_test_id("data-import-history-table")).to_contain_text("Rolled back", timeout=15000)
+                            after_sf, _ = raw_http_status(base, "/product/shopify-e2e-hoodie")
+                            assert after_sf == 404, after_sf
+                            checks["shopify_rollback_404"] = "PASS"
 
                             assert not errors, f"unexpected browser page errors: {errors}"
                             checks["zero_page_errors"] = "PASS"

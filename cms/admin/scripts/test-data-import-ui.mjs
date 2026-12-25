@@ -202,6 +202,13 @@ test('preflightWxrImport, startDataImportJob, and rollbackDataImportJob issue ex
       expected_version: 2,
       commerce_options: dataImportApi.DEFAULT_COMMERCE_RUN_OPTIONS,
     });
+
+    const shopifyFile = new File(['Handle,Title,Variant Price\nmug,Mug,19.99\n'], 'shopify.csv', { type: 'text/csv' });
+    await dataImportApi.preflightShopifyImport('csrf-123', shopifyFile, {
+      targetLocale: 'vi',
+      sourceScope: 'shopify-us',
+    });
+    assert.equal(calls[6].url, '/api/admin/operations/imports/shopify/preflight?target_locale=vi&source_scope=shopify-us');
   } finally {
     globalThis.fetch = origFetch;
   }
@@ -212,6 +219,7 @@ test('Wave 2 commerce helpers, toImportListItem parity, and warning translations
   assert.equal(dataImportApi.isCommerceSourceKind('wordpress_wxr'), false);
   assert.equal(dataImportApi.isCommerceSourceKind('woocommerce_csv'), true);
   assert.equal(dataImportApi.isCommerceSourceKind('shopee_export'), true);
+  assert.equal(dataImportApi.isCommerceSourceKind('shopify_csv'), true);
   assert.deepEqual(dataImportApi.DEFAULT_COMMERCE_RUN_OPTIONS, {
     conflict_mode: 'upsert',
     sideload_images: true,
@@ -261,6 +269,14 @@ test('Wave 2 commerce helpers, toImportListItem parity, and warning translations
     params ? s.replace(/\{\{(\w+)\}\}/g, (_, k) => String(params[k] ?? '')) : s;
   assert.equal(historyHelpers.formatImportSourceLabel('woocommerce_csv', passThrough), 'WooCommerce');
   assert.equal(historyHelpers.formatImportSourceLabel('shopee_export', passThrough), 'Shopee');
+  assert.equal(historyHelpers.formatImportSourceLabel('shopify_csv', passThrough), 'Shopify');
+  assert.match(
+    historyHelpers.formatImportWarningLine(
+      { code: 'shopify_gift_card_skipped', severity: 'info', external_id: 'product:gc', message: 'GiftCard' },
+      passThrough,
+    ),
+    /GiftCard/,
+  );
   assert.match(
     historyHelpers.formatImportWarningLine(
       { code: 'sku_collision_cleared', severity: 'warning', external_id: 'p1', message: 'SKU-1' },

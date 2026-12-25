@@ -37,6 +37,8 @@ export function formatImportSourceLabel(
       return __('WooCommerce');
     case 'shopee_export':
       return __('Shopee');
+    case 'shopify_csv':
+      return __('Shopify');
     case 'wordpress_wxr':
     default:
       return __('WordPress WXR');
@@ -101,6 +103,20 @@ export function formatImportWarningLine(
       return __('Product kept on rollback because digital download files exist: {{detail}}', { detail: w.message });
     case 'rollback_variant_protected':
       return __('Variant kept on rollback to protect existing orders or campaigns: {{detail}}', { detail: w.message });
+    case 'shopify_gift_card_skipped':
+      return __('Shopify Gift Card skipped cleanly: {{detail}}', { detail: w.message });
+    case 'shopify_archived_product_drafted':
+      return __('Archived Shopify product saved as draft: {{detail}}', { detail: w.message });
+    case 'shopify_unpublished_product_drafted':
+      return __('Unpublished active Shopify product saved as draft: {{detail}}', { detail: w.message });
+    case 'shopify_missing_handle':
+      return __('Row skipped because Shopify Handle was empty: {{detail}}', { detail: w.message });
+    case 'shopify_missing_title_fallback':
+      return __('Product handle used because Shopify Title was empty: {{detail}}', { detail: w.message });
+    case 'shopify_orphan_rows_skipped':
+      return __('Shopify handle skipped because no valid variants existed: {{detail}}', { detail: w.message });
+    case 'shopify_invalid_compare_at_price':
+      return __('Invalid Shopify Compare At Price ignored: {{detail}}', { detail: w.message });
     default:
       return w.message;
   }

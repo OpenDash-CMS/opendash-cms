@@ -44856,7 +44856,52 @@ msgstr ""
 msgid "Could not analyze the uploaded import file."
 msgstr ""
 
-msgid "Migrate content and product catalogs safely from WordPress WXR (1.0–1.2), WooCommerce CSV, and Shopee XLSX/CSV exports with preflight preview, media sideloading, and transactional rollback."
+msgid "Migrate content and product catalogs safely from WordPress WXR (1.0–1.2), WooCommerce CSV, Shopee XLSX/CSV, and Shopify CSV exports with preflight preview, media sideloading, and transactional rollback."
+msgstr ""
+
+msgid "Could not analyze the Shopify product CSV file."
+msgstr ""
+
+msgid "Shopify (.csv)"
+msgstr ""
+
+msgid "Shopify Product CSV file (max 16 MiB)"
+msgstr ""
+
+msgid "Upload Shopify CSV (.csv)"
+msgstr ""
+
+msgid "Start Shopify import"
+msgstr ""
+
+msgid "Shopify import finished successfully."
+msgstr ""
+
+msgid "Shopify"
+msgstr ""
+
+msgid "Shopify Gift Card skipped cleanly: {{detail}}"
+msgstr ""
+
+msgid "Archived Shopify product saved as draft: {{detail}}"
+msgstr ""
+
+msgid "Unpublished active Shopify product saved as draft: {{detail}}"
+msgstr ""
+
+msgid "Row skipped because Shopify Handle was empty: {{detail}}"
+msgstr ""
+
+msgid "Product handle used because Shopify Title was empty: {{detail}}"
+msgstr ""
+
+msgid "Shopify handle skipped because no valid variants existed: {{detail}}"
+msgstr ""
+
+msgid "Invalid Shopify Compare At Price ignored: {{detail}}"
+msgstr ""
+
+msgid "Only Shopify product CSV files are accepted."
 msgstr ""
 
 msgid "Scope to remove: {{entries}} entries · {{variants}} variants · {{terms}} terms · {{redirects}} redirects"

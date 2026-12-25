@@ -79,7 +79,12 @@ export const DataImportCommercePreflightPanel: React.FC<DataImportCommercePrefli
   ];
 
   const startLabel =
-    job.source_kind === 'shopee_export' ? __('Start Shopee import') : __('Start WooCommerce import');
+    job.source_kind === 'shopee_export'
+      ? __('Start Shopee import')
+      : job.source_kind === 'shopify_csv'
+        ? __('Start Shopify import')
+        : __('Start WooCommerce import');
+  const showWeightUnit = job.source_kind !== 'shopify_csv';
 
   return (
     <AdminSubPanel as="section" className="mt-6 space-y-5" data-testid="data-import-preflight-panel">
@@ -131,7 +136,7 @@ export const DataImportCommercePreflightPanel: React.FC<DataImportCommercePrefli
             {__('Import options')}
           </h4>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className={showWeightUnit ? 'grid grid-cols-1 gap-3 sm:grid-cols-2' : 'grid grid-cols-1 gap-3'}>
             <div>
               <label htmlFor="commerce-conflict-mode" className="mb-1 block text-xs font-medium text-zinc-700">
                 {__('Existing item conflict policy')}
@@ -148,21 +153,23 @@ export const DataImportCommercePreflightPanel: React.FC<DataImportCommercePrefli
               </select>
             </div>
 
-            <div>
-              <label htmlFor="commerce-weight-unit" className="mb-1 block text-xs font-medium text-zinc-700">
-                {__('Default weight unit')}
-              </label>
-              <select
-                id="commerce-weight-unit"
-                className={ADMIN_CONTROL_CLASS}
-                disabled={busy}
-                value={options.default_weight_unit}
-                onChange={(e) => onChangeOptions({ ...options, default_weight_unit: e.target.value as CommerceWeightUnit })}
-              >
-                <option value="grams">{__('Grams (g)')}</option>
-                <option value="kilograms">{__('Kilograms (kg)')}</option>
-              </select>
-            </div>
+            {showWeightUnit && (
+              <div>
+                <label htmlFor="commerce-weight-unit" className="mb-1 block text-xs font-medium text-zinc-700">
+                  {__('Default weight unit')}
+                </label>
+                <select
+                  id="commerce-weight-unit"
+                  className={ADMIN_CONTROL_CLASS}
+                  disabled={busy}
+                  value={options.default_weight_unit}
+                  onChange={(e) => onChangeOptions({ ...options, default_weight_unit: e.target.value as CommerceWeightUnit })}
+                >
+                  <option value="grams">{__('Grams (g)')}</option>
+                  <option value="kilograms">{__('Kilograms (kg)')}</option>
+                </select>
+              </div>
+            )}
           </div>
 
           <div className="space-y-2 text-sm text-zinc-800">
