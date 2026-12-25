@@ -9,6 +9,7 @@ use super::{
     bool_map_prop, commerce_props, resolve_target_product, safe_script_json, str_map_prop,
 };
 use crate::storage::{builder::BuilderRenderContext, commerce::ProductView};
+use crate::template_sec::RenderBudget;
 
 pub(super) struct BuyBoxOptions<'a> {
     pub button_label: &'a str,
@@ -53,12 +54,16 @@ pub fn render_product_buy_box_html(
             pad_fb: false,
             vi,
         },
+        false,
+        None,
     )
 }
 
 pub(super) fn render_product_buy_box_with_opts(
     product: &ProductView,
     opts: BuyBoxOptions<'_>,
+    is_preview: bool,
+    mut budget: Option<&mut RenderBudget>,
 ) -> String {
     let def_var = product
         .variants
@@ -278,11 +283,32 @@ pub(super) fn render_product_buy_box_with_opts(
     } else {
         ""
     };
+    let (slot_before, slot_after_price, slot_after_cart, slot_after_summary) = if !is_preview
+        && let Some(ref mut b) = budget
+        && b.enable_convention_slots
+    {
+        (
+            b.hook_nonces
+                .register_slot_once("product_before_summary", serde_json::Value::Null)
+                .unwrap_or_default(),
+            b.hook_nonces
+                .register_slot_once("product_after_price", serde_json::Value::Null)
+                .unwrap_or_default(),
+            b.hook_nonces
+                .register_slot_once("product_after_add_to_cart", serde_json::Value::Null)
+                .unwrap_or_default(),
+            b.hook_nonces
+                .register_slot_once("product_after_summary", serde_json::Value::Null)
+                .unwrap_or_default(),
+        )
+    } else {
+        (String::new(), String::new(), String::new(), String::new())
+    };
     format!(
-        "<div class=\"{}\" data-od-buy-box data-entry-id=\"{}\"{pad_attr}{bg_attr}>\
+        "{slot_before}<div class=\"{}\" data-od-buy-box data-entry-id=\"{}\"{pad_attr}{bg_attr}>\
             {rating_html}{sold_html}{fs_strip_html}\
             <div class=\"flex flex-wrap items-baseline gap-3\"><span class=\"text-2xl font-bold tabular-nums\" data-od-price>{}</span>{cmp_html}{discount_badge}</div>\
-            {sku_html}{stock_html}{opts_html}\
+            {slot_after_price}{sku_html}{stock_html}{opts_html}\
             <div class=\"flex flex-wrap items-center gap-3 pt-2\">\
                 <div class=\"inline-flex items-center border border-od-border rounded overflow-hidden\">\
                     <button type=\"button\" class=\"px-3 py-2 text-sm font-medium hover:bg-od-surface-alt\" data-od-qty-step=\"-1\" aria-label=\"{dec_lbl}\">-</button>\
@@ -292,10 +318,10 @@ pub(super) fn render_product_buy_box_with_opts(
                 <button type=\"button\" class=\"px-5 py-2.5 rounded bg-od-primary text-od-primary-text font-medium hover:opacity-90\" data-od-add-to-cart data-added-text=\"{added_lbl}\"{disabled}>{}</button>\
                 {buy_now_btn}{wishlist_btn}{compare_btn}\
             </div>\
-            <p class=\"text-sm\" data-od-buy-msg role=\"status\"></p>\
+            {slot_after_cart}<p class=\"text-sm\" data-od-buy-msg role=\"status\"></p>\
             <script type=\"application/json\" class=\"od-product-variants-json\">{payload_json}</script>\
             {sticky_bar}\
-        </div>",
+        </div>{slot_after_summary}",
         wrap_cls.join(" "),
         product.entry_id,
         escape_html(price_str),
@@ -308,6 +334,7 @@ pub(super) fn render_product_buy_box_node(
     node: &BlockNode,
     context: Option<&BuilderTemplateContext<'_>>,
     is_preview: bool,
+    budget: &mut RenderBudget,
     vi: bool,
 ) -> String {
     let props = commerce_props(state, node);
@@ -351,6 +378,8 @@ pub(super) fn render_product_buy_box_node(
                     pad_fb,
                     vi,
                 },
+                is_preview,
+                Some(budget),
             ),
         ),
         None if is_preview => format!(

@@ -309,6 +309,7 @@ pub(crate) async fn render_canonical_taxonomy(
             active_theme.as_ref(),
             &locale,
             &canonical_base,
+            raw_query,
             &site_ctx,
             &site_opts,
             &theme_opts,

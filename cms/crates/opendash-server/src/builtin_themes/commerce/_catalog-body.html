@@ -5,6 +5,7 @@
     <a href="{{ commerce.shop_url }}?category={{ cat.slug }}" class="px-3.5 py-1.5 rounded-full border text-xs font-medium no-underline whitespace-nowrap {% if commerce.filters.category == cat.slug %}bg-od-primary text-od-primary-text border-od-primary{% else %}border-od-border hover:bg-od-surface-alt{% endif %}">{{ cat.name }}</a>
     {% endfor %}
   </div>
+  {{ od_hook("shop_after_loop") }}
   {% endif %}
 
   <nav data-od-active-filters class="flex flex-wrap items-center gap-2 text-xs"><a href="{{ commerce.catalog_base_url }}">{{ commerce.page_title }}</a></nav>
@@ -96,11 +97,14 @@
   </form>
 
   {% if commerce.products | length == 0 %}
+  {{ od_hook("shop_before_loop") }}
   <div class="rounded-lg border border-od-border p-10 text-center space-y-3">
     <p class="text-od-muted">{{ commerce.labels.empty_shop }}</p>
     <a href="{{ commerce.catalog_base_url }}" class="inline-block rounded border border-od-border px-4 py-2 text-xs font-medium no-underline">{{ commerce.labels.clear_filters }}</a>
   </div>
+  {{ od_hook("shop_after_loop") }}
   {% else %}
+  {{ od_hook("shop_before_loop") }}
   <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
     {% for item in commerce.products %}
     <article class="od-product-card group flex flex-col overflow-hidden rounded-lg border border-od-border bg-od-surface">
@@ -148,6 +152,7 @@
     </article>
     {% endfor %}
   </div>
+  {{ od_hook("shop_after_loop") }}
   {% endif %}
 
   {% if commerce.total_pages > 1 %}

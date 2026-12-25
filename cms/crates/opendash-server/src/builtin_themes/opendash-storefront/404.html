@@ -6,7 +6,9 @@
 {{ od_head() }}
 </head>
 <body class="bg-od-surface text-od-text">
+{{ od_hook(\"body_open\") }}
 {{ od_part("header") }}
+{{ od_hook(\"header_after\") }}
 <main id="main-content" class="py-16">
 <!-- od:layout {"key":"main"} -->
 <!-- od:core/section {"id":"sf-404-sec","props":{"tag":"section","content_width":"boxed","padding":{"top":32,"bottom":32}},"meta":{"name":"Not Found"}} -->
@@ -20,6 +22,7 @@
 <!-- /od:core/section -->
 <!-- /od:layout -->
 </main>
+{{ od_hook(\"footer_before\") }}
 {{ od_part("footer") }}
 {{ od_footer() }}
 </body>

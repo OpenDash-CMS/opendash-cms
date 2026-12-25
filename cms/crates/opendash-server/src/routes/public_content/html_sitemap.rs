@@ -2,7 +2,8 @@ use crate::routes::themes::ThemeStoreRoot;
 use crate::{
     error::{ApiError, ApiResult},
     hooks::HookDispatcher,
-    storage::{seo, settings, template_queries::bridge::PublicMenuFilterCtx},
+    routes::public_content::PublicRenderServices,
+    storage::{seo, settings},
 };
 use axum::Extension;
 use axum::{
@@ -24,41 +25,59 @@ pub async fn html_sitemap_default(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     State(render_cache): State<Arc<crate::cache::ExtensionRenderCache>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
     headers: HeaderMap,
     root: Option<Extension<ThemeStoreRoot>>,
     RawQuery(query): RawQuery,
 ) -> ApiResult<Response> {
-    let mf = PublicMenuFilterCtx {
+    let services = match super::build_public_render_services(
+        &db,
+        root.as_ref().map(|Extension(r)| r.0.as_path()),
         hooks,
         render_cache,
-        origin_host: super::extract_origin_host(&headers),
-        bypass_cache: false,
+        csp_policy,
+        &headers,
+        query.as_deref(),
+    )
+    .await
+    {
+        Ok(s) => s,
+        Err(resp) => return Ok(resp),
     };
-    render(&db, root, None, query.as_deref(), Some(&mf)).await
+    render(&db, root, None, query.as_deref(), Some(&services)).await
 }
 pub async fn html_sitemap_locale(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
     State(render_cache): State<Arc<crate::cache::ExtensionRenderCache>>,
+    State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
     headers: HeaderMap,
     Path(locale): Path<String>,
     root: Option<Extension<ThemeStoreRoot>>,
     RawQuery(query): RawQuery,
 ) -> ApiResult<Response> {
-    let mf = PublicMenuFilterCtx {
+    let services = match super::build_public_render_services(
+        &db,
+        root.as_ref().map(|Extension(r)| r.0.as_path()),
         hooks,
         render_cache,
-        origin_host: super::extract_origin_host(&headers),
-        bypass_cache: false,
+        csp_policy,
+        &headers,
+        query.as_deref(),
+    )
+    .await
+    {
+        Ok(s) => s,
+        Err(resp) => return Ok(resp),
     };
-    render(&db, root, Some(&locale), query.as_deref(), Some(&mf)).await
+    render(&db, root, Some(&locale), query.as_deref(), Some(&services)).await
 }
 async fn render(
     db: &SqlitePool,
     root: Option<Extension<ThemeStoreRoot>>,
     requested: Option<&str>,
     query: Option<&str>,
-    menu_filter: Option<&PublicMenuFilterCtx>,
+    services: Option<&PublicRenderServices>,
 ) -> ApiResult<Response> {
     let page = match query {
         None | Some("") => 1,
@@ -148,6 +167,11 @@ async fn render(
         "noindex,nofollow"
     }
     .into();
+    let canonical_query = if page > 1 {
+        format!("page={page}")
+    } else {
+        String::new()
+    };
     if page > 1 {
         view.canonical_url = view.canonical_url.map(|url| format!("{url}?page={page}"));
     }
@@ -156,15 +180,16 @@ async fn render(
         root,
         &locale,
         &base,
+        &canonical_query,
         &body,
         &view,
-        menu_filter,
+        services,
     )
     .await?;
     if crate::cache::SiteCacheEpoch::global().current() != generation {
         return Err(ApiError::service_unavailable("sitemap_generation_changed"));
     }
-    let csp_policy = crate::routes::public::resolve_services_csp_policy(&db, None).await;
+    let csp_policy = crate::routes::public::resolve_services_csp_policy(db, services).await;
     let mut response =
         crate::routes::public::rendered_layout_with_csp_policy(html, has_form, &csp_policy);
     response.headers_mut().insert(

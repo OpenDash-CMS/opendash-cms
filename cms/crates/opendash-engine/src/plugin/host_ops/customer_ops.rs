@@ -76,9 +76,7 @@ pub(super) fn check_customer_read_policy(
                 HookExecutionMode::FilterAuthGuard
                     | HookExecutionMode::FilterCommerceCartValidation
             ) {
-                return Err(
-                    "od.customer.verifyPassword is forbidden in auth/cart guard filters.",
-                );
+                return Err("od.customer.verifyPassword is forbidden in auth/cart guard filters.");
             }
             check_customer_perm_and_cap(manifest, action_caps, false)?;
             normalize_and_validate_email(email)?;
