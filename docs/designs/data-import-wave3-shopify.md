@@ -3,9 +3,9 @@
 - **Document ID:** data-import-wave3-shopify
 - **Date:** 2026-12-25
 - **Author:** Orion
-- **Status:** Draft
-- **Approved By:** Pending Owner approval
-- **Approval Evidence:** Pending Owner review in chat
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner approval in session chat ("duyệt", 2026-12-25)
 - **Reserved Migration:** None (reuses [`cms/migrations/0003_data_import_pipeline.sql`](../../cms/migrations/0003_data_import_pipeline.sql))
 - **Scope:** Core, Engine, Server, Admin, Contracts, L10n
 - **Goldfish Review:** Round 1 (`egm-codebase-details`, `egm-implementation-readiness`, `egm-structural`) · 2026-12-25 · baseline `bd7b44e8` · Resolved cleanly (0 Blockers, 0 Majors remaining: switched `excerpt` to `String::new()`, specified exact `is_image_only_row`/`primary_row`/`variants.is_empty()`/`active_axes` compaction & SKU-disambiguated `"Variant"` synthesis, split core unit tests into `shopify_tests.rs` `<= 450` LOC, registered HTTP `415` in `cms/l10n/error_codes.json`, added `timeout_msg` arm & `product.weight_grams` derivation, and added explicit `data_import::` verification).
