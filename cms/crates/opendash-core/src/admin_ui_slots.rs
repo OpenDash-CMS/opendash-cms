@@ -62,7 +62,14 @@ pub fn validate_safe_admin_slot_url(
         return Err("Protocol-relative URLs ('//') are forbidden in slot links.".into());
     }
     let lower = s.to_ascii_lowercase();
-    for bad in ["javascript:", "data:", "vbscript:", "file:", "blob:", "http:"] {
+    for bad in [
+        "javascript:",
+        "data:",
+        "vbscript:",
+        "file:",
+        "blob:",
+        "http:",
+    ] {
         if lower.starts_with(bad) {
             return Err(format!("URL scheme '{bad}' is forbidden in slot links."));
         }
@@ -79,7 +86,9 @@ pub fn validate_safe_admin_slot_url(
     }
     if lower.starts_with("https://") {
         let parsed = url::Url::parse(s).map_err(|_| "Invalid https:// slot URL.".to_string())?;
-        if parsed.scheme() != "https" || !parsed.username().is_empty() || parsed.password().is_some()
+        if parsed.scheme() != "https"
+            || !parsed.username().is_empty()
+            || parsed.password().is_some()
         {
             return Err("https:// slot URL must not contain userinfo credentials.".into());
         }
@@ -490,7 +499,10 @@ pub struct MailBeforeSendOverride {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MailBeforeSendDecision {
     Allow(MailBeforeSendOverride),
-    Suppress { handled: bool, reason: Option<String> },
+    Suppress {
+        handled: bool,
+        reason: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]

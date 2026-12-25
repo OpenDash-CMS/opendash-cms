@@ -68,7 +68,7 @@ impl ExtensionRuntimeKind {
 }
 
 macro_rules! define_hook_events {
-    ($(($var:ident, $wire:literal, $filter:expr, $async_h:expr, $wave1:expr)),* $(,)?) => {
+    ($($var:ident => ($wire:literal, $filter:expr, $async_h:expr, $wave1:expr);)*) => {
         /// Canonical lifecycle events, filters, and actions emitted by OpenDash.
         #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
         pub enum HookEvent {
@@ -112,45 +112,45 @@ macro_rules! define_hook_events {
     };
 }
 
-define_hook_events!(
-    (PageAfterSave, "page/after_save", false, false, false),
-    (ContentBeforeSave, "content/before_save", false, false, false),
-    (ContentAfterSave, "content/after_save", false, false, false),
-    (ContentAfterDelete, "content/after_delete", false, true, false),
-    (ContentAfterPublish, "content/after_publish", false, true, false),
-    (ContentAfterUnpublish, "content/after_unpublish", false, true, false),
-    (ContactAfterSubmit, "contact/after_submit", false, true, false),
-    (PluginAfterEnable, "plugin/after_enable", false, true, false),
-    (PluginAfterDisable, "plugin/after_disable", false, true, false),
-    (SettingsAfterSave, "settings/after_save", false, true, false),
-    (ThemeAfterActivate, "theme/after_activate", false, true, false),
-    (FilterContentPrepareSave, "filter:content/prepare_save", true, false, false),
-    (FilterContactBeforeSubmit, "filter:contact/before_submit", true, false, false),
-    (FilterSeoHead, "filter:seo/head", true, false, false),
-    (FilterEntryView, "filter:entry/view", true, false, false),
-    (FilterRenderHead, "filter:render/head", true, false, false),
-    (FilterRenderFooter, "filter:render/footer", true, false, false),
-    (FilterRenderSlot, "filter:render/slot", true, false, false),
-    (FilterAdminLoginSlot, "filter:admin/login_slot", true, false, true),
-    (FilterAdminNotices, "filter:admin/notices", true, false, true),
-    (FilterAdminShellSlot, "filter:admin/shell_slot", true, false, true),
-    (FilterAdminRowActions, "filter:admin/row_actions", true, false, true),
-    (FilterAuthBeforeLogin, "filter:auth/before_login", true, false, true),
-    (AuthAfterLogin, "auth/after_login", false, true, true),
-    (AuthLoginFailed, "auth/login_failed", false, true, true),
-    (AuthAfterLogout, "auth/after_logout", false, true, true),
-    (UserAfterCreate, "user/after_create", false, true, true),
-    (UserAfterUpdate, "user/after_update", false, true, true),
-    (UserAfterDelete, "user/after_delete", false, true, true),
-    (FilterCustomerBeforeRegister, "filter:customer/before_register", true, false, true),
-    (CustomerAfterRegister, "customer/after_register", false, true, true),
-    (CustomerAfterLogin, "customer/after_login", false, true, true),
-    (CustomerAfterUpdate, "customer/after_update", false, true, true),
-    (CustomerAfterDelete, "customer/after_delete", false, true, true),
-    (FilterMailBeforeSend, "filter:mail/before_send", true, false, true),
-    (MailAfterSend, "mail/after_send", false, true, true),
-    (MailSendFailed, "mail/send_failed", false, true, true),
-);
+define_hook_events! {
+    PageAfterSave => ("page/after_save", false, false, false);
+    ContentBeforeSave => ("content/before_save", false, false, false);
+    ContentAfterSave => ("content/after_save", false, false, false);
+    ContentAfterDelete => ("content/after_delete", false, true, false);
+    ContentAfterPublish => ("content/after_publish", false, true, false);
+    ContentAfterUnpublish => ("content/after_unpublish", false, true, false);
+    ContactAfterSubmit => ("contact/after_submit", false, true, false);
+    PluginAfterEnable => ("plugin/after_enable", false, true, false);
+    PluginAfterDisable => ("plugin/after_disable", false, true, false);
+    SettingsAfterSave => ("settings/after_save", false, true, false);
+    ThemeAfterActivate => ("theme/after_activate", false, true, false);
+    FilterContentPrepareSave => ("filter:content/prepare_save", true, false, false);
+    FilterContactBeforeSubmit => ("filter:contact/before_submit", true, false, false);
+    FilterSeoHead => ("filter:seo/head", true, false, false);
+    FilterEntryView => ("filter:entry/view", true, false, false);
+    FilterRenderHead => ("filter:render/head", true, false, false);
+    FilterRenderFooter => ("filter:render/footer", true, false, false);
+    FilterRenderSlot => ("filter:render/slot", true, false, false);
+    FilterAdminLoginSlot => ("filter:admin/login_slot", true, false, true);
+    FilterAdminNotices => ("filter:admin/notices", true, false, true);
+    FilterAdminShellSlot => ("filter:admin/shell_slot", true, false, true);
+    FilterAdminRowActions => ("filter:admin/row_actions", true, false, true);
+    FilterAuthBeforeLogin => ("filter:auth/before_login", true, false, true);
+    AuthAfterLogin => ("auth/after_login", false, true, true);
+    AuthLoginFailed => ("auth/login_failed", false, true, true);
+    AuthAfterLogout => ("auth/after_logout", false, true, true);
+    UserAfterCreate => ("user/after_create", false, true, true);
+    UserAfterUpdate => ("user/after_update", false, true, true);
+    UserAfterDelete => ("user/after_delete", false, true, true);
+    FilterCustomerBeforeRegister => ("filter:customer/before_register", true, false, true);
+    CustomerAfterRegister => ("customer/after_register", false, true, true);
+    CustomerAfterLogin => ("customer/after_login", false, true, true);
+    CustomerAfterUpdate => ("customer/after_update", false, true, true);
+    CustomerAfterDelete => ("customer/after_delete", false, true, true);
+    FilterMailBeforeSend => ("filter:mail/before_send", true, false, true);
+    MailAfterSend => ("mail/after_send", false, true, true);
+    MailSendFailed => ("mail/send_failed", false, true, true);
+}
 
 /// Structured envelope passed to hook listeners and plugin dispatchers.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

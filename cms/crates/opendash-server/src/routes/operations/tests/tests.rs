@@ -45,6 +45,7 @@ async fn test_app_state(label: &str, safe_mode: bool) -> (std::path::PathBuf, Ap
         full_page_cache: Default::default(),
         site_cache_epoch: Arc::clone(crate::cache::SiteCacheEpoch::global()),
         render_cache: Arc::new(crate::cache::ExtensionRenderCache::new()),
+        admin_ui_slot_cache: Arc::new(crate::cache::AdminSlotCaches::new()),
         catalog_registry: Arc::new(crate::l10n::CatalogRegistry::new_empty()),
         recovery: recovery.clone(),
         runtime_config,

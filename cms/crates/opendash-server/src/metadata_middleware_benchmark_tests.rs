@@ -73,6 +73,7 @@ async fn fixture() -> (std::path::PathBuf, AppState, Vec<Value>) {
         full_page_cache: Default::default(),
         site_cache_epoch: crate::cache::SiteCacheEpoch::global().clone(),
         render_cache: Arc::new(crate::cache::ExtensionRenderCache::new()),
+        admin_ui_slot_cache: Arc::new(crate::cache::AdminSlotCaches::new()),
         catalog_registry: registry,
         recovery: recovery.clone(),
         runtime_config: crate::config::RuntimeConfigV1::load(&paths).unwrap(),

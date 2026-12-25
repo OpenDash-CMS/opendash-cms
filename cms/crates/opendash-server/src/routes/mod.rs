@@ -1,4 +1,5 @@
 pub mod activity;
+pub mod admin_slots;
 pub mod api_v1;
 pub mod auth;
 pub mod auth_security;
@@ -58,6 +59,7 @@ pub fn merged_extension_routers() -> axum::Router<crate::app::AppState> {
         .merge(operations::blueprint_router())
         .merge(plugin::cron_router())
         .merge(plugin::jobs_router())
+        .merge(admin_slots::router())
         .route(
             "/api/admin/dashboard/widgets",
             axum::routing::get(dashboard::dashboard_widgets_get),

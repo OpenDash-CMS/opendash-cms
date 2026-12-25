@@ -264,6 +264,7 @@ async fn http_and_mcp_commits_withdraw_published_translation_before_worker_runs(
         full_page_cache: Default::default(),
         site_cache_epoch: Arc::clone(SiteCacheEpoch::global()),
         render_cache: Arc::new(ExtensionRenderCache::new()),
+        admin_ui_slot_cache: Arc::new(opendash_engine::cache::AdminSlotCaches::new()),
         catalog_registry: Arc::new(CatalogRegistry::new_empty()),
         recovery: recovery.clone(),
         runtime_config: RuntimeConfigV1::load(&paths).unwrap(),

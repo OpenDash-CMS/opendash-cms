@@ -39,6 +39,22 @@ pub const MAX_PROJECTION_FILTER_PLUGINS: usize = 8;
 
 pub const PROJECTION_FILTER_PHASE_BUDGET: Duration = Duration::from_secs(5);
 
+pub const MAX_ADMIN_UI_SLOT_PLUGINS: usize = 8;
+
+pub const ADMIN_UI_SLOT_CALL_TIMEOUT: Duration = Duration::from_millis(800);
+
+pub const ADMIN_UI_SLOT_PHASE_BUDGET: Duration = Duration::from_millis(1500);
+
+pub const MAX_AUTH_GUARD_PLUGINS: usize = 4;
+
+pub const AUTH_GUARD_CALL_TIMEOUT: Duration = Duration::from_millis(800);
+
+pub const AUTH_GUARD_PHASE_BUDGET: Duration = Duration::from_millis(1500);
+
+pub const MAX_MAIL_BEFORE_SEND_PLUGINS: usize = 4;
+
+pub const MAIL_BEFORE_SEND_PHASE_BUDGET: Duration = Duration::from_secs(3);
+
 tokio::task_local! { pub(crate) static IN_DISPATCH: bool; }
 
 pub struct AsyncHookJob {

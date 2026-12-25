@@ -535,6 +535,7 @@ Because `policy.rs` (`594 / 600` LOC) and `registration.rs` (`724 / 730` LOC) ar
   - `cms/crates/opendash-engine/src/plugin/manager/subscriptions/wave1_queries.rs`
   - `cms/crates/opendash-engine/src/hooks/types/mod.rs`
   - `cms/crates/opendash-engine/src/hooks/types/definitions.rs`
+  - `cms/crates/opendash-engine/src/hooks/types/admin_slot_sanitize.rs`
   - `cms/crates/opendash-engine/src/hooks/types/dispatch_admin_slots.rs`
   - `cms/crates/opendash-engine/src/storage/admin_extensions.rs`
   - `cms/crates/opendash-engine/src/storage/plugin_db/exec.rs`
