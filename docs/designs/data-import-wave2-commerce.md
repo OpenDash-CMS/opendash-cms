@@ -3,9 +3,12 @@
 - **Document ID:** data-import-wave2-commerce
 - **Date:** 2026-12-25
 - **Author:** Orion
-- **Status:** Draft
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner approval in session chat ("duyệt", 2026-12-25)
 - **Reserved Migration:** None (reuses `cms/migrations/0003_data_import_pipeline.sql`)
 - **Scope:** Core, Engine, Server, Admin, Contracts, L10n
+- **Goldfish Review:** Round 1 & Round 2 (`egm-structural`, `egm-design`, `egm-codebase-details`, `egm-implementation-readiness`) + Deep Codebase Audit (2026-12-25, commit `c3627317`) · baseline `c052c0ba` · Approved (0 Blockers, 0 Majors remaining); closed 7 audit loopholes (stable `"default"` `source_scope`, in-place `keep_ids` updates vs omitted protected-variant guards, multi-sheet Shopee `.xlsx` probing + dual-header/hint filtering + Excel CSV `,`/`;`/`\t` delimiter auto-detection, `sideload_images = false` network bypass + configurable `max_fetches`, comma-in-CDN-URL splitting + UTF-8 byte/char pre-normalization, parent-scoped `product_cat` matching + `commerce_digital_files` rollback guard + `Variable -> Simple` demotion, post-preflight `409 import.currency_changed` + shared `IMPORT_UPLOAD_SEMAPHORE` + cumulative `warnings_total`).
 
 ---
 
