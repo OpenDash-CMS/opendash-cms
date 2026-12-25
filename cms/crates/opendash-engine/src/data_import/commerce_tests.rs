@@ -4,7 +4,7 @@ use axum::http::StatusCode;
 use opendash_core::commerce::CurrencyConfig;
 use opendash_core::import::{
     CommerceParseError, CommerceRunOptions, CommerceWeightUnit, parse_shopee_export_rows,
-    parse_woocommerce_csv_bytes,
+    parse_shopify_csv_bytes, parse_woocommerce_csv_bytes,
 };
 use zip::write::SimpleFileOptions;
 
@@ -351,6 +351,174 @@ async fn commerce_guards_savepoint_swaps_inventory_builder_and_rollback() {
         rb1.warnings
             .iter()
             .any(|w| w.code == "rollback_entry_modified_by_later_job")
+    );
+
+    let _ = shutdown_tx.send(true);
+    let _ = worker.await;
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[tokio::test]
+async fn shopify_csv_worker_reimport_preserves_inventory_and_rolls_back() {
+    let (root, state) = engine_test_state("shopify-e2e").await;
+    let admin_id = crate::storage::data_import::source_map::test_support::seed_admin_user(
+        &state.db,
+        "admin_test",
+    )
+    .await;
+    cdb::seed_admin_session(&state.db, admin_id, "hash-test").await;
+    toggle_commerce(&state.db, &test_admin_ctx(admin_id), true)
+        .await
+        .unwrap();
+    let (mut cs, cver) = crate::storage::settings::get_commerce_settings(&state.db)
+        .await
+        .unwrap();
+    let vnd = CurrencyConfig::vnd_default();
+    cs.currency = vnd.clone();
+    crate::storage::settings::save_commerce_settings(
+        &state.db,
+        &test_admin_ctx(admin_id),
+        cver,
+        &cs,
+    )
+    .await
+    .unwrap();
+
+    let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let worker =
+        spawn_data_import_worker(state.clone(), state.data_import_wakeup.clone(), shutdown_rx);
+    let dir = imports_staging_dir(state.coordinator.paths());
+    std::fs::create_dir_all(&dir).unwrap();
+
+    let csv1 = concat!(
+        "Handle,Title,Body (HTML),Product Category,Type,Tags,Published,Status,Gift Card,Option1 Name,Option1 Value,Variant SKU,Variant Grams,Variant Inventory Tracker,Variant Inventory Qty,Variant Price,Variant Compare At Price,Cost per item,Image Src,Image Position\n",
+        "shopify-mug,Minimal Mug,<p>Ceramic</p>,Home > Kitchen,Mugs,\"mug, gift\",TRUE,active,FALSE,Title,Default Title,SHP-MUG-1,320,shopify,14,120.000,150.000,70.000,,\n",
+        "shopify-tee,Shopify Tee,<p>Cotton</p>,Apparel > Tees,,summer,TRUE,active,FALSE,Size,S,SHP-TEE-S,200,shopify,9,180.000,,,,\n",
+        "shopify-tee,,,,,,,,M,,SHP-TEE-M,210,shopify,5,190.000,,,,\n"
+    )
+    .as_bytes()
+    .to_vec();
+    let parsed1 = parse_shopify_csv_bytes(&csv1, &vnd, true).unwrap();
+    let mut conn = state.db.acquire().await.unwrap();
+    let pre1 = analyze_commerce_preflight(&mut conn, "shopify_csv", &parsed1, &vnd, "vi", None)
+        .await
+        .unwrap();
+    drop(conn);
+    assert_eq!(pre1.counts.products, 2);
+    assert_eq!(pre1.counts.simple_products, 1);
+    assert_eq!(pre1.counts.variable_products, 1);
+
+    let jid1 = format!("{:064x}", 401);
+    std::fs::write(dir.join(format!("{jid1}.shopify.csv")), &csv1).unwrap();
+    let job1 = insert_staged_commerce_job(
+        &state.db,
+        &StagedCommerceJobCreateInput {
+            id: jid1.clone(),
+            source_kind: "shopify_csv".into(),
+            source_scope: "default".into(),
+            target_locale: "vi".into(),
+            actor_user_id: Some(admin_id),
+            original_filename: "shopify1.csv".into(),
+            file_sha256: sha256_hex_bytes(&csv1),
+            file_bytes: csv1.len() as i64,
+            staged_rel_path: format!("{jid1}.shopify.csv"),
+            preflight: pre1,
+        },
+    )
+    .await
+    .unwrap()
+    .0;
+
+    start_import_job_generic_cas(
+        &state.db,
+        &jid1,
+        job1.version,
+        None,
+        Some(CommerceRunOptions {
+            sideload_images: false,
+            update_inventory: true,
+            ..Default::default()
+        }),
+    )
+    .await
+    .unwrap();
+    state.data_import_wakeup.wake();
+    let d1 = poll_done(&state, &jid1).await;
+    assert_eq!(d1.state, "succeeded", "err1: {:?}", d1.error_message);
+    assert_eq!(d1.summary.as_ref().unwrap().entries_created, 2);
+
+    let tee_id = cdb::mapped_entry_id(&state.db, "product:shopify-tee").await;
+    assert_eq!(cdb::product_kind(&state.db, tee_id).await, "variable");
+    assert_eq!(cdb::variant_stock_by_opt1(&state.db, tee_id, "S").await, 9);
+
+    let csv2 = concat!(
+        "Handle,Title,Option1 Name,Option1 Value,Variant SKU,Variant Inventory Tracker,Variant Inventory Qty,Variant Price\n",
+        "shopify-tee,Shopify Tee,Size,S,SHP-TEE-S,shopify,999,185.000\n",
+        "shopify-tee,,Size,M,SHP-TEE-M,shopify,888,195.000\n"
+    )
+    .as_bytes()
+    .to_vec();
+    let parsed2 = parse_shopify_csv_bytes(&csv2, &vnd, true).unwrap();
+    let mut conn2 = state.db.acquire().await.unwrap();
+    let pre2 = analyze_commerce_preflight(&mut conn2, "shopify_csv", &parsed2, &vnd, "vi", None)
+        .await
+        .unwrap();
+    drop(conn2);
+    let jid2 = format!("{:064x}", 402);
+    std::fs::write(dir.join(format!("{jid2}.shopify.csv")), &csv2).unwrap();
+    let job2 = insert_staged_commerce_job(
+        &state.db,
+        &StagedCommerceJobCreateInput {
+            id: jid2.clone(),
+            source_kind: "shopify_csv".into(),
+            source_scope: "default".into(),
+            target_locale: "vi".into(),
+            actor_user_id: Some(admin_id),
+            original_filename: "shopify2.csv".into(),
+            file_sha256: sha256_hex_bytes(&csv2),
+            file_bytes: csv2.len() as i64,
+            staged_rel_path: format!("{jid2}.shopify.csv"),
+            preflight: pre2,
+        },
+    )
+    .await
+    .unwrap()
+    .0;
+    start_import_job_generic_cas(
+        &state.db,
+        &jid2,
+        job2.version,
+        None,
+        Some(CommerceRunOptions {
+            sideload_images: false,
+            update_inventory: false,
+            ..Default::default()
+        }),
+    )
+    .await
+    .unwrap();
+    state.data_import_wakeup.wake();
+    let d2 = poll_done(&state, &jid2).await;
+    assert_eq!(d2.state, "succeeded", "err2: {:?}", d2.error_message);
+    assert_eq!(cdb::variant_stock_by_opt1(&state.db, tee_id, "S").await, 9);
+
+    let rb1 = rollback_import_job(
+        &state.db,
+        &jid1,
+        Some(admin_id),
+        "admin_test",
+        d1.version,
+        true,
+    )
+    .await
+    .unwrap();
+    assert_eq!(rb1.rollback_summary.as_ref().unwrap().entries_deleted, 1);
+    assert_eq!(
+        rb1.rollback_summary
+            .as_ref()
+            .unwrap()
+            .entries_skipped_protected,
+        1
     );
 
     let _ = shutdown_tx.send(true);

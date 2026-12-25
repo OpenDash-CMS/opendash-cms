@@ -246,7 +246,10 @@ pub async fn start_import_job_generic_cas(
             return Err(ApiError::unprocessable(ERR_START_OPTIONS_MISMATCH));
         }
         serde_json::to_string(&options.unwrap_or_default())?
-    } else if matches!(source_kind.as_str(), "woocommerce_csv" | "shopee_export") {
+    } else if matches!(
+        source_kind.as_str(),
+        "woocommerce_csv" | "shopee_export" | "shopify_csv"
+    ) {
         if options.is_some() {
             return Err(ApiError::unprocessable(ERR_START_OPTIONS_MISMATCH));
         }

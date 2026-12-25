@@ -8,8 +8,8 @@ use opendash_core::import::{
     MAX_XLSX_DECODED_BYTES, MAX_XLSX_ENTRIES, MAX_XLSX_EXPANSION_RATIO,
     MAX_XLSX_PARSED_CELLS_BYTES, MAX_XLSX_VISIBLE_SHEETS_PROBED, XlsxCell,
     parse_shared_strings_xml, parse_shopee_csv_bytes, parse_shopee_export_rows,
-    parse_woocommerce_csv_bytes, parse_workbook_sheets, parse_worksheet_xml_bounded,
-    shopee_rows_match_headers,
+    parse_shopify_csv_bytes, parse_woocommerce_csv_bytes, parse_workbook_sheets,
+    parse_worksheet_xml_bounded, shopee_rows_match_headers,
 };
 use sha2::{Digest, Sha256};
 
@@ -230,6 +230,8 @@ pub(super) async fn parse_staged_commerce_verified(
                 options.strip_shortcodes,
             )
             .map_err(map_commerce_parse_err),
+            "shopify_csv" => parse_shopify_csv_bytes(&raw, &currency, options.strip_shortcodes)
+                .map_err(map_commerce_parse_err),
             "shopee_export" => {
                 if raw.starts_with(b"PK\x03\x04") {
                     let rows = read_shopee_xlsx_bytes(&raw).map_err(map_commerce_parse_err)?;
