@@ -21,8 +21,8 @@ use crate::storage::menu::{
 
 const MAX_RENDER_HTML_SUBSCRIBERS: usize = 8;
 const MAX_NAV_MENU_SUBSCRIBERS: usize = 8;
-const NAV_MENU_CALL_TIMEOUT: Duration = Duration::from_millis(500);
-const NAV_MENU_PHASE_BUDGET: Duration = Duration::from_millis(1000);
+const NAV_MENU_CALL_TIMEOUT: Duration = Duration::from_millis(800);
+const NAV_MENU_PHASE_BUDGET: Duration = Duration::from_millis(1500);
 const MAX_MENU_DEPTH: usize = 8;
 const MAX_MENU_ITEMS: usize = 200;
 

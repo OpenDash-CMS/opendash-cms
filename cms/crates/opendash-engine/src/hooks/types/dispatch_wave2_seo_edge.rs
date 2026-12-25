@@ -173,8 +173,8 @@ impl HookDispatcher {
         }
         let (started, budget, call_cap) = (
             Instant::now(),
-            Duration::from_millis(1000),
-            Duration::from_millis(500),
+            Duration::from_millis(1500),
+            Duration::from_millis(800),
         );
         let mut current = fallback;
         for sub in subs.into_iter().take(8) {
@@ -381,8 +381,8 @@ impl HookDispatcher {
         }
         let (started, budget, call_cap) = (
             Instant::now(),
+            Duration::from_millis(1500),
             Duration::from_millis(800),
-            Duration::from_millis(500),
         );
         let mut chosen = None;
         for sub in subs.into_iter().take(8) {
