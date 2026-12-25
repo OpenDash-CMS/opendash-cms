@@ -21,7 +21,10 @@ pub(super) fn check_commerce_read_policy(
     action_caps: Option<&[String]>,
     req: &HostReadRequest,
 ) -> Result<(), &'static str> {
-    if wave1_policy::is_wave1_readonly_mode(execution_mode) {
+    if wave1_policy::is_wave1_readonly_mode(execution_mode)
+        && !(execution_mode == HookExecutionMode::FilterCommerceCartValidation
+            && matches!(req, HostReadRequest::CommerceGetOrder(_)))
+    {
         return Err(
             "permission_denied: Commerce APIs are forbidden in this filter execution mode.",
         );

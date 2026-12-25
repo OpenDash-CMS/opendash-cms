@@ -436,7 +436,7 @@ pub(crate) fn validate_plugin_manifest_rules(
             .as_deref()
             .is_some_and(|min_ver| host_satisfies_min_version(min_ver, "0.7.1"))
     {
-        return Err("Wave 1/2 hooks/filters require min_host_version >= 0.7.1.");
+        return Err("Wave 1–3 hooks/filters require min_host_version >= 0.7.1.");
     }
     crate::plugin::validate_cron_decls(&manifest.cron)?;
     if uses_lifecycle_v011

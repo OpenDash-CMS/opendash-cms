@@ -64,6 +64,8 @@ impl std::error::Error for PluginError {}
 
 pub const MAX_PUBLIC_RENDER_INVOCATIONS: usize = 4;
 
+pub const MAX_CART_VALIDATION_INVOCATIONS: usize = 4;
+
 pub const MAX_NESTED_CUSTOM_HOOK_INVOCATIONS: usize = 8;
 
 #[derive(Clone, Default)]
@@ -161,6 +163,7 @@ pub struct PluginRuntime {
     pub(crate) admin_semaphore: Arc<Semaphore>,
     pub(crate) background_public_semaphore: Arc<Semaphore>,
     pub(crate) public_render_semaphore: Arc<Semaphore>,
+    pub(crate) cart_validation_semaphore: Arc<Semaphore>,
     pub(crate) nested_custom_hook_semaphore: Arc<Semaphore>,
     pub(crate) active_workers: Arc<AtomicUsize>,
     pub(crate) job_wakeup: Arc<tokio::sync::Notify>,

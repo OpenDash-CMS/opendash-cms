@@ -494,3 +494,61 @@ fn wave2_events_gates_modes_and_taxonomy_field_acls() {
         "badge"
     ));
 }
+
+#[test]
+fn wave3_commerce_custom_events_and_cart_validation_mode_gates() {
+    use crate::plugin::PluginManifest;
+    use crate::theme::ThemeFunctionsSpec;
+
+    assert_eq!(HookEvent::ALL.len(), 50);
+    assert_eq!(WAVE3_COMMERCE_CUSTOM_EVENTS.len(), 5);
+    for ev in WAVE3_COMMERCE_CUSTOM_EVENTS {
+        assert!(is_wave3_v071_commerce_event(ev));
+    }
+    assert!(!is_wave3_v071_commerce_event("commerce/order_created"));
+    assert!(HookExecutionMode::FilterCommerceCartValidation.skips_db_execution_logs());
+
+    let ok_plugin = PluginManifest::from_json_str(
+        &json!({
+            "id": "w3-cart-guard",
+            "name": "W3 Cart Guard",
+            "version": "1.0.0",
+            "api_version": 1,
+            "manifest_schema": 4,
+            "min_host_version": "0.7.1",
+            "filters": ["filter:commerce/cart_validation"],
+            "hooks": [
+                "commerce/order_refunded",
+                "commerce/low_stock",
+                "commerce/review_submitted",
+                "commerce/review_approved"
+            ]
+        })
+        .to_string(),
+    )
+    .expect("valid v0.7.1 wave3 plugin");
+    assert_eq!(ok_plugin.filters.len(), 1);
+    assert_eq!(ok_plugin.hooks.len(), 4);
+
+    let bad_plugin = PluginManifest::from_json_str(
+        &json!({
+            "id": "w3-too-old",
+            "name": "Too Old",
+            "version": "1.0.0",
+            "api_version": 1,
+            "manifest_schema": 4,
+            "min_host_version": "0.7.0",
+            "filters": ["filter:commerce/cart_validation"]
+        })
+        .to_string(),
+    );
+    assert!(bad_plugin.is_err());
+
+    let bad_theme_fn: ThemeFunctionsSpec = serde_json::from_value(json!({
+        "api_version": 1,
+        "min_host_version": "0.7.0",
+        "hooks": ["commerce/review_approved"]
+    }))
+    .expect("valid json shape");
+    assert!(bad_theme_fn.validate().is_err());
+}

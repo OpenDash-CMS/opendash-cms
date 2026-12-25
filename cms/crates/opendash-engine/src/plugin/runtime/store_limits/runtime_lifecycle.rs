@@ -184,6 +184,14 @@ impl PluginRuntime {
             .await
             .map_err(|_| PluginError::ConcurrencyLimit)?
             .map_err(|_| PluginError::ConcurrencyLimit)
+        } else if execution_mode == HookExecutionMode::FilterCommerceCartValidation {
+            tokio::time::timeout(
+                PUBLIC_RENDER_SEMAPHORE_WAIT,
+                self.cart_validation_semaphore.clone().acquire_owned(),
+            )
+            .await
+            .map_err(|_| PluginError::ConcurrencyLimit)?
+            .map_err(|_| PluginError::ConcurrencyLimit)
         } else {
             let target_sem = match execution_mode {
                 HookExecutionMode::AsyncPostCommit

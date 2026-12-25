@@ -15,6 +15,7 @@ impl Default for RenderBudget {
             image_nonces: ImageNonceTable::default(),
             richtext_nonces: RichTextNonceTable::default(),
             hook_nonces: HookNonceTable::default(),
+            enable_convention_slots: false,
             needs_blocks_js: false,
             page_canonical_url: None,
             page_title: None,
@@ -25,6 +26,13 @@ impl Default for RenderBudget {
 impl RenderBudget {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    pub fn new_public() -> Self {
+        Self {
+            enable_convention_slots: true,
+            ..Self::default()
+        }
     }
 
     pub fn charge_html_bytes(&mut self, add_bytes: usize) -> Result<(), &'static str> {

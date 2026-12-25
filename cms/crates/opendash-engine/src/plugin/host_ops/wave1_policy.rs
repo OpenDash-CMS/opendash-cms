@@ -1,6 +1,7 @@
-//! Wave 1 & Wave 2 HostPolicy allowlists and caps for read-only filters
+//! Wave 1–3 HostPolicy allowlists and caps for read-only filters
 //! (`FilterAdminUi`, `FilterAuthGuard`, `FilterMailBeforeSend`, `FilterPublicEdge`,
-//! `FilterSeoSitemap`, `FilterMediaBeforeUpload`, `FilterTaxonomyPrepareSave`).
+//! `FilterSeoSitemap`, `FilterMediaBeforeUpload`, `FilterTaxonomyPrepareSave`,
+//! `FilterCommerceCartValidation`).
 
 use opendash_core::hooks::HookExecutionMode;
 use opendash_core::plugin::RenderCachePolicy;
@@ -31,6 +32,7 @@ pub(super) fn max_host_calls(mode: HookExecutionMode) -> usize {
             | HookExecutionMode::RouteGet
             | HookExecutionMode::FilterAdminUi
             | HookExecutionMode::FilterPublicEdge
+            | HookExecutionMode::FilterCommerceCartValidation
     ) {
         MAX_RENDER_HOST_CALLS
     } else {
@@ -45,6 +47,7 @@ pub(super) fn kv_list_max_limit(mode: HookExecutionMode) -> usize {
             | HookExecutionMode::RouteGet
             | HookExecutionMode::FilterAdminUi
             | HookExecutionMode::FilterPublicEdge
+            | HookExecutionMode::FilterCommerceCartValidation
     ) {
         50
     } else {
@@ -61,7 +64,8 @@ pub(super) fn http_call_cap(mode: HookExecutionMode) -> usize {
         HookExecutionMode::FilterRender | HookExecutionMode::RouteGet => MAX_RENDER_HTTP_CALLS,
         HookExecutionMode::FilterPublicEdge
         | HookExecutionMode::FilterSeoSitemap
-        | HookExecutionMode::FilterTaxonomyPrepareSave => 0,
+        | HookExecutionMode::FilterTaxonomyPrepareSave
+        | HookExecutionMode::FilterCommerceCartValidation => 0,
         _ => crate::plugin::egress::MAX_HTTP_CALLS_PER_INVOCATION,
     }
 }
@@ -151,6 +155,20 @@ pub(super) fn check_read_policy_mode(
                 Err("Host operation is forbidden in auth/customer guard filters.")
             }
         }
+        HookExecutionMode::FilterCommerceCartValidation => {
+            if is_general_readonly_host_read(req)
+                || matches!(
+                    req,
+                    HostReadRequest::CustomerGet { .. }
+                        | HostReadRequest::CustomerList { .. }
+                        | HostReadRequest::CommerceGetOrder(_)
+                )
+            {
+                Ok(())
+            } else {
+                Err("Host operation is forbidden in filter:commerce/cart_validation.")
+            }
+        }
         HookExecutionMode::FilterMailBeforeSend => {
             if matches!(
                 req,
@@ -182,6 +200,7 @@ pub(super) fn argon2_allowed(mode: HookExecutionMode) -> bool {
             | HookExecutionMode::FilterSeoSitemap
             | HookExecutionMode::FilterMediaBeforeUpload
             | HookExecutionMode::FilterTaxonomyPrepareSave
+            | HookExecutionMode::FilterCommerceCartValidation
     )
 }
 
@@ -195,5 +214,6 @@ pub(super) fn is_wave1_readonly_mode(mode: HookExecutionMode) -> bool {
             | HookExecutionMode::FilterSeoSitemap
             | HookExecutionMode::FilterMediaBeforeUpload
             | HookExecutionMode::FilterTaxonomyPrepareSave
+            | HookExecutionMode::FilterCommerceCartValidation
     )
 }

@@ -133,11 +133,12 @@ pub fn match_route_path(
 }
 
 pub(super) fn uses_v071_hook_features(manifest: &PluginManifest) -> bool {
-    manifest
-        .hooks
-        .iter()
-        .chain(manifest.filters.iter())
-        .any(|sub| sub.core_event().is_some_and(|ev| ev.requires_v071_host()))
+    manifest.hooks.iter().chain(manifest.filters.iter()).any(|sub| {
+        sub.core_event().is_some_and(|ev| ev.requires_v071_host())
+            || sub
+                .custom_name()
+                .is_some_and(crate::hooks::is_wave3_v071_commerce_event)
+    })
 }
 
 pub(super) fn validate_v4_manifest_gate(manifest: &PluginManifest) -> Result<(), &'static str> {

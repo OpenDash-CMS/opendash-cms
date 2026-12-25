@@ -62,6 +62,41 @@ impl PluginManager {
         Ok(subs)
     }
 
+    pub async fn owner_healthy_custom_filter_subscriptions(
+        &self,
+        event: &str,
+    ) -> Result<Vec<ExtensionSubscriber>, String> {
+        let mut subs = Vec::new();
+        let cache = self.ensure_manifest_cache().await?;
+        let healthy_ids =
+            crate::storage::admin_extensions::load_healthy_enabled_plugin_ids(&self.db_pool)
+                .await
+                .map_err(|e| e.1.to_string())?;
+        let dev_overlay = crate::dev_mode::DevOverlayConfig::global();
+        for (id, item) in cache {
+            let is_healthy = dev_overlay.as_ref().is_some_and(|d| d.has_dev_plugin(&id))
+                || healthy_ids.contains(&id);
+            if is_healthy && let Some(priority) = item.manifest.custom_filter_priority(event) {
+                subs.push(ExtensionSubscriber {
+                    priority,
+                    owner: RuntimeOwner::plugin(id),
+                    theme_fence: None,
+                });
+            }
+        }
+        if let Some(theme) = self.ensure_active_theme_cache().await?
+            && let Some(priority) = theme.manifest.custom_filter_priority(event)
+        {
+            subs.push(ExtensionSubscriber {
+                priority,
+                owner: RuntimeOwner::theme(theme.theme_id),
+                theme_fence: Some((theme.revision_id, theme.selection_version)),
+            });
+        }
+        subs.sort_by(|a, b| (a.priority, &a.owner).cmp(&(b.priority, &b.owner)));
+        Ok(subs)
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub(crate) async fn run_owner_custom_dispatch(
         &self,

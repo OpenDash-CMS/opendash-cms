@@ -71,8 +71,14 @@ pub(super) fn check_customer_read_policy(
             check_customer_perm_and_cap(manifest, action_caps, false)?;
         }
         HostReadRequest::CustomerVerifyPassword { email, password } => {
-            if execution_mode == HookExecutionMode::FilterAuthGuard {
-                return Err("od.customer.verifyPassword is forbidden in auth guard filters.");
+            if matches!(
+                execution_mode,
+                HookExecutionMode::FilterAuthGuard
+                    | HookExecutionMode::FilterCommerceCartValidation
+            ) {
+                return Err(
+                    "od.customer.verifyPassword is forbidden in auth/cart guard filters.",
+                );
             }
             check_customer_perm_and_cap(manifest, action_caps, false)?;
             normalize_and_validate_email(email)?;

@@ -14,7 +14,7 @@ pub struct PublicCompositionBudget {
 impl Default for PublicCompositionBudget {
     fn default() -> Self {
         Self {
-            render_budget: page::RenderBudget::new(),
+            render_budget: page::RenderBudget::new_public(),
             expansions: 0,
             shared_l10n: BTreeMap::new(),
             shared_locale_code: "en".to_owned(),

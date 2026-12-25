@@ -41,6 +41,7 @@ pub fn check_read_policy(
                     | HookExecutionMode::FilterSeoSitemap
                     | HookExecutionMode::FilterMediaBeforeUpload
                     | HookExecutionMode::FilterTaxonomyPrepareSave
+                    | HookExecutionMode::FilterCommerceCartValidation
                     | HookExecutionMode::RouteGet
                     | HookExecutionMode::RoutePost
             ) {
