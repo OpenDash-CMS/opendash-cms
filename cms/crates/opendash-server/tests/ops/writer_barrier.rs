@@ -130,7 +130,7 @@ fn audited_writer_inventory_covers_every_mutating_route_handler() {
     // (excludes read-only POST previews: entry_builder_preview,
     // template_overrides_preview, menus_preview)
     let required_handlers: &[(&str, &[&str])] = &[
-        ("auth.rs", &["auth_setup", "auth_login", "auth_logout"]),
+        ("auth.rs", &["auth_setup", "auth_logout"]),
         ("builder.rs", &["entry_builder_put", "entry_builder_reset"]),
         (
             "contact.rs",
@@ -357,6 +357,49 @@ fn audited_writer_inventory_covers_every_mutating_route_handler() {
     assert!(
         pub_body.contains("coordinator.admit_mutation()"),
         "contact.rs::public_submit must run coordinator.admit_mutation() pre-check"
+    );
+
+    // auth_login and customer_register use two-phase coordinator admission so Argon2
+    // verification and filter:auth/before_login / filter:customer/before_register run
+    // without holding MutationLease across Wasm/HTTP execution.
+    let auth_route_src = read_route_sources(&routes_dir, "auth.rs");
+    let login_pos = auth_route_src
+        .find("pub async fn auth_login(")
+        .expect("missing auth.rs::auth_login");
+    let login_sig_end = auth_route_src[login_pos..]
+        .find(") ->")
+        .map(|off| login_pos + off)
+        .unwrap_or(auth_route_src.len());
+    let login_sig = &auth_route_src[login_pos..login_sig_end];
+    assert!(
+        login_sig.contains("State(state)") && !login_sig.contains("AdmittedMutation"),
+        "auth.rs::auth_login must extract State(state) for two-phase admission"
+    );
+    let login_body = &auth_route_src[login_sig_end..];
+    assert!(
+        login_body.contains("state.coordinator.admit_mutation()")
+            && login_body.contains("dispatch_auth_before_login"),
+        "auth.rs::auth_login must run dispatch_auth_before_login outside MutationLease and gate DB writes with state.coordinator.admit_mutation()"
+    );
+
+    let customer_route_src = read_route_sources(&routes_dir, "customer_auth.rs");
+    let reg_pos = customer_route_src
+        .find("pub async fn customer_register(")
+        .expect("missing customer_auth.rs::customer_register");
+    let reg_sig_end = customer_route_src[reg_pos..]
+        .find(") ->")
+        .map(|off| reg_pos + off)
+        .unwrap_or(customer_route_src.len());
+    let reg_sig = &customer_route_src[reg_pos..reg_sig_end];
+    assert!(
+        reg_sig.contains("State(state)") && !reg_sig.contains("AdmittedMutation"),
+        "customer_auth.rs::customer_register must extract State(state) for two-phase admission"
+    );
+    let reg_body = &customer_route_src[reg_sig_end..];
+    assert!(
+        reg_body.contains("state.coordinator.admit_mutation()")
+            && reg_body.contains("dispatch_customer_before_register"),
+        "customer_auth.rs::customer_register must run dispatch_customer_before_register outside MutationLease and gate DB writes with state.coordinator.admit_mutation()"
     );
 
     // Media upload, video upload, replace, and variants regenerate use short-lived
