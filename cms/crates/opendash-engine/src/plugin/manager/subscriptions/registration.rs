@@ -314,6 +314,7 @@ impl PluginManager {
         execution_mode: HookExecutionMode,
         principal: ExecutionPrincipal,
         timeout_override: Option<std::time::Duration>,
+        mail_hook_depth: u8,
     ) -> Result<PluginRunResponse, (StatusCode, PluginRunResponse)> {
         if self.recovery.is_safe_mode() {
             return Err((
@@ -372,7 +373,7 @@ impl PluginManager {
         };
         let run_res = self
             .runtime
-            .run_owner_action_with_principal(
+            .run_owner_action_with_extras(
                 ExtensionOwnerKind::Theme,
                 ExtensionRuntimeKind::Js,
                 cached.js_bytes,
@@ -387,6 +388,7 @@ impl PluginManager {
                 timeout_override,
                 None,
                 None,
+                crate::plugin::runtime::RuntimeExecExtras::with_mail_depth(mail_hook_depth),
             )
             .await
             .map(|r| r.output);
@@ -467,6 +469,7 @@ impl PluginManager {
         execution_mode: HookExecutionMode,
         principal: ExecutionPrincipal,
         timeout_override: Option<std::time::Duration>,
+        mail_hook_depth: u8,
     ) -> Result<PluginRunResponse, (StatusCode, PluginRunResponse)> {
         if self.recovery.is_safe_mode() {
             return Err((
@@ -628,21 +631,29 @@ impl PluginManager {
             (wasm_blob, manifest, revision_generation)
         };
         let input = v2_input.unwrap_or(legacy_input);
+        let runtime_kind = manifest.runtime_kind();
+        let fence = OwnerFence::Plugin {
+            plugin_id: manifest.id.clone(),
+            expected_generation: revision_generation,
+        };
         let run_res = self
             .runtime
-            .run_plugin_action_with_principal(
+            .run_owner_action_with_extras(
+                ExtensionOwnerKind::Plugin,
+                runtime_kind,
                 wasm_blob,
                 manifest,
                 input,
                 self.db_pool.clone(),
                 correlation_id.clone(),
                 self.allow_loopback,
-                Some(revision_generation),
+                Some(fence),
                 execution_mode,
                 principal,
                 timeout_override,
                 None,
                 None,
+                crate::plugin::runtime::RuntimeExecExtras::with_mail_depth(mail_hook_depth),
             )
             .await
             .map(|r| r.output);

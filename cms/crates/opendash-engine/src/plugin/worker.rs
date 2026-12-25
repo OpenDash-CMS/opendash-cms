@@ -53,6 +53,8 @@ pub struct WorkerInvocationRequest {
     pub default_locale: Option<String>,
     #[serde(default)]
     pub dispatch_depth: u8,
+    #[serde(default)]
+    pub mail_hook_depth: u8,
 }
 
 pub fn read_ipc_frame<R: Read, T: DeserializeOwned>(
@@ -452,6 +454,7 @@ fn run_invocation(
         staged_lifecycle_command: None,
         action_capabilities: req.action_capabilities,
         dispatch_depth: req.dispatch_depth,
+        mail_hook_depth: req.mail_hook_depth,
         p4_counters: Default::default(),
     };
 

@@ -462,6 +462,7 @@ pub async fn check_and_increment_rate_limits(
 }
 
 #[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments)]
 pub async fn record_submission_in_tx(
     conn: &mut SqliteConnection,
     form_id: i64,
@@ -472,6 +473,34 @@ pub async fn record_submission_in_tx(
     values_json: &str,
     reply_to_email: Option<&str>,
     now_secs: i64,
+) -> ApiResult<(i64, bool, Option<i64>, Option<i64>)> {
+    record_submission_in_tx_with_mail_policy(
+        conn,
+        form_id,
+        form_version,
+        nonce,
+        payload_hash,
+        schema_snapshot_json,
+        values_json,
+        reply_to_email,
+        now_secs,
+        false,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn record_submission_in_tx_with_mail_policy(
+    conn: &mut SqliteConnection,
+    form_id: i64,
+    form_version: i64,
+    nonce: &str,
+    payload_hash: &str,
+    schema_snapshot_json: &str,
+    values_json: &str,
+    reply_to_email: Option<&str>,
+    now_secs: i64,
+    allow_mail_hook_attempt: bool,
 ) -> ApiResult<(i64, bool, Option<i64>, Option<i64>)> {
     sqlx::query("DELETE FROM contact_submission_dedup WHERE expires_at <= ?1")
         .bind(now_secs)
@@ -522,8 +551,12 @@ pub async fn record_submission_in_tx(
     .execute(&mut *conn)
     .await?;
 
-    let initial_attempt_id =
-        crate::storage::smtp::create_initial_attempt_in_conn(&mut *conn, submission_id).await?;
+    let initial_attempt_id = crate::storage::smtp::create_initial_attempt_in_conn_with_policy(
+        &mut *conn,
+        submission_id,
+        allow_mail_hook_attempt,
+    )
+    .await?;
     let initial_sheet_attempt_id = crate::storage::contact_sheets::create_initial_attempt_in_conn(
         &mut *conn,
         form_id,

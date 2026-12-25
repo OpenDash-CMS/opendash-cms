@@ -29,5 +29,7 @@ mod dispatch_auth_mail;
 mod dispatch_content;
 mod dispatch_core;
 mod dispatch_custom;
+mod dispatch_mail;
+pub(crate) use dispatch_mail::{MailBeforeSendOutcome, MailCandidateFields, clamp_utf8_bytes};
 mod render_hooks;
 pub use render_hooks::*;

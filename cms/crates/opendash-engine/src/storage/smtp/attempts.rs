@@ -31,9 +31,21 @@ pub async fn create_initial_attempt_in_conn(
     conn: &mut SqliteConnection,
     submission_id: i64,
 ) -> ApiResult<Option<i64>> {
+    create_initial_attempt_in_conn_with_policy(conn, submission_id, false).await
+}
+
+pub async fn create_initial_attempt_in_conn_with_policy(
+    conn: &mut SqliteConnection,
+    submission_id: i64,
+    allow_mail_hook_attempt: bool,
+) -> ApiResult<Option<i64>> {
     let settings = get_smtp_settings_in_conn(conn).await?;
-    let enabled = settings.enabled;
-    let initial_state = if enabled { "pending" } else { "disabled" };
+    let should_enqueue = settings.enabled || allow_mail_hook_attempt;
+    let initial_state = if should_enqueue {
+        "pending"
+    } else {
+        "disabled"
+    };
     let snapshot = TransportSnapshot::from_settings(settings);
     let snapshot_json = serde_json::to_string(&snapshot)
         .map_err(|_| ApiError::internal("Không thể lưu snapshot SMTP."))?;
@@ -57,7 +69,11 @@ pub async fn create_initial_attempt_in_conn(
         .await?;
 
     let id: i64 = row.get("id");
-    if enabled { Ok(Some(id)) } else { Ok(None) }
+    if should_enqueue {
+        Ok(Some(id))
+    } else {
+        Ok(None)
+    }
 }
 
 pub async fn claim_pending_attempt(

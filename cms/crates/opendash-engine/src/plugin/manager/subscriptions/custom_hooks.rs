@@ -3,6 +3,7 @@ use super::*;
 impl PluginManager {
     pub fn attach_dispatcher(&self, dispatcher: &Arc<crate::hooks::HookDispatcher>) {
         let _ = self.dispatcher.set(Arc::downgrade(dispatcher));
+        self.runtime.attach_smtp_dispatcher(dispatcher);
     }
 
     pub async fn owner_custom_hook_subscriptions(

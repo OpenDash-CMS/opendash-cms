@@ -118,8 +118,14 @@ pub(super) async fn run_async_hook_job(plugin_manager: &PluginManager, job: Queu
         if remaining.is_zero() {
             break;
         }
+        let mail_hook_depth =
+            if matches!(event, HookEvent::MailAfterSend | HookEvent::MailSendFailed) {
+                1
+            } else {
+                0
+            };
         if let Err((_status, resp)) = plugin_manager
-            .run_owner_dispatch(
+            .run_owner_dispatch_with_mail_depth(
                 &sub.owner,
                 EnvelopeKind::Hook,
                 legacy_env,
@@ -129,6 +135,7 @@ pub(super) async fn run_async_hook_job(plugin_manager: &PluginManager, job: Queu
                 plugin_env.locale.clone(),
                 principal,
                 dispatch_depth.saturating_add(1),
+                mail_hook_depth,
                 plugin_env.payload,
                 HookExecutionMode::AsyncPostCommit,
                 Some(remaining),

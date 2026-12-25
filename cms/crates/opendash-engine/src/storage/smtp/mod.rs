@@ -10,8 +10,8 @@ use crate::error::{ApiError, ApiResult};
 
 pub use attempts::{
     claim_or_create_manual_attempt, claim_pending_attempt, create_initial_attempt_in_conn,
-    finish_attempt, get_submission_mail_context, list_attempts_for_submission,
-    recover_inflight_notifications,
+    create_initial_attempt_in_conn_with_policy, finish_attempt, get_submission_mail_context,
+    list_attempts_for_submission, recover_inflight_notifications,
 };
 pub use settings::{get_smtp_settings, get_smtp_settings_in_conn, put_smtp_settings_cas};
 
@@ -111,8 +111,14 @@ impl SmtpSettingsInternal {
     }
 }
 
+fn default_snapshot_enabled() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TransportSnapshot {
+    #[serde(default = "default_snapshot_enabled")]
+    pub enabled: bool,
     pub settings_version: i64,
     #[serde(default)]
     pub provider: MailProviderKind,
@@ -130,6 +136,7 @@ pub struct TransportSnapshot {
 impl TransportSnapshot {
     pub(super) fn from_settings(settings: SmtpSettingsInternal) -> Self {
         Self {
+            enabled: settings.enabled,
             settings_version: settings.version,
             provider: settings.provider,
             provider_config: settings.provider_config,

@@ -10,7 +10,26 @@ impl PluginRuntime {
         &self.plugin_db
     }
 
+    fn wire_smtp(&self, smtp: &crate::smtp::SmtpService) {
+        if let Some(ref lock) = self.hook_dispatcher
+            && let Some(weak) = lock.get()
+            && let Some(arc) = weak.upgrade()
+        {
+            smtp.attach_dispatcher(&arc);
+        }
+        if let Some(ref coord) = self.coordinator {
+            smtp.attach_coordinator(coord);
+        }
+    }
+
+    pub fn attach_smtp_dispatcher(&self, dispatcher: &Arc<crate::hooks::HookDispatcher>) {
+        if let Some(ref smtp) = self.smtp_service {
+            smtp.attach_dispatcher(dispatcher);
+        }
+    }
+
     pub fn with_smtp_service(mut self, smtp: Arc<crate::smtp::SmtpService>) -> Self {
+        self.wire_smtp(&smtp);
         self.smtp_service = Some(smtp);
         self
     }
@@ -29,6 +48,12 @@ impl PluginRuntime {
         mut self,
         dispatcher: Arc<std::sync::OnceLock<std::sync::Weak<crate::hooks::HookDispatcher>>>,
     ) -> Self {
+        if let Some(weak) = dispatcher.get()
+            && let Some(arc) = weak.upgrade()
+            && let Some(ref smtp) = self.smtp_service
+        {
+            smtp.attach_dispatcher(&arc);
+        }
         self.hook_dispatcher = Some(dispatcher);
         self
     }
@@ -46,6 +71,9 @@ impl PluginRuntime {
         media_store: Arc<crate::media::MediaStore>,
         coordinator: Arc<crate::operations::SiteCoordinator>,
     ) -> Self {
+        if let Some(ref smtp) = self.smtp_service {
+            smtp.attach_coordinator(&coordinator);
+        }
         self.media_store = Some(media_store);
         self.coordinator = Some(coordinator);
         self

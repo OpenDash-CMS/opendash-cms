@@ -148,7 +148,14 @@ pub async fn auth_password_reset_request(
         );
 
         if let Err(err) = smtp_service
-            .send_transactional_email(&candidate.email, &subject, &text, None, None)
+            .send_transactional_email_with_category(
+                opendash_core::admin_ui_slots::MailCategory::AuthPasswordReset,
+                &candidate.email,
+                &subject,
+                &text,
+                None,
+                None,
+            )
             .await
         {
             reset_tokens::delete_unused_reset_token(&state.db, &token_hash).await;
@@ -180,7 +187,7 @@ pub async fn auth_password_reset_request(
 }
 
 pub async fn auth_password_reset_confirm(
-    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     State(state): State<AppState>,
     Extension(rate_limiter): Extension<AuthRateLimiter>,
     connect_info: Option<Extension<ConnectInfo<SocketAddr>>>,
@@ -234,6 +241,16 @@ pub async fn auth_password_reset_confirm(
         Some(client_ip.to_string()),
     )
     .await;
+
+    state.hooks.emit_user_after_update(
+        lease,
+        consumed.user_id,
+        &consumed.username,
+        &consumed.role,
+        consumed.email.as_deref(),
+        &["password"],
+        None,
+    );
 
     Ok((
         [(header::CACHE_CONTROL, "no-store")],

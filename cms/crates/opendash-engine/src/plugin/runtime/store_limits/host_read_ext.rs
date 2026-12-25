@@ -28,6 +28,7 @@ pub async fn execute_host_read_request_for_owner_with_extras(
             | HostReadRequest::TaxonomyDelete(_)
             | HostReadRequest::JobEnqueue(_)
             | HostReadRequest::JobStatus(_)
+            | HostReadRequest::MailSend { .. }
             | HostReadRequest::CommerceGetOrder(_)
             | HostReadRequest::CommerceMarkOrderPaid(_)
             | HostReadRequest::CommerceUpdateFulfillment(_)
@@ -335,6 +336,18 @@ pub async fn execute_host_read_request_for_owner_with_extras(
                 Ok(()) => HostOperationResponse::ok_data(json!({ "deleted": true, "id": req.id })),
                 Err(e) => HostOperationResponse::err(e.1.to_string()),
             }
+        }
+        req @ HostReadRequest::MailSend { .. } => {
+            let Some(smtp) = smtp_service else {
+                return HostOperationResponse::err("SMTP mail delivery service is not configured.");
+            };
+            host_ops::execute_plugin_mail_send_with_depth(
+                smtp,
+                plugin_id,
+                req,
+                extras.mail_hook_depth,
+            )
+            .await
         }
         HostReadRequest::JobEnqueue(_) | HostReadRequest::JobStatus(_) => {
             crate::plugin::jobs::execute_job_host_read(db, plugin_id, principal, extras, req).await
