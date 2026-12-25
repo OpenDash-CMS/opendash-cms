@@ -44773,3 +44773,183 @@ msgstr "Cảnh báo & lưu ý khi import"
 
 msgid "No stored warnings for this run."
 msgstr "Không có cảnh báo nào được lưu cho lượt này."
+
+msgid "Could not analyze the WooCommerce product CSV file."
+msgstr "Không thể phân tích tệp CSV sản phẩm WooCommerce."
+
+msgid "The product import file exceeds the 16 MiB upload limit."
+msgstr "Tệp import sản phẩm vượt quá giới hạn tải lên 16 MiB."
+
+msgid "Could not analyze the Shopee export file."
+msgstr "Không thể phân tích tệp xuất sản phẩm Shopee."
+
+msgid "Unmapped slug suffix"
+msgstr "Hậu tố slug chưa ánh xạ"
+
+msgid "Trashed slug suffix"
+msgstr "Hậu tố slug trùng thùng rác"
+
+msgid "Skip trashed"
+msgstr "Bỏ qua mục trong thùng rác"
+
+msgid "Start Shopee import"
+msgstr "Bắt đầu import Shopee"
+
+msgid "Start WooCommerce import"
+msgstr "Bắt đầu import WooCommerce"
+
+msgid "Detected {{skus}} SKU collisions, {{active}} unmapped slug collisions, and {{trashed}} trashed slug collisions."
+msgstr "Phát hiện {{skus}} trùng lặp SKU, {{active}} trùng lặp slug chưa ánh xạ và {{trashed}} trùng lặp slug trong thùng rác."
+
+msgid "Default weight unit"
+msgstr "Đơn vị cân nặng mặc định"
+
+msgid "Grams (g)"
+msgstr "Gam (g)"
+
+msgid "Kilograms (kg)"
+msgstr "Kilôgam (kg)"
+
+msgid "Sideload remote product cover, gallery, variant, and description images into Media Library"
+msgstr "Tải ảnh bìa, thư viện ảnh, ảnh phân loại và ảnh trong mô tả từ xa vào Thư viện Media"
+
+msgid "Update stock levels on existing mapped variants (uncheck to preserve live inventory)"
+msgstr "Cập nhật số lượng tồn kho cho biến thể đã ánh xạ (bỏ chọn để giữ nguyên tồn kho hiện tại)"
+
+msgid "Sanitize HTML descriptions and strip legacy platform shortcodes"
+msgstr "Làm sạch mã HTML mô tả và loại bỏ shortcode nền tảng cũ"
+
+msgid "Import all products as drafts for manual review before publishing"
+msgstr "Import toàn bộ sản phẩm dưới dạng nháp để rà soát trước khi đăng bán"
+
+msgid "Sample products preview"
+msgstr "Xem trước mẫu sản phẩm"
+
+msgid "No valid products detected in this export file."
+msgstr "Không phát hiện sản phẩm hợp lệ nào trong tệp xuất này."
+
+msgid "WooCommerce"
+msgstr "WooCommerce"
+
+msgid "Shopee"
+msgstr "Shopee"
+
+msgid "WordPress WXR"
+msgstr "WordPress WXR"
+
+msgid "Unsupported WooCommerce product type skipped: {{detail}}"
+msgstr "Đã bỏ qua loại sản phẩm WooCommerce chưa hỗ trợ: {{detail}}"
+
+msgid "Duplicate SKU cleared to prevent cross-product conflict: {{detail}}"
+msgstr "Đã xóa SKU trùng lặp để tránh xung đột giữa các sản phẩm: {{detail}}"
+
+msgid "SKU exceeded 64 bytes and was normalized cleanly: {{detail}}"
+msgstr "SKU vượt quá 64 byte và đã được chuẩn hóa an toàn: {{detail}}"
+
+msgid "Variation skipped because parent product was missing: {{detail}}"
+msgstr "Đã bỏ qua biến thể vì thiếu sản phẩm cha: {{detail}}"
+
+msgid "Product row skipped due to missing or invalid price: {{detail}}"
+msgstr "Đã bỏ qua dòng sản phẩm do thiếu giá hoặc giá không hợp lệ: {{detail}}"
+
+msgid "Protected variant update skipped cleanly: {{detail}}"
+msgstr "Đã bỏ qua cập nhật biến thể đang được bảo vệ: {{detail}}"
+
+msgid "Global attribute axes conflict; product commerce update skipped: {{detail}}"
+msgstr "Xung đột trục thuộc tính toàn cục; đã bỏ qua cập nhật thương mại cho sản phẩm: {{detail}}"
+
+msgid "Product kept on rollback because order history references it: {{detail}}"
+msgstr "Giữ lại sản phẩm khi hoàn tác vì có lịch sử đơn hàng liên quan: {{detail}}"
+
+msgid "Product kept on rollback because Flash Sale campaigns reference it: {{detail}}"
+msgstr "Giữ lại sản phẩm khi hoàn tác vì đang nằm trong chương trình Flash Sale: {{detail}}"
+
+msgid "Product kept on rollback because active checkout reservations hold stock: {{detail}}"
+msgstr "Giữ lại sản phẩm khi hoàn tác vì đang có giữ chỗ thanh toán hiệu lực: {{detail}}"
+
+msgid "Product kept on rollback because digital download files exist: {{detail}}"
+msgstr "Giữ lại sản phẩm khi hoàn tác vì sản phẩm có tệp tải về số: {{detail}}"
+
+msgid "Variant kept on rollback to protect existing orders or campaigns: {{detail}}"
+msgstr "Giữ lại biến thể khi hoàn tác để bảo vệ đơn hàng hoặc chiến dịch hiện có: {{detail}}"
+
+msgid "Source & file"
+msgstr "Nguồn & tệp"
+
+msgid "Rolled back {{entries}} products, {{variants}} variants ({{skipped}} protected)"
+msgstr "Đã hoàn tác {{entries}} sản phẩm, {{variants}} biến thể ({{skipped}} được bảo vệ)"
+
+msgid "{{created}} created · {{updated}} updated · {{variants}} variants · {{media}} media"
+msgstr "{{created}} mới · {{updated}} cập nhật · {{variants}} biến thể · {{media}} media"
+
+msgid "Importing products, variants, and images"
+msgstr "Đang import sản phẩm, biến thể và hình ảnh"
+
+msgid "WooCommerce import finished successfully."
+msgstr "Đã import từ WooCommerce thành công."
+
+msgid "Shopee import finished successfully."
+msgstr "Đã import từ Shopee thành công."
+
+msgid "Product catalog analyzed. Review counts and options below before starting import."
+msgstr "Đã phân tích xong danh mục sản phẩm. Hãy rà soát số lượng và tùy chọn bên dưới trước khi bắt đầu."
+
+msgid "Could not analyze the uploaded import file."
+msgstr "Không thể phân tích tệp import vừa tải lên."
+
+msgid "Migrate content and product catalogs safely from WordPress WXR (1.0–1.2), WooCommerce CSV, and Shopee XLSX/CSV exports with preflight preview, media sideloading, and transactional rollback."
+msgstr "Di chuyển nội dung và danh mục sản phẩm an toàn từ tệp xuất WordPress WXR (1.0–1.2), WooCommerce CSV và Shopee XLSX/CSV với xem trước phân tích, tải media tự động và hoàn tác giao dịch."
+
+msgid "Scope to remove: {{entries}} entries · {{variants}} variants · {{terms}} terms · {{redirects}} redirects"
+msgstr "Phạm vi xóa: {{entries}} nội dung · {{variants}} biến thể · {{terms}} phân loại · {{redirects}} chuyển hướng"
+
+msgid "WooCommerce (.csv)"
+msgstr "WooCommerce (.csv)"
+
+msgid "Shopee (.xlsx / .csv)"
+msgstr "Shopee (.xlsx / .csv)"
+
+msgid "WooCommerce Product CSV file (max 16 MiB)"
+msgstr "Tệp CSV sản phẩm WooCommerce (tối đa 16 MiB)"
+
+msgid "Shopee Mass Update XLSX or CSV file (max 16 MiB)"
+msgstr "Tệp XLSX hoặc CSV Shopee Mass Update (tối đa 16 MiB)"
+
+msgid "Upload WooCommerce CSV (.csv)"
+msgstr "Tải lên WooCommerce CSV (.csv)"
+
+msgid "Upload Shopee export (.xlsx / .csv)"
+msgstr "Tải lên tệp xuất Shopee (.xlsx / .csv)"
+
+msgid "default (leave blank for same store)"
+msgstr "default (để trống nếu cùng cửa hàng)"
+
+msgid "Store scope key (defaults to \"default\")"
+msgstr "Mã định danh cửa hàng (mặc định \"default\")"
+
+msgid "Import source"
+msgstr "Nguồn import"
+
+msgid "Commerce is currently disabled; enable Commerce before importing products."
+msgstr "Tính năng Thương mại điện tử đang tắt; hãy bật Commerce trước khi import sản phẩm."
+
+msgid "Open Commerce settings"
+msgstr "Mở cài đặt Thương mại điện tử"
+
+msgid "The store currency changed after preflight analysis; please re-upload the import file."
+msgstr "Đơn vị tiền tệ của cửa hàng đã thay đổi sau bước phân tích tệp; hãy tải lên lại tệp import."
+
+msgid "The product CSV file is invalid or missing required columns."
+msgstr "Tệp CSV sản phẩm không hợp lệ hoặc thiếu cột bắt buộc."
+
+msgid "The XLSX spreadsheet file is invalid or corrupted."
+msgstr "Tệp bảng tính XLSX không hợp lệ hoặc bị hỏng."
+
+msgid "The XLSX file contains forbidden XML DTD or ENTITY declarations."
+msgstr "Tệp XLSX chứa khai báo XML DTD hoặc ENTITY không được phép."
+
+msgid "The product import file exceeds the maximum allowed rows or file size."
+msgstr "Tệp import sản phẩm vượt quá giới hạn dòng hoặc dung lượng cho phép."
+
+msgid "The start options do not match the source kind of this import job."
+msgstr "Tùy chọn khởi chạy không khớp với loại nguồn dữ liệu của tiến trình import."

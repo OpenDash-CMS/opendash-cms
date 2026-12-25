@@ -290,7 +290,7 @@ All `.route(...)` registrations stay inside [`routes/operations/data_import.rs`]
 | [`cms/crates/opendash-server/src/routes/operations/data_import.rs`](../../cms/crates/opendash-server/src/routes/operations/data_import.rs) | Modify | `S03` | Mount WooCommerce/Shopee preflight routes, polymorphic `start_import`, `list_imports` (`<= 540` LOC). |
 | `cms/crates/opendash-server/tests/ops/data_import_commerce.rs` | Create | `S03` | HTTP & live binary integration tests (`409` disabled, `.xlsx` XXE, Woo/Shopee -> `/shop` -> rollback). |
 | [`cms/crates/opendash-server/tests/ops.rs`](../../cms/crates/opendash-server/tests/ops.rs) | Modify | `S03` | Register `#[path = "ops/data_import_commerce.rs"] mod data_import_commerce;`. |
-| [`cms/l10n/error_codes.json`](../../cms/l10n/error_codes.json) | Modify | `S03` | Add 6 `import.*` exact error tuples. |
+| [`cms/l10n/error_codes.json`](../../cms/l10n/error_codes.json) | Modify | `S03` | Add 7 `import.*` exact error tuples. |
 | [`cms/crates/opendash-core/README.md`](../../cms/crates/opendash-core/README.md) | Modify | `S03` | Document `import::commerce` and `commerce::csv_scanner`. |
 | [`cms/crates/opendash-engine/src/storage/README.md`](../../cms/crates/opendash-engine/src/storage/README.md) | Modify | `S03` | Document Wave 2 `storage::data_import::commerce_*` & `rollback_commerce`. |
 | [`docs/contracts/CORE_FOUNDATION.md`](../contracts/CORE_FOUNDATION.md) | Modify | `S03` | Note Wave 2 Commerce Data Import support under Data Import boundary. |

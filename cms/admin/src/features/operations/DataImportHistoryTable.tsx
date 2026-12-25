@@ -10,9 +10,11 @@ import { useI18n, type TranslationParams } from '../../i18n/index.tsx';
 import { formatNumber } from '../../i18n/format.ts';
 import {
   importStateBadgeTone,
+  isCommerceSourceKind,
   type DataImportJobDetailDto,
   type DataImportJobListItemDto,
   type ImportJobState,
+  type ImportSourceKind,
   type ImportWarningItem,
 } from '../../api/dataImport.ts';
 import { formatMediaDate } from '../media/library/format.ts';
@@ -24,6 +26,21 @@ interface DataImportHistoryTableProps {
   onInspectWarnings: (jobId: string) => void;
   onCloseWarnings: () => void;
   onRequestRollback: (job: DataImportJobListItemDto) => void;
+}
+
+export function formatImportSourceLabel(
+  sourceKind: ImportSourceKind,
+  __: (msgid: string) => string,
+): string {
+  switch (sourceKind) {
+    case 'woocommerce_csv':
+      return __('WooCommerce');
+    case 'shopee_export':
+      return __('Shopee');
+    case 'wordpress_wxr':
+    default:
+      return __('WordPress WXR');
+  }
 }
 
 export function formatImportJobState(state: ImportJobState, __: (msgid: string) => string): string {
@@ -54,12 +71,36 @@ export function formatImportWarningLine(
   switch (w.code) {
     case 'ignored_post_type':
       return __('Unsupported custom post type skipped: {{detail}}', { detail: w.message });
+    case 'ignored_product_type':
+      return __('Unsupported WooCommerce product type skipped: {{detail}}', { detail: w.message });
     case 'unmapped_slug_collision':
       return __('Existing unmapped slug collision handled: {{detail}}', { detail: w.message });
     case 'trashed_slug_collision':
       return __('Existing trashed slug collision handled: {{detail}}', { detail: w.message });
     case 'media_download_failed':
       return __('Media download failed; skipped media attachment: {{detail}}', { detail: w.message });
+    case 'sku_collision_cleared':
+      return __('Duplicate SKU cleared to prevent cross-product conflict: {{detail}}', { detail: w.message });
+    case 'sku_clamped':
+      return __('SKU exceeded 64 bytes and was normalized cleanly: {{detail}}', { detail: w.message });
+    case 'orphan_variation_skipped':
+      return __('Variation skipped because parent product was missing: {{detail}}', { detail: w.message });
+    case 'invalid_product_price':
+      return __('Product row skipped due to missing or invalid price: {{detail}}', { detail: w.message });
+    case 'product_variant_protected_skipped':
+      return __('Protected variant update skipped cleanly: {{detail}}', { detail: w.message });
+    case 'product_has_attribute_axes':
+      return __('Global attribute axes conflict; product commerce update skipped: {{detail}}', { detail: w.message });
+    case 'rollback_product_has_orders':
+      return __('Product kept on rollback because order history references it: {{detail}}', { detail: w.message });
+    case 'rollback_product_in_flash_sale':
+      return __('Product kept on rollback because Flash Sale campaigns reference it: {{detail}}', { detail: w.message });
+    case 'rollback_product_has_active_reservations':
+      return __('Product kept on rollback because active checkout reservations hold stock: {{detail}}', { detail: w.message });
+    case 'rollback_product_has_digital_files':
+      return __('Product kept on rollback because digital download files exist: {{detail}}', { detail: w.message });
+    case 'rollback_variant_protected':
+      return __('Variant kept on rollback to protect existing orders or campaigns: {{detail}}', { detail: w.message });
     default:
       return w.message;
   }
@@ -93,7 +134,7 @@ export const DataImportHistoryTable: React.FC<DataImportHistoryTableProps> = ({
           <table className="min-w-full border-collapse text-left text-xs" data-testid="data-import-history-table">
             <thead>
               <tr className="border-b border-zinc-200 text-zinc-500">
-                <th className="py-2 pr-3 font-medium">{__('File')}</th>
+                <th className="py-2 pr-3 font-medium">{__('Source & file')}</th>
                 <th className="py-2 pr-3 font-medium">{__('Locale')}</th>
                 <th className="py-2 pr-3 font-medium">{__('State')}</th>
                 <th className="py-2 pr-3 font-medium">{__('Summary')}</th>
@@ -103,19 +144,25 @@ export const DataImportHistoryTable: React.FC<DataImportHistoryTableProps> = ({
             </thead>
             <tbody className="divide-y divide-zinc-100">
               {jobs.map((job) => {
+                const sourceText = formatImportSourceLabel(job.source_kind, __);
                 const fileText = job.original_filename;
                 const localeText = job.target_locale;
                 const stateText = formatImportJobState(job.state, __);
                 const errText = job.error_message_display || job.error_message;
+                const isCommerce = isCommerceSourceKind(job.source_kind);
                 const createdEntries = job.summary ? job.summary.entries_created : job.progress.entries_done;
                 const updatedEntries = job.summary ? job.summary.entries_updated : 0;
+                const variantsUpserted = job.summary?.variants_upserted ?? 0;
                 const mediaCount = job.summary ? job.summary.media_downloaded : job.progress.media_downloaded;
                 const redirCount = job.summary ? job.summary.redirects_created : job.progress.redirects_created;
                 const timestampText = formatMediaDate(job.started_at || job.created_at);
 
                 return (
                   <tr key={job.id} data-testid={`data-import-row-${job.id}`}>
-                    <td className="max-w-[14rem] py-2.5 pr-3 font-medium text-zinc-900">
+                    <td className="max-w-[15rem] py-2.5 pr-3 font-medium text-zinc-900">
+                      <div className="mb-1">
+                        <AdminBadge tone="neutral">{sourceText}</AdminBadge>
+                      </div>
                       <div className="truncate">{fileText}</div>
                       {errText && (
                         <div className="mt-0.5 truncate text-rose-700">{errText}</div>
@@ -127,10 +174,32 @@ export const DataImportHistoryTable: React.FC<DataImportHistoryTableProps> = ({
                     </td>
                     <td className="py-2.5 pr-3 text-zinc-700">
                       {job.rollback_summary ? (
+                        isCommerce ? (
+                          <span>
+                            {__('Rolled back {{entries}} products, {{variants}} variants ({{skipped}} protected)', {
+                              entries: formatNumber(job.rollback_summary.entries_deleted),
+                              variants: formatNumber(job.rollback_summary.variants_deleted ?? 0),
+                              skipped: formatNumber(
+                                job.rollback_summary.entries_skipped_protected
+                                  + (job.rollback_summary.variants_skipped_protected ?? 0),
+                              ),
+                            })}
+                          </span>
+                        ) : (
+                          <span>
+                            {__('Rolled back {{entries}} entries, {{redirects}} redirects', {
+                              entries: formatNumber(job.rollback_summary.entries_deleted),
+                              redirects: formatNumber(job.rollback_summary.redirects_deleted),
+                            })}
+                          </span>
+                        )
+                      ) : isCommerce ? (
                         <span>
-                          {__('Rolled back {{entries}} entries, {{redirects}} redirects', {
-                            entries: formatNumber(job.rollback_summary.entries_deleted),
-                            redirects: formatNumber(job.rollback_summary.redirects_deleted),
+                          {__('{{created}} created · {{updated}} updated · {{variants}} variants · {{media}} media', {
+                            created: formatNumber(createdEntries),
+                            updated: formatNumber(updatedEntries),
+                            variants: formatNumber(variantsUpserted),
+                            media: formatNumber(mediaCount),
                           })}
                         </span>
                       ) : (
@@ -147,14 +216,14 @@ export const DataImportHistoryTable: React.FC<DataImportHistoryTableProps> = ({
                     <td className="whitespace-nowrap py-2.5 pr-3 text-zinc-600">{timestampText}</td>
                     <td className="whitespace-nowrap py-2.5 text-right">
                       <div className="inline-flex items-center gap-1.5">
-                        {job.warnings_total > 0 && (
+                        {job.warnings_count > 0 && (
                           <AdminButton
                             size="sm"
                             variant="ghost"
                             disabled={busy}
                             onClick={() => onInspectWarnings(job.id)}
                           >
-                            {__('Warnings ({{count}})', { count: formatNumber(job.warnings_total) })}
+                            {__('Warnings ({{count}})', { count: formatNumber(job.warnings_count) })}
                           </AdminButton>
                         )}
                         {job.can_rollback && (

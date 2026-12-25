@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
-  ADMIN_CONTROL_CLASS,
   AdminAlert,
   AdminBadge,
   AdminButton,
@@ -8,43 +7,67 @@ import {
   AdminSubPanel,
 } from '../../components/AdminPrimitives.tsx';
 import { ModalDialog, ModalDialogHeader } from '../../components/ModalDialog.tsx';
-import { UploadFileButton } from '../../components/UploadFileButton.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { formatNumber } from '../../i18n/format.ts';
 import {
   cancelDataImportJob,
   computeImportProgressPercent,
+  DEFAULT_COMMERCE_RUN_OPTIONS,
   DEFAULT_WXR_RUN_OPTIONS,
   getDataImportJob,
   importStateBadgeTone,
   isActiveImportState,
+  isCommerceSourceKind,
   listDataImports,
+  MAX_COMMERCE_UPLOAD_BYTES,
   MAX_WXR_UPLOAD_BYTES,
+  preflightShopeeImport,
+  preflightWooCommerceImport,
   preflightWxrImport,
   rollbackDataImportJob,
+  startCommerceImportJob,
   startDataImportJob,
+  toImportListItem,
+  type CommerceRunOptions,
   type DataImportJobDetailDto,
   type DataImportJobListItemDto,
   type DataImportLocaleDto,
   type ImportPhase,
+  type ImportSourceKind,
+  type SupportedImportSourceKind,
   type WxrRunOptions,
 } from '../../api/dataImport.ts';
+import { DataImportCommercePreflightPanel } from './DataImportCommercePreflightPanel.tsx';
 import { DataImportHistoryTable, formatImportJobState } from './DataImportHistoryTable.tsx';
 import { DataImportPreflightPanel } from './DataImportPreflightPanel.tsx';
+import { DataImportSourceUploader } from './DataImportSourceUploader.tsx';
 
 interface DataImportPanelProps {
   csrfToken: string | null;
   onApiError: (error: unknown) => void;
 }
 
-function formatImportPhase(phase: ImportPhase, __: (msgid: string) => string): string {
+function asSupportedSourceKind(kind: ImportSourceKind): SupportedImportSourceKind {
+  if (kind === 'woocommerce_csv' || kind === 'shopee_export') {
+    return kind;
+  }
+  return 'wordpress_wxr';
+}
+
+function formatImportPhase(
+  phase: ImportPhase,
+  sourceKind: ImportSourceKind,
+  __: (msgid: string) => string,
+): string {
   switch (phase) {
     case 'queued':
       return __('Queued');
     case 'terms':
       return __('Importing categories and tags');
     case 'entries':
-      return __('Importing posts, pages, and media');
+      return isCommerceSourceKind(sourceKind)
+        ? __('Importing products, variants, and images')
+        : __('Importing posts, pages, and media');
     case 'redirects':
       return __('Creating 301 redirects');
     case 'finalizing':
@@ -62,6 +85,8 @@ export const DataImportPanel: React.FC<DataImportPanelProps> = ({ csrfToken, onA
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [sourceKind, setSourceKind] = useState<SupportedImportSourceKind>('wordpress_wxr');
+  const [commerceEnabled, setCommerceEnabled] = useState(false);
   const [locales, setLocales] = useState<DataImportLocaleDto[]>([]);
   const [targetLocale, setTargetLocale] = useState('en');
   const [sourceScope, setSourceScope] = useState('');
@@ -69,6 +94,7 @@ export const DataImportPanel: React.FC<DataImportPanelProps> = ({ csrfToken, onA
 
   const [stagedJob, setStagedJob] = useState<DataImportJobDetailDto | null>(null);
   const [options, setOptions] = useState<WxrRunOptions>(DEFAULT_WXR_RUN_OPTIONS);
+  const [commerceOptions, setCommerceOptions] = useState<CommerceRunOptions>(DEFAULT_COMMERCE_RUN_OPTIONS);
   const [activeJob, setActiveJob] = useState<DataImportJobListItemDto | null>(null);
   const [recentJobs, setRecentJobs] = useState<DataImportJobListItemDto[]>([]);
   const [inspectedJob, setInspectedJob] = useState<DataImportJobDetailDto | null>(null);
@@ -80,6 +106,7 @@ export const DataImportPanel: React.FC<DataImportPanelProps> = ({ csrfToken, onA
   const loadImports = useCallback(async (signal?: AbortSignal) => {
     try {
       const data = await listDataImports(signal);
+      setCommerceEnabled(Boolean(data.commerce_enabled));
       setLocales(data.enabled_locales);
       setTargetLocale((prev) =>
         data.enabled_locales.some((l) => l.code === prev) ? prev : data.default_locale,
@@ -91,7 +118,9 @@ export const DataImportPanel: React.FC<DataImportPanelProps> = ({ csrfToken, onA
       if (stagedItem) {
         const detail = await getDataImportJob(stagedItem.id, signal);
         setStagedJob(detail);
-        setOptions(detail.options);
+        setSourceKind(asSupportedSourceKind(detail.source_kind));
+        if (detail.options) setOptions(detail.options);
+        if (detail.commerce_options) setCommerceOptions(detail.commerce_options);
       } else {
         setStagedJob(null);
       }
@@ -123,12 +152,18 @@ export const DataImportPanel: React.FC<DataImportPanelProps> = ({ csrfToken, onA
         .then((detail) => {
           if (cancelled) return;
           if (isActiveImportState(detail.state)) {
-            setActiveJob(detail);
+            setActiveJob(toImportListItem(detail));
             return;
           }
           setActiveJob(null);
           if (detail.state === 'succeeded') {
-            setNotice(__('WordPress import finished successfully.'));
+            if (detail.source_kind === 'woocommerce_csv') {
+              setNotice(__('WooCommerce import finished successfully.'));
+            } else if (detail.source_kind === 'shopee_export') {
+              setNotice(__('Shopee import finished successfully.'));
+            } else {
+              setNotice(__('WordPress import finished successfully.'));
+            }
           } else if (detail.state === 'failed') {
             setLocalError(detail.error_message_display || detail.error_message || __('Data import failed.'));
           } else if (detail.state === 'cancelled') {
@@ -150,29 +185,42 @@ export const DataImportPanel: React.FC<DataImportPanelProps> = ({ csrfToken, onA
   const hasActiveRun = Boolean(activeJob && isActiveImportState(activeJob.state));
   const uploadDisabled = busy || hasActiveRun || loading;
 
-  const handleUploadWxr = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !csrfToken) return;
-    if (file.size > MAX_WXR_UPLOAD_BYTES) {
-      setLocalError(__('The WXR file exceeds the 64 MiB upload limit.'));
+    const isCommerce = isCommerceSourceKind(sourceKind);
+    const maxBytes = isCommerce ? MAX_COMMERCE_UPLOAD_BYTES : MAX_WXR_UPLOAD_BYTES;
+    if (file.size > maxBytes) {
+      setLocalError(
+        isCommerce
+          ? __('The product import file exceeds the 16 MiB upload limit.')
+          : __('The WXR file exceeds the 64 MiB upload limit.'),
+      );
       return;
     }
     setBusy(true);
     setLocalError(null);
     setNotice(null);
     setSelectedFileName(file.name);
+    const queryOpts = { targetLocale, sourceScope: sourceScope.trim() || undefined };
     try {
-      const staged = await preflightWxrImport(csrfToken, file, {
-        targetLocale,
-        sourceScope: sourceScope.trim() || undefined,
-      });
+      const staged = sourceKind === 'woocommerce_csv'
+        ? await preflightWooCommerceImport(csrfToken, file, queryOpts)
+        : sourceKind === 'shopee_export'
+          ? await preflightShopeeImport(csrfToken, file, queryOpts)
+          : await preflightWxrImport(csrfToken, file, queryOpts);
       setStagedJob(staged);
-      setOptions(staged.options);
-      setNotice(__('WXR export analyzed. Review counts and options below before starting import.'));
+      if (staged.options) setOptions(staged.options);
+      if (staged.commerce_options) setCommerceOptions(staged.commerce_options);
+      setNotice(
+        isCommerce
+          ? __('Product catalog analyzed. Review counts and options below before starting import.')
+          : __('WXR export analyzed. Review counts and options below before starting import.'),
+      );
       await loadImports();
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : __('Could not analyze the WXR export file.'));
+      setLocalError(err instanceof Error ? err.message : __('Could not analyze the uploaded import file.'));
       onErrorRef.current(err);
     } finally {
       setBusy(false);
@@ -185,9 +233,11 @@ export const DataImportPanel: React.FC<DataImportPanelProps> = ({ csrfToken, onA
     setLocalError(null);
     setNotice(null);
     try {
-      const started = await startDataImportJob(csrfToken, stagedJob.id, stagedJob.version, options);
+      const started = isCommerceSourceKind(stagedJob.source_kind)
+        ? await startCommerceImportJob(csrfToken, stagedJob.id, stagedJob.version, commerceOptions)
+        : await startDataImportJob(csrfToken, stagedJob.id, stagedJob.version, options);
       setStagedJob(null);
-      setActiveJob(started);
+      setActiveJob(toImportListItem(started));
       await loadImports();
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : __('Could not start the data import job.'));
@@ -277,73 +327,30 @@ export const DataImportPanel: React.FC<DataImportPanelProps> = ({ csrfToken, onA
       />
 
       <p className="m-0 text-sm text-zinc-600">
-        {__('Migrate content safely from WordPress WXR (1.0–1.2) exports with preflight preview, media sideloading, 301 redirects, and transactional rollback.')}
+        {__('Migrate content and product catalogs safely from WordPress WXR (1.0–1.2), WooCommerce CSV, and Shopee XLSX/CSV exports with preflight preview, media sideloading, and transactional rollback.')}
       </p>
 
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
       {localError && <AdminAlert tone="error">{localError}</AdminAlert>}
 
-      <AdminSubPanel as="section" divider={false} className="space-y-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div>
-            <label htmlFor="data-import-locale" className="mb-1 block text-xs font-medium text-zinc-700">
-              {__('Target site locale')}
-            </label>
-            <select
-              id="data-import-locale"
-              className={ADMIN_CONTROL_CLASS}
-              disabled={uploadDisabled}
-              value={targetLocale}
-              data-testid="data-import-target-locale"
-              onChange={(e) => setTargetLocale(e.target.value)}
-            >
-              {locales.map((loc) => {
-                const locTag = `${loc.code} — ${loc.label}`;
-                return (
-                  <option key={loc.code} value={loc.code}>
-                    {locTag}
-                  </option>
-                );
-              })}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="data-import-scope" className="mb-1 block text-xs font-medium text-zinc-700">
-              {__('Source scope identifier (optional fallback)')}
-            </label>
-            <input
-              id="data-import-scope"
-              type="text"
-              maxLength={255}
-              className={ADMIN_CONTROL_CLASS}
-              disabled={uploadDisabled}
-              value={sourceScope}
-              placeholder={__('https://example.com or legacy-blog')}
-              data-testid="data-import-source-scope"
-              onChange={(e) => setSourceScope(e.target.value)}
-            />
-          </div>
-
-          <div>
-            <label htmlFor="data-import-file-input" className="mb-1 block text-xs font-medium text-zinc-700">
-              {__('WordPress WXR XML file (max 64 MiB)')}
-            </label>
-            <UploadFileButton
-              id="data-import-file-input"
-              accept=".xml,application/xml,text/xml"
-              disabled={uploadDisabled}
-              variant="primary"
-              size="md"
-              buttonLabel={__('Upload WordPress WXR (.xml)')}
-              selectedFileName={selectedFileName}
-              ariaLabel={__('Upload WordPress WXR (.xml)')}
-              testId="data-import-file-input"
-              onChange={(e) => { void handleUploadWxr(e); }}
-            />
-          </div>
-        </div>
-      </AdminSubPanel>
+      <DataImportSourceUploader
+        sourceKind={sourceKind}
+        commerceEnabled={commerceEnabled}
+        locales={locales}
+        targetLocale={targetLocale}
+        sourceScope={sourceScope}
+        selectedFileName={selectedFileName}
+        tabDisabled={busy || hasActiveRun}
+        controlsDisabled={uploadDisabled}
+        onSelectSourceKind={(kind) => {
+          setSourceKind(kind);
+          setSelectedFileName(null);
+          setLocalError(null);
+        }}
+        onChangeTargetLocale={setTargetLocale}
+        onChangeSourceScope={setSourceScope}
+        onUploadFile={(e) => { void handleUploadFile(e); }}
+      />
 
       {activeJob && (
         <AdminSubPanel as="section" className="space-y-3" data-testid="data-import-progress-panel">
@@ -368,7 +375,7 @@ export const DataImportPanel: React.FC<DataImportPanelProps> = ({ csrfToken, onA
           </div>
 
           <div className="text-sm text-zinc-700">
-            {formatImportPhase(activeJob.progress.phase, __)}
+            {formatImportPhase(activeJob.progress.phase, activeJob.source_kind, __)}
             {' · '}
             {formatNumber(progressPct)}%
           </div>
@@ -393,7 +400,18 @@ export const DataImportPanel: React.FC<DataImportPanelProps> = ({ csrfToken, onA
         </AdminSubPanel>
       )}
 
-      {stagedJob && !hasActiveRun && (
+      {stagedJob && !hasActiveRun && stagedJob.commerce_preflight && (
+        <DataImportCommercePreflightPanel
+          job={stagedJob}
+          options={commerceOptions}
+          busy={busy}
+          onChangeOptions={setCommerceOptions}
+          onStart={() => { void handleStart(); }}
+          onDiscard={() => { void handleDiscardStaged(); }}
+        />
+      )}
+
+      {stagedJob && !hasActiveRun && !stagedJob.commerce_preflight && (
         <DataImportPreflightPanel
           job={stagedJob}
           options={options}
@@ -435,11 +453,18 @@ export const DataImportPanel: React.FC<DataImportPanelProps> = ({ csrfToken, onA
             </p>
 
             <div className="text-xs text-zinc-600">
-              {__('Scope to remove: {{entries}} entries · {{terms}} terms · {{redirects}} redirects', {
-                entries: formatNumber(rollbackTarget.rollback_created_counts.entries),
-                terms: formatNumber(rollbackTarget.rollback_created_counts.terms),
-                redirects: formatNumber(rollbackTarget.rollback_created_counts.redirects),
-              })}
+              {(rollbackTarget.rollback_created_counts.variants ?? 0) > 0
+                ? __('Scope to remove: {{entries}} entries · {{variants}} variants · {{terms}} terms · {{redirects}} redirects', {
+                    entries: formatNumber(rollbackTarget.rollback_created_counts.entries),
+                    variants: formatNumber(rollbackTarget.rollback_created_counts.variants ?? 0),
+                    terms: formatNumber(rollbackTarget.rollback_created_counts.terms),
+                    redirects: formatNumber(rollbackTarget.rollback_created_counts.redirects),
+                  })
+                : __('Scope to remove: {{entries}} entries · {{terms}} terms · {{redirects}} redirects', {
+                    entries: formatNumber(rollbackTarget.rollback_created_counts.entries),
+                    terms: formatNumber(rollbackTarget.rollback_created_counts.terms),
+                    redirects: formatNumber(rollbackTarget.rollback_created_counts.redirects),
+                  })}
             </div>
 
             <div className="flex justify-end gap-2 border-t border-zinc-200 pt-3">
