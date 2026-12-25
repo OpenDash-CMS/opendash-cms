@@ -489,6 +489,7 @@ Order Refund / Stock Decrease / Review Submission & Moderation
 | `cms/crates/opendash-engine/src/storage/commerce/wave3_hooks.rs` | Create | S03 | Implement `LOW_STOCK_THRESHOLD = 5`, `load_cart_validation_context`, `collect_checkout_low_stock_in_conn`, `load_variant_low_stock_payload_in_conn`, and `build_review_hook_payload` (`<= 260` LOC) |
 | `cms/crates/opendash-server/src/routes/commerce/public_cart.rs` | Modify | S03 | Keep `admit_public_commerce_mutation` first (`check-standards.py`), handle `qty` bounds & `qty == 0` bypass, drop lease across `cart_validation` IPC, and re-acquire `admit_mutation` before `upsert_cart_item` |
 | `cms/crates/opendash-engine/src/storage/commerce/orders.rs` | Modify | S03 | Propagate `prev_refunded`, capture `restocked = restock_order_items_in_tx(...).await?`, and emit `commerce/order_refunded` payload |
+| `cms/crates/opendash-engine/src/storage/commerce/checkout_prep.rs` | Modify | S03 | Add `low_stock_hooks: Vec<Value>` field to `CheckoutExecutionOutcome::Created` |
 | `cms/crates/opendash-engine/src/storage/commerce/checkout.rs` | Modify | S03 | Populate `low_stock_hooks` via `wave3_hooks::collect_checkout_low_stock_in_conn` in `CheckoutExecutionOutcome::Created` (`<= 592` LOC) |
 | `cms/crates/opendash-server/src/routes/commerce/public_checkout.rs` | Modify | S03 | Spawn `commerce/low_stock` payloads post-commit holding `lease.clone()` |
 | `cms/crates/opendash-engine/src/storage/commerce/inventory.rs` | Modify | S03 | Populate `#[serde(skip_serializing)] low_stock_hook` in `adjust_variant_stock` |
@@ -499,14 +500,16 @@ Order Refund / Stock Decrease / Review Submission & Moderation
 | `cms/crates/opendash-server/src/routes/api_v1/commerce.rs` | Modify | S03 | Bind `lease` and spawn `commerce/low_stock` in `update_product` & `adjust_inventory` (`<= 578` LOC) |
 | `cms/crates/opendash-server/src/routes/mcp_http/tools_commerce.rs` | Modify | S03 | Bind `let Ok(lease) = ...` and spawn `commerce/low_stock` / `commerce/review_approved` in MCP commerce tools |
 | `cms/crates/opendash-engine/src/storage/commerce/reviews.rs` | Modify | S03 | Query product `title`/`slug`/`locale` inside `tx`; attach `#[serde(skip_serializing)] hook_payloads` (`submitted` + auto-`approved`) omitting `author_email` |
+| `cms/crates/opendash-engine/src/storage/commerce/reviews_types.rs` | Modify | S03 | Add `ReviewSubmissionHookPayloads` and `#[serde(skip_serializing)] hook_payloads` on `SubmitProductReviewResponse` |
 | `cms/crates/opendash-engine/src/storage/commerce/reviews_admin.rs` | Modify | S03 | Add `moderate_product_review_with_hooks` selecting `e.locale` and emitting `review_approved` (`auto_approved: false`) only on transition into `"approved"` |
 | `cms/crates/opendash-server/src/routes/commerce/public_reviews.rs` | Modify | S03 | Bind `lease` and spawn `commerce/review_submitted` (+ `commerce/review_approved` when auto-approved) |
 | `cms/crates/opendash-server/src/routes/commerce/admin_reviews.rs` | Modify | S03 | Bind `lease` and spawn `commerce/review_approved` on approval transition |
 | `cms/crates/opendash-server/src/routes/api_v1/commerce_reviews.rs` | Modify | S03 | Bind `lease` and spawn `commerce/review_approved` on approval transition |
 | `docs/contracts/PLUGIN_ABI.md` | Modify | S04 | Add Section 9 documenting Wave 3 convention slots, `FilterCommerceCartValidation` matrix, `(decision, context, env)` JS signature & Commerce payloads |
-| `cms/crates/opendash-server/tests/wave3_hooks.rs` | Create | S04 | Root integration test harness entry declaring `slots_tests` and `commerce_hooks_tests` (`<= 120` LOC) |
-| `cms/crates/opendash-server/tests/wave3_hooks/slots_tests.rs` | Create | S04 | End-to-end tests for all 16 convention slots, zero leaked `OD_HOOK_*`, `/shop` filter cache isolation, `/sitemaps/html` & `/p/*` (`<= 450` LOC) |
-| `cms/crates/opendash-server/tests/wave3_hooks/commerce_hooks_tests.rs` | Create | S04 | End-to-end tests for `cart_validation` (`422`/fail-open/`qty=0`/lease-free/semaphore/readonly), `order_refunded`, 4 `low_stock` paths, and `review_*` (`<= 450` LOC) |
+| `cms/crates/opendash-server/tests/wave3_hooks.rs` | Create | S04 | Root integration test harness entry declaring `slots_tests`, `cart_validation_tests`, and `commerce_hooks_tests` (`<= 120` LOC) |
+| `cms/crates/opendash-server/tests/wave3_hooks/slots_tests.rs` | Create | S04 | End-to-end tests for all 16 convention slots, zero leaked `OD_HOOK_*`, `/shop` filter cache isolation, `/sitemaps/html` & `/p/*` (`<= 500` LOC) |
+| `cms/crates/opendash-server/tests/wave3_hooks/cart_validation_tests.rs` | Create | S04 | End-to-end tests for `filter:commerce/cart_validation` (`0.7.1` gate, chaining, `422`/native form, `qty=0` bypass, fail-open with 0 `plugin_logs`, read-only policy) (`<= 300` LOC) |
+| `cms/crates/opendash-server/tests/wave3_hooks/commerce_hooks_tests.rs` | Create | S04 | End-to-end tests for `order_refunded`, 4 `low_stock` paths, and `review_submitted`/`review_approved` (`<= 390` LOC) |
 
 ---
 
@@ -590,6 +593,7 @@ Order Refund / Stock Decrease / Review Submission & Moderation
   - `cms/crates/opendash-engine/src/storage/commerce/wave3_hooks.rs`
   - `cms/crates/opendash-server/src/routes/commerce/public_cart.rs`
   - `cms/crates/opendash-engine/src/storage/commerce/orders.rs`
+  - `cms/crates/opendash-engine/src/storage/commerce/checkout_prep.rs`
   - `cms/crates/opendash-engine/src/storage/commerce/checkout.rs`
   - `cms/crates/opendash-server/src/routes/commerce/public_checkout.rs`
   - `cms/crates/opendash-engine/src/storage/commerce/inventory.rs`
@@ -600,6 +604,7 @@ Order Refund / Stock Decrease / Review Submission & Moderation
   - `cms/crates/opendash-server/src/routes/api_v1/commerce.rs`
   - `cms/crates/opendash-server/src/routes/mcp_http/tools_commerce.rs`
   - `cms/crates/opendash-engine/src/storage/commerce/reviews.rs`
+  - `cms/crates/opendash-engine/src/storage/commerce/reviews_types.rs`
   - `cms/crates/opendash-engine/src/storage/commerce/reviews_admin.rs`
   - `cms/crates/opendash-server/src/routes/commerce/public_reviews.rs`
   - `cms/crates/opendash-server/src/routes/commerce/admin_reviews.rs`
@@ -620,6 +625,7 @@ Order Refund / Stock Decrease / Review Submission & Moderation
   - `docs/contracts/PLUGIN_ABI.md`
   - `cms/crates/opendash-server/tests/wave3_hooks.rs`
   - `cms/crates/opendash-server/tests/wave3_hooks/slots_tests.rs`
+  - `cms/crates/opendash-server/tests/wave3_hooks/cart_validation_tests.rs`
   - `cms/crates/opendash-server/tests/wave3_hooks/commerce_hooks_tests.rs`
 - **Acceptance Criteria:**
   - [ ] `docs/contracts/PLUGIN_ABI.md` Section 9 specifies all 16 slots (`args: null`), `bypass_cache`, and all 5 Wave 3 `commerce` events + `(decision, context, env)` JS signature.

@@ -6,9 +6,9 @@
 {{ od_head() }}
 </head>
 <body>
-{{ od_hook(\"body_open\") }}
+{{ od_hook("body_open") }}
 {{ od_part("header") }}
-{{ od_hook(\"header_after\") }}
+{{ od_hook("header_after") }}
 <main id="main-content" class="ods-layout ods-layout-default">
 <!-- od:layout {"key":"main"} -->
 <!-- od:core/section {"id":"section-layout-content","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section","name":"Layout Content"}} -->
@@ -20,7 +20,7 @@
 <!-- /od:core/section -->
 <!-- /od:layout -->
 </main>
-{{ od_hook(\"footer_before\") }}
+{{ od_hook("footer_before") }}
 {{ od_part("footer") }}
 {{ od_footer() }}
 </body>

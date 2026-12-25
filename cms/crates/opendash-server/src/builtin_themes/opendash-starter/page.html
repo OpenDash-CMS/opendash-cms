@@ -7,10 +7,10 @@
 {% if (options.color_primary is defined and options.color_primary and options.color_primary != "#091426") or (options.color_surface is defined and options.color_surface and options.color_surface != "#f7f9fb") or (options.color_accent is defined and options.color_accent and options.color_accent != "#d5e3fc") %}<style>:root{ {% if options.color_primary is defined and options.color_primary and options.color_primary != "#091426" %}--ods-primary:{{ options.color_primary }};{% endif %}{% if options.color_surface is defined and options.color_surface and options.color_surface != "#f7f9fb" %}--ods-base-surface:{{ options.color_surface }};{% endif %}{% if options.color_accent is defined and options.color_accent and options.color_accent != "#d5e3fc" %}--ods-accent:{{ options.color_accent }};{% endif %} }</style>{% endif %}
 </head>
 <body>
-{{ od_hook(\"body_open\") }}
+{{ od_hook("body_open") }}
 <a class="ods-skip" href="#main-content">{{ __("Skip to content", "opendash-starter") }}</a>
 {{ od_part("header") }}
-{{ od_hook(\"header_after\") }}
+{{ od_hook("header_after") }}
 <main id="main-content" class="ods-main ods-container od-container" data-ods-root>
 <!-- od:layout {"key":"main"} -->
 <!-- od:core/section {"id":"section-page-heading","props":{"content_width":"full"},"meta":{"class_name":"od-route-section ods-article-head od-page-heading","name":"Page Heading"}} -->
@@ -30,7 +30,7 @@
 <!-- /od:core/section -->
 <!-- /od:layout -->
 </main>
-{{ od_hook(\"footer_before\") }}
+{{ od_hook("footer_before") }}
 {{ od_part("footer") }}
 {{ od_footer() }}
 </body>

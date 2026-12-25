@@ -5,7 +5,6 @@
     <a href="{{ commerce.shop_url }}?category={{ cat.slug }}" class="px-3.5 py-1.5 rounded-full border text-xs font-medium no-underline whitespace-nowrap {% if commerce.filters.category == cat.slug %}bg-od-primary text-od-primary-text border-od-primary{% else %}border-od-border hover:bg-od-surface-alt{% endif %}">{{ cat.name }}</a>
     {% endfor %}
   </div>
-  {{ od_hook("shop_after_loop") }}
   {% endif %}
 
   <nav data-od-active-filters class="flex flex-wrap items-center gap-2 text-xs"><a href="{{ commerce.catalog_base_url }}">{{ commerce.page_title }}</a></nav>
