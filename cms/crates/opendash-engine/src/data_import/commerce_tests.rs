@@ -121,6 +121,7 @@ async fn commerce_guards_savepoint_swaps_inventory_builder_and_rollback() {
         "admin_test",
     )
     .await;
+    cdb::seed_admin_session(&state.db, admin_id, "hash-test").await;
 
     let dis = check_import_preflight_eligibility(&state.db, Some(&state.coordinator), "vi", true)
         .await
@@ -333,17 +334,23 @@ async fn commerce_guards_savepoint_swaps_inventory_builder_and_rollback() {
     )
     .await
     .unwrap();
+    assert_eq!(rb1.rollback_summary.as_ref().unwrap().entries_deleted, 1);
     assert_eq!(
         rb1.rollback_summary
             .as_ref()
             .unwrap()
             .entries_skipped_protected,
-        1
+        2
     );
     assert!(
         rb1.warnings
             .iter()
             .any(|w| w.code == "rollback_product_has_digital_files")
+    );
+    assert!(
+        rb1.warnings
+            .iter()
+            .any(|w| w.code == "rollback_entry_modified_by_later_job")
     );
 
     let _ = shutdown_tx.send(true);

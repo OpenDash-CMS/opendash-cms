@@ -657,18 +657,27 @@ async fn live_binary_woo_shopee_import_shop_render_and_rollback() {
         StatusCode::OK
     );
 
+    let rb_wc1 = post_json_csrf(
+        &http,
+        &format!("{origin}/api/admin/operations/imports/{wc_jid}/rollback"),
+        &cookie,
+        &csrf,
+        &origin,
+        json!({ "expected_version": wc_done["version"].as_i64().unwrap(), "confirm": true }),
+    )
+    .await;
+    assert_eq!(rb_wc1.status(), StatusCode::OK);
+    let rb_wc1_json: Value = rb_wc1.json().await.unwrap();
     assert_eq!(
-        post_json_csrf(
-            &http,
-            &format!("{origin}/api/admin/operations/imports/{wc_jid}/rollback"),
-            &cookie,
-            &csrf,
-            &origin,
-            json!({ "expected_version": wc_done["version"].as_i64().unwrap(), "confirm": true })
-        )
-        .await
-        .status(),
-        StatusCode::OK
+        rb_wc1_json["rollback_summary"]["entries_skipped_protected"],
+        1
+    );
+    assert!(
+        rb_wc1_json["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|w| w["code"] == "rollback_entry_modified_by_later_job")
     );
     assert_eq!(
         http.get(format!("{origin}/product/woo-imported-tee"))
@@ -676,8 +685,68 @@ async fn live_binary_woo_shopee_import_shop_render_and_rollback() {
             .await
             .unwrap()
             .status(),
+        StatusCode::OK
+    );
+
+    let solo_csv = "ID,Type,SKU,Name,Published,Regular price,Stock\n91,simple,SOLO-1,Woo Solo Cap,1,120000,4\n";
+    let solo_pre = post_csrf(
+        &http,
+        &format!("{origin}/api/admin/operations/imports/woocommerce/preflight?target_locale={locale}&source_scope=solo"),
+        &cookie,
+        &csrf,
+        &origin,
+        "text/csv",
+        solo_csv.into(),
+    )
+    .await;
+    assert_eq!(solo_pre.status(), StatusCode::CREATED);
+    let solo_s: Value = solo_pre.json().await.unwrap();
+    let solo_jid = solo_s["id"].as_str().unwrap().to_owned();
+    assert_eq!(
+        post_json_csrf(
+            &http,
+            &format!("{origin}/api/admin/operations/imports/{solo_jid}/start"),
+            &cookie,
+            &csrf,
+            &origin,
+            json!({ "expected_version": solo_s["version"].as_i64().unwrap(), "commerce_options": { "conflict_mode": "upsert", "sideload_images": false } })
+        )
+        .await
+        .status(),
+        StatusCode::ACCEPTED
+    );
+    let solo_done = poll_terminal(&http, &origin, &cookie, &solo_jid).await;
+    assert_eq!(solo_done["state"], "succeeded");
+    assert_eq!(
+        http.get(format!("{origin}/product/woo-solo-cap"))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        post_json_csrf(
+            &http,
+            &format!("{origin}/api/admin/operations/imports/{solo_jid}/rollback"),
+            &cookie,
+            &csrf,
+            &origin,
+            json!({ "expected_version": solo_done["version"].as_i64().unwrap(), "confirm": true })
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        http.get(format!("{origin}/product/woo-solo-cap"))
+            .send()
+            .await
+            .unwrap()
+            .status(),
         StatusCode::NOT_FOUND
     );
+
     assert_eq!(
         post_json_csrf(
             &http,

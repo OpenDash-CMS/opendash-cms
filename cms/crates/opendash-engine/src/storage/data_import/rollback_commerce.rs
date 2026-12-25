@@ -349,6 +349,18 @@ async fn reconcile_surviving_product_after_variant_delete(
 pub(crate) mod test_support {
     use sqlx::SqlitePool;
 
+    pub(crate) async fn seed_admin_session(db: &SqlitePool, user_id: i64, token_hash: &str) {
+        sqlx::query(
+            "INSERT INTO sessions (token_hash, user_id, csrf_token, expires_at, session_id)
+             VALUES (?, ?, 'csrf-test', 4102444800, 'sess-test')",
+        )
+        .bind(token_hash)
+        .bind(user_id)
+        .execute(db)
+        .await
+        .unwrap();
+    }
+
     pub(crate) async fn count_cat_by_name(db: &SqlitePool, name: &str) -> i64 {
         sqlx::query_scalar(
             "SELECT COUNT(*) FROM taxonomy_terms WHERE kind = 'product_cat' AND name = ?",
