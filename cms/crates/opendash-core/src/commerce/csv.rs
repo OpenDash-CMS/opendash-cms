@@ -98,112 +98,16 @@ fn csv_err(row: usize, col: Option<&str>, msg: &str) -> CommerceCsvRowError {
 }
 
 pub fn parse_csv_bytes(raw: &[u8]) -> Result<Vec<(usize, Vec<String>)>, CommerceCsvRowError> {
-    if raw.len() > MAX_CSV_IMPORT_TEXT_BYTES {
-        return Err(csv_err(0, None, "Nội dung CSV vượt quá giới hạn 4 MiB."));
-    }
-    let slice = raw.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(raw);
-    let mut rows = Vec::new();
-    let mut cur_row: Vec<String> = Vec::new();
-    let mut cell: Vec<u8> = Vec::new();
-    let (mut in_quotes, mut at_start) = (false, true);
-    let (mut row_num, mut i) = (1usize, 0usize);
-
-    let push_cell =
-        |rv: &mut Vec<String>, buf: &mut Vec<u8>, rn: usize| -> Result<(), CommerceCsvRowError> {
-            if rv.len() >= MAX_CSV_COLS {
-                return Err(csv_err(rn, None, "Số cột CSV vượt quá giới hạn 32 cột."));
-            }
-            let s = std::str::from_utf8(buf)
-                .map_err(|_| csv_err(rn, None, "CSV chứa chuỗi UTF-8 không hợp lệ."))?;
-            rv.push(s.to_owned());
-            buf.clear();
-            Ok(())
-        };
-    let push_byte = |buf: &mut Vec<u8>, b: u8, rn: usize| -> Result<(), CommerceCsvRowError> {
-        if buf.len() >= MAX_CSV_CELL_BYTES {
-            return Err(csv_err(rn, None, "Ô CSV vượt quá giới hạn 64 KiB."));
-        }
-        buf.push(b);
-        Ok(())
-    };
-    let flush_row = |rows_out: &mut Vec<(usize, Vec<String>)>,
-                     rv: &mut Vec<String>,
-                     rn: usize|
-     -> Result<(), CommerceCsvRowError> {
-        if rv.len() == 1 && rv[0].trim().is_empty() {
-            rv.clear();
-            return Ok(());
-        }
-        if rows_out.len() >= MAX_CSV_ROWS + 1 {
-            return Err(csv_err(
-                rn,
-                None,
-                "Số dòng CSV vượt quá giới hạn 2.000 dòng.",
-            ));
-        }
-        rows_out.push((rn, std::mem::take(rv)));
-        Ok(())
-    };
-
-    while i < slice.len() {
-        let b = slice[i];
-        if in_quotes {
-            if b == b'"' {
-                if slice.get(i + 1) == Some(&b'"') {
-                    push_byte(&mut cell, b'"', row_num)?;
-                    i += 2;
-                } else {
-                    in_quotes = false;
-                    i += 1;
-                }
-            } else {
-                push_byte(&mut cell, b, row_num)?;
-                i += 1;
-            }
-            continue;
-        }
-        if at_start && b == b'"' {
-            in_quotes = true;
-            at_start = false;
-            i += 1;
-            continue;
-        }
-        at_start = false;
-        match b {
-            b',' => {
-                push_cell(&mut cur_row, &mut cell, row_num)?;
-                at_start = true;
-                i += 1;
-            }
-            b'\r' | b'\n' => {
-                push_cell(&mut cur_row, &mut cell, row_num)?;
-                flush_row(&mut rows, &mut cur_row, row_num)?;
-                row_num += 1;
-                at_start = true;
-                i += if b == b'\r' && slice.get(i + 1) == Some(&b'\n') {
-                    2
-                } else {
-                    1
-                };
-            }
-            _ => {
-                push_byte(&mut cell, b, row_num)?;
-                i += 1;
-            }
-        }
-    }
-    if in_quotes {
-        return Err(csv_err(
-            row_num,
-            None,
-            "Dấu ngoặc kép trong CSV chưa được đóng.",
-        ));
-    }
-    if !cell.is_empty() || !cur_row.is_empty() {
-        push_cell(&mut cur_row, &mut cell, row_num)?;
-        flush_row(&mut rows, &mut cur_row, row_num)?;
-    }
-    Ok(rows)
+    super::csv_scanner::parse_csv_bytes_with_bounds(
+        raw,
+        &super::csv_scanner::CsvParseBounds {
+            max_bytes: MAX_CSV_IMPORT_TEXT_BYTES,
+            max_rows: MAX_CSV_ROWS,
+            max_cols: MAX_CSV_COLS,
+            max_cell_bytes: MAX_CSV_CELL_BYTES,
+            delimiter: b',',
+        },
+    )
 }
 
 fn parse_bool_cell(
