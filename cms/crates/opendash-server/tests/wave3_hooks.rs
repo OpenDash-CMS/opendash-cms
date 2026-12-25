@@ -84,7 +84,7 @@ pub async fn poll_plugin_events(
     action: &str,
     expected_min: usize,
 ) -> Vec<Value> {
-    for _ in 0..25 {
+    for _ in 0..80 {
         let res = call_plugin_action(site, slug, action, json!({})).await;
         if let Some(arr) = res["data"]["events"].as_array()
             && arr.len() >= expected_min

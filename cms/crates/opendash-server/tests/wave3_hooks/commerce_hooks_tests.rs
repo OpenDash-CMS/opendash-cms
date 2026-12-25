@@ -300,32 +300,7 @@ async fn order_refunded_low_stock_four_paths_and_review_events() {
     assert_eq!(rep_r.status(), StatusCode::OK);
 
     let events = poll_plugin_events(&site, "comm-events", "list-events", 10).await;
-    let by_hook = |h: &str| -> Vec<Value> {
-        events
-            .iter()
-            .filter(|e| e["hook"] == h)
-            .map(|e| e["payload"].clone())
-            .collect()
-    };
-
-    let lows = by_hook("commerce/low_stock");
-    if lows.len() != 4 {
-        let logs: Value = site
-            .admin_req(
-                Method::GET,
-                "/api/admin/plugins/comm-events/logs?limit=100",
-                None,
-                None,
-            )
-            .await
-            .json()
-            .await
-            .unwrap();
-        panic!(
-            "expected 4 low_stock, got {}; events={events:?}; logs={logs}",
-            lows.len()
-        );
-    }
+    let lows = expect_hook(&site, &events, "commerce/low_stock", 4).await;
     assert!(
         lows.iter().all(|p| p["variant_id"] == vid),
         "unexpected low_stock: {lows:?}"
@@ -348,8 +323,7 @@ async fn order_refunded_low_stock_four_paths_and_review_events() {
         && p["stock_qty"] == 0
         && p["out_of_stock"] == true));
 
-    let refunds = by_hook("commerce/order_refunded");
-    assert_eq!(refunds.len(), 2, "refund events: {refunds:?}");
+    let refunds = expect_hook(&site, &events, "commerce/order_refunded", 2).await;
     assert!(refunds.iter().any(|p| p["refunded_amount_minor"] == 100_000
         && p["cumulative_refunded_minor"] == 100_000
         && p["is_full_refund"] == false
@@ -366,8 +340,7 @@ async fn order_refunded_low_stock_four_paths_and_review_events() {
         );
     }
 
-    let sub_revs = by_hook("commerce/review_submitted");
-    assert_eq!(sub_revs.len(), 2, "submitted reviews: {sub_revs:?}");
+    let sub_revs = expect_hook(&site, &events, "commerce/review_submitted", 2).await;
     assert!(sub_revs.iter().all(|p| p.get("author_email").is_none()));
     assert!(sub_revs.iter().any(|p| p["review_id"] == g_id
         && p["status"] == "pending"
@@ -376,8 +349,7 @@ async fn order_refunded_low_stock_four_paths_and_review_events() {
         && p["auto_approved"] == true
         && p["verified_purchase"] == true));
 
-    let app_revs = by_hook("commerce/review_approved");
-    assert_eq!(app_revs.len(), 2, "approved reviews: {app_revs:?}");
+    let app_revs = expect_hook(&site, &events, "commerce/review_approved", 2).await;
     assert!(app_revs.iter().all(|p| p.get("author_email").is_none()));
     assert!(
         app_revs
@@ -389,4 +361,35 @@ async fn order_refunded_low_stock_four_paths_and_review_events() {
             .iter()
             .any(|p| p["review_id"] != g_id && p["auto_approved"] == true)
     );
+}
+
+async fn expect_hook(
+    site: &CommerceSite,
+    events: &[Value],
+    hook: &str,
+    expected: usize,
+) -> Vec<Value> {
+    let items: Vec<Value> = events
+        .iter()
+        .filter(|e| e["hook"] == hook)
+        .map(|e| e["payload"].clone())
+        .collect();
+    if items.len() != expected {
+        let logs: Value = site
+            .admin_req(
+                Method::GET,
+                "/api/admin/plugins/comm-events/logs?limit=100",
+                None,
+                None,
+            )
+            .await
+            .json()
+            .await
+            .unwrap();
+        panic!(
+            "expected {expected} {hook}, got {}; events={events:?}; logs={logs}",
+            items.len()
+        );
+    }
+    items
 }

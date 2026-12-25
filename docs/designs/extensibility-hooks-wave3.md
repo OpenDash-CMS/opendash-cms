@@ -449,7 +449,7 @@ Order Refund / Stock Decrease / Review Submission & Moderation
 | `cms/crates/opendash-engine/src/plugin/host_ops/customer_ops.rs` | Modify | S01 | Permit `CustomerGet`/`CustomerList` (`customer_read`) under `FilterCommerceCartValidation` while blocking `CustomerVerifyPassword` & mutations |
 | `cms/crates/opendash-engine/src/plugin/runtime/store_limits/types.rs` | Modify | S01 | Add `MAX_CART_VALIDATION_INVOCATIONS = 4` (`208 -> 210 / 600` LOC) |
 | `cms/crates/opendash-engine/src/plugin/runtime/store_limits/runtime_exec.rs` | Modify | S01 | Initialize `cart_validation_semaphore: Arc<Semaphore>` on `PluginRuntime` (`715 -> 717 / 743` LOC) |
-| `cms/crates/opendash-engine/src/plugin/runtime/store_limits/runtime_lifecycle.rs` | Modify | S01 | Route `FilterCommerceCartValidation` (`dispatch_depth == 0`) to `cart_validation_semaphore` (`200ms` bounded wait) |
+| `cms/crates/opendash-engine/src/plugin/runtime/store_limits/runtime_lifecycle.rs` | Modify | S01 | Route `FilterCommerceCartValidation` (`dispatch_depth == 0`) to `cart_validation_semaphore` (`200ms` wait) and bound `AsyncPostCommit` wait (`4s`) |
 | `cms/crates/opendash-engine/src/plugin/manager/subscriptions/custom_hooks.rs` | Modify | S01 | Add `owner_healthy_custom_filter_subscriptions` filtering plugins via `load_healthy_enabled_plugin_ids` + `DevOverlayConfig` |
 | `cms/crates/opendash-template-sec/src/template_sec/nonces.rs` | Modify | S01 | Add `RenderBudget::enable_convention_slots`, `HookNonceTable::{has_slot, register_slot_once}`, and `PreviewCompositionBudget` field sync |
 | `cms/crates/opendash-template-sec/src/template_sec/policy/preview.rs` | Modify | S01 | Set `enable_convention_slots: false` in `RenderBudget::default()` and add `RenderBudget::new_public()` |

@@ -192,10 +192,19 @@ impl PluginRuntime {
             .await
             .map_err(|_| PluginError::ConcurrencyLimit)?
             .map_err(|_| PluginError::ConcurrencyLimit)
+        } else if execution_mode == HookExecutionMode::AsyncPostCommit {
+            // Burst post-commit dispatches (checkout low_stock loops / auto-approve reviews)
+            // share the 2-permit background pool; queue briefly instead of dropping at 0ms.
+            tokio::time::timeout(
+                Duration::from_secs(4),
+                self.background_public_semaphore.clone().acquire_owned(),
+            )
+            .await
+            .map_err(|_| PluginError::ConcurrencyLimit)?
+            .map_err(|_| PluginError::ConcurrencyLimit)
         } else {
             let target_sem = match execution_mode {
-                HookExecutionMode::AsyncPostCommit
-                | HookExecutionMode::FilterContactBeforeSubmit
+                HookExecutionMode::FilterContactBeforeSubmit
                 | HookExecutionMode::FilterAuthGuard
                 | HookExecutionMode::FilterSeoSitemap => &self.background_public_semaphore,
                 HookExecutionMode::FilterMailBeforeSend
