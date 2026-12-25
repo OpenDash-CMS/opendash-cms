@@ -199,3 +199,127 @@ pub fn plugin_can_write_field(
 }
 
 pub const PLUGIN_ABI_VERSION: u32 = 1;
+
+fn expected_resource_owner(
+    owner_kind: crate::hooks::ExtensionOwnerKind,
+    manifest: &PluginManifest,
+) -> crate::registry::ResourceOwner {
+    match owner_kind {
+        crate::hooks::ExtensionOwnerKind::Plugin => {
+            crate::registry::ResourceOwner::Plugin(manifest.id.clone())
+        }
+        crate::hooks::ExtensionOwnerKind::Theme => {
+            crate::registry::ResourceOwner::Theme(manifest.id.clone())
+        }
+    }
+}
+
+fn check_term_field_access_for_owner(
+    owner_kind: crate::hooks::ExtensionOwnerKind,
+    manifest: &PluginManifest,
+    action_caps: Option<&[String]>,
+    actor_role: crate::content::FieldRole,
+    schema: &crate::content::EffectiveTermSchema,
+    key: &str,
+    write: bool,
+) -> bool {
+    if owner_kind == crate::hooks::ExtensionOwnerKind::Theme && !schema.taxonomy.public {
+        return false;
+    }
+    if owner_kind == crate::hooks::ExtensionOwnerKind::Plugin {
+        let perm_ok = if write {
+            manifest.permissions.taxonomy_write
+        } else {
+            manifest.permissions.taxonomy_read
+        };
+        if !perm_ok {
+            return false;
+        }
+        if let Some(caps) = action_caps {
+            let needed = if write {
+                "taxonomy_write"
+            } else {
+                "taxonomy_read"
+            };
+            if !caps.iter().any(|c| c == needed) {
+                return false;
+            }
+        }
+    }
+    let Some(field_entry) = schema.effective_fields.get(key) else {
+        return false;
+    };
+    if field_entry.definition.is_ui_only()
+        || (write && field_entry.effective_status != crate::content::EffectiveFieldStatus::Active)
+    {
+        return false;
+    }
+    let (min_view_role, min_edit_role, public_exposure) = field_entry.definition.effective_acl();
+    let required_role = if write { min_edit_role } else { min_view_role };
+    if actor_role < required_role {
+        return false;
+    }
+    if field_entry.owner != crate::registry::ResourceOwner::Core {
+        let Some(group) = schema
+            .attached_groups
+            .iter()
+            .find(|g| g.group_id == field_entry.source_id)
+        else {
+            return false;
+        };
+        if !group.is_runtime_active()
+            || !crate::content::group_allows_role_for_target(
+                &group.location,
+                "taxonomy_term",
+                &schema.taxonomy.key,
+                actor_role,
+            )
+        {
+            return false;
+        }
+    }
+    public_exposure == crate::content::PublicExposure::Public
+        || field_entry.owner == expected_resource_owner(owner_kind, manifest)
+}
+
+/// Checks whether an extension (`owner_kind` Plugin or Theme) is permitted to read
+/// a taxonomy term custom field `key` for `actor_role`.
+pub fn plugin_can_read_term_field_for_owner(
+    owner_kind: crate::hooks::ExtensionOwnerKind,
+    manifest: &PluginManifest,
+    action_caps: Option<&[String]>,
+    actor_role: crate::content::FieldRole,
+    schema: &crate::content::EffectiveTermSchema,
+    key: &str,
+) -> bool {
+    check_term_field_access_for_owner(
+        owner_kind,
+        manifest,
+        action_caps,
+        actor_role,
+        schema,
+        key,
+        false,
+    )
+}
+
+/// Checks whether an extension (`owner_kind` Plugin or Theme) is permitted to write
+/// a taxonomy term custom field `key` for `actor_role`.
+pub fn plugin_can_write_term_field_for_owner(
+    owner_kind: crate::hooks::ExtensionOwnerKind,
+    manifest: &PluginManifest,
+    action_caps: Option<&[String]>,
+    actor_role: crate::content::FieldRole,
+    schema: &crate::content::EffectiveTermSchema,
+    key: &str,
+) -> bool {
+    check_term_field_access_for_owner(
+        owner_kind,
+        manifest,
+        action_caps,
+        actor_role,
+        schema,
+        key,
+        true,
+    )
+}

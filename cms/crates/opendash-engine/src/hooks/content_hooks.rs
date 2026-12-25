@@ -48,19 +48,51 @@ pub(super) async fn run_async_hook_job(plugin_manager: &PluginManager, job: Queu
         return;
     }
 
-    let subs = match type_key.as_deref() {
-        Some(tk)
-            if matches!(
-                event,
-                HookEvent::ContentAfterSave
-                    | HookEvent::ContentAfterPublish
-                    | HookEvent::ContentAfterUnpublish
-                    | HookEvent::ContentAfterDelete
-            ) =>
-        {
-            match tokio::time::timeout(
+    let subs = match event {
+        HookEvent::ContentAfterSave
+        | HookEvent::ContentAfterPublish
+        | HookEvent::ContentAfterUnpublish
+        | HookEvent::ContentAfterTrash
+        | HookEvent::ContentAfterRestore
+        | HookEvent::ContentAfterDelete => match type_key.as_deref() {
+            Some(tk) => match tokio::time::timeout(
                 Duration::from_secs(1),
                 plugin_manager.owner_content_hook_subscriptions(event, tk),
+            )
+            .await
+            {
+                Ok(Ok(items)) => items,
+                _ => return,
+            },
+            None => match tokio::time::timeout(
+                Duration::from_secs(1),
+                plugin_manager.owner_hook_subscriptions(event),
+            )
+            .await
+            {
+                Ok(Ok(items)) => items,
+                _ => return,
+            },
+        },
+        HookEvent::MediaAfterUpload | HookEvent::MediaAfterDelete => {
+            match tokio::time::timeout(
+                Duration::from_secs(1),
+                plugin_manager.owner_media_hook_subscriptions(event),
+            )
+            .await
+            {
+                Ok(Ok(items)) => items,
+                _ => return,
+            }
+        }
+        HookEvent::TaxonomyAfterSave | HookEvent::TaxonomyAfterDelete => {
+            let is_public = payload
+                .get("taxonomy_public")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            match tokio::time::timeout(
+                Duration::from_secs(1),
+                plugin_manager.owner_taxonomy_hook_subscriptions(event, is_public),
             )
             .await
             {

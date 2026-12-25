@@ -1,10 +1,28 @@
-//! Wave 1 HostPolicy allowlists and caps for `FilterAdminUi`,
-//! `FilterAuthGuard`, and `FilterMailBeforeSend`.
+//! Wave 1 & Wave 2 HostPolicy allowlists and caps for read-only filters
+//! (`FilterAdminUi`, `FilterAuthGuard`, `FilterMailBeforeSend`, `FilterPublicEdge`,
+//! `FilterSeoSitemap`, `FilterMediaBeforeUpload`, `FilterTaxonomyPrepareSave`).
 
 use opendash_core::hooks::HookExecutionMode;
 use opendash_core::plugin::RenderCachePolicy;
 
 use super::{HostReadRequest, MAX_HOST_CALLS, MAX_RENDER_HOST_CALLS, MAX_RENDER_HTTP_CALLS};
+
+fn is_general_readonly_host_read(req: &HostReadRequest) -> bool {
+    matches!(
+        req,
+        HostReadRequest::KvGet { .. }
+            | HostReadRequest::KvList { .. }
+            | HostReadRequest::ContentGet { .. }
+            | HostReadRequest::ContentList { .. }
+            | HostReadRequest::TaxonomyList { .. }
+            | HostReadRequest::MediaGet { .. }
+            | HostReadRequest::SiteOptionsGet { .. }
+            | HostReadRequest::PluginSettingsGet
+            | HostReadRequest::DbQuery { .. }
+            | HostReadRequest::L10nTranslate { .. }
+            | HostReadRequest::L10nTranslateBatch { .. }
+    )
+}
 
 pub(super) fn max_host_calls(mode: HookExecutionMode) -> usize {
     if matches!(
@@ -12,6 +30,7 @@ pub(super) fn max_host_calls(mode: HookExecutionMode) -> usize {
         HookExecutionMode::FilterRender
             | HookExecutionMode::RouteGet
             | HookExecutionMode::FilterAdminUi
+            | HookExecutionMode::FilterPublicEdge
     ) {
         MAX_RENDER_HOST_CALLS
     } else {
@@ -25,6 +44,7 @@ pub(super) fn kv_list_max_limit(mode: HookExecutionMode) -> usize {
         HookExecutionMode::FilterRender
             | HookExecutionMode::RouteGet
             | HookExecutionMode::FilterAdminUi
+            | HookExecutionMode::FilterPublicEdge
     ) {
         50
     } else {
@@ -34,9 +54,14 @@ pub(super) fn kv_list_max_limit(mode: HookExecutionMode) -> usize {
 
 pub(super) fn http_call_cap(mode: HookExecutionMode) -> usize {
     match mode {
-        HookExecutionMode::FilterContactBeforeSubmit | HookExecutionMode::FilterAuthGuard => 1,
+        HookExecutionMode::FilterContactBeforeSubmit
+        | HookExecutionMode::FilterAuthGuard
+        | HookExecutionMode::FilterMediaBeforeUpload => 1,
         HookExecutionMode::FilterMailBeforeSend => 2,
         HookExecutionMode::FilterRender | HookExecutionMode::RouteGet => MAX_RENDER_HTTP_CALLS,
+        HookExecutionMode::FilterPublicEdge
+        | HookExecutionMode::FilterSeoSitemap
+        | HookExecutionMode::FilterTaxonomyPrepareSave => 0,
         _ => crate::plugin::egress::MAX_HTTP_CALLS_PER_INVOCATION,
     }
 }
@@ -60,6 +85,7 @@ pub(super) fn check_http_request_mode(
             | HookExecutionMode::FilterContactBeforeSubmit
             | HookExecutionMode::FilterAuthGuard
             | HookExecutionMode::FilterMailBeforeSend
+            | HookExecutionMode::FilterMediaBeforeUpload
             | HookExecutionMode::RouteGet
             | HookExecutionMode::RoutePost
     ) {
@@ -74,23 +100,37 @@ pub(super) fn check_read_policy_mode(
 ) -> Result<(), &'static str> {
     match mode {
         HookExecutionMode::FilterAdminUi => {
+            if is_general_readonly_host_read(req) {
+                Ok(())
+            } else {
+                Err("Host operation is forbidden in filter:admin/* execution mode.")
+            }
+        }
+        HookExecutionMode::FilterPublicEdge
+        | HookExecutionMode::FilterSeoSitemap
+        | HookExecutionMode::FilterTaxonomyPrepareSave => {
+            if is_general_readonly_host_read(req) {
+                Ok(())
+            } else {
+                Err("Host operation is forbidden in read-only Wave 2 filter execution mode.")
+            }
+        }
+        HookExecutionMode::FilterMediaBeforeUpload => {
             if matches!(
                 req,
                 HostReadRequest::KvGet { .. }
                     | HostReadRequest::KvList { .. }
-                    | HostReadRequest::ContentGet { .. }
-                    | HostReadRequest::ContentList { .. }
-                    | HostReadRequest::TaxonomyList { .. }
                     | HostReadRequest::MediaGet { .. }
                     | HostReadRequest::SiteOptionsGet { .. }
                     | HostReadRequest::PluginSettingsGet
+                    | HostReadRequest::PluginSecretGet { .. }
                     | HostReadRequest::DbQuery { .. }
                     | HostReadRequest::L10nTranslate { .. }
                     | HostReadRequest::L10nTranslateBatch { .. }
             ) {
                 Ok(())
             } else {
-                Err("Host operation is forbidden in filter:admin/* execution mode.")
+                Err("Host operation is forbidden in filter:media/before_upload.")
             }
         }
         HookExecutionMode::FilterAuthGuard => {
@@ -138,6 +178,10 @@ pub(super) fn argon2_allowed(mode: HookExecutionMode) -> bool {
             | HookExecutionMode::FilterAdminUi
             | HookExecutionMode::FilterAuthGuard
             | HookExecutionMode::FilterMailBeforeSend
+            | HookExecutionMode::FilterPublicEdge
+            | HookExecutionMode::FilterSeoSitemap
+            | HookExecutionMode::FilterMediaBeforeUpload
+            | HookExecutionMode::FilterTaxonomyPrepareSave
     )
 }
 
@@ -147,5 +191,9 @@ pub(super) fn is_wave1_readonly_mode(mode: HookExecutionMode) -> bool {
         HookExecutionMode::FilterAdminUi
             | HookExecutionMode::FilterAuthGuard
             | HookExecutionMode::FilterMailBeforeSend
+            | HookExecutionMode::FilterPublicEdge
+            | HookExecutionMode::FilterSeoSitemap
+            | HookExecutionMode::FilterMediaBeforeUpload
+            | HookExecutionMode::FilterTaxonomyPrepareSave
     )
 }
