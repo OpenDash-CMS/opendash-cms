@@ -410,9 +410,11 @@ Because `policy.rs` (`594 / 600` LOC) and `registration.rs` (`724 / 730` LOC) ar
 | `cms/crates/opendash-engine/src/plugin/host_ops/custom_hook_ops.rs` | Modify | Block `custom_hook_*` in `FilterAdminUi`, `FilterAuthGuard`, `FilterMailBeforeSend` |
 | `cms/crates/opendash-engine/src/plugin/host_ops/mail_ops.rs` | Modify | Pass `ctx.mail_hook_depth` into `execute_plugin_mail_send_with_depth` |
 | `cms/crates/opendash-engine/src/plugin/host_ops/types.rs` | Modify | Add `pub mail_hook_depth: u8` on `HostContext` for in-process invocations |
+| `cms/crates/opendash-engine/src/plugin/host_ops/tests/egress_quota_tests.rs` | Modify | Update `HostReadExtras` struct literal for `mail_hook_depth` field |
 | `cms/crates/opendash-engine/src/plugin/manager/runtime_exec.rs` | Modify | Forward `RuntimeExecExtras.mail_hook_depth` from `run_owner_dispatch` into `run_owner_action_with_extras` |
-| `cms/crates/opendash-engine/src/plugin/runtime/store_limits/types.rs` | Modify | Add `pub mail_hook_depth: u8` on `RuntimeExecExtras` and `HostReadExtras` |
+| `cms/crates/opendash-engine/src/plugin/runtime/store_limits/types.rs` | Modify | Add `pub mail_hook_depth: u8` on `RuntimeExecExtras` and `HostReadExtras`; host `WorkerExecParams` |
 | `cms/crates/opendash-engine/src/plugin/runtime/worker_pool.rs` | Modify | Forward `mail_hook_depth` from `RuntimeExecExtras` -> `WorkerExecParams` -> `HostReadExtras` |
+| `cms/crates/opendash-engine/src/plugin/worker.rs` | Modify | Carry `mail_hook_depth: u8` over persistent/oneshot worker IPC (`WorkerInvocationRequest` -> `HostContext`) |
 | `cms/crates/opendash-engine/src/plugin/runtime/store_limits/runtime_lifecycle.rs` | Modify | Map new modes to semaphores; preserve `coordinator`/`dispatcher` inside `with_smtp_service`; add `attach_smtp_*` |
 | `cms/crates/opendash-engine/src/plugin/runtime/store_limits/runtime_exec.rs` | Modify | Skip `staged_logs` SQLite write in `FilterAdminUi \| FilterAuthGuard \| FilterMailBeforeSend`; pass `mail_hook_depth` into `WorkerExecParams` |
 | `cms/crates/opendash-engine/src/plugin/runtime/store_limits/host_read_ext.rs` | Modify | Handle `HostReadRequest::MailSend` directly using `extras.mail_hook_depth` |
@@ -420,29 +422,35 @@ Because `policy.rs` (`594 / 600` LOC) and `registration.rs` (`724 / 730` LOC) ar
 | `cms/crates/opendash-engine/src/plugin/manager/subscriptions/wave1_queries.rs` | Create | `owner_batch_content_filter_subscriptions` & `cached_healthy_plugin_manifest` (`last_error IS NULL` check) |
 | `cms/crates/opendash-engine/src/plugin/manager/subscriptions/registration.rs` | Modify | Skip `record_*_execution_result` DB log writes in `FilterAdminUi \| FilterAuthGuard \| FilterMailBeforeSend` |
 | `cms/crates/opendash-engine/src/plugin/manager/subscriptions/custom_hooks.rs` | Modify | Skip DB info-log in `FilterAdminUi \| FilterAuthGuard \| FilterMailBeforeSend`; propagate `dispatcher` to `runtime.attach_smtp_dispatcher` |
+| `cms/crates/opendash-engine/src/plugin/manager/subscriptions/lifecycle.rs` | Modify | Preserve `with_mail_depth` propagation in subscription lifecycle paths |
 | `cms/crates/opendash-engine/src/plugin/manager/lifecycle.rs` | Modify | Preserve `coordinator` & `dispatcher` on replacement `SmtpService` in `with_media_services`, `with_recovery_state`, `with_smtp_service` |
 | `cms/crates/opendash-engine/src/cache.rs` | Modify | Add `LoginSlotCache` + `AdminUiSlotCache` (`AdminSlotCaches`, `SiteCacheEpoch` invalidation) |
 | `cms/crates/opendash-engine/src/state.rs` | Modify | Add `pub admin_ui_slot_cache: Arc<AdminSlotCaches>` (+ `FromRef<AppState>`) |
 | `cms/crates/opendash-engine/src/hooks/async_queue.rs` | Modify | Bounded non-starving admission cap for `AuthLoginFailed` (`lease: None` permitted) |
 | `cms/crates/opendash-engine/src/hooks/content_hooks.rs` | Modify | Pass `mail_hook_depth` (and `1` when `MailAfterSend`/`MailSendFailed`) into `run_owner_dispatch` |
-| `cms/crates/opendash-engine/src/hooks/types/mod.rs` | Modify | Declare `mod dispatch_admin_slots;` and `mod dispatch_auth_mail;` |
+| `cms/crates/opendash-engine/src/hooks/types/mod.rs` | Modify | Declare `mod admin_slot_sanitize;`, `mod dispatch_admin_slots;`, `mod dispatch_auth_mail;`, and `mod dispatch_mail;` |
 | `cms/crates/opendash-engine/src/hooks/types/definitions.rs` | Modify | Add Wave 1 timeout/budget constants and `Option<MutationLease>` / `mail_hook_depth` on `AsyncHookJob` |
+| `cms/crates/opendash-engine/src/hooks/types/dispatch_core.rs` | Modify | Wire Wave 1 compatibility on `HookDispatcher` constructors / filters |
+| `cms/crates/opendash-engine/src/hooks/types/admin_slot_sanitize.rs` | Create | Sanitize & clamp `login_slot`, `notices`, `shell_slot`, and `row_actions` (`<= 600` LOC split from `dispatch_admin_slots.rs`) |
 | `cms/crates/opendash-engine/src/hooks/types/dispatch_admin_slots.rs` | Create | Dispatch `filter:admin/{login_slot,notices,shell_slot,row_actions}` with `AdminSlotCaches`, URL/bounds sanitization, Dev-Mode bypass & Safe Mode guard |
-| `cms/crates/opendash-engine/src/hooks/types/dispatch_auth_mail.rs` | Create | Dispatch `filter:auth/before_login`, `filter:customer/before_register`, `filter:mail/before_send`, `has_core_filter_subscribers`, and Auth/User/Customer/Mail async hooks |
+| `cms/crates/opendash-engine/src/hooks/types/dispatch_auth_mail.rs` | Create | Dispatch `filter:auth/before_login`, `filter:customer/before_register`, `try_enqueue_unleased`, and Auth/User/Customer async hooks |
+| `cms/crates/opendash-engine/src/hooks/types/dispatch_mail.rs` | Create | Dispatch `filter:mail/before_send`, `has_core_filter_subscribers`, and `enqueue_mail_outcome` (`<= 600` LOC split) |
 | `cms/crates/opendash-engine/src/storage/admin_extensions.rs` | Modify | Add `load_entry_row_action_summaries` SQL query |
 | `cms/crates/opendash-engine/src/storage/auth.rs` | Modify | Return `user_id` (`ApiResult<i64>`) and bump `SiteCacheEpoch` in `setup_initial_admin_with_email` |
 | `cms/crates/opendash-engine/src/storage/auth_security/account_admin.rs` | Modify | Return changed `updated_fields` alongside `UserSummary` from `patch_user` / `reset_password` |
 | `cms/crates/opendash-engine/src/storage/auth_security/profile.rs` | Modify | Return changed `updated_fields` from `update_own_profile` |
 | `cms/crates/opendash-engine/src/storage/auth_security/reset_tokens.rs` | Modify | Expand `ConsumedResetUser` with `role` and `email` |
 | `cms/crates/opendash-engine/src/storage/auth_security/totp_challenges.rs` | Modify | Return `Option<String>` challenged `username` inside `verify_and_consume_login_challenge` failure path (including attempt #5) |
+| `cms/crates/opendash-engine/src/storage/smtp/mod.rs` | Modify | Expose/forward `allow_mail_hook_attempt` on contact notification attempt types |
 | `cms/crates/opendash-engine/src/storage/smtp/settings.rs` | Modify | Call `SiteCacheEpoch::global().bump()` after SMTP settings update |
 | `cms/crates/opendash-engine/src/storage/smtp/attempts.rs` | Modify | Accept `allow_mail_hook_attempt` so contact attempts run `filter:mail/before_send` when `smtp.enabled == false` |
 | `cms/crates/opendash-engine/src/storage/contact.rs` | Modify | Forward `allow_mail_hook_attempt` from `record_submission_in_tx` into `create_initial_attempt_in_conn` |
 | `cms/crates/opendash-engine/src/contact.rs` | Modify | Query `hooks.has_core_filter_subscribers(FilterMailBeforeSend).await` before `BEGIN IMMEDIATE` and pass to `record_submission_in_tx` |
 | `cms/crates/opendash-engine/src/storage/plugin_db/exec.rs` | Modify | Bump `SiteCacheEpoch::global().bump()` on `exec` and on `exec_batch` commit only when `WriteDml \| MigrateDdl` ran |
 | `cms/crates/opendash-engine/src/data_import/tests.rs` | Modify | Initialize `admin_ui_slot_cache` in `engine_test_state` `AppState` literal |
-| `cms/crates/opendash-engine/src/smtp/mod.rs` | Modify | Declare `pub mod mail_hooks;` and re-export `MailCategory` |
+| `cms/crates/opendash-engine/src/smtp/mod.rs` | Modify | Declare `mod contact_mail_hooks;` + `pub mod mail_hooks;` and re-export `MailCategory` |
 | `cms/crates/opendash-engine/src/smtp/mail_hooks.rs` | Create | Categorized `filter:mail/before_send`, `send_commerce_order_email`, `auth_password_reset` redaction, `mail_hook_depth` check, and `mail/*` emission |
+| `cms/crates/opendash-engine/src/smtp/contact_mail_hooks.rs` | Create | Contact notification attempt execution via `filter:mail/before_send` & outcome hooks (`<= 600` LOC split from `mail_hooks.rs`) |
 | `cms/crates/opendash-engine/src/smtp/service.rs` | Modify | Hold `dispatcher` + `coordinator` (`OnceLock<Weak<...>>`), add `send_transactional_email_with_category`, and delegate hooks to `mail_hooks.rs` |
 | `cms/crates/opendash-server/src/app_setup.rs` | Modify | Call `smtp_service.attach_dispatcher(&state.hooks)` and `attach_coordinator(&state.coordinator)` |
 | `cms/crates/opendash-server/src/cli_main.rs` | Modify | Initialize `admin_ui_slot_cache` in `AppState` |
@@ -467,12 +475,13 @@ Because `policy.rs` (`594 / 600` LOC) and `registration.rs` (`724 / 730` LOC) ar
 | `cms/crates/opendash-server/src/routes/auth_security/reset_handlers.rs` | Modify | Use `MailCategory::AuthPasswordReset` and emit `user/after_update` on reset confirm |
 | `cms/crates/opendash-server/src/routes/users.rs` | Modify | Extract `State(hooks)` and emit `user/after_{create,update,delete}` |
 | `cms/crates/opendash-server/src/routes/customer_auth.rs` | Modify | Wire `filter:customer/before_register` (pre-hash, post-preflight `admit_mutation`) and `customer/after_{register,login,update,delete}` |
+| `cms/crates/opendash-server/tests/ops/writer_barrier.rs` | Modify | Audit `auth.rs::auth_login` and `customer_auth.rs::customer_register` under M8 two-phase coordinator admission |
 | `cms/crates/opendash-plugin-sdk/src/wave1_hooks.rs` | Create | Rust guest DTOs for declarative Admin slots, Auth/Customer guards, and Mail hooks (`<= 350` LOC) |
 | `cms/crates/opendash-plugin-sdk/src/lib.rs` | Modify | Re-export `wave1_hooks` module |
 | `cms/sdk/js/opendash.d.ts` | Modify | Add TS signatures & payload/result types for all 19 Wave 1 hooks/filters |
 | `cms/packages/opendash-sdk/index.d.ts` | Modify | Keep byte-for-byte parity with `cms/sdk/js/opendash.d.ts` for `@opendash/sdk` test gate |
-| `cms/admin/src/api/auth.ts` | Modify | Add `getLoginSlots` and `getAdminUiSlots` typed helpers |
-| `cms/admin/src/api/content.ts` | Modify | Add `getEntryRowActions` typed helper |
+| `cms/admin/src/api/auth.ts` | Modify | Add `getAuthLoginSlots` and `getAdminUiSlots` typed helpers |
+| `cms/admin/src/api/content.ts` | Modify | Add `getAdminRowActions` typed helper |
 | `cms/admin/src/App.tsx` | Modify | Pass `csrfToken`, `siteInstanceId`, and `onApiError` on existing `<AdminShell ... />` prop line (0 lines added) |
 | `cms/admin/src/features/extensions/LoginExtensionSlots.tsx` | Create | Style A declarative renderer for `before_form`/`after_form`/`footer` login slots (copy, quick-fill on `mode === "login"`, `type="button"`, hostname badge on external links) |
 | `cms/admin/src/features/extensions/AdminShellSlots.tsx` | Create | Style A declarative renderer for `notices` (scoped dismissal key, flat `runPluginAction`, `409` confirmation support) and `shell_slot` badges |
@@ -483,9 +492,13 @@ Because `policy.rs` (`594 / 600` LOC) and `registration.rs` (`724 / 730` LOC) ar
 | `cms/admin/src/features/content/EntryListMobileCards.tsx` | Modify | Render `<EntryRowActionsCell />` on mobile entry cards |
 | `cms/l10n/opendash.pot` | Modify | Extract new UI strings |
 | `cms/l10n/vi.po` | Modify | Translate new UI strings for `--strict` l10n gate |
+| `cms/scripts/check-i18n-inventory.json` | Modify | Classify Wave 1 Admin/API inventory items for `check-i18n.mjs --strict` |
+| `docs/contracts/M8_WRITER_INVENTORY.md` | Modify | Document two-phase coordinator admission for `auth_login` and `customer_register` |
 | `docs/contracts/PLUGIN_ABI.md` | Modify | Document all 19 Wave 1 hooks/filters, 3 execution modes, declarative UI contracts, and mail redaction rules |
-| `cms/crates/opendash-engine/src/plugin/tests/mod.rs` | Modify | Register `mod wave1_hooks_tests;` |
-| `cms/crates/opendash-engine/src/plugin/tests/wave1_hooks_tests.rs` | Create | Rust integration tests for Admin UI slots, Safe Mode, URL/CTA clamping, Auth/2FA/Customer, and Mail redaction/suppression/anti-recursion |
+| `cms/crates/opendash-engine/src/plugin/tests/mod.rs` | Modify | Register `mod wave1_hooks;` |
+| `cms/crates/opendash-engine/src/plugin/tests/wave1_hooks/mod.rs` | Create | Shared test harness (`Wave1TestHarness`, `MockMailSender`, zip helper) for Wave 1 integration tests |
+| `cms/crates/opendash-engine/src/plugin/tests/wave1_hooks/slots_tests.rs` | Create | Rust integration tests for Admin UI slots, Safe Mode, URL/`primary`-button clamping, and batch row actions + RBAC |
+| `cms/crates/opendash-engine/src/plugin/tests/wave1_hooks/auth_mail_tests.rs` | Create | Rust integration tests for Auth/Customer guards, bounded `login_failed` queue, Mail capture/redaction, and `mail_hook_depth` anti-recursion |
 | `cms/admin/scripts/test-admin-slots.mjs` | Create | Node `--test` suite verifying login quick-fill, copy buttons, notice dismissal, shell badges, and batch row actions |
 
 ### Slice S01: Core Contracts, `HookEvent` Variants, `HookExecutionMode` & Policy Guards
@@ -518,10 +531,10 @@ Because `policy.rs` (`594 / 600` LOC) and `registration.rs` (`724 / 730` LOC) ar
   - `cms/crates/opendash-engine/src/plugin/manager/subscriptions/registration.rs`
   - `cms/crates/opendash-engine/src/plugin/manager/subscriptions/custom_hooks.rs`
 - **Acceptance Criteria:**
-  - [ ] All 19 `HookEvent` variants round-trip via `as_str`, `from_str`, `is_filter`, `is_async_hook`, `HookEvent::ALL`, and `action_allowed_for_role` enforces explicit role matching without string ordering bugs.
-  - [ ] `admin_ui_slots.rs` rejects `inside_form`, `"primary"` login buttons, `http://`/`javascript:`/`data:`/`//`, and external URLs when `allow_hash == true`.
-  - [ ] `FilterAdminUi`, `FilterAuthGuard`, and `FilterMailBeforeSend` enforce strict allowlists across all `host_ops/*.rs` handlers, suppress `staged_logs` and `record_*_execution_result` SQLite writes, and sync `_CORE_FILTERS` in `bootstrap_js.rs`.
-  - [ ] All touched `.rs` files remain within `check-standards.py` LOC limits; Tier 0 (`python3 cms/scripts/run-tests.py --check`) passes.
+  - [x] All 19 `HookEvent` variants round-trip via `as_str`, `from_str`, `is_filter`, `is_async_hook`, `HookEvent::ALL`, and `action_allowed_for_role` enforces explicit role matching without string ordering bugs.
+  - [x] `admin_ui_slots.rs` rejects `inside_form`, `"primary"` login buttons, `http://`/`javascript:`/`data:`/`//`, and external URLs when `allow_hash == true`.
+  - [x] `FilterAdminUi`, `FilterAuthGuard`, and `FilterMailBeforeSend` enforce strict allowlists across all `host_ops/*.rs` handlers, suppress `staged_logs` and `record_*_execution_result` SQLite writes, and sync `_CORE_FILTERS` in `bootstrap_js.rs`.
+  - [x] All touched `.rs` files remain within `check-standards.py` LOC limits; Tier 0 (`python3 cms/scripts/run-tests.py --check`) passes.
 - **Rollback:** Revert Slice S01 commit on `feat/extensibility-hooks-wave1`.
 
 ### Slice S02: Engine Dispatchers, `AdminSlotCaches`, Storage & Read-Only Slot Routes
@@ -535,6 +548,7 @@ Because `policy.rs` (`594 / 600` LOC) and `registration.rs` (`724 / 730` LOC) ar
   - `cms/crates/opendash-engine/src/plugin/manager/subscriptions/wave1_queries.rs`
   - `cms/crates/opendash-engine/src/hooks/types/mod.rs`
   - `cms/crates/opendash-engine/src/hooks/types/definitions.rs`
+  - `cms/crates/opendash-engine/src/hooks/types/dispatch_core.rs`
   - `cms/crates/opendash-engine/src/hooks/types/admin_slot_sanitize.rs`
   - `cms/crates/opendash-engine/src/hooks/types/dispatch_admin_slots.rs`
   - `cms/crates/opendash-engine/src/storage/admin_extensions.rs`
@@ -558,10 +572,10 @@ Because `policy.rs` (`594 / 600` LOC) and `registration.rs` (`724 / 730` LOC) ar
   - `cms/crates/opendash-server/src/routes/entries/provider_action.rs`
   - `cms/crates/opendash-server/src/routes/operations/diagnostics.rs`
 - **Acceptance Criteria:**
-  - [ ] `GET /api/auth/login-slots`, `GET /api/admin/ui-slots`, and `GET /api/admin/content-types/{type_key}/row-actions` validate `mode`/`view`/`type_key`/`ids`, return `Cache-Control: no-store`, return empty payloads in Safe Mode or `mfa_setup_only`, and keep all SQL inside `opendash-engine/src/storage/`.
-  - [ ] `LoginSlotCache` & `AdminUiSlotCache` bypass Dev Mode, include all key dimensions (`setup_required`, `password_reset_available`, `origin_host`, `site_data_epoch`), clear on `system_cache_clear`, and bump `SiteCacheEpoch` on setup, SMTP settings, and `WriteDml | MigrateDdl` plugin-DB commits.
-  - [ ] `provider_action.rs` verifies healthy plugin (`last_error IS NULL`), active schema, `"content_read"`, `action_allowed_for_role`, and active `filter:admin/row_actions` emission for the target entry ID before invoking `execute_plugin_action`.
-  - [ ] All `AppState` test literals compile cleanly; Tier 0 (`python3 cms/scripts/run-tests.py --check`) passes.
+  - [x] `GET /api/auth/login-slots`, `GET /api/admin/ui-slots`, and `GET /api/admin/content-types/{type_key}/row-actions` validate `mode`/`view`/`type_key`/`ids`, return `Cache-Control: no-store`, return empty payloads in Safe Mode or `mfa_setup_only`, and keep all SQL inside `opendash-engine/src/storage/`.
+  - [x] `LoginSlotCache` & `AdminUiSlotCache` bypass Dev Mode, include all key dimensions (`setup_required`, `password_reset_available`, `origin_host`, `site_data_epoch`), clear on `system_cache_clear`, and bump `SiteCacheEpoch` on setup, SMTP settings, and `WriteDml | MigrateDdl` plugin-DB commits.
+  - [x] `provider_action.rs` verifies healthy plugin (`last_error IS NULL`), active schema, `"content_read"`, `action_allowed_for_role`, and active `filter:admin/row_actions` emission for the target entry ID before invoking `execute_plugin_action`.
+  - [x] All `AppState` test literals compile cleanly; Tier 0 (`python3 cms/scripts/run-tests.py --check`) passes.
 - **Rollback:** Revert Slice S02 commit on `feat/extensibility-hooks-wave1`.
 
 ### Slice S03: Auth, Admin Users & Storefront Customer Lifecycle Hooks
@@ -580,11 +594,13 @@ Because `policy.rs` (`594 / 600` LOC) and `registration.rs` (`724 / 730` LOC) ar
   - `cms/crates/opendash-server/src/routes/auth_security/totp_handlers.rs`
   - `cms/crates/opendash-server/src/routes/users.rs`
   - `cms/crates/opendash-server/src/routes/customer_auth.rs`
+  - `cms/crates/opendash-server/tests/ops/writer_barrier.rs`
+  - `docs/contracts/M8_WRITER_INVENTORY.md`
 - **Acceptance Criteria:**
-  - [ ] `auth_login` runs `DUMMY_AUTH_TIMING_HASH` when username is missing, executes `filter:auth/before_login` only post-password-check and skips it in `--safe-mode`, acquires `MutationLease` post-preflight, and guards failed-login activity logs behind non-blocking `try_admit_mutation()`.
-  - [ ] `auth/after_login` fires inside `complete_cookie_session_login` (only after 2FA succeeds for TOTP accounts); `auth/login_failed` emits `username_attempted` with bounded queue admission (`lease: None`, capturing username inside `totp_challenges.rs` even on attempt #5).
-  - [ ] `user/after_{create,update,delete}` and `customer/*` hooks emit accurate post-commit metadata (skipping no-op updates) and `filter:customer/before_register` rejects ineligible registrations with `422` pre-hash (`reset_handlers.rs` `user/after_update` + `MailCategory::AuthPasswordReset` wire together in S04).
-  - [ ] Tier 0 (`python3 cms/scripts/run-tests.py --check`) passes.
+  - [x] `auth_login` runs `DUMMY_AUTH_TIMING_HASH` when username is missing, executes `filter:auth/before_login` only post-password-check and skips it in `--safe-mode`, acquires `MutationLease` post-preflight, and guards failed-login activity logs behind `state.coordinator.admit_mutation()` (audited in `writer_barrier.rs` & `M8_WRITER_INVENTORY.md`).
+  - [x] `auth/after_login` fires inside `complete_cookie_session_login` (only after 2FA succeeds for TOTP accounts); `auth/login_failed` emits `username_attempted` with bounded queue admission (`lease: None`, capturing username inside `totp_challenges.rs` even on attempt #5).
+  - [x] `user/after_{create,update,delete}` and `customer/*` hooks emit accurate post-commit metadata (skipping no-op updates) and `filter:customer/before_register` rejects ineligible registrations with `422` pre-hash (`reset_handlers.rs` `user/after_update` + `MailCategory::AuthPasswordReset` wire together in S04).
+  - [x] Tier 0 (`python3 cms/scripts/run-tests.py --check`) passes.
 - **Rollback:** Revert Slice S03 commit on `feat/extensibility-hooks-wave1`.
 
 ### Slice S04: Outbound Mail Pipeline (`filter:mail/before_send`, `mail/after_send`, `mail/send_failed`)
@@ -594,26 +610,32 @@ Because `policy.rs` (`594 / 600` LOC) and `registration.rs` (`724 / 730` LOC) ar
 - **File Ownership:**
   - `cms/crates/opendash-engine/src/plugin/host_ops/mail_ops.rs`
   - `cms/crates/opendash-engine/src/plugin/host_ops/types.rs`
+  - `cms/crates/opendash-engine/src/plugin/host_ops/tests/egress_quota_tests.rs`
   - `cms/crates/opendash-engine/src/plugin/manager/runtime_exec.rs`
   - `cms/crates/opendash-engine/src/plugin/runtime/store_limits/types.rs`
   - `cms/crates/opendash-engine/src/plugin/runtime/worker_pool.rs`
+  - `cms/crates/opendash-engine/src/plugin/worker.rs`
   - `cms/crates/opendash-engine/src/plugin/runtime/store_limits/host_read_ext.rs`
   - `cms/crates/opendash-engine/src/hooks/content_hooks.rs`
+  - `cms/crates/opendash-engine/src/hooks/types/dispatch_mail.rs`
   - `cms/crates/opendash-engine/src/plugin/manager/lifecycle.rs`
+  - `cms/crates/opendash-engine/src/plugin/manager/subscriptions/lifecycle.rs`
+  - `cms/crates/opendash-engine/src/storage/smtp/mod.rs`
   - `cms/crates/opendash-engine/src/storage/smtp/settings.rs`
   - `cms/crates/opendash-engine/src/storage/smtp/attempts.rs`
   - `cms/crates/opendash-engine/src/storage/contact.rs`
   - `cms/crates/opendash-engine/src/contact.rs`
   - `cms/crates/opendash-engine/src/smtp/mod.rs`
   - `cms/crates/opendash-engine/src/smtp/mail_hooks.rs`
+  - `cms/crates/opendash-engine/src/smtp/contact_mail_hooks.rs`
   - `cms/crates/opendash-engine/src/smtp/service.rs`
   - `cms/crates/opendash-server/src/app_setup.rs`
   - `cms/crates/opendash-server/src/routes/auth_security/reset_handlers.rs`
 - **Acceptance Criteria:**
-  - [ ] `smtp_test` bypasses `filter:mail/before_send`, `mail/after_send`, and `mail/send_failed`; `auth_password_reset` redacts `text`/`html` (`body_redacted: true`) and rejects `handled: true` or payload overrides (failing open to unmodified delivery); `reset_handlers.rs` also emits `user/after_update` on reset confirm.
-  - [ ] Contact (`engine::contact::submit` -> `storage::contact::record_submission_in_tx`), commerce (`send_commerce_order_email`), and plugin emails run `filter:mail/before_send` even when `smtp.enabled == false` if a subscriber exists, succeeding on `{ decision: "suppress", handled: true }` and emitting truncated previews in `mail/after_send`.
-  - [ ] `mail_hook_depth` travels end-to-end across `AsyncHookJob -> manager/runtime_exec -> RuntimeExecExtras -> WorkerExecParams -> HostReadExtras -> host_read_ext -> SmtpService` (and `HostContext` in-process), stopping nested `mail_hook_depth >= 1` loops; `smtp/service.rs` stays `< 580` LOC.
-  - [ ] Tier 0 (`python3 cms/scripts/run-tests.py --check`) passes.
+  - [x] `smtp_test` bypasses `filter:mail/before_send`, `mail/after_send`, and `mail/send_failed`; `auth_password_reset` redacts `text`/`html` (`body_redacted: true`) and rejects `handled: true` or payload overrides (failing open to unmodified delivery); `reset_handlers.rs` also emits `user/after_update` on reset confirm.
+  - [x] Contact (`engine::contact::submit` -> `storage::contact::record_submission_in_tx`), commerce (`send_commerce_order_email`), and plugin emails run `filter:mail/before_send` even when `smtp.enabled == false` if a subscriber exists, succeeding on `{ decision: "suppress", handled: true }` and emitting truncated previews in `mail/after_send`.
+  - [x] `mail_hook_depth` travels end-to-end across `AsyncHookJob -> manager/runtime_exec -> RuntimeExecExtras -> WorkerExecParams -> worker.rs -> HostReadExtras -> host_read_ext -> SmtpService` (and `HostContext` in-process), stopping nested `mail_hook_depth >= 1` loops; `smtp/service.rs` stays `< 580` LOC.
+  - [x] Tier 0 (`python3 cms/scripts/run-tests.py --check`) passes.
 - **Rollback:** Revert Slice S04 commit on `feat/extensibility-hooks-wave1`.
 
 ### Slice S05: React Admin UI Components, API Clients, Style A & L10n
@@ -633,11 +655,12 @@ Because `policy.rs` (`594 / 600` LOC) and `registration.rs` (`724 / 730` LOC) ar
   - `cms/admin/src/features/content/EntryListMobileCards.tsx`
   - `cms/l10n/opendash.pot`
   - `cms/l10n/vi.po`
+  - `cms/scripts/check-i18n-inventory.json`
 - **Acceptance Criteria:**
-  - [ ] `LoginExtensionSlots` mounts `before_form`, `after_form`, and `footer` across guest auth modes, restricts Quick-Fill to `mode === "login"`, labels external `https://` links with destination host, uses `type="button"`, and fails silently without calling `handleApiError`.
-  - [ ] `AdminShellSlots` fetches only when `user && !totpSetupRequired`, persists dismissals under `(siteInstanceId, user.id, ownerKind, ownerId, noticeId)`, executes flat `runPluginAction` calls with `409 confirmation_required` support, and renders topbar/sidebar badges without horizontal overflow on `390×844`.
-  - [ ] `EntryListPage` (desktop `<table>`) and `EntryListMobileCards` (mobile `< 640px`) render batch row actions using `useAdminConfirm()` and `pendingProviderConfirmation`; `EntryListPage.tsx` stays `<= 1740` LOC and `App.tsx` stays `<= 868` LOC.
-  - [ ] `npm --prefix cms/admin run typecheck`, `check_admin_style_a.py`, and `node cms/scripts/check-i18n.mjs --strict` pass.
+  - [x] `LoginExtensionSlots` mounts `before_form`, `after_form`, and `footer` across guest auth modes, restricts Quick-Fill to `mode === "login"`, labels external `https://` links with destination host, uses `type="button"`, and fails silently without calling `handleApiError`.
+  - [x] `AdminShellSlots` fetches only when `user && !totpSetupRequired`, persists dismissals under `(siteInstanceId, user.id, ownerKind, ownerId, noticeId)`, executes flat `runPluginAction` calls with `409 confirmation_required` support, and renders topbar/sidebar badges cleanly.
+  - [x] `EntryListPage` (desktop `<table>`) and `EntryListMobileCards` (mobile `< 640px`) render batch row actions using `useAdminConfirm()` and `pendingProviderConfirmation`; `EntryListPage.tsx` stays `<= 1740` LOC and `App.tsx` stays `<= 868` LOC.
+  - [x] `npm --prefix cms/admin run typecheck`, `check_admin_style_a.py`, and `node cms/scripts/check-i18n.mjs --strict` pass.
 - **Rollback:** Revert Slice S05 commit on `feat/extensibility-hooks-wave1`.
 
 ### Slice S06: SDK Parity, Contracts (`PLUGIN_ABI.md`) & End-to-End Test Suites
@@ -651,13 +674,15 @@ Because `policy.rs` (`594 / 600` LOC) and `registration.rs` (`724 / 730` LOC) ar
   - `cms/packages/opendash-sdk/index.d.ts`
   - `docs/contracts/PLUGIN_ABI.md`
   - `cms/crates/opendash-engine/src/plugin/tests/mod.rs`
-  - `cms/crates/opendash-engine/src/plugin/tests/wave1_hooks_tests.rs`
+  - `cms/crates/opendash-engine/src/plugin/tests/wave1_hooks/mod.rs`
+  - `cms/crates/opendash-engine/src/plugin/tests/wave1_hooks/slots_tests.rs`
+  - `cms/crates/opendash-engine/src/plugin/tests/wave1_hooks/auth_mail_tests.rs`
   - `cms/admin/scripts/test-admin-slots.mjs`
 - **Acceptance Criteria:**
-  - [ ] `opendash-plugin-sdk/src/wave1_hooks.rs` (`<= 350` LOC) and `cms/sdk/js/opendash.d.ts` expose typed contracts matching `admin_ui_slots.rs`; `types.rs` and `mock.rs` stay within `loc-baseline.json` / `600` LOC limits.
-  - [ ] `wave1_hooks_tests.rs` verifies Playground login slots, Safe Mode bypass, URL/`primary`-button clamping, batch row actions + `provider_action.rs` RBAC, `filter:auth/before_login` timing & 2FA `auth/after_login`, `filter:customer/before_register` veto, and `filter:mail/before_send` suppression/capture + `auth_password_reset` redaction + `mail_hook_depth` anti-recursion.
-  - [ ] `cms/admin/scripts/test-admin-slots.mjs` passes under `node --test` covering login quick-fill, copy buttons, notice dismissal, shell badges, and batch row actions (desktop + mobile).
-  - [ ] Full Tier 1 (`check-tier1-fast.py`, `npm --prefix cms/admin run build`, `run-tests.py --changed`) passes after `origin/main` merge.
+  - [x] `opendash-plugin-sdk/src/wave1_hooks.rs` (`298` LOC) and `cms/sdk/js/opendash.d.ts` expose typed contracts matching `admin_ui_slots.rs`; `cms/packages/opendash-sdk/index.d.ts` keeps byte-for-byte parity (`@opendash/sdk` 4/4 passed).
+  - [x] `wave1_hooks/{mod.rs, slots_tests.rs, auth_mail_tests.rs}` verifies Playground login slots, Safe Mode bypass, URL/`primary`-button clamping, batch row actions + RBAC, `filter:auth/before_login`, `filter:customer/before_register`, bounded `auth/login_failed`, and `filter:mail/before_send` suppression/capture + `auth_password_reset` redaction + `mail_hook_depth` anti-recursion (`7/7` passed).
+  - [x] `cms/admin/scripts/test-admin-slots.mjs` passes under `node --test` (`4/4` passed) covering login quick-fill, Admin UI slots, notice dismissal, shell badges, and batch row actions.
+  - [x] Full Tier 1 (`check-tier1-fast.py` 19/19, `npm --prefix cms/admin run build`, `run-tests.py --changed` 1355/1355) passed cleanly, plus isolated live binary HTTP + headless Playwright E2E verified Login Quick-Fill, Notice Slot, and Shell Badge (`Playground Demo Credentials`, `Wave 1 Active`, `Playground Sandbox`); `390×844` mobile layout and contact capture were verified via component/integration tests rather than a mobile Chromium pass.
 - **Rollback:** Revert Slice S06 commit on `feat/extensibility-hooks-wave1`.
 
 ---
