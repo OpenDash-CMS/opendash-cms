@@ -12,6 +12,8 @@ pub struct ScopeSourceMap {
     pub terms: BTreeMap<String, i64>,
     pub entries: BTreeMap<String, i64>,
     pub entry_last_job: HashMap<i64, String>,
+    pub variants: BTreeMap<String, i64>,
+    pub variant_last_job: HashMap<i64, String>,
     pub media: BTreeMap<String, String>,
     pub redirects: BTreeMap<String, i64>,
 }
@@ -39,6 +41,11 @@ pub fn redirect_external_id(normalized_source_path: &str) -> String {
         "path_sha256:{}",
         sha256_hex_bytes(normalized_source_path.as_bytes())
     )
+}
+
+pub fn variant_external_id(parent_ext_id: &str, variant_key: &str) -> String {
+    let raw = format!("variant:{parent_ext_id}:{}", variant_key.trim());
+    clamp_external_id("variant", &raw)
 }
 
 fn clamp_external_id(prefix: &str, raw: &str) -> String {
@@ -74,11 +81,12 @@ pub async fn load_scope_source_map_in_conn(
         Option<i64>,
         Option<String>,
         Option<i64>,
+        Option<i64>,
         Option<String>,
     )> = sqlx::query_as(
         "SELECT source_entity_kind, source_external_id,
                 target_entry_id, target_term_id, target_media_id, target_redirect_id,
-                last_job_id
+                target_variant_id, last_job_id
            FROM data_import_source_map
           WHERE source_kind = ? AND source_scope = ? AND target_locale = ?",
     )
@@ -89,7 +97,7 @@ pub async fn load_scope_source_map_in_conn(
     .await?;
 
     let mut map = ScopeSourceMap::default();
-    for (kind, ext_id, entry_id, term_id, media_id, redirect_id, last_job) in rows {
+    for (kind, ext_id, entry_id, term_id, media_id, redirect_id, variant_id, last_job) in rows {
         match kind.as_str() {
             "term" => {
                 if let Some(tid) = term_id {
@@ -101,6 +109,14 @@ pub async fn load_scope_source_map_in_conn(
                     map.entries.insert(ext_id, eid);
                     if let Some(jid) = last_job {
                         map.entry_last_job.insert(eid, jid);
+                    }
+                }
+            }
+            "commerce_variant" => {
+                if let Some(vid) = variant_id {
+                    map.variants.insert(ext_id, vid);
+                    if let Some(jid) = last_job {
+                        map.variant_last_job.insert(vid, jid);
                     }
                 }
             }
@@ -126,6 +142,7 @@ pub enum SourceMapTarget<'a> {
     Term(i64),
     Media(&'a str),
     Redirect(i64),
+    Variant(i64),
 }
 
 impl<'a> SourceMapTarget<'a> {
@@ -135,15 +152,25 @@ impl<'a> SourceMapTarget<'a> {
             Self::Term(_) => "term",
             Self::Media(_) => "media",
             Self::Redirect(_) => "redirect",
+            Self::Variant(_) => "commerce_variant",
         }
     }
 
-    fn cols(self) -> (Option<i64>, Option<i64>, Option<&'a str>, Option<i64>) {
+    fn cols(
+        self,
+    ) -> (
+        Option<i64>,
+        Option<i64>,
+        Option<&'a str>,
+        Option<i64>,
+        Option<i64>,
+    ) {
         match self {
-            Self::Entry(id) => (Some(id), None, None, None),
-            Self::Term(id) => (None, Some(id), None, None),
-            Self::Media(id) => (None, None, Some(id), None),
-            Self::Redirect(id) => (None, None, None, Some(id)),
+            Self::Entry(id) => (Some(id), None, None, None, None),
+            Self::Term(id) => (None, Some(id), None, None, None),
+            Self::Media(id) => (None, None, Some(id), None, None),
+            Self::Redirect(id) => (None, None, None, Some(id), None),
+            Self::Variant(id) => (None, None, None, None, Some(id)),
         }
     }
 }
@@ -159,19 +186,21 @@ pub async fn upsert_source_map_in_tx(
     last_job_id: &str,
 ) -> ApiResult<()> {
     let entity_kind = target.kind_str();
-    let (target_entry_id, target_term_id, target_media_id, target_redirect_id) = target.cols();
+    let (target_entry_id, target_term_id, target_media_id, target_redirect_id, target_variant_id) =
+        target.cols();
     sqlx::query(
         "INSERT INTO data_import_source_map (
             source_kind, source_scope, target_locale, source_entity_kind, source_external_id,
-            target_entry_id, target_term_id, target_media_id, target_redirect_id,
+            target_entry_id, target_term_id, target_media_id, target_redirect_id, target_variant_id,
             created_by_job_id, last_job_id
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(source_kind, source_scope, target_locale, source_entity_kind, source_external_id)
         DO UPDATE SET
             target_entry_id = excluded.target_entry_id,
             target_term_id = excluded.target_term_id,
             target_media_id = excluded.target_media_id,
             target_redirect_id = excluded.target_redirect_id,
+            target_variant_id = excluded.target_variant_id,
             created_by_job_id = COALESCE(data_import_source_map.created_by_job_id, excluded.created_by_job_id),
             last_job_id = excluded.last_job_id,
             updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
@@ -185,6 +214,7 @@ pub async fn upsert_source_map_in_tx(
     .bind(target_term_id)
     .bind(target_media_id)
     .bind(target_redirect_id)
+    .bind(target_variant_id)
     .bind(created_by_job_id)
     .bind(last_job_id)
     .execute(&mut *conn)
@@ -227,6 +257,7 @@ pub async fn count_created_entities_for_jobs_in_conn(
             "entry" => entry.entries = val,
             "term" => entry.terms = val,
             "media" => entry.media = val,
+            "commerce_variant" => entry.variants = val,
             _ => {}
         }
     }

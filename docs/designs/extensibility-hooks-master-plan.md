@@ -3,7 +3,9 @@
 - **Document ID:** extensibility-hooks-master-plan
 - **Date:** 2026-12-25
 - **Author:** Orion
-- **Status:** Draft
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner approval in session chat ("kéo code mới về đi. mình duyệt rồi đấy", 2026-12-25)
 - **Reserved Migration:** None (0 SQL migrations across Waves 1–3)
 - **Scope:** Core, Engine, Server, Admin, Template Sec, Built-in Themes, Commerce, SDKs, Contracts, L10n
 - **Goldfish Review:** Round 1 & Round 2 (`egm-structural`, `egm-style`, `egm-design`, `egm-codebase-details`, `egm-implementation-readiness`) · 2026-12-25 · baseline `c052c0ba` · Approved for Step 4 Owner review (`0 Blockers, 0 Majors` after Round 2 resolution of mail wiring/IPC depth, un-leased SQLite write suppression, 5 `AppState` test literals, and `AdminShell` `siteInstanceId`).

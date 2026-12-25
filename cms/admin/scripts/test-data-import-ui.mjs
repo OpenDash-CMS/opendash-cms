@@ -184,7 +184,111 @@ test('preflightWxrImport, startDataImportJob, and rollbackDataImportJob issue ex
       expected_version: 3,
       confirm: true,
     });
+
+    const wcFile = new File(['Name,Regular price\nTee,100000\n'], 'wc.csv', { type: 'text/csv' });
+    await dataImportApi.preflightWooCommerceImport('csrf-123', wcFile, { targetLocale: 'vi' });
+    assert.equal(calls[3].url, '/api/admin/operations/imports/woocommerce/preflight?target_locale=vi');
+
+    const shpFile = new File(['Product Name,Price\nBag,200000\n'], 'shopee.csv', { type: 'text/csv' });
+    await dataImportApi.preflightShopeeImport('csrf-123', shpFile, {
+      targetLocale: 'vi',
+      sourceScope: 'shop-2',
+    });
+    assert.equal(calls[4].url, '/api/admin/operations/imports/shopee/preflight?target_locale=vi&source_scope=shop-2');
+
+    await dataImportApi.startCommerceImportJob('csrf-123', jobId, 2, dataImportApi.DEFAULT_COMMERCE_RUN_OPTIONS);
+    assert.equal(calls[5].url, `/api/admin/operations/imports/${jobId}/start`);
+    assert.deepEqual(JSON.parse(calls[5].init.body), {
+      expected_version: 2,
+      commerce_options: dataImportApi.DEFAULT_COMMERCE_RUN_OPTIONS,
+    });
+
+    const shopifyFile = new File(['Handle,Title,Variant Price\nmug,Mug,19.99\n'], 'shopify.csv', { type: 'text/csv' });
+    await dataImportApi.preflightShopifyImport('csrf-123', shopifyFile, {
+      targetLocale: 'vi',
+      sourceScope: 'shopify-us',
+    });
+    assert.equal(calls[6].url, '/api/admin/operations/imports/shopify/preflight?target_locale=vi&source_scope=shopify-us');
   } finally {
     globalThis.fetch = origFetch;
   }
+});
+
+test('Wave 2 commerce helpers, toImportListItem parity, and warning translations behave deterministically', () => {
+  assert.equal(dataImportApi.MAX_COMMERCE_UPLOAD_BYTES, 16 * 1024 * 1024);
+  assert.equal(dataImportApi.isCommerceSourceKind('wordpress_wxr'), false);
+  assert.equal(dataImportApi.isCommerceSourceKind('woocommerce_csv'), true);
+  assert.equal(dataImportApi.isCommerceSourceKind('shopee_export'), true);
+  assert.equal(dataImportApi.isCommerceSourceKind('shopify_csv'), true);
+  assert.deepEqual(dataImportApi.DEFAULT_COMMERCE_RUN_OPTIONS, {
+    conflict_mode: 'upsert',
+    sideload_images: true,
+    update_inventory: true,
+    force_draft: false,
+    strip_shortcodes: true,
+    default_weight_unit: 'grams',
+  });
+
+  const item = dataImportApi.toImportListItem({
+    id: 'b'.repeat(64),
+    source_kind: 'woocommerce_csv',
+    source_scope: 'default',
+    target_locale: 'vi',
+    version: 3,
+    state: 'succeeded',
+    original_filename: 'wc.csv',
+    file_bytes: 512,
+    progress: {
+      phase: 'done',
+      terms_done: 1,
+      terms_total: 1,
+      entries_done: 1,
+      entries_total: 1,
+      media_downloaded: 1,
+      media_reused: 0,
+      redirects_created: 0,
+      warnings_count: 2,
+    },
+    summary: null,
+    rollback_summary: null,
+    warnings: [],
+    warnings_total: 4,
+    can_rollback: true,
+    rollback_created_counts: { redirects: 0, entries: 1, terms: 1, media: 1, variants: 2 },
+    error_code: null,
+    error_message: null,
+    error_message_display: null,
+    created_at: '2026-12-25T00:00:00Z',
+    started_at: null,
+    finished_at: null,
+    rolled_back_at: null,
+  });
+  assert.equal(item.warnings_count, 4);
+
+  const passThrough = (s, params) =>
+    params ? s.replace(/\{\{(\w+)\}\}/g, (_, k) => String(params[k] ?? '')) : s;
+  assert.equal(historyHelpers.formatImportSourceLabel('woocommerce_csv', passThrough), 'WooCommerce');
+  assert.equal(historyHelpers.formatImportSourceLabel('shopee_export', passThrough), 'Shopee');
+  assert.equal(historyHelpers.formatImportSourceLabel('shopify_csv', passThrough), 'Shopify');
+  assert.match(
+    historyHelpers.formatImportWarningLine(
+      { code: 'shopify_gift_card_skipped', severity: 'info', external_id: 'product:gc', message: 'GiftCard' },
+      passThrough,
+    ),
+    /GiftCard/,
+  );
+  assert.match(
+    historyHelpers.formatImportWarningLine(
+      { code: 'sku_collision_cleared', severity: 'warning', external_id: 'p1', message: 'SKU-1' },
+      passThrough,
+    ),
+    /SKU-1/,
+  );
+  assert.match(
+    historyHelpers.formatImportWarningLine(
+      { code: 'rollback_product_has_digital_files', severity: 'warning', external_id: 'p2', message: 'kept' },
+      passThrough,
+    ),
+    /kept/,
+  );
 });

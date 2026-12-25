@@ -44732,3 +44732,228 @@ msgstr ""
 
 msgid "No stored warnings for this run."
 msgstr ""
+
+msgid "Could not analyze the WooCommerce product CSV file."
+msgstr ""
+
+msgid "The product import file exceeds the 16 MiB upload limit."
+msgstr ""
+
+msgid "Could not analyze the Shopee export file."
+msgstr ""
+
+msgid "Unmapped slug suffix"
+msgstr ""
+
+msgid "Trashed slug suffix"
+msgstr ""
+
+msgid "Skip trashed"
+msgstr ""
+
+msgid "Start Shopee import"
+msgstr ""
+
+msgid "Start WooCommerce import"
+msgstr ""
+
+msgid "Detected {{skus}} SKU collisions, {{active}} unmapped slug collisions, and {{trashed}} trashed slug collisions."
+msgstr ""
+
+msgid "Default weight unit"
+msgstr ""
+
+msgid "Grams (g)"
+msgstr ""
+
+msgid "Kilograms (kg)"
+msgstr ""
+
+msgid "Sideload remote product cover, gallery, variant, and description images into Media Library"
+msgstr ""
+
+msgid "Update stock levels on existing mapped variants (uncheck to preserve live inventory)"
+msgstr ""
+
+msgid "Sanitize HTML descriptions and strip legacy platform shortcodes"
+msgstr ""
+
+msgid "Import all products as drafts for manual review before publishing"
+msgstr ""
+
+msgid "Sample products preview"
+msgstr ""
+
+msgid "No valid products detected in this export file."
+msgstr ""
+
+msgid "WooCommerce"
+msgstr ""
+
+msgid "Shopee"
+msgstr ""
+
+msgid "WordPress WXR"
+msgstr ""
+
+msgid "Unsupported WooCommerce product type skipped: {{detail}}"
+msgstr ""
+
+msgid "Duplicate SKU cleared to prevent cross-product conflict: {{detail}}"
+msgstr ""
+
+msgid "SKU exceeded 64 bytes and was normalized cleanly: {{detail}}"
+msgstr ""
+
+msgid "Variation skipped because parent product was missing: {{detail}}"
+msgstr ""
+
+msgid "Product row skipped due to missing or invalid price: {{detail}}"
+msgstr ""
+
+msgid "Protected variant update skipped cleanly: {{detail}}"
+msgstr ""
+
+msgid "Global attribute axes conflict; product commerce update skipped: {{detail}}"
+msgstr ""
+
+msgid "Product kept on rollback because order history references it: {{detail}}"
+msgstr ""
+
+msgid "Product kept on rollback because Flash Sale campaigns reference it: {{detail}}"
+msgstr ""
+
+msgid "Product kept on rollback because active checkout reservations hold stock: {{detail}}"
+msgstr ""
+
+msgid "Product kept on rollback because digital download files exist: {{detail}}"
+msgstr ""
+
+msgid "Variant kept on rollback to protect existing orders or campaigns: {{detail}}"
+msgstr ""
+
+msgid "Source & file"
+msgstr ""
+
+msgid "Rolled back {{entries}} products, {{variants}} variants ({{skipped}} protected)"
+msgstr ""
+
+msgid "{{created}} created · {{updated}} updated · {{variants}} variants · {{media}} media"
+msgstr ""
+
+msgid "Importing products, variants, and images"
+msgstr ""
+
+msgid "WooCommerce import finished successfully."
+msgstr ""
+
+msgid "Shopee import finished successfully."
+msgstr ""
+
+msgid "Product catalog analyzed. Review counts and options below before starting import."
+msgstr ""
+
+msgid "Could not analyze the uploaded import file."
+msgstr ""
+
+msgid "Migrate content and product catalogs safely from WordPress WXR (1.0–1.2), WooCommerce CSV, Shopee XLSX/CSV, and Shopify CSV exports with preflight preview, media sideloading, and transactional rollback."
+msgstr ""
+
+msgid "Could not analyze the Shopify product CSV file."
+msgstr ""
+
+msgid "Shopify (.csv)"
+msgstr ""
+
+msgid "Shopify Product CSV file (max 16 MiB)"
+msgstr ""
+
+msgid "Upload Shopify CSV (.csv)"
+msgstr ""
+
+msgid "Start Shopify import"
+msgstr ""
+
+msgid "Shopify import finished successfully."
+msgstr ""
+
+msgid "Shopify"
+msgstr ""
+
+msgid "Shopify Gift Card skipped cleanly: {{detail}}"
+msgstr ""
+
+msgid "Archived Shopify product saved as draft: {{detail}}"
+msgstr ""
+
+msgid "Unpublished active Shopify product saved as draft: {{detail}}"
+msgstr ""
+
+msgid "Row skipped because Shopify Handle was empty: {{detail}}"
+msgstr ""
+
+msgid "Product handle used because Shopify Title was empty: {{detail}}"
+msgstr ""
+
+msgid "Shopify handle skipped because no valid variants existed: {{detail}}"
+msgstr ""
+
+msgid "Invalid Shopify Compare At Price ignored: {{detail}}"
+msgstr ""
+
+msgid "Only Shopify product CSV files are accepted."
+msgstr ""
+
+msgid "Scope to remove: {{entries}} entries · {{variants}} variants · {{terms}} terms · {{redirects}} redirects"
+msgstr ""
+
+msgid "WooCommerce (.csv)"
+msgstr ""
+
+msgid "Shopee (.xlsx / .csv)"
+msgstr ""
+
+msgid "WooCommerce Product CSV file (max 16 MiB)"
+msgstr ""
+
+msgid "Shopee Mass Update XLSX or CSV file (max 16 MiB)"
+msgstr ""
+
+msgid "Upload WooCommerce CSV (.csv)"
+msgstr ""
+
+msgid "Upload Shopee export (.xlsx / .csv)"
+msgstr ""
+
+msgid "default (leave blank for same store)"
+msgstr ""
+
+msgid "Store scope key (defaults to \"default\")"
+msgstr ""
+
+msgid "Import source"
+msgstr ""
+
+msgid "Commerce is currently disabled; enable Commerce before importing products."
+msgstr ""
+
+msgid "Open Commerce settings"
+msgstr ""
+
+msgid "The store currency changed after preflight analysis; please re-upload the import file."
+msgstr ""
+
+msgid "The product CSV file is invalid or missing required columns."
+msgstr ""
+
+msgid "The XLSX spreadsheet file is invalid or corrupted."
+msgstr ""
+
+msgid "The XLSX file contains forbidden XML DTD or ENTITY declarations."
+msgstr ""
+
+msgid "The product import file exceeds the maximum allowed rows or file size."
+msgstr ""
+
+msgid "The start options do not match the source kind of this import job."
+msgstr ""

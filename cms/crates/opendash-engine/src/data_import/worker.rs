@@ -6,8 +6,9 @@ use std::time::Duration;
 
 use opendash_core::import::{
     ImportExecutionSummary, ImportPhase, ImportProgressSnapshot, ImportWarningItem,
-    MAX_IMPORT_WARNINGS_STORED, WxrEntryRecord, WxrParseError, WxrParsedExport, WxrStreamParser,
-    clean_wp_html, extract_candidate_image_urls, resolve_image_url, rewrite_html_media_urls,
+    MAX_IMPORT_WARNINGS_STORED, WxrEntryRecord, WxrParseError, WxrParsedExport, WxrRunOptions,
+    WxrStreamParser, clean_wp_html, extract_candidate_image_urls, resolve_image_url,
+    rewrite_html_media_urls,
 };
 use sha2::{Digest, Sha256};
 use tokio::sync::watch;
@@ -17,14 +18,14 @@ use crate::error::ApiError;
 use crate::state::AppState;
 use crate::storage::data_import::{
     ERR_STAGED_FILE_MISSING, ERR_WXR_ENTITY_FORBIDDEN, ERR_WXR_INVALID_XML, ERR_WXR_QUOTA_EXCEEDED,
-    PreparedWxrEntry, QueuedImportExecutionRow, TermResolutionCache, claim_next_queued_import_job,
-    entry_external_id, finish_import_job, get_secondary_locale_roots_set, get_site_timezone,
-    is_import_job_cancel_requested, load_scope_source_map, resolve_wxr_term_parents_in_tx,
-    sync_permalink_claims_and_bump_cache, update_running_progress, upsert_wxr_entry_chunk_in_tx,
-    upsert_wxr_terms_chunk_in_tx,
+    PreparedWxrEntry, QueuedImportExecutionRow, QueuedRunOptions, TermResolutionCache,
+    claim_next_queued_import_job, entry_external_id, finish_import_job,
+    get_secondary_locale_roots_set, get_site_timezone, is_import_job_cancel_requested,
+    load_scope_source_map, resolve_wxr_term_parents_in_tx, sync_permalink_claims_and_bump_cache,
+    update_running_progress, upsert_wxr_entry_chunk_in_tx, upsert_wxr_terms_chunk_in_tx,
 };
 
-use super::sideload::SideloadContext;
+use super::sideload::{MAX_FETCHES_PER_JOB, SideloadContext};
 use super::{
     DataImportWakeup, allow_import_loopback, parse_wp_local_datetime_utc,
     remove_staged_import_file, resolve_staged_import_path,
@@ -71,6 +72,24 @@ async fn execute_queued_job(
     job: QueuedImportExecutionRow,
     shutdown_rx: &watch::Receiver<bool>,
 ) {
+    let wxr_options = match job.queued_options.clone() {
+        QueuedRunOptions::Wxr(opts) => opts,
+        QueuedRunOptions::Commerce {
+            options,
+            staged_currency,
+        } => {
+            super::commerce_worker::execute_commerce_job(
+                state,
+                job,
+                options,
+                staged_currency,
+                shutdown_rx,
+            )
+            .await;
+            return;
+        }
+    };
+
     let paths = state.coordinator.paths().clone();
     let mut progress = ImportProgressSnapshot {
         phase: ImportPhase::Terms,
@@ -133,6 +152,7 @@ async fn execute_queued_job(
     let res = run_import_stages(
         state,
         &job,
+        &wxr_options,
         &parsed,
         &active_entries,
         &mut progress,
@@ -186,7 +206,7 @@ async fn execute_queued_job(
     remove_staged_import_file(&paths, cleanup.as_deref()).await;
 }
 
-enum JobOutcome {
+pub(super) enum JobOutcome {
     Completed,
     Cancelled,
     Interrupted,
@@ -196,6 +216,7 @@ enum JobOutcome {
 async fn run_import_stages(
     state: &AppState,
     job: &QueuedImportExecutionRow,
+    wxr_options: &WxrRunOptions,
     parsed: &WxrParsedExport,
     active_entries: &[&WxrEntryRecord],
     progress: &mut ImportProgressSnapshot,
@@ -237,7 +258,7 @@ async fn run_import_stages(
             &job.source_scope,
             &job.target_locale,
             job.actor_user_id,
-            job.options.conflict_mode,
+            wxr_options.conflict_mode,
             chunk,
             &secondary_roots,
             &mut source_map,
@@ -273,7 +294,7 @@ async fn run_import_stages(
             &mut tx,
             &job.target_locale,
             &parsed.terms,
-            job.options.conflict_mode,
+            wxr_options.conflict_mode,
             &term_cache,
             warnings,
             warnings_total,
@@ -293,10 +314,12 @@ async fn run_import_stages(
         media_store: state.media_store.clone(),
         coordinator: state.coordinator.clone(),
         job_id: job.id.clone(),
+        source_kind: "wordpress_wxr".to_owned(),
         source_scope: job.source_scope.clone(),
         target_locale: job.target_locale.clone(),
+        max_fetches: MAX_FETCHES_PER_JOB,
         allow_loopback: allow_import_loopback(&state.runtime_config),
-        allow_external_hosts: job.options.sideload_external_images,
+        allow_external_hosts: wxr_options.sideload_external_images,
         allowed_hosts: SideloadContext::build_allowed_hosts(
             parsed.base_site_url.as_deref(),
             &parsed.attachments,
@@ -321,10 +344,10 @@ async fn run_import_stages(
 
         for &entry in chunk {
             let ext_id = entry_external_id(&entry.post_type, &entry.post_id);
-            let cleaned = clean_wp_html(&entry.body_html, job.options.strip_shortcodes);
+            let cleaned = clean_wp_html(&entry.body_html, wxr_options.strip_shortcodes);
             let mut url_map = BTreeMap::new();
 
-            if job.options.sideload_media {
+            if wxr_options.sideload_media {
                 for raw in extract_candidate_image_urls(&cleaned, base_url) {
                     if let Some(mid) = sideload
                         .resolve_or_sideload(
@@ -344,7 +367,7 @@ async fn run_import_stages(
                 }
             }
 
-            let featured_mid = if job.options.sideload_media
+            let featured_mid = if wxr_options.sideload_media
                 && let Some(att_id) = entry.thumbnail_attachment_id.as_deref()
                 && let Some(att) = parsed.attachments.get(att_id)
                 && let Some(resolved) = resolve_image_url(&att.url, base_url)
@@ -365,7 +388,7 @@ async fn run_import_stages(
                 None
             };
 
-            let og_mid = if job.options.sideload_media {
+            let og_mid = if wxr_options.sideload_media {
                 if let Some(og_att_id) = entry.seo.og_image_attachment_id.as_deref()
                     && let Some(att) = parsed.attachments.get(og_att_id)
                     && let Some(resolved) = resolve_image_url(&att.url, base_url)
@@ -441,7 +464,7 @@ async fn run_import_stages(
             job.actor_user_id,
             &state.runtime_config,
             state.recovery.is_safe_mode(),
-            &job.options,
+            wxr_options,
             &prepared,
             &mut source_map,
             &term_cache,
@@ -470,7 +493,7 @@ async fn run_import_stages(
     Ok(JobOutcome::Completed)
 }
 
-async fn wait_if_paused_or_cancelled(
+pub(super) async fn wait_if_paused_or_cancelled(
     state: &AppState,
     job_id: &str,
     shutdown_rx: &watch::Receiver<bool>,
@@ -492,7 +515,7 @@ async fn wait_if_paused_or_cancelled(
     }
 }
 
-async fn acquire_mutation_when_ready(
+pub(super) async fn acquire_mutation_when_ready(
     state: &AppState,
     shutdown_rx: &watch::Receiver<bool>,
 ) -> Option<crate::operations::MutationLease> {

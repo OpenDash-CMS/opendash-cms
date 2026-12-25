@@ -10,6 +10,10 @@ pub const MAX_WXR_BYTES: usize = 64 * 1024 * 1024;
 pub const MAX_WXR_ITEMS: usize = 10_000;
 pub const MAX_WXR_TERMS: usize = 5_000;
 pub const MAX_WXR_DEPTH: usize = 64;
+pub const MAX_COMMERCE_UPLOAD_BYTES: usize = 16 * 1024 * 1024;
+pub const MAX_COMMERCE_ROWS: usize = 5_000;
+pub const MAX_COMMERCE_PRODUCTS: usize = 2_500;
+pub const MAX_COMMERCE_IMAGE_FETCHES_PER_JOB: usize = 10_000;
 pub const MAX_IMPORT_WARNINGS_STORED: usize = 200;
 pub const MAX_PREFLIGHT_SAMPLE_ITEMS: usize = 25;
 pub const MAX_SOURCE_SCOPE_BYTES: usize = 255;
@@ -180,6 +184,10 @@ pub struct ImportExecutionSummary {
     pub media_failed: usize,
     pub redirects_created: usize,
     pub warnings_count: usize,
+    #[serde(default)]
+    pub variants_upserted: usize,
+    #[serde(default)]
+    pub images_failed: usize,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -191,6 +199,10 @@ pub struct ImportRollbackSummary {
     pub terms_skipped_referenced: usize,
     pub media_retained_count: usize,
     pub warnings_count: usize,
+    #[serde(default)]
+    pub variants_deleted: usize,
+    #[serde(default)]
+    pub variants_skipped_protected: usize,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -199,6 +211,8 @@ pub struct RollbackCreatedCounts {
     pub entries: usize,
     pub terms: usize,
     pub media: usize,
+    #[serde(default)]
+    pub variants: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

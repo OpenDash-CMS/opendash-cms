@@ -1,8 +1,12 @@
-//! Wave 1 Data Import runtime: staging management, SSRF-hardened media sideloader, and worker.
+//! Data Import runtime (Wave 1 WXR & Wave 2 Commerce): staging, XLSX unpacker, sideloader, and worker.
 
+pub mod commerce_worker;
 pub mod sideload;
 pub mod worker;
+pub mod xlsx_zip;
 
+#[cfg(test)]
+mod commerce_tests;
 #[cfg(test)]
 mod tests;
 

@@ -4,7 +4,9 @@
 - **Parent Master Plan:** [`extensibility-hooks-master-plan.md`](extensibility-hooks-master-plan.md)
 - **Date:** 2026-12-25
 - **Author:** Orion
-- **Status:** Draft
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner approval in session chat ("kéo code mới về đi. mình duyệt rồi đấy", 2026-12-25)
 - **Reserved Migration:** None (0 SQL migrations)
 - **Scope:** Core, Engine, Server, Admin, Plugin SDK, JS SDK, Contracts, L10n
 - **Goldfish Review:** Round 1 & Round 2 (`egm-structural`, `egm-style`, `egm-design`, `egm-codebase-details`, `egm-implementation-readiness`) · 2026-12-25 · baseline `c052c0ba` · Resolved mail split-brain & `with_recovery_state` `SmtpService` replacement, full `mail_hook_depth` IPC chain (`manager/runtime_exec.rs`, `worker_pool.rs`, `host_read_ext.rs`), un-leased SQLite write suppression in `FilterAuthGuard`/`FilterMailBeforeSend` & failed-login activity logs, 5 `AppState` test literals, `contact.rs`/`storage/contact.rs` attempt wiring, `AdminShell` `siteInstanceId`, and `GuestAuthCard` form-external `after_form` slot (`0 Blockers, 0 Majors` remaining).
@@ -446,8 +448,15 @@ Because `policy.rs` (`594 / 600` LOC) and `registration.rs` (`724 / 730` LOC) ar
 | `cms/crates/opendash-server/src/cli_main.rs` | Modify | Initialize `admin_ui_slot_cache` in `AppState` |
 | `cms/crates/opendash-server/src/routes/updates/scheduler_tests.rs` | Modify | Initialize `admin_ui_slot_cache` in `build_state` `AppState` literal |
 | `cms/crates/opendash-server/src/routes/auth_security/test_support.rs` | Modify | Initialize `admin_ui_slot_cache` in test `AppState` fixture |
+| `cms/crates/opendash-server/src/metadata_middleware_benchmark_tests.rs` | Modify | Initialize `admin_ui_slot_cache` in benchmark test `AppState` literal |
+| `cms/crates/opendash-server/src/routes/operations/tests/tests.rs` | Modify | Initialize `admin_ui_slot_cache` in operations test `AppState` literal |
+| `cms/crates/opendash-server/src/routes/plugin/tests/declarative_ui_tests.rs` | Modify | Initialize `admin_ui_slot_cache` in plugin UI test `AppState` literal |
+| `cms/crates/opendash-server/src/routes/fields.rs` | Modify | Initialize `admin_ui_slot_cache` in fields unit test `AppState` literal |
 | `cms/crates/opendash-server/tests/ops/legacy_theme_assets.rs` | Modify | Initialize `admin_ui_slot_cache` in test `AppState` literal |
 | `cms/crates/opendash-server/tests/ops/data_import_wxr.rs` | Modify | Initialize `admin_ui_slot_cache` in `InProcessHarness::start` `AppState` literal |
+| `cms/crates/opendash-server/tests/ops/blueprint_v1_2.rs` | Modify | Initialize `admin_ui_slot_cache` in blueprint test `AppState` literal |
+| `cms/crates/opendash-server/tests/ops/data_import_commerce.rs` | Modify | Initialize `admin_ui_slot_cache` in commerce import test `AppState` literal |
+| `cms/crates/opendash-server/tests/ops/data_import_shopify.rs` | Modify | Initialize `admin_ui_slot_cache` in shopify import test `AppState` literal |
 | `cms/crates/opendash-server/tests/site_media_seo/sitemap_privacy_ingress.rs` | Modify | Initialize `admin_ui_slot_cache` in test `AppState` literal |
 | `cms/crates/opendash-server/src/routes/mod.rs` | Modify | Register `pub mod admin_slots;` and merge `admin_slots::router()` in `merged_extension_routers()` |
 | `cms/crates/opendash-server/src/routes/admin_slots.rs` | Create | Read-only `GET /api/auth/login-slots`, `GET /api/admin/ui-slots`, `GET /api/admin/content-types/{type_key}/row-actions` |
@@ -461,6 +470,7 @@ Because `policy.rs` (`594 / 600` LOC) and `registration.rs` (`724 / 730` LOC) ar
 | `cms/crates/opendash-plugin-sdk/src/wave1_hooks.rs` | Create | Rust guest DTOs for declarative Admin slots, Auth/Customer guards, and Mail hooks (`<= 350` LOC) |
 | `cms/crates/opendash-plugin-sdk/src/lib.rs` | Modify | Re-export `wave1_hooks` module |
 | `cms/sdk/js/opendash.d.ts` | Modify | Add TS signatures & payload/result types for all 19 Wave 1 hooks/filters |
+| `cms/packages/opendash-sdk/index.d.ts` | Modify | Keep byte-for-byte parity with `cms/sdk/js/opendash.d.ts` for `@opendash/sdk` test gate |
 | `cms/admin/src/api/auth.ts` | Modify | Add `getLoginSlots` and `getAdminUiSlots` typed helpers |
 | `cms/admin/src/api/content.ts` | Modify | Add `getEntryRowActions` typed helper |
 | `cms/admin/src/App.tsx` | Modify | Pass `csrfToken`, `siteInstanceId`, and `onApiError` on existing `<AdminShell ... />` prop line (0 lines added) |
@@ -532,8 +542,15 @@ Because `policy.rs` (`594 / 600` LOC) and `registration.rs` (`724 / 730` LOC) ar
   - `cms/crates/opendash-server/src/cli_main.rs`
   - `cms/crates/opendash-server/src/routes/updates/scheduler_tests.rs`
   - `cms/crates/opendash-server/src/routes/auth_security/test_support.rs`
+  - `cms/crates/opendash-server/src/metadata_middleware_benchmark_tests.rs`
+  - `cms/crates/opendash-server/src/routes/operations/tests/tests.rs`
+  - `cms/crates/opendash-server/src/routes/plugin/tests/declarative_ui_tests.rs`
+  - `cms/crates/opendash-server/src/routes/fields.rs`
   - `cms/crates/opendash-server/tests/ops/legacy_theme_assets.rs`
   - `cms/crates/opendash-server/tests/ops/data_import_wxr.rs`
+  - `cms/crates/opendash-server/tests/ops/blueprint_v1_2.rs`
+  - `cms/crates/opendash-server/tests/ops/data_import_commerce.rs`
+  - `cms/crates/opendash-server/tests/ops/data_import_shopify.rs`
   - `cms/crates/opendash-server/tests/site_media_seo/sitemap_privacy_ingress.rs`
   - `cms/crates/opendash-server/src/routes/mod.rs`
   - `cms/crates/opendash-server/src/routes/admin_slots.rs`
@@ -630,6 +647,7 @@ Because `policy.rs` (`594 / 600` LOC) and `registration.rs` (`724 / 730` LOC) ar
   - `cms/crates/opendash-plugin-sdk/src/wave1_hooks.rs`
   - `cms/crates/opendash-plugin-sdk/src/lib.rs`
   - `cms/sdk/js/opendash.d.ts`
+  - `cms/packages/opendash-sdk/index.d.ts`
   - `docs/contracts/PLUGIN_ABI.md`
   - `cms/crates/opendash-engine/src/plugin/tests/mod.rs`
   - `cms/crates/opendash-engine/src/plugin/tests/wave1_hooks_tests.rs`

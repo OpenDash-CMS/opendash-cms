@@ -9,13 +9,17 @@ use sqlx::{SqliteConnection, SqlitePool};
 use crate::error::{ApiError, ApiResult};
 use crate::storage::settings::{get_default_locale_code_in_conn, list_enabled_locales_in_conn};
 
+use super::commerce_jobs::{
+    StagedPreflightPayload, decode_queued_run_options, insert_staged_import_payload,
+    parse_warnings_slice, start_import_job_generic_cas,
+};
+use super::commerce_preflight::is_commerce_import_ready_in_conn;
 use super::{
     DataImportJobDetailDto, DataImportJobListItemDto, DataImportListResponseDto,
-    DataImportLocaleDto, ERR_JOB_ALREADY_RUNNING, ERR_JOB_INVALID_STATE, ERR_JOB_VERSION_MISMATCH,
-    ERR_LOCALE_UNAVAILABLE, ERR_STAGED_QUOTA_EXCEEDED, MAX_LIST_IMPORT_JOBS,
-    MAX_RECENT_IMPORT_JOBS, MAX_STAGED_IMPORT_JOBS, QueuedImportExecutionRow, RawImportJobRow,
-    STALE_STAGED_HOURS, StagedJobCreateInput, build_detail_dto, db_unique_violation,
-    detail_to_list_item, is_valid_import_job_id, missing_job_err, source_map,
+    DataImportLocaleDto, ERR_JOB_INVALID_STATE, ERR_JOB_VERSION_MISMATCH, MAX_LIST_IMPORT_JOBS,
+    MAX_RECENT_IMPORT_JOBS, QueuedImportExecutionRow, RawImportJobRow, STALE_STAGED_HOURS,
+    StagedJobCreateInput, build_detail_dto, detail_to_list_item, is_valid_import_job_id,
+    missing_job_err, source_map,
 };
 
 const SELECT_JOB_COLUMNS: &str = "
@@ -29,90 +33,20 @@ pub async fn insert_staged_job(
     db: &SqlitePool,
     input: &StagedJobCreateInput,
 ) -> ApiResult<(DataImportJobDetailDto, Vec<String>)> {
-    if !is_valid_import_job_id(&input.id) {
-        return Err(missing_job_err());
-    }
-    let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
-
-    let enabled_locales = list_enabled_locales_in_conn(&mut tx).await?;
-    if !enabled_locales
-        .iter()
-        .any(|l| l.code == input.target_locale)
-    {
-        return Err(ApiError::unprocessable(ERR_LOCALE_UNAVAILABLE));
-    }
-
-    let stale_window = format!("-{STALE_STAGED_HOURS} hours");
-    let stale_paths: Vec<String> = sqlx::query_scalar(
-        "SELECT staged_rel_path
-           FROM data_import_jobs
-          WHERE state = 'staged'
-            AND created_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?)
-            AND staged_rel_path IS NOT NULL",
+    insert_staged_import_payload(
+        db,
+        &input.id,
+        &input.source_kind,
+        &input.source_scope,
+        &input.target_locale,
+        input.actor_user_id,
+        &input.original_filename,
+        &input.file_sha256,
+        input.file_bytes,
+        &input.staged_rel_path,
+        StagedPreflightPayload::Wxr(&input.preflight),
     )
-    .bind(&stale_window)
-    .fetch_all(&mut *tx)
-    .await?;
-
-    sqlx::query(
-        "DELETE FROM data_import_jobs
-          WHERE state = 'staged'
-            AND created_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?)",
-    )
-    .bind(&stale_window)
-    .execute(&mut *tx)
-    .await?;
-
-    let staged_count: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM data_import_jobs WHERE state = 'staged'")
-            .fetch_one(&mut *tx)
-            .await?;
-    if staged_count >= MAX_STAGED_IMPORT_JOBS {
-        return Err(ApiError::too_many_requests(ERR_STAGED_QUOTA_EXCEEDED));
-    }
-
-    let default_options_json = serde_json::to_string(&WxrRunOptions::default())?;
-    let preflight_json = serde_json::to_string(&input.preflight)?;
-    let progress = ImportProgressSnapshot {
-        phase: ImportPhase::Queued,
-        terms_done: 0,
-        terms_total: input.preflight.counts.categories + input.preflight.counts.tags,
-        entries_done: 0,
-        entries_total: input.preflight.counts.posts + input.preflight.counts.pages,
-        media_downloaded: 0,
-        media_reused: 0,
-        redirects_created: 0,
-        warnings_count: input.preflight.total_warnings,
-    };
-    let progress_json = serde_json::to_string(&progress)?;
-    let warnings_json = serde_json::to_string(&input.preflight.warnings)?;
-
-    sqlx::query(
-        "INSERT INTO data_import_jobs (
-            id, source_kind, source_scope, target_locale, actor_user_id,
-            state, version, original_filename, file_sha256, file_bytes,
-            staged_rel_path, options_json, preflight_json, progress_json, warnings_json
-        ) VALUES (?, ?, ?, ?, ?, 'staged', 1, ?, ?, ?, ?, ?, ?, ?, ?)",
-    )
-    .bind(&input.id)
-    .bind(&input.source_kind)
-    .bind(&input.source_scope)
-    .bind(&input.target_locale)
-    .bind(input.actor_user_id)
-    .bind(&input.original_filename)
-    .bind(&input.file_sha256)
-    .bind(input.file_bytes)
-    .bind(&input.staged_rel_path)
-    .bind(&default_options_json)
-    .bind(&preflight_json)
-    .bind(&progress_json)
-    .bind(&warnings_json)
-    .execute(&mut *tx)
-    .await?;
-
-    let detail = get_import_job_detail_in_conn(&mut tx, &input.id).await?;
-    tx.commit().await?;
-    Ok((detail, stale_paths))
+    .await
 }
 
 pub(crate) async fn get_import_job_detail_in_conn(
@@ -182,11 +116,17 @@ pub async fn list_import_jobs(db: &SqlitePool) -> ApiResult<DataImportListRespon
         }
     }
 
+    let commerce_enabled = is_commerce_import_ready_in_conn(&mut conn).await?;
+    let (commerce_settings, _) =
+        crate::storage::settings::get_commerce_settings_in_conn(&mut conn).await?;
+
     Ok(DataImportListResponseDto {
         active_job,
         recent_jobs,
         default_locale,
         enabled_locales,
+        commerce_enabled,
+        currency: commerce_settings.currency,
     })
 }
 
@@ -196,77 +136,7 @@ pub async fn start_import_job_cas(
     expected_version: i64,
     options: &WxrRunOptions,
 ) -> ApiResult<DataImportJobDetailDto> {
-    if !is_valid_import_job_id(id) {
-        return Err(missing_job_err());
-    }
-    let options_json = serde_json::to_string(options)?;
-    let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
-
-    let current: Option<(i64, String, String, Option<String>)> = sqlx::query_as(
-        "SELECT version, state, target_locale, staged_rel_path
-           FROM data_import_jobs
-          WHERE id = ?",
-    )
-    .bind(id)
-    .fetch_optional(&mut *tx)
-    .await?;
-
-    let Some((ver, state, target_locale, staged_rel_path)) = current else {
-        return Err(missing_job_err());
-    };
-    if ver != expected_version {
-        return Err(ApiError::precondition_failed(ERR_JOB_VERSION_MISMATCH));
-    }
-    if state != "staged" {
-        return Err(ApiError::conflict(ERR_JOB_INVALID_STATE));
-    }
-    if staged_rel_path.is_none() {
-        return Err(ApiError::conflict(super::ERR_STAGED_FILE_MISSING));
-    }
-
-    let enabled_locales = list_enabled_locales_in_conn(&mut tx).await?;
-    if !enabled_locales.iter().any(|l| l.code == target_locale) {
-        return Err(ApiError::unprocessable(ERR_LOCALE_UNAVAILABLE));
-    }
-
-    let active_exists: i64 = sqlx::query_scalar(
-        "SELECT EXISTS(SELECT 1 FROM data_import_jobs WHERE state IN ('queued', 'running'))",
-    )
-    .fetch_one(&mut *tx)
-    .await?;
-    if active_exists != 0 {
-        return Err(ApiError::conflict(ERR_JOB_ALREADY_RUNNING));
-    }
-
-    let update_res = sqlx::query(
-        "UPDATE data_import_jobs
-            SET state = 'queued',
-                options_json = ?,
-                cancel_requested = 0,
-                version = version + 1,
-                updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-          WHERE id = ? AND version = ? AND state = 'staged'",
-    )
-    .bind(&options_json)
-    .bind(id)
-    .bind(expected_version)
-    .execute(&mut *tx)
-    .await;
-
-    match update_res {
-        Err(ref err) if db_unique_violation(err) => {
-            return Err(ApiError::conflict(ERR_JOB_ALREADY_RUNNING));
-        }
-        Err(err) => return Err(err.into()),
-        Ok(res) if res.rows_affected() == 0 => {
-            return Err(ApiError::precondition_failed(ERR_JOB_VERSION_MISMATCH));
-        }
-        Ok(_) => {}
-    }
-
-    let detail = get_import_job_detail_in_conn(&mut tx, id).await?;
-    tx.commit().await?;
-    Ok(detail)
+    start_import_job_generic_cas(db, id, expected_version, Some(options.clone()), None).await
 }
 
 pub async fn claim_next_queued_import_job(
@@ -292,10 +162,11 @@ pub async fn claim_next_queued_import_job(
         String,
         String,
         String,
+        String,
         i64,
     )> = sqlx::query_as(
         "SELECT id, source_kind, source_scope, target_locale, actor_user_id,
-                file_sha256, staged_rel_path, options_json, progress_json,
+                file_sha256, staged_rel_path, options_json, preflight_json, progress_json,
                 warnings_json, version
            FROM data_import_jobs
           WHERE state = 'queued'
@@ -314,6 +185,7 @@ pub async fn claim_next_queued_import_job(
         file_sha256,
         staged_rel_path,
         options_json,
+        preflight_json,
         progress_json,
         warnings_json,
         version,
@@ -344,8 +216,8 @@ pub async fn claim_next_queued_import_job(
 
     tx.commit().await?;
 
-    let options: WxrRunOptions = serde_json::from_str(&options_json).unwrap_or_default();
-    let warnings: Vec<ImportWarningItem> = serde_json::from_str(&warnings_json).unwrap_or_default();
+    let queued_options = decode_queued_run_options(&source_kind, &options_json, &preflight_json);
+    let warnings = parse_warnings_slice(&warnings_json);
     let initial_warnings_total = progress.warnings_count.max(warnings.len());
 
     Ok(Some(QueuedImportExecutionRow {
@@ -356,7 +228,7 @@ pub async fn claim_next_queued_import_job(
         actor_user_id,
         file_sha256,
         staged_rel_path: staged_rel_path.unwrap_or_default(),
-        options,
+        queued_options,
         warnings,
         initial_warnings_total,
         version: version + 1,

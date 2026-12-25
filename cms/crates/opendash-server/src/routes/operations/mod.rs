@@ -3,6 +3,7 @@ mod backup;
 pub(crate) mod blueprint;
 pub(crate) mod blueprint_zip;
 pub(crate) mod data_import;
+pub(crate) mod data_import_commerce;
 mod diagnostics;
 pub(crate) mod job_i18n;
 mod restore_and_maintenance;
