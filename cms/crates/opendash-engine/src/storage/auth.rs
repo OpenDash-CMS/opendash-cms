@@ -234,7 +234,8 @@ pub async fn setup_initial_admin(
     username: &str,
     password_hash: &str,
 ) -> ApiResult<()> {
-    setup_initial_admin_with_email(db, username, password_hash, None).await
+    let _ = setup_initial_admin_with_email(db, username, password_hash, None).await?;
+    Ok(())
 }
 
 pub async fn setup_initial_admin_with_email(
@@ -242,7 +243,7 @@ pub async fn setup_initial_admin_with_email(
     username: &str,
     password_hash: &str,
     email: Option<&str>,
-) -> ApiResult<()> {
+) -> ApiResult<i64> {
     let normalized_email = super::auth_security::profile::normalize_optional_email(email)?;
     let mut tx = db.begin().await?;
     let rows = sqlx::query("UPDATE bootstrap SET initialized = 1 WHERE id = 1 AND initialized = 0")
@@ -258,7 +259,7 @@ pub async fn setup_initial_admin_with_email(
     if count > 0 {
         return Err(ApiError::conflict("Hệ thống đã được thiết lập."));
     }
-    sqlx::query(
+    let res = sqlx::query(
         "INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, 'admin')",
     )
     .bind(username)
@@ -267,8 +268,10 @@ pub async fn setup_initial_admin_with_email(
     .execute(&mut *tx)
     .await
     .map_err(mutation_error)?;
+    let user_id = res.last_insert_rowid();
     tx.commit().await?;
-    Ok(())
+    crate::cache::SiteCacheEpoch::global().bump();
+    Ok(user_id)
 }
 
 pub async fn find_user_by_username(

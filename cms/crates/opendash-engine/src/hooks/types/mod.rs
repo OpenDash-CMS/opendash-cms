@@ -25,6 +25,7 @@ mod definitions;
 pub use definitions::*;
 mod dispatch_admin_slots;
 mod dispatch_async;
+mod dispatch_auth_mail;
 mod dispatch_content;
 mod dispatch_core;
 mod dispatch_custom;

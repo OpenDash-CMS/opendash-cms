@@ -13,13 +13,17 @@ use sqlx::SqlitePool;
 use opendash_core::content::PatchField;
 
 use crate::{
+    app::AppState,
     auth::{
         Role, forbid_bearer_token, hash_password_blocking, require_admin, require_admin_with_csrf,
         require_session_allow_mfa_setup, require_session_with_csrf, validate_password,
         validate_username, verify_password_blocking,
     },
     error::{ApiError, ApiResult},
-    storage::{auth as users, auth_security::profile as profile_store},
+    storage::{
+        auth as users,
+        auth_security::{account_admin, profile as profile_store},
+    },
 };
 
 const MAX_USERS_JSON_BYTES: usize = 8 * 1024;
@@ -146,12 +150,12 @@ pub async fn user_list(
 }
 
 pub async fn user_create(
-    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
-    State(db): State<SqlitePool>,
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
+    State(state): State<AppState>,
     headers: HeaderMap,
     payload: Result<Json<NewUser>, JsonRejection>,
 ) -> ApiResult<Response> {
-    let actor = require_admin_with_csrf(&headers, &db).await?;
+    let actor = require_admin_with_csrf(&headers, &state.db).await?;
     forbid_bearer_token(&actor)?;
     let input = parse_body(payload)?;
     validate_username(&input.username).map_err(ApiError::bad_request)?;
@@ -162,19 +166,29 @@ pub async fn user_create(
     };
     let email = profile_store::normalize_optional_email(input.email.as_deref())?;
     let hash = hash_password_blocking(input.password).await?;
-    let summary =
-        users::create_user(&db, &actor, &input.username, email.as_deref(), &hash, role).await?;
+    let summary = users::create_user(
+        &state.db,
+        &actor,
+        &input.username,
+        email.as_deref(),
+        &hash,
+        role,
+    )
+    .await?;
+    state
+        .hooks
+        .emit_user_after_create(lease, &summary, Some(actor.user.id));
     Ok(response(StatusCode::CREATED, summary))
 }
 
 pub async fn user_patch(
-    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
-    State(db): State<SqlitePool>,
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
+    State(state): State<AppState>,
     headers: HeaderMap,
     HostPath(id): HostPath<i64>,
     payload: Result<Json<PatchUser>, JsonRejection>,
 ) -> ApiResult<Response> {
-    let actor = require_admin_with_csrf(&headers, &db).await?;
+    let actor = require_admin_with_csrf(&headers, &state.db).await?;
     forbid_bearer_token(&actor)?;
     valid_user_id(id)?;
     let version = parse_version(&headers)?;
@@ -190,8 +204,8 @@ pub async fn user_patch(
     }
     let email = profile_store::normalize_email_patch(input.email)?;
     let role = input.role.as_deref().map(parse_role).transpose()?;
-    let summary = users::patch_user(
-        &db,
+    let receipt = account_admin::patch_user_with_receipt(
+        &state.db,
         &actor,
         id,
         version,
@@ -200,44 +214,63 @@ pub async fn user_patch(
         email,
     )
     .await?;
-    Ok(response(StatusCode::OK, summary))
+    state.hooks.emit_user_after_update(
+        lease,
+        receipt.summary.id,
+        &receipt.summary.username,
+        receipt.summary.role.as_str(),
+        receipt.summary.email.as_deref(),
+        &receipt.updated_fields,
+        Some(actor.user.id),
+    );
+    Ok(response(StatusCode::OK, receipt.summary))
 }
 
 pub async fn user_reset_password(
-    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
-    State(db): State<SqlitePool>,
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
+    State(state): State<AppState>,
     headers: HeaderMap,
     HostPath(id): HostPath<i64>,
     payload: Result<Json<PasswordReset>, JsonRejection>,
 ) -> ApiResult<Response> {
-    let actor = require_admin_with_csrf(&headers, &db).await?;
+    let actor = require_admin_with_csrf(&headers, &state.db).await?;
     forbid_bearer_token(&actor)?;
     valid_user_id(id)?;
     let version = parse_version(&headers)?;
     let input = parse_body(payload)?;
     validate_password(&input.password).map_err(ApiError::bad_request)?;
     let hash = hash_password_blocking(input.password).await?;
-    let summary = users::reset_password(&db, &actor, id, version, &hash).await?;
+    let summary = users::reset_password(&state.db, &actor, id, version, &hash).await?;
+    state.hooks.emit_user_after_update(
+        lease,
+        summary.id,
+        &summary.username,
+        summary.role.as_str(),
+        summary.email.as_deref(),
+        &["password"],
+        Some(actor.user.id),
+    );
     Ok(response(StatusCode::OK, summary))
 }
 
 pub async fn user_delete(
-    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     auth_secrets: Option<axum::Extension<crate::secrets::AuthSecretStore>>,
-    State(db): State<SqlitePool>,
+    State(state): State<AppState>,
     headers: HeaderMap,
     HostPath(id): HostPath<i64>,
 ) -> ApiResult<Response> {
-    let actor = require_admin_with_csrf(&headers, &db).await?;
+    let actor = require_admin_with_csrf(&headers, &state.db).await?;
     forbid_bearer_token(&actor)?;
     valid_user_id(id)?;
     let version = parse_version(&headers)?;
-    let secret_refs = users::delete_user(&db, &actor, id, version).await?;
+    let secret_refs = users::delete_user(&state.db, &actor, id, version).await?;
     if let Some(axum::Extension(store)) = auth_secrets {
         for secret_ref in secret_refs {
             let _ = store.remove_totp_secret(&secret_ref);
         }
     }
+    state.hooks.emit_user_after_delete(lease, id, actor.user.id);
     Ok((
         StatusCode::NO_CONTENT,
         [(header::CACHE_CONTROL, "no-store")],
@@ -265,12 +298,12 @@ pub async fn profile_get(State(db): State<SqlitePool>, headers: HeaderMap) -> Ap
 }
 
 pub async fn profile_put(
-    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
-    State(db): State<SqlitePool>,
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
+    State(state): State<AppState>,
     headers: HeaderMap,
     payload: Result<Json<UpdateProfileInput>, JsonRejection>,
 ) -> ApiResult<Response> {
-    let actor = require_session_with_csrf(&headers, &db).await?;
+    let actor = require_session_with_csrf(&headers, &state.db).await?;
     forbid_bearer_token(&actor)?;
     let version = parse_version(&headers)?;
     let input = parse_body(payload)?;
@@ -287,7 +320,7 @@ pub async fn profile_put(
     }
     let email = profile_store::normalize_email_patch(input.email)?;
     let current_password_verified = if let Some(curr_pw) = input.current_password.as_deref() {
-        let stored_hash = users::load_user_password_hash(&db, actor.user.id).await?;
+        let stored_hash = users::load_user_password_hash(&state.db, actor.user.id).await?;
         let ok = verify_password_blocking(curr_pw.to_owned(), stored_hash).await?;
         if !ok {
             return Err(ApiError::forbidden(
@@ -309,8 +342,8 @@ pub async fn profile_put(
     } else {
         None
     };
-    let summary = profile_store::update_own_profile(
-        &db,
+    let receipt = profile_store::update_own_profile_with_receipt(
+        &state.db,
         &actor,
         version,
         input.username.as_deref(),
@@ -319,5 +352,14 @@ pub async fn profile_put(
         current_password_verified,
     )
     .await?;
-    Ok(response(StatusCode::OK, summary))
+    state.hooks.emit_user_after_update(
+        lease,
+        receipt.summary.id,
+        &receipt.summary.username,
+        receipt.summary.role.as_str(),
+        receipt.summary.email.as_deref(),
+        &receipt.updated_fields,
+        Some(actor.user.id),
+    );
+    Ok(response(StatusCode::OK, receipt.summary))
 }

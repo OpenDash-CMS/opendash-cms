@@ -27,6 +27,30 @@ pub struct ChallengeVerifiedUser {
     pub user_agent: Option<String>,
 }
 
+#[derive(Debug)]
+pub struct ChallengeVerifyFailure {
+    pub error: ApiError,
+    pub username: Option<String>,
+}
+
+impl From<sqlx::Error> for ChallengeVerifyFailure {
+    fn from(err: sqlx::Error) -> Self {
+        Self {
+            error: ApiError::from(err),
+            username: None,
+        }
+    }
+}
+
+impl From<ApiError> for ChallengeVerifyFailure {
+    fn from(error: ApiError) -> Self {
+        Self {
+            error,
+            username: None,
+        }
+    }
+}
+
 pub(crate) fn generate_recovery_codes_and_hashes() -> (Vec<String>, Vec<(String, String)>) {
     let mut display_codes = Vec::with_capacity(RECOVERY_CODE_COUNT);
     let mut db_rows = Vec::with_capacity(RECOVERY_CODE_COUNT);
@@ -163,6 +187,24 @@ pub async fn verify_and_consume_login_challenge(
     code_raw: &str,
     now_secs: i64,
 ) -> ApiResult<ChallengeVerifiedUser> {
+    verify_and_consume_login_challenge_with_context(
+        db,
+        auth_secrets,
+        challenge_hash,
+        code_raw,
+        now_secs,
+    )
+    .await
+    .map_err(|f| f.error)
+}
+
+pub async fn verify_and_consume_login_challenge_with_context(
+    db: &SqlitePool,
+    auth_secrets: &AuthSecretStore,
+    challenge_hash: &str,
+    code_raw: &str,
+    now_secs: i64,
+) -> Result<ChallengeVerifiedUser, ChallengeVerifyFailure> {
     let mut tx = db.begin().await?;
     sqlx::query("UPDATE bootstrap SET initialized = initialized WHERE id = 1")
         .execute(&mut *tx)
@@ -201,7 +243,10 @@ pub async fn verify_and_consume_login_challenge(
     )) = row
     else {
         tx.rollback().await?;
-        return Err(invalid_challenge());
+        return Err(ChallengeVerifyFailure {
+            error: invalid_challenge(),
+            username: None,
+        });
     };
 
     if expires_at <= now_secs
@@ -214,12 +259,30 @@ pub async fn verify_and_consume_login_challenge(
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
-        return Err(invalid_challenge());
+        return Err(ChallengeVerifyFailure {
+            error: invalid_challenge(),
+            username: Some(username),
+        });
     }
 
-    let role = Role::from_str(&role_str).ok_or_else(invalid_challenge)?;
-    let secret_ref = secret_ref.ok_or_else(invalid_challenge)?;
-    let secret = auth_secrets.read_totp_secret(&secret_ref)?;
+    let Some(role) = Role::from_str(&role_str) else {
+        return Err(ChallengeVerifyFailure {
+            error: invalid_challenge(),
+            username: Some(username),
+        });
+    };
+    let Some(secret_ref) = secret_ref else {
+        return Err(ChallengeVerifyFailure {
+            error: invalid_challenge(),
+            username: Some(username),
+        });
+    };
+    let secret = auth_secrets
+        .read_totp_secret(&secret_ref)
+        .map_err(|error| ChallengeVerifyFailure {
+            error,
+            username: Some(username.clone()),
+        })?;
 
     let mut verified_step: Option<i64> = None;
     let mut verified_recovery = false;
@@ -232,7 +295,12 @@ pub async fn verify_and_consume_login_challenge(
             TOTP_DEFAULT_SKEW_STEPS,
         );
     } else if let Some(norm) = normalize_recovery_code(code_raw) {
-        verified_recovery = consume_recovery_code_in_tx(&mut tx, user_id, &norm, now_secs).await?;
+        verified_recovery = consume_recovery_code_in_tx(&mut tx, user_id, &norm, now_secs)
+            .await
+            .map_err(|err| ChallengeVerifyFailure {
+                error: ApiError::from(err),
+                username: Some(username.clone()),
+            })?;
     }
 
     if verified_step.is_none() && !verified_recovery {
@@ -251,10 +319,13 @@ pub async fn verify_and_consume_login_challenge(
             .await?;
         }
         tx.commit().await?;
-        return Err(if next_attempts >= MAX_LOGIN_CHALLENGE_ATTEMPTS {
-            invalid_challenge()
-        } else {
-            ApiError::unauthorized("invalid_2fa_code: Mã xác thực 2 bước không đúng.")
+        return Err(ChallengeVerifyFailure {
+            error: if next_attempts >= MAX_LOGIN_CHALLENGE_ATTEMPTS {
+                invalid_challenge()
+            } else {
+                ApiError::unauthorized("invalid_2fa_code: Mã xác thực 2 bước không đúng.")
+            },
+            username: Some(username),
         });
     }
 

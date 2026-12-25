@@ -57,6 +57,32 @@ pub const MAIL_BEFORE_SEND_PHASE_BUDGET: Duration = Duration::from_secs(3);
 
 tokio::task_local! { pub(crate) static IN_DISPATCH: bool; }
 
+pub const MAX_PENDING_LOGIN_FAILED: usize = 8;
+
+pub(crate) struct PendingLoginFailedGuard(Arc<std::sync::atomic::AtomicUsize>);
+
+impl PendingLoginFailedGuard {
+    pub(crate) fn try_acquire(counter: &Arc<std::sync::atomic::AtomicUsize>) -> Option<Self> {
+        use std::sync::atomic::Ordering;
+        let mut cur = counter.load(Ordering::Relaxed);
+        loop {
+            if cur >= MAX_PENDING_LOGIN_FAILED {
+                return None;
+            }
+            match counter.compare_exchange_weak(cur, cur + 1, Ordering::AcqRel, Ordering::Relaxed) {
+                Ok(_) => return Some(Self(Arc::clone(counter))),
+                Err(next) => cur = next,
+            }
+        }
+    }
+}
+
+impl Drop for PendingLoginFailedGuard {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, std::sync::atomic::Ordering::AcqRel);
+    }
+}
+
 pub struct AsyncHookJob {
     pub event: HookEvent,
     pub principal: ExecutionPrincipal,
@@ -67,12 +93,39 @@ pub struct AsyncHookJob {
     pub lease: crate::operations::MutationLease,
 }
 
+pub(crate) struct QueuedAsyncHookJob {
+    pub(crate) event: HookEvent,
+    pub(crate) principal: ExecutionPrincipal,
+    pub(crate) locale: Option<String>,
+    pub(crate) type_key: Option<String>,
+    pub(crate) payload: Value,
+    pub(crate) dispatch_depth: u8,
+    pub(crate) lease: Option<crate::operations::MutationLease>,
+    pub(crate) _login_failed_guard: Option<PendingLoginFailedGuard>,
+}
+
+impl QueuedAsyncHookJob {
+    pub(crate) fn from_leased(job: AsyncHookJob) -> Self {
+        Self {
+            event: job.event,
+            principal: job.principal,
+            locale: job.locale,
+            type_key: job.type_key,
+            payload: job.payload,
+            dispatch_depth: job.dispatch_depth,
+            lease: Some(job.lease),
+            _login_failed_guard: None,
+        }
+    }
+}
+
 #[derive(Clone)]
 pub struct AsyncHookQueue {
-    pub(crate) tx: tokio::sync::mpsc::Sender<AsyncHookJob>,
-    pub(crate) shared_rx: Arc<tokio::sync::Mutex<tokio::sync::mpsc::Receiver<AsyncHookJob>>>,
+    pub(crate) tx: tokio::sync::mpsc::Sender<QueuedAsyncHookJob>,
+    pub(crate) shared_rx: Arc<tokio::sync::Mutex<tokio::sync::mpsc::Receiver<QueuedAsyncHookJob>>>,
     pub(crate) maint_rx: tokio::sync::watch::Receiver<bool>,
     pub(crate) shut_rx: tokio::sync::watch::Receiver<bool>,
+    pub(crate) pending_login_failed: Arc<std::sync::atomic::AtomicUsize>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

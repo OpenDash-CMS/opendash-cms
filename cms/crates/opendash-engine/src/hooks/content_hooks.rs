@@ -31,8 +31,8 @@ pub(super) fn field_role_for_principal(
     }
 }
 
-pub(super) async fn run_async_hook_job(plugin_manager: &PluginManager, job: AsyncHookJob) {
-    let AsyncHookJob {
+pub(super) async fn run_async_hook_job(plugin_manager: &PluginManager, job: QueuedAsyncHookJob) {
+    let QueuedAsyncHookJob {
         event,
         principal,
         locale,
@@ -40,8 +40,10 @@ pub(super) async fn run_async_hook_job(plugin_manager: &PluginManager, job: Asyn
         payload,
         dispatch_depth,
         lease,
+        _login_failed_guard,
     } = job;
     let _lease = lease;
+    let _guard = _login_failed_guard;
     if dispatch_depth >= 2 {
         return;
     }

@@ -64,6 +64,12 @@ pub async fn create_user(
     Ok(created)
 }
 
+#[derive(Debug, Clone)]
+pub struct UserMutationReceipt {
+    pub summary: UserSummary,
+    pub updated_fields: Vec<&'static str>,
+}
+
 pub async fn patch_user(
     db: &SqlitePool,
     actor: &SessionContext,
@@ -73,6 +79,20 @@ pub async fn patch_user(
     new_role: Option<Role>,
     new_email: PatchField<String>,
 ) -> ApiResult<UserSummary> {
+    patch_user_with_receipt(db, actor, id, expected, new_username, new_role, new_email)
+        .await
+        .map(|r| r.summary)
+}
+
+pub async fn patch_user_with_receipt(
+    db: &SqlitePool,
+    actor: &SessionContext,
+    id: i64,
+    expected: i64,
+    new_username: Option<&str>,
+    new_role: Option<Role>,
+    new_email: PatchField<String>,
+) -> ApiResult<UserMutationReceipt> {
     let normalized_email = normalize_email_patch(new_email)?;
     let mut tx = begin_admin_mutation(db, actor).await?;
     let target = load_target(&mut tx, id, expected).await?;
@@ -83,9 +103,22 @@ pub async fn patch_user(
         PatchField::Clear => None,
         PatchField::Set(v) => Some(v),
     };
-    if target.username == username && target.role == role && target.email == next_email {
+    let mut updated_fields = Vec::new();
+    if target.username != username {
+        updated_fields.push("username");
+    }
+    if target.role != role {
+        updated_fields.push("role");
+    }
+    if target.email != next_email {
+        updated_fields.push("email");
+    }
+    if updated_fields.is_empty() {
         tx.commit().await.map_err(mutation_error)?;
-        return Ok(target);
+        return Ok(UserMutationReceipt {
+            summary: target,
+            updated_fields,
+        });
     }
     if target.role == Role::Admin && role != Role::Admin {
         require_another_admin(&mut tx).await?;
@@ -110,14 +143,17 @@ pub async fn patch_user(
             .map_err(mutation_error)?;
     }
     tx.commit().await.map_err(mutation_error)?;
-    Ok(UserSummary {
-        id,
-        username: username.to_string(),
-        role,
-        email: next_email,
-        totp_enabled: target.totp_enabled,
-        version: expected + 1,
-        created_at: target.created_at,
+    Ok(UserMutationReceipt {
+        summary: UserSummary {
+            id,
+            username: username.to_string(),
+            role,
+            email: next_email,
+            totp_enabled: target.totp_enabled,
+            version: expected + 1,
+            created_at: target.created_at,
+        },
+        updated_fields,
     })
 }
 
