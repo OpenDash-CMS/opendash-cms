@@ -3,7 +3,7 @@
 - **Document ID:** data-import-wave2-commerce
 - **Date:** 2026-12-25
 - **Author:** Orion
-- **Status:** Approved
+- **Status:** Implemented
 - **Approved By:** Owner
 - **Approval Evidence:** Owner approval in session chat ("duyệt", 2026-12-25)
 - **Reserved Migration:** None (reuses `cms/migrations/0003_data_import_pipeline.sql`)
