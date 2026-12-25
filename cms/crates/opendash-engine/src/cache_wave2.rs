@@ -273,13 +273,48 @@ fn origin_matches_url(origin: Option<&str>, url_str: &str) -> bool {
             .is_some_and(|oh| u.host_str().is_some_and(|uh| oh.eq_ignore_ascii_case(uh)))
 }
 
+fn decode_robots_rule_path(raw: &str) -> Option<String> {
+    let mut cur = raw.replace('\\', "/");
+    for _ in 0..2 {
+        if !cur.contains('%') {
+            return Some(cur);
+        }
+        let b = cur.as_bytes();
+        let mut out = Vec::with_capacity(b.len());
+        let mut i = 0;
+        while i < b.len() {
+            if b[i] == b'%' {
+                if i + 2 >= b.len() {
+                    return None;
+                }
+                let hi = char::from(b[i + 1]).to_digit(16)?;
+                let lo = char::from(b[i + 2]).to_digit(16)?;
+                let byte = ((hi << 4) | lo) as u8;
+                if byte <= 0x1F || byte == 0x7F {
+                    return None;
+                }
+                out.push(byte);
+                i += 3;
+            } else {
+                out.push(b[i]);
+                i += 1;
+            }
+        }
+        cur = String::from_utf8(out).ok()?;
+    }
+    (!cur.contains('%')).then_some(cur)
+}
+
 fn is_reserved_allow_rule(rule_val: &str) -> bool {
     let raw = rule_val.split('#').next().unwrap_or(rule_val).trim();
     if raw.is_empty() || raw == "/" {
         return false;
     }
     let prefix = raw.split('*').next().unwrap_or(raw).trim_end_matches('$');
-    let decoded = decode_path_opt(prefix).unwrap_or_else(|| prefix.to_owned());
+    // Fail closed on invalid/control percent escapes or backslash aliasing in robots Allow rules.
+    let Some(decoded) = decode_robots_rule_path(prefix) else {
+        return true;
+    };
     let check = format!("/{}", decoded.trim_start_matches('/').to_ascii_lowercase());
     RESERVED_DISALLOW.iter().any(|r| {
         check == *r || check.starts_with(&format!("{r}/")) || check.starts_with(&format!("{r}?"))

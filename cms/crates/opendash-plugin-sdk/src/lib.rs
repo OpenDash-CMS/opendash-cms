@@ -8,6 +8,7 @@ pub mod mock;
 pub mod mock_ext;
 pub mod types;
 pub mod wave1_hooks;
+pub mod wave2_hooks;
 
 pub use serde_json;
 

@@ -779,22 +779,6 @@
       "source": "placeholder=\"primary\""
     },
     {
-      "id": "d95e834cde8c62c071205df7",
-      "file": "cms/crates/opendash-engine/src/media/replace.rs",
-      "kind": "rust-error",
-      "source": "ApiError::internal(\"Simulated Tx 2 commit failure.\"",
-      "message": "Simulated Tx 2 commit failure.",
-      "consumer": "Media replacement inner helper rollback test path; production wrapper passes false.",
-      "disposition": "internal-only",
-      "reason": "Synthetic rollback-test failure. Production execute_replace_swap_and_commit always passes force_tx2_error=false (replace.rs:208); only media/tests/tests.rs and media/calendar/tests.rs call the inner helper with test control. Literal is not itself cfg(test), so classify by proven caller path rather than claiming cfg exclusion.",
-      "scanner_false_negative": false,
-      "existing_code": null,
-      "en": "Simulated Tx 2 commit failure.",
-      "vi": "Simulated Tx 2 commit failure.",
-      "line": 422,
-      "placeholder_policy": "No format placeholders."
-    },
-    {
       "id": "f664c4f50e0085bf5ad15115",
       "file": "cms/crates/opendash-server/src/routes/themes/options_and_import.rs",
       "kind": "rust-error",
@@ -8405,26 +8389,6 @@
       "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
     },
     {
-      "id": "1f646d7956d2357fe772f1b2",
-      "file": "cms/crates/opendash-core/src/plugin/permissions_validate.rs",
-      "kind": "rust-error",
-      "source": "Err(\"Wave 1 hooks/filters require min_host_version >= 0.7.1.\"",
-      "message": "Wave 1 hooks/filters require min_host_version >= 0.7.1.",
-      "consumer": "cms/crates/opendash-core/src/plugin/permissions_validate.rs",
-      "disposition": "internal-only",
-      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
-    },
-    {
-      "id": "c744f77977d32bb221d5f927",
-      "file": "cms/crates/opendash-core/src/theme/manifest.rs",
-      "kind": "rust-error",
-      "source": "Err(\n                \"Theme functions using Wave 1 hooks/filters require min_host_version >= 0.7.1 when specified.\"",
-      "message": "Theme functions using Wave 1 hooks/filters require min_host_version >= 0.7.1 when specified.",
-      "consumer": "cms/crates/opendash-core/src/theme/manifest.rs",
-      "disposition": "internal-only",
-      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
-    },
-    {
       "id": "ab05d4bf887fe89916748f3d",
       "file": "cms/crates/opendash-engine/src/hooks/types/admin_slot_sanitize.rs",
       "kind": "rust-error",
@@ -8643,6 +8607,96 @@
       "consumer": "cms/crates/opendash-server/src/routes/customer_auth.rs",
       "disposition": "typed-boundary",
       "reason": "Route or SMTP boundary diagnostic/validation message mapped at the Admin/API client or mail outcome boundary."
+    },
+    {
+      "id": "4d47244514e8ed295e21e799",
+      "file": "cms/crates/opendash-core/src/plugin/permissions_validate.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Wave 1/2 hooks/filters require min_host_version >= 0.7.1.\"",
+      "message": "Wave 1/2 hooks/filters require min_host_version >= 0.7.1.",
+      "consumer": "cms/crates/opendash-core/src/plugin/permissions_validate.rs",
+      "disposition": "internal-only",
+      "reason": "Internal Wave 2 extension/filter policy guard, manifest version check, or host-boundary diagnostic."
+    },
+    {
+      "id": "dd5d848669bb3f72380f8be2",
+      "file": "cms/crates/opendash-core/src/theme/manifest.rs",
+      "kind": "rust-error",
+      "source": "Err(\n                \"Theme functions using Wave 1/2 hooks/filters require min_host_version >= 0.7.1 when specified.\"",
+      "message": "Theme functions using Wave 1/2 hooks/filters require min_host_version >= 0.7.1 when specified.",
+      "consumer": "cms/crates/opendash-core/src/theme/manifest.rs",
+      "disposition": "internal-only",
+      "reason": "Internal Wave 2 extension/filter policy guard, manifest version check, or host-boundary diagnostic."
+    },
+    {
+      "id": "77873c44e3b607b7fb527ee4",
+      "file": "cms/crates/opendash-engine/src/hooks/types/dispatch_wave2_media_taxonomy.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(format!(\n        \"{}: {}\"",
+      "message": "{}: {}",
+      "consumer": "cms/crates/opendash-engine/src/hooks/types/dispatch_wave2_media_taxonomy.rs",
+      "disposition": "internal-only",
+      "reason": "Internal Wave 2 extension/filter policy guard, manifest version check, or host-boundary diagnostic."
+    },
+    {
+      "id": "6b903f5efd4160576aa3c901",
+      "file": "cms/crates/opendash-engine/src/hooks/types/dispatch_wave2_media_taxonomy.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(\n                    \"Vượt quá giới hạn xử lý filter:taxonomy/prepare_save.\"",
+      "message": "Vượt quá giới hạn xử lý filter:taxonomy/prepare_save.",
+      "consumer": "cms/crates/opendash-engine/src/hooks/types/dispatch_wave2_media_taxonomy.rs",
+      "disposition": "internal-only",
+      "reason": "Internal Wave 2 extension/filter policy guard, manifest version check, or host-boundary diagnostic."
+    },
+    {
+      "id": "c1c9dd0dc3bfa23f08fbbb6a",
+      "file": "cms/crates/opendash-engine/src/hooks/types/dispatch_wave2_media_taxonomy.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(\n                    \"Không tìm thấy manifest plugin filter:taxonomy/prepare_save.\"",
+      "message": "Không tìm thấy manifest plugin filter:taxonomy/prepare_save.",
+      "consumer": "cms/crates/opendash-engine/src/hooks/types/dispatch_wave2_media_taxonomy.rs",
+      "disposition": "internal-only",
+      "reason": "Internal Wave 2 extension/filter policy guard, manifest version check, or host-boundary diagnostic."
+    },
+    {
+      "id": "a5dec7c43923c1baa488bfcc",
+      "file": "cms/crates/opendash-engine/src/hooks/types/dispatch_wave2_media_taxonomy.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(\n                        \"Invalid filter:taxonomy/prepare_save decision.\"",
+      "message": "Invalid filter:taxonomy/prepare_save decision.",
+      "consumer": "cms/crates/opendash-engine/src/hooks/types/dispatch_wave2_media_taxonomy.rs",
+      "disposition": "internal-only",
+      "reason": "Internal Wave 2 extension/filter policy guard, manifest version check, or host-boundary diagnostic."
+    },
+    {
+      "id": "cb22b9d4e4a5cc9074f8e850",
+      "file": "cms/crates/opendash-engine/src/hooks/types/dispatch_wave2_media_taxonomy.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(format!(\n                        \"Plugin or role is not allowed to write term field '{k}'.\"",
+      "message": "Plugin or role is not allowed to write term field '{k}'.",
+      "consumer": "cms/crates/opendash-engine/src/hooks/types/dispatch_wave2_media_taxonomy.rs",
+      "disposition": "internal-only",
+      "reason": "Internal Wave 2 extension/filter policy guard, manifest version check, or host-boundary diagnostic."
+    },
+    {
+      "id": "c2fa475d6e0ad37fabc397f4",
+      "file": "cms/crates/opendash-engine/src/plugin/host_ops/wave1_policy.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Host operation is forbidden in read-only Wave 2 filter execution mode.\"",
+      "message": "Host operation is forbidden in read-only Wave 2 filter execution mode.",
+      "consumer": "cms/crates/opendash-engine/src/plugin/host_ops/wave1_policy.rs",
+      "disposition": "internal-only",
+      "reason": "Internal Wave 2 extension/filter policy guard, manifest version check, or host-boundary diagnostic."
+    },
+    {
+      "id": "9df35df8a6119354070135a6",
+      "file": "cms/crates/opendash-engine/src/plugin/host_ops/wave1_policy.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Host operation is forbidden in filter:media/before_upload.\"",
+      "message": "Host operation is forbidden in filter:media/before_upload.",
+      "consumer": "cms/crates/opendash-engine/src/plugin/host_ops/wave1_policy.rs",
+      "disposition": "internal-only",
+      "reason": "Internal Wave 2 extension/filter policy guard, manifest version check, or host-boundary diagnostic."
     }
   ]
 }
