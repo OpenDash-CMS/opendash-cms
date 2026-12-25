@@ -86,10 +86,11 @@ pub async fn media_bulk_delete(
     AdmittedMutation(lease): AdmittedMutation,
     State(db): State<SqlitePool>,
     State(store): State<Arc<MediaStore>>,
+    State(hooks): State<Arc<crate::hooks::HookDispatcher>>,
     headers: HeaderMap,
     HostJson(input): HostJson<BulkDelete>,
 ) -> ApiResult<Response> {
-    require_admin_with_csrf(&headers, &db).await?;
+    let actor = require_admin_with_csrf(&headers, &db).await?;
     if input.items.is_empty()
         || input.items.len() > 50
         || input.items.iter().any(|item| {
@@ -105,6 +106,7 @@ pub async fn media_bulk_delete(
     let mut conflicts = Vec::new();
     let mut errors = Vec::new();
     for item in input.items {
+        let pre_delete = media::find(&db, &item.id).await?;
         let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
         match crate::media_lifecycle::tombstone_media_in_tx(
             &mut tx,
@@ -118,7 +120,15 @@ pub async fn media_bulk_delete(
                 tx.commit().await?;
                 match crate::media_lifecycle::execute_delete_job(&db, &store, job, &lease).await {
                     Ok(job) if job.phase == crate::media_lifecycle::MediaDeletePhase::Finalized => {
-                        deleted.push(item.id)
+                        if let Some(ref asset) = pre_delete {
+                            hooks.enqueue_media_after_delete(
+                                opendash_core::hooks::ExecutionPrincipal::Admin,
+                                asset,
+                                Some(actor.user.id),
+                                lease.clone(),
+                            );
+                        }
+                        deleted.push(item.id);
                     }
                     _ => errors.push(item.id),
                 }

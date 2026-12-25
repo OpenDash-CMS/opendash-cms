@@ -198,7 +198,7 @@ pub async fn taxonomy_get(
 }
 
 pub async fn taxonomy_create(
-    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     State(hooks): State<std::sync::Arc<crate::hooks::HookDispatcher>>,
     headers: HeaderMap,
@@ -206,25 +206,94 @@ pub async fn taxonomy_create(
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     let input = parse_body(payload)?;
-    let featured_image_media_id = input
+    let (actor_role, principal) = if actor.user.role == Role::Admin {
+        (
+            FieldRole::Admin,
+            opendash_core::hooks::ExecutionPrincipal::Admin,
+        )
+    } else {
+        (
+            FieldRole::Editor,
+            opendash_core::hooks::ExecutionPrincipal::Editor,
+        )
+    };
+    if actor_role == FieldRole::Editor && input.seo.is_some() {
+        return Err(ApiError::forbidden("Editors cannot edit term SEO."));
+    }
+    let feat = input
         .featured_image_media_id
         .as_deref()
         .map(str::trim)
         .filter(|s| !s.is_empty());
+    let preflight = taxonomy::prepare_taxonomy_save_preflight(
+        &db,
+        Ok(&input.kind),
+        input.locale.as_deref(),
+        actor_role,
+        input.values.as_ref(),
+        input.schema_token.as_deref(),
+    )
+    .await?;
+    let patch = hooks
+        .dispatch_taxonomy_prepare_save(crate::hooks::TaxonomyPrepareSaveRequest {
+            operation: "create",
+            term_id: None,
+            kind: &input.kind,
+            locale: &preflight.resolved_locale,
+            actor_role,
+            actor_user_id: actor.user.id,
+            schema: &preflight.schema,
+            name: &input.name,
+            slug: &input.slug,
+            parent_id: input.parent_id,
+            description: input.description.as_deref().unwrap_or(""),
+            sort_order: input.sort_order.unwrap_or(0),
+            featured_image_media_id: feat,
+            candidate_values: preflight.candidate_values,
+        })
+        .await?;
+    let final_name = patch.name.as_deref().unwrap_or(&input.name);
+    let final_slug = patch.slug.as_deref().unwrap_or(&input.slug);
+    let final_desc = patch
+        .description
+        .as_deref()
+        .or(input.description.as_deref());
+    let final_sort = patch.sort_order.or(input.sort_order);
+    let final_feat = match patch.featured_image_media_id.as_ref() {
+        Some(opt) => opt.as_deref(),
+        None => feat,
+    };
+    let merged_values: Option<BTreeMap<String, Value>> =
+        if input.values.is_none() && patch.values_patch.is_empty() {
+            None
+        } else {
+            let mut base = input.values.clone().unwrap_or_default();
+            for (k, v) in patch.values_patch {
+                base.insert(k, v);
+            }
+            Some(base)
+        };
+    let schema_token = if input.schema_token.is_some() {
+        input.schema_token.as_deref()
+    } else if merged_values.is_some() {
+        Some(preflight.server_schema_token.as_str())
+    } else {
+        None
+    };
     let created = taxonomy::create_term_full(
         &db,
         &actor,
         &input.kind,
-        &input.name,
-        &input.slug,
+        final_name,
+        final_slug,
         input.parent_id,
-        input.description.as_deref(),
-        input.sort_order,
+        final_desc,
+        final_sort,
         input.locale.as_deref(),
         input.source_term_id,
-        featured_image_media_id,
-        input.values.as_ref(),
-        input.schema_token.as_deref(),
+        final_feat,
+        merged_values.as_ref(),
+        schema_token,
         input.seo.as_ref(),
     )
     .await?;
@@ -234,6 +303,14 @@ pub async fn taxonomy_create(
         "editor"
     };
     let created = taxonomy::term_with_effective_extensions(&db, created, role).await?;
+    hooks.enqueue_taxonomy_after_save(
+        principal,
+        "create",
+        &created,
+        preflight.taxonomy.public,
+        actor.user.id,
+        lease,
+    );
     if matches!(
         created.kind.as_str(),
         "template_category" | "template_collection"
@@ -244,7 +321,7 @@ pub async fn taxonomy_create(
 }
 
 pub async fn taxonomy_patch(
-    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     State(hooks): State<std::sync::Arc<crate::hooks::HookDispatcher>>,
     headers: HeaderMap,
@@ -269,22 +346,140 @@ pub async fn taxonomy_patch(
             "An update requires name, slug, parent_id, description, sort_order, featured_image_media_id, values or seo.",
         ));
     }
+    let (actor_role, principal) = if actor.user.role == Role::Admin {
+        (
+            FieldRole::Admin,
+            opendash_core::hooks::ExecutionPrincipal::Admin,
+        )
+    } else {
+        (
+            FieldRole::Editor,
+            opendash_core::hooks::ExecutionPrincipal::Editor,
+        )
+    };
+    let preflight = taxonomy::prepare_taxonomy_save_preflight(
+        &db,
+        Err(id),
+        None,
+        actor_role,
+        merged_values,
+        input.schema_token.as_deref(),
+    )
+    .await?;
+    let prior = preflight
+        .prior_term
+        .as_ref()
+        .ok_or_else(|| ApiError::not_found("Không tìm thấy term."))?;
+    let client_core_changed = input
+        .name
+        .as_deref()
+        .is_some_and(|v| v.trim() != prior.name)
+        || input.slug.as_deref().is_some_and(|v| v != prior.slug)
+        || input.parent_id.is_some_and(|v| v != prior.parent_id)
+        || input
+            .description
+            .as_deref()
+            .is_some_and(|v| v.trim() != prior.description)
+        || input.sort_order.is_some_and(|v| v != prior.sort_order)
+        || input
+            .featured_image_media_id
+            .as_ref()
+            .is_some_and(|v| v.as_deref() != prior.featured_image_media_id.as_deref())
+        || !input.seo.is_omitted();
+    if actor_role == FieldRole::Editor && client_core_changed {
+        return Err(ApiError::forbidden(
+            "Editor không được sửa trường taxonomy lõi.",
+        ));
+    }
+    let initial_feat = match input.featured_image_media_id.as_ref() {
+        Some(opt) => opt.as_deref(),
+        None => prior.featured_image_media_id.as_deref(),
+    };
+    let patch = hooks
+        .dispatch_taxonomy_prepare_save(crate::hooks::TaxonomyPrepareSaveRequest {
+            operation: "update",
+            term_id: Some(id),
+            kind: &prior.kind,
+            locale: &prior.locale,
+            actor_role,
+            actor_user_id: actor.user.id,
+            schema: &preflight.schema,
+            name: input.name.as_deref().unwrap_or(&prior.name),
+            slug: input.slug.as_deref().unwrap_or(&prior.slug),
+            parent_id: input.parent_id.unwrap_or(prior.parent_id),
+            description: input.description.as_deref().unwrap_or(&prior.description),
+            sort_order: input.sort_order.unwrap_or(prior.sort_order),
+            featured_image_media_id: initial_feat,
+            candidate_values: preflight.candidate_values,
+        })
+        .await?;
+    let final_name = patch
+        .name
+        .as_deref()
+        .or(input.name.as_deref())
+        .filter(|v| v.trim() != prior.name);
+    let final_slug = patch
+        .slug
+        .as_deref()
+        .or(input.slug.as_deref())
+        .filter(|v| *v != prior.slug);
+    let final_parent_id = input.parent_id.filter(|v| *v != prior.parent_id);
+    let final_desc = patch
+        .description
+        .as_deref()
+        .or(input.description.as_deref())
+        .filter(|v| v.trim() != prior.description);
+    let final_sort = patch
+        .sort_order
+        .or(input.sort_order)
+        .filter(|v| *v != prior.sort_order);
+    let raw_feat: Option<Option<&str>> = match patch.featured_image_media_id.as_ref() {
+        Some(opt) => Some(opt.as_deref()),
+        None => input.featured_image_media_id.as_ref().map(|o| o.as_deref()),
+    };
+    let final_feat = raw_feat.filter(|v| *v != prior.featured_image_media_id.as_deref());
+    if actor_role == FieldRole::Editor
+        && (final_name.is_some()
+            || final_slug.is_some()
+            || final_parent_id.is_some()
+            || final_desc.is_some()
+            || final_sort.is_some()
+            || final_feat.is_some())
+    {
+        return Err(ApiError::forbidden(
+            "Editor không được sửa trường taxonomy lõi.",
+        ));
+    }
+    let next_values: Option<BTreeMap<String, Value>> =
+        if merged_values.is_none() && patch.values_patch.is_empty() {
+            None
+        } else {
+            let mut base = merged_values.cloned().unwrap_or_default();
+            for (k, v) in patch.values_patch {
+                base.insert(k, v);
+            }
+            Some(base)
+        };
+    let schema_token = if input.schema_token.is_some() {
+        input.schema_token.as_deref()
+    } else if next_values.is_some() {
+        Some(preflight.server_schema_token.as_str())
+    } else {
+        None
+    };
     let updated = taxonomy::patch_term_full(
         &db,
         &actor,
         id,
         version,
-        input.name.as_deref(),
-        input.slug.as_deref(),
-        input.parent_id,
-        input.description.as_deref(),
-        input.sort_order,
-        input
-            .featured_image_media_id
-            .as_ref()
-            .map(|opt| opt.as_deref()),
-        merged_values,
-        input.schema_token.as_deref(),
+        final_name,
+        final_slug,
+        final_parent_id,
+        final_desc,
+        final_sort,
+        final_feat,
+        next_values.as_ref(),
+        schema_token,
         &input.seo,
     )
     .await?;
@@ -294,6 +489,14 @@ pub async fn taxonomy_patch(
         "editor"
     };
     let updated = taxonomy::term_with_effective_extensions(&db, updated, role).await?;
+    hooks.enqueue_taxonomy_after_save(
+        principal,
+        "update",
+        &updated,
+        preflight.taxonomy.public,
+        actor.user.id,
+        lease,
+    );
     if matches!(
         updated.kind.as_str(),
         "template_category" | "template_collection"
@@ -324,7 +527,7 @@ pub async fn taxonomy_effective_editor_config(
 }
 
 pub async fn taxonomy_delete(
-    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     State(hooks): State<std::sync::Arc<crate::hooks::HookDispatcher>>,
     headers: HeaderMap,
@@ -334,7 +537,22 @@ pub async fn taxonomy_delete(
     valid_id(id)?;
     let version = expected_version(&headers)?;
     let prior = taxonomy::get_term(&db, id).await?;
+    let is_public = match prior.as_ref() {
+        Some(t) => taxonomy::get_definition(&db, &t.kind)
+            .await?
+            .is_some_and(|d| d.public),
+        None => false,
+    };
     taxonomy::delete_term(&db, &actor, id, version).await?;
+    if let Some(ref deleted_term) = prior {
+        hooks.enqueue_taxonomy_after_delete(
+            opendash_core::hooks::ExecutionPrincipal::Admin,
+            deleted_term,
+            is_public,
+            actor.user.id,
+            lease,
+        );
+    }
     if prior.is_some_and(|t| matches!(t.kind.as_str(), "template_category" | "template_collection"))
     {
         hooks.notify_cloud_feed_dirty();

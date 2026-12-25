@@ -115,10 +115,16 @@ pub async fn media_upload(
     State(db): State<SqlitePool>,
     State(store): State<Arc<MediaStore>>,
     State(coordinator): State<Arc<SiteCoordinator>>,
+    State(hooks): State<Arc<crate::hooks::HookDispatcher>>,
     headers: HeaderMap,
     HostBytes(bytes): HostBytes,
 ) -> ApiResult<Response> {
-    require_session_with_csrf(&headers, &db).await?;
+    let actor = require_session_with_csrf(&headers, &db).await?;
+    let principal = if actor.user.role == crate::auth::Role::Admin {
+        opendash_core::hooks::ExecutionPrincipal::Admin
+    } else {
+        opendash_core::hooks::ExecutionPrincipal::Editor
+    };
     if bytes.is_empty() || bytes.len() > MAX_MEDIA_BYTES {
         return Err(ApiError::bad_request("Ảnh trống hoặc vượt quá 8 MiB."));
     }
@@ -138,19 +144,56 @@ pub async fn media_upload(
     let stage_dir = store.create_upload_staging_dir().await?;
     let mut guard = StagingCleanupGuard(Some(stage_dir.clone()));
     store.stage_image_bundle(&stage_dir, &decoded).await?;
-    let _lease = coordinator.admit_mutation().map_err(|_| {
+    let mut template = decoded.metadata(filename);
+    let outcome = hooks
+        .dispatch_media_before_upload(
+            principal,
+            crate::hooks::MediaBeforeUploadRequest {
+                operation: "upload",
+                media_id: None,
+                kind: "image",
+                filename: &template.filename,
+                title: None,
+                alt_text: None,
+                mime_type: &template.mime_type,
+                extension: &template.extension,
+                byte_size: template.byte_size,
+                width: Some(template.width),
+                height: Some(template.height),
+                duration_ms: None,
+                content_sha256: &template.content_sha256,
+                actor_user_id: Some(actor.user.id),
+            },
+        )
+        .await?;
+    template.filename = outcome.filename;
+    if outcome.title_modified {
+        template.title = outcome.title.unwrap_or_default();
+    }
+    if outcome.alt_text_modified {
+        template.alt_text = outcome.alt_text.unwrap_or_default();
+    }
+    let lease = coordinator.admit_mutation().map_err(|_| {
         ApiError::service_unavailable("The system is under maintenance; media uploads are paused.")
     })?;
-    let metadata = media_storage::allocate_or_save_with_variants(
+    let (metadata, newly_owned) = media_storage::allocate_with_ownership(
         &db,
         &store,
-        &decoded.metadata(filename),
+        &template,
         &stage_dir,
         Some(&decoded),
         &decoded.variants,
     )
     .await?;
     guard.0 = None;
+    hooks.enqueue_media_after_upload(
+        principal,
+        "upload",
+        &metadata,
+        !newly_owned,
+        Some(actor.user.id),
+        lease,
+    );
     Ok((StatusCode::CREATED, Json(metadata)).into_response())
 }
 
@@ -158,10 +201,16 @@ pub async fn media_video_upload(
     State(db): State<SqlitePool>,
     State(store): State<Arc<MediaStore>>,
     State(coordinator): State<Arc<SiteCoordinator>>,
+    State(hooks): State<Arc<crate::hooks::HookDispatcher>>,
     headers: HeaderMap,
     mut body: Body,
 ) -> ApiResult<Response> {
-    require_session_with_csrf(&headers, &db).await?;
+    let actor = require_session_with_csrf(&headers, &db).await?;
+    let principal = if actor.user.role == crate::auth::Role::Admin {
+        opendash_core::hooks::ExecutionPrincipal::Admin
+    } else {
+        opendash_core::hooks::ExecutionPrincipal::Editor
+    };
     let _slot = VIDEO_INGEST_SLOTS.try_acquire().map_err(|_| {
         ApiError::too_many_requests("Đang có quá nhiều lượt upload video đồng thời.")
     })?;
@@ -237,19 +286,50 @@ pub async fn media_video_upload(
             .map_err(|_| ApiError::internal("Không thể kiểm tra metadata video."))??;
 
     let filename = display_filename(&headers, "mp4");
-    let _lease = coordinator.admit_mutation().map_err(|_| {
+    let mut template = validated.metadata(filename);
+    let outcome = hooks
+        .dispatch_media_before_upload(
+            principal,
+            crate::hooks::MediaBeforeUploadRequest {
+                operation: "upload",
+                media_id: None,
+                kind: "video",
+                filename: &template.filename,
+                title: None,
+                alt_text: None,
+                mime_type: &template.mime_type,
+                extension: &template.extension,
+                byte_size: template.byte_size,
+                width: Some(template.width),
+                height: Some(template.height),
+                duration_ms: template.duration_ms,
+                content_sha256: &template.content_sha256,
+                actor_user_id: Some(actor.user.id),
+            },
+        )
+        .await?;
+    template.filename = outcome.filename;
+    if outcome.title_modified {
+        template.title = outcome.title.unwrap_or_default();
+    }
+    if outcome.alt_text_modified {
+        template.alt_text = outcome.alt_text.unwrap_or_default();
+    }
+    let lease = coordinator.admit_mutation().map_err(|_| {
         ApiError::service_unavailable("The system is under maintenance; video uploads are paused.")
     })?;
-    let metadata = media_storage::allocate_or_save_with_variants(
-        &db,
-        &store,
-        &validated.metadata(filename),
-        &staging_path,
-        None,
-        &[],
-    )
-    .await?;
+    let (metadata, newly_owned) =
+        media_storage::allocate_with_ownership(&db, &store, &template, &staging_path, None, &[])
+            .await?;
     guard.0 = None;
+    hooks.enqueue_media_after_upload(
+        principal,
+        "upload",
+        &metadata,
+        !newly_owned,
+        Some(actor.user.id),
+        lease,
+    );
     Ok((StatusCode::CREATED, Json(metadata)).into_response())
 }
 
@@ -355,11 +435,13 @@ pub async fn media_delete(
     crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
     State(store): State<Arc<MediaStore>>,
+    State(hooks): State<Arc<crate::hooks::HookDispatcher>>,
     headers: HeaderMap,
     HostPath(id): HostPath<String>,
 ) -> ApiResult<Response> {
-    require_admin_with_csrf(&headers, &db).await?;
+    let actor = require_admin_with_csrf(&headers, &db).await?;
     let (expected_gen, expected_ver) = crate::media_lifecycle::parse_media_if_match(&headers)?;
+    let pre_delete = media_storage::find(&db, &id).await?;
 
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     let job = match crate::media_lifecycle::tombstone_media_in_tx(
@@ -392,6 +474,14 @@ pub async fn media_delete(
 
     let final_job = crate::media_lifecycle::execute_delete_job(&db, &store, job, &lease).await?;
     let status = if final_job.phase == crate::media_lifecycle::MediaDeletePhase::Finalized {
+        if let Some(ref asset) = pre_delete {
+            hooks.enqueue_media_after_delete(
+                opendash_core::hooks::ExecutionPrincipal::Admin,
+                asset,
+                Some(actor.user.id),
+                lease,
+            );
+        }
         StatusCode::OK
     } else {
         StatusCode::ACCEPTED

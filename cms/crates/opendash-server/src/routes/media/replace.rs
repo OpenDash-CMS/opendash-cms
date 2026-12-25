@@ -20,7 +20,8 @@ use crate::{
     error::{ApiError, ApiResult},
     media::{
         DECODE_SLOTS, MAX_MEDIA_BYTES, MediaStore, ReplaceStagingGuard, StagedReplaceContent,
-        StagedReplacePayload, VIDEO_INGEST_SLOTS, decode_image, execute_replace_swap_and_commit,
+        StagedReplacePayload, VIDEO_INGEST_SLOTS, decode_image,
+        execute_replace_swap_and_commit_with_lease,
     },
     media_video::{MAX_VIDEO_BYTES, inspect_mp4},
     operations::SiteCoordinator,
@@ -31,11 +32,12 @@ pub async fn media_replace(
     State(db): State<SqlitePool>,
     State(store): State<Arc<MediaStore>>,
     State(coordinator): State<Arc<SiteCoordinator>>,
+    State(hooks): State<Arc<crate::hooks::HookDispatcher>>,
     headers: HeaderMap,
     HostPath(id): HostPath<String>,
     mut body: Body,
 ) -> ApiResult<Response> {
-    require_admin_with_csrf(&headers, &db).await?;
+    let actor = require_admin_with_csrf(&headers, &db).await?;
     let (expected_gen, expected_ver) = crate::media_lifecycle::parse_media_if_match(&headers)?;
     if !media_storage::valid_media_id(&id) {
         return Err(ApiError::bad_request("Mã media không hợp lệ."));
@@ -95,7 +97,7 @@ pub async fn media_replace(
     let stage_dir = store.create_replace_staging_dir(&job_id).await?;
     let stage_guard = ReplaceStagingGuard::new(stage_dir.clone());
 
-    let content = if current.kind == "image" {
+    let mut content = if current.kind == "image" {
         let mut buf = Vec::new();
         while let Some(frame_res) =
             std::future::poll_fn(|cx| Pin::new(&mut body).poll_frame(cx)).await
@@ -206,7 +208,85 @@ pub async fn media_replace(
         }
     };
 
-    let details = execute_replace_swap_and_commit(
+    let outcome = match &content {
+        StagedReplaceContent::Image {
+            decoded, filename, ..
+        } => {
+            hooks
+                .dispatch_media_before_upload(
+                    opendash_core::hooks::ExecutionPrincipal::Admin,
+                    crate::hooks::MediaBeforeUploadRequest {
+                        operation: "replace",
+                        media_id: Some(&current.id),
+                        kind: "image",
+                        filename,
+                        title: (!current.title.is_empty()).then_some(current.title.as_str()),
+                        alt_text: (!current.alt_text.is_empty())
+                            .then_some(current.alt_text.as_str()),
+                        mime_type: decoded.mime_type,
+                        extension: decoded.extension,
+                        byte_size: i64::try_from(decoded.original.len()).unwrap_or(0),
+                        width: Some(i64::from(decoded.width)),
+                        height: Some(i64::from(decoded.height)),
+                        duration_ms: None,
+                        content_sha256: &decoded.id,
+                        actor_user_id: Some(actor.user.id),
+                    },
+                )
+                .await?
+        }
+        StagedReplaceContent::Video {
+            content_sha256,
+            filename,
+            mime_type,
+            extension,
+            byte_size,
+            width,
+            height,
+            duration_ms,
+            ..
+        } => {
+            hooks
+                .dispatch_media_before_upload(
+                    opendash_core::hooks::ExecutionPrincipal::Admin,
+                    crate::hooks::MediaBeforeUploadRequest {
+                        operation: "replace",
+                        media_id: Some(&current.id),
+                        kind: "video",
+                        filename,
+                        title: (!current.title.is_empty()).then_some(current.title.as_str()),
+                        alt_text: (!current.alt_text.is_empty())
+                            .then_some(current.alt_text.as_str()),
+                        mime_type,
+                        extension,
+                        byte_size: *byte_size,
+                        width: Some(*width),
+                        height: Some(*height),
+                        duration_ms: Some(*duration_ms),
+                        content_sha256,
+                        actor_user_id: Some(actor.user.id),
+                    },
+                )
+                .await?
+        }
+        StagedReplaceContent::WithMetadata { .. } => unreachable!(),
+    };
+    match &mut content {
+        StagedReplaceContent::Image { filename, .. }
+        | StagedReplaceContent::Video { filename, .. } => *filename = outcome.filename,
+        StagedReplaceContent::WithMetadata { .. } => {}
+    }
+    let payload_content = if outcome.title_modified || outcome.alt_text_modified {
+        StagedReplaceContent::WithMetadata {
+            inner: Box::new(content),
+            title_override: outcome.title_modified.then_some(outcome.title),
+            alt_text_override: outcome.alt_text_modified.then_some(outcome.alt_text),
+        }
+    } else {
+        content
+    };
+
+    let (details, lease) = execute_replace_swap_and_commit_with_lease(
         &db,
         &store,
         &coordinator,
@@ -214,10 +294,18 @@ pub async fn media_replace(
         StagedReplacePayload {
             job_id,
             stage_guard,
-            content,
+            content: payload_content,
         },
     )
     .await?;
+    hooks.enqueue_media_after_upload(
+        opendash_core::hooks::ExecutionPrincipal::Admin,
+        "replace",
+        &details.asset,
+        false,
+        Some(actor.user.id),
+        lease,
+    );
 
     let etag = details.etag.clone();
     Ok((

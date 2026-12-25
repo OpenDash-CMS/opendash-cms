@@ -354,7 +354,7 @@ pub async fn allocate_or_save_with_variants(
     )
 }
 
-pub(crate) async fn allocate_with_ownership(
+pub async fn allocate_with_ownership(
     db: &SqlitePool,
     store: &MediaStore,
     template: &MediaAsset,

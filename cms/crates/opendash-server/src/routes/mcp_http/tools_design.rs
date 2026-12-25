@@ -16,7 +16,7 @@ use crate::{
         require_api_scope_for_mutation,
     },
     cloud_library::CloudLibraryService,
-    media::{MAX_MEDIA_BYTES, decode_base64_bounded, upload_image_bytes},
+    media::{MAX_MEDIA_BYTES, decode_base64_bounded, upload_image_bytes_with_hooks},
     routes::{
         api_v1::record_bearer_audit,
         cloud_library::{
@@ -375,10 +375,18 @@ async fn upload_media(
         .get("filename")
         .and_then(Value::as_str)
         .unwrap_or("upload");
-    match upload_image_bytes(
+    let principal = if actor.user.role == Role::Admin {
+        opendash_core::hooks::ExecutionPrincipal::Admin
+    } else {
+        opendash_core::hooks::ExecutionPrincipal::Editor
+    };
+    match upload_image_bytes_with_hooks(
         &state.db,
         &state.media_store,
         &state.coordinator,
+        &state.hooks,
+        principal,
+        Some(actor.user.id),
         raw_bytes,
         declared,
         filename,

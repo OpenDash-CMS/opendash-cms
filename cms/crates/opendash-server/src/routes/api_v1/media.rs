@@ -13,7 +13,7 @@ use sqlx::SqlitePool;
 use crate::{
     app::AppState,
     auth::{require_api_scope, require_api_scope_for_mutation},
-    media::upload_image_bytes,
+    media::upload_image_bytes_with_hooks,
     storage::media::{self as media_storage},
 };
 
@@ -69,10 +69,18 @@ async fn media_upload(
             .map_err(ApiV1Error::bad_request)?;
     let declared = input.content_type.as_deref().unwrap_or("");
     let filename_hint = input.filename.as_deref().unwrap_or("upload");
-    let asset = upload_image_bytes(
+    let principal = if actor.user.role == crate::auth::Role::Admin {
+        opendash_core::hooks::ExecutionPrincipal::Admin
+    } else {
+        opendash_core::hooks::ExecutionPrincipal::Editor
+    };
+    let asset = upload_image_bytes_with_hooks(
         &state.db,
         &state.media_store,
         &state.coordinator,
+        &state.hooks,
+        principal,
+        Some(actor.user.id),
         raw_bytes,
         declared,
         filename_hint,

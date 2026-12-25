@@ -19,7 +19,7 @@ use crate::{
             RedirectListFilter, create_manual_redirect, list_manual_redirects, list_not_found_logs,
         },
         settings::{GeneralSettingsInput, list_locales, save_general},
-        taxonomy::{create_term, delete_term, list_terms},
+        taxonomy::{create_term_with_hooks, delete_term_with_hooks, list_terms},
         theme::{activate_folder_theme, list_with_folders},
     },
 };
@@ -196,9 +196,6 @@ async fn create_term_tool(
     {
         return err_text(e.1.to_string());
     }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is draining.".into());
-    };
     let kind = args
         .get("kind")
         .and_then(Value::as_str)
@@ -206,7 +203,18 @@ async fn create_term_tool(
     let name = args.get("name").and_then(Value::as_str).unwrap_or("");
     let slug = args.get("slug").and_then(Value::as_str).unwrap_or("");
     let parent_id = args.get("parent_id").and_then(Value::as_i64);
-    match create_term(&state.db, actor, kind, name, slug, parent_id).await {
+    match create_term_with_hooks(
+        &state.db,
+        &state.coordinator,
+        &state.hooks,
+        actor,
+        kind,
+        name,
+        slug,
+        parent_id,
+    )
+    .await
+    {
         Ok(t) => {
             record_bearer_audit(&state.db, actor, "MCP", "create_term", StatusCode::OK).await;
             ok_json(serde_json::to_value(t).unwrap_or_default())
@@ -227,12 +235,18 @@ async fn delete_term_tool(
     {
         return err_text(e.1.to_string());
     }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is draining.".into());
-    };
     let id = args.get("id").and_then(Value::as_i64).unwrap_or(0);
     let version = args.get("version").and_then(Value::as_i64).unwrap_or(1);
-    match delete_term(&state.db, actor, id, version).await {
+    match delete_term_with_hooks(
+        &state.db,
+        &state.coordinator,
+        &state.hooks,
+        actor,
+        id,
+        version,
+    )
+    .await
+    {
         Ok(()) => {
             record_bearer_audit(&state.db, actor, "MCP", "delete_term", StatusCode::OK).await;
             ok_json(json!({ "deleted": true, "id": id }))

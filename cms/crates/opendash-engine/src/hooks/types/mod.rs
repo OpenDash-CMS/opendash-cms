@@ -33,5 +33,7 @@ mod dispatch_mail;
 pub(crate) use dispatch_mail::{MailBeforeSendOutcome, MailCandidateFields, clamp_utf8_bytes};
 mod dispatch_wave2_content_nav;
 pub use dispatch_wave2_content_nav::*;
+mod dispatch_wave2_media_taxonomy;
+pub use dispatch_wave2_media_taxonomy::*;
 mod render_hooks;
 pub use render_hooks::*;
