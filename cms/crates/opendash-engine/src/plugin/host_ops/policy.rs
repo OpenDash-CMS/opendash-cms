@@ -37,6 +37,10 @@ pub fn check_read_policy(
                     | HookExecutionMode::AsyncPostCommit
                     | HookExecutionMode::FilterRender
                     | HookExecutionMode::FilterAdminUi
+                    | HookExecutionMode::FilterPublicEdge
+                    | HookExecutionMode::FilterSeoSitemap
+                    | HookExecutionMode::FilterMediaBeforeUpload
+                    | HookExecutionMode::FilterTaxonomyPrepareSave
                     | HookExecutionMode::RouteGet
                     | HookExecutionMode::RoutePost
             ) {
@@ -128,6 +132,7 @@ pub fn check_read_policy(
                     | HookExecutionMode::FilterContactBeforeSubmit
                     | HookExecutionMode::FilterAuthGuard
                     | HookExecutionMode::FilterMailBeforeSend
+                    | HookExecutionMode::FilterMediaBeforeUpload
                     | HookExecutionMode::RoutePost
             ) {
                 return Err("plugin_secret_get bị cấm trong hook/filter hiện tại.");

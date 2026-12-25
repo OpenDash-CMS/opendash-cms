@@ -329,6 +329,7 @@ pub async fn resolve_and_render_header_footer_with_template_data_for_locale(
             .with_current_entry_id(template_data.and_then(|td| td.entry.map(|e| e.id)))
         };
     tx.commit().await?;
+    menu::overlay_filtered_menus(&mut state.menus, template_data);
     let context = PublicBuilderContext {
         state: &state,
         active: active_v3,

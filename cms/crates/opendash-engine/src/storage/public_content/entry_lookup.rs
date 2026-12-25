@@ -35,25 +35,25 @@ pub(in crate::storage) fn decode_hydrated_entry_rows(
     rows: Vec<HydratedEntrySqlRow>,
 ) -> ApiResult<Vec<ContentEntryRecord>> {
     let mut records = Vec::with_capacity(rows.len());
-    for (
-        id,
-        tk,
-        slug,
-        title,
-        values_json,
-        status,
-        ver,
-        cat,
-        uat,
-        pat,
-        primary_cat,
-        locale,
-        parent_id,
-        menu_order,
-        author_user_id,
-        author_username,
-    ) in rows
-    {
+    for row in rows {
+        let (
+            id,
+            tk,
+            slug,
+            title,
+            values_json,
+            status,
+            ver,
+            cat,
+            uat,
+            pat,
+            primary_cat,
+            locale,
+            parent_id,
+            menu_order,
+            author_user_id,
+            author_username,
+        ) = row;
         let mut record =
             decode_row((id, tk, slug, title, values_json, status, ver, cat, uat, pat))?;
         record.primary_category_term_id = primary_cat;
@@ -185,10 +185,16 @@ pub async fn load_entry_render_snapshot_with_options_and_customer(
         list_base_path,
         list_pages,
         current_customer,
-        None,
-        None,
+        EntryVisitorOptions::default(),
     )
     .await
+}
+
+#[derive(Clone, Default)]
+pub struct EntryVisitorOptions<'a> {
+    pub cart_token_hash: Option<&'a str>,
+    pub cart_used: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    pub menu_filter: Option<&'a crate::storage::template_queries::bridge::PublicMenuFilterCtx>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -200,8 +206,7 @@ pub async fn load_entry_render_snapshot_with_options_and_visitor(
     list_base_path: &str,
     list_pages: &std::collections::BTreeMap<String, i64>,
     current_customer: Option<&crate::storage::customers::CustomerView>,
-    cart_token_hash: Option<&str>,
-    cart_used: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    visitor: EntryVisitorOptions<'_>,
 ) -> ApiResult<Option<PublicEntryRenderSnapshot>> {
     use crate::error::ApiError;
     use crate::storage::{content, overrides, theme};
@@ -331,8 +336,7 @@ pub async fn load_entry_render_snapshot_with_options_and_visitor(
         list_base_path,
         list_pages,
         current_customer,
-        cart_token_hash,
-        cart_used,
+        &visitor,
         &mut render_budget,
         cache,
     )

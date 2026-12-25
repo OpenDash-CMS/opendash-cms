@@ -25,6 +25,7 @@ pub async fn system_diagnostics(
             opendash_core::hooks::HookEvent::FilterRenderHead
                 | opendash_core::hooks::HookEvent::FilterRenderSlot
                 | opendash_core::hooks::HookEvent::FilterRenderFooter
+                | opendash_core::hooks::HookEvent::FilterContentRenderHtml
         ) {
             if let Ok(subs) = state
                 .plugin_manager

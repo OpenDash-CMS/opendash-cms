@@ -23,7 +23,7 @@ use crate::{
         },
         seo::{get_home_seo, put_home_seo},
         settings::{GeneralSettingsInput, list_locales, save_general},
-        taxonomy::{create_term, delete_term, list_terms},
+        taxonomy::{create_term_with_hooks, delete_term_with_hooks, list_terms},
     },
 };
 
@@ -152,15 +152,10 @@ async fn terms_create(
         ApiScope::ContentWrite,
     )
     .await?;
-    let _lease = state.coordinator.admit_mutation().map_err(|_| {
-        ApiV1Error::new(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "service_unavailable",
-            "Site is draining.",
-        )
-    })?;
-    let term = create_term(
+    let term = create_term_with_hooks(
         &state.db,
+        &state.coordinator,
+        &state.hooks,
         &actor,
         &kind,
         &input.name,
@@ -194,15 +189,16 @@ async fn terms_delete(
         ApiScope::ContentWrite,
     )
     .await?;
-    let _lease = state.coordinator.admit_mutation().map_err(|_| {
-        ApiV1Error::new(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "service_unavailable",
-            "Site is draining.",
-        )
-    })?;
     let version = parse_if_match_version(&headers)?;
-    delete_term(&state.db, &actor, id, version).await?;
+    delete_term_with_hooks(
+        &state.db,
+        &state.coordinator,
+        &state.hooks,
+        &actor,
+        id,
+        version,
+    )
+    .await?;
     record_bearer_audit(
         &state.db,
         &actor,

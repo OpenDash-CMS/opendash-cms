@@ -74,9 +74,21 @@ impl PublicRenderServices {
             slugs: self.storefront_slugs.clone(),
         })
     }
+
+    pub(crate) fn menu_filter_ctx(
+        &self,
+    ) -> crate::storage::template_queries::bridge::PublicMenuFilterCtx {
+        crate::storage::template_queries::bridge::PublicMenuFilterCtx {
+            hooks: Arc::clone(&self.hooks),
+            render_cache: Arc::clone(&self.render_cache),
+            origin_host: self.origin_host.clone(),
+            bypass_cache: self.preview_theme.is_some(),
+        }
+    }
 }
 
 pub(super) struct PublicRouteContext<'a> {
+    pub(super) services: Option<&'a PublicRenderServices>,
     pub(super) route_kind: &'a str,
     pub(super) route_path: Option<&'a str>,
     pub(super) resolved_locale: &'a str,
@@ -207,9 +219,22 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
         });
     }
 
-    let menus =
+    let mut menus =
         crate::storage::menu::resolve_active_slot_menus_for_path(db, route_ctx.route_path, locale)
             .await?;
+    if let Some(svc) = route_ctx.services {
+        svc.hooks
+            .filter_public_menu_map(
+                &mut menus,
+                route_ctx.resolved_locale,
+                route_ctx.route_path,
+                svc.current_customer.is_some(),
+                &svc.origin_host,
+                &svc.render_cache,
+                svc.preview_theme.is_some(),
+            )
+            .await;
+    }
     let related_entries = if inspection.uses_related_entries
         && let (Some(eid), Some(tkey)) = (route_ctx.entry_id, route_ctx.entry_type_key)
     {
@@ -261,6 +286,9 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
             current_customer: route_ctx.current_customer,
             cart_token_hash: route_ctx.cart_token_hash.map(str::to_owned),
             cart_used: route_ctx.cart_used.clone(),
+            menu_filter: route_ctx
+                .services
+                .map(PublicRenderServices::menu_filter_ctx),
         },
     )
     .await?;

@@ -146,7 +146,7 @@ fn spec2_events_helpers_and_envelope_v2_roundtrip() {
 
 #[test]
 fn wave1_events_all_roundtrip_and_rbac_helpers() {
-    assert_eq!(HookEvent::ALL.len(), 37);
+    assert_eq!(HookEvent::ALL.len(), 50);
     let mut seen = std::collections::BTreeSet::new();
     for &ev in HookEvent::ALL {
         let wire = ev.as_str();
@@ -158,6 +158,7 @@ fn wave1_events_all_roundtrip_and_rbac_helpers() {
     assert!(HookEvent::AuthAfterLogin.is_wave1_v071());
     assert!(HookEvent::MailSendFailed.is_wave1_v071());
     assert!(!HookEvent::FilterSeoHead.is_wave1_v071());
+    assert!(HookEvent::FilterAdminLoginSlot.requires_v071_host());
 
     assert!(HookExecutionMode::FilterAdminUi.skips_db_execution_logs());
     assert!(HookExecutionMode::FilterAuthGuard.skips_db_execution_logs());
@@ -272,4 +273,224 @@ fn admin_ui_slots_validators_enforce_security_invariants() {
         .is_err()
     );
     assert_eq!(percent_encode_url_segment("a b/c?d"), "a%20b%2Fc%3Fd");
+}
+
+#[test]
+fn wave2_events_gates_modes_and_taxonomy_field_acls() {
+    use crate::content::{
+        AttachedFieldGroupSnapshot, EffectiveTermSchema, FieldGroupDomain, FieldGroupPresentation,
+        FieldGroupStatus, FieldRole, LocationOp, LocationParam, LocationRule, PublicExposure,
+        TaxonomyDefinition, TaxonomySettings,
+    };
+    use crate::field_schema::{FieldAcl, FieldSpec, FieldType};
+    use crate::hooks::ExtensionOwnerKind;
+    use crate::plugin::{
+        PluginManifest, plugin_can_read_term_field_for_owner, plugin_can_write_term_field_for_owner,
+    };
+    use crate::registry::{DeclarationState, ProviderStatus, ResourceOwner};
+    use crate::theme::ThemeFunctionsSpec;
+
+    for ev in [
+        HookEvent::ContentAfterTrash,
+        HookEvent::ContentAfterRestore,
+        HookEvent::FilterContentRenderHtml,
+        HookEvent::FilterNavMenuItems,
+        HookEvent::FilterMediaBeforeUpload,
+        HookEvent::MediaAfterUpload,
+        HookEvent::MediaAfterDelete,
+        HookEvent::FilterTaxonomyPrepareSave,
+        HookEvent::TaxonomyAfterSave,
+        HookEvent::TaxonomyAfterDelete,
+        HookEvent::FilterSeoRobotsTxt,
+        HookEvent::FilterSeoSitemapEntries,
+        HookEvent::FilterPublicNotFound,
+    ] {
+        assert!(!ev.is_wave1_v071());
+        assert!(ev.is_wave2_v071());
+        assert!(ev.requires_v071_host());
+    }
+
+    for mode in [
+        HookExecutionMode::FilterPublicEdge,
+        HookExecutionMode::FilterSeoSitemap,
+        HookExecutionMode::FilterMediaBeforeUpload,
+        HookExecutionMode::FilterTaxonomyPrepareSave,
+    ] {
+        assert!(mode.skips_db_execution_logs());
+    }
+
+    let ok_manifest = PluginManifest::from_json_str(
+        &json!({
+            "id": "w2-plug",
+            "name": "W2 Plug",
+            "version": "1.0.0",
+            "api_version": 1,
+            "manifest_schema": 4,
+            "min_host_version": "0.7.1",
+            "permissions": {
+                "taxonomy_read": true,
+                "taxonomy_write": true
+            },
+            "filters": ["filter:taxonomy/prepare_save", "filter:seo/robots_txt"],
+            "hooks": ["media/after_upload"]
+        })
+        .to_string(),
+    )
+    .expect("valid wave2 manifest");
+    assert!(
+        PluginManifest::from_json_str(
+            &json!({
+                "id": "w2-bad-ver",
+                "name": "Bad",
+                "version": "1.0.0",
+                "api_version": 1,
+                "manifest_schema": 4,
+                "min_host_version": "0.7.0",
+                "filters": ["filter:seo/sitemap_entries"]
+            })
+            .to_string()
+        )
+        .is_err()
+    );
+    let bad_theme_fn: ThemeFunctionsSpec = serde_json::from_value(json!({
+        "api_version": 1,
+        "min_host_version": "0.7.0",
+        "filters": ["filter:nav/menu_items"]
+    }))
+    .expect("valid json shape");
+    assert!(bad_theme_fn.validate().is_err());
+
+    let loc = vec![vec![LocationRule {
+        param: LocationParam::TaxonomyTerm,
+        op: LocationOp::Eq,
+        value: "category".into(),
+    }]];
+    let make_schema = |public: bool| {
+        let mut pub_field = FieldSpec::new(FieldType::Text, "badge", "Badge");
+        pub_field.acl = Some(FieldAcl::canonical(
+            FieldRole::Editor,
+            FieldRole::Admin,
+            PublicExposure::Public,
+        ));
+
+        let mut priv_own = FieldSpec::new(FieldType::Text, "own_note", "Own");
+        priv_own.acl = Some(FieldAcl::canonical(
+            FieldRole::Editor,
+            FieldRole::Editor,
+            PublicExposure::Private,
+        ));
+
+        let mut priv_other = FieldSpec::new(FieldType::Text, "other_note", "Other");
+        priv_other.acl = Some(FieldAcl::canonical(
+            FieldRole::Editor,
+            FieldRole::Editor,
+            PublicExposure::Private,
+        ));
+
+        let def = TaxonomyDefinition {
+            key: "category".into(),
+            label: "Category".into(),
+            hierarchical: true,
+            public,
+            settings: TaxonomySettings::default(),
+            rewrite_base: None,
+            content_types: vec!["post".into()],
+            version: 1,
+            owner: ResourceOwner::Core,
+            provider_status: ProviderStatus::Active,
+            declaration_state: DeclarationState::Declared,
+        };
+        let groups = vec![
+            AttachedFieldGroupSnapshot {
+                group_id: "g_pub".into(),
+                owner: ResourceOwner::Plugin("other-plugin".into()),
+                local_key: "g_pub".into(),
+                title: "Pub".into(),
+                description: String::new(),
+                domain: FieldGroupDomain::Term,
+                location: loc.clone(),
+                presentation: FieldGroupPresentation::default(),
+                active: true,
+                fields: vec![pub_field, priv_other],
+                status: FieldGroupStatus::Active,
+                association_state: DeclarationState::Declared,
+                version: 1,
+            },
+            AttachedFieldGroupSnapshot {
+                group_id: "g_own".into(),
+                owner: ResourceOwner::Plugin("w2-plug".into()),
+                local_key: "g_own".into(),
+                title: "Own".into(),
+                description: String::new(),
+                domain: FieldGroupDomain::Term,
+                location: loc.clone(),
+                presentation: FieldGroupPresentation::default(),
+                active: true,
+                fields: vec![priv_own],
+                status: FieldGroupStatus::Active,
+                association_state: DeclarationState::Declared,
+                version: 1,
+            },
+        ];
+        EffectiveTermSchema::assemble(def, groups).expect("valid term schema")
+    };
+
+    let public_schema = make_schema(true);
+    let private_schema = make_schema(false);
+    assert!(plugin_can_read_term_field_for_owner(
+        ExtensionOwnerKind::Plugin,
+        &ok_manifest,
+        None,
+        FieldRole::Editor,
+        &public_schema,
+        "badge"
+    ));
+    assert!(!plugin_can_write_term_field_for_owner(
+        ExtensionOwnerKind::Plugin,
+        &ok_manifest,
+        None,
+        FieldRole::Editor,
+        &public_schema,
+        "badge"
+    ));
+    assert!(plugin_can_write_term_field_for_owner(
+        ExtensionOwnerKind::Plugin,
+        &ok_manifest,
+        None,
+        FieldRole::Admin,
+        &public_schema,
+        "badge"
+    ));
+    assert!(plugin_can_read_term_field_for_owner(
+        ExtensionOwnerKind::Plugin,
+        &ok_manifest,
+        None,
+        FieldRole::Editor,
+        &private_schema,
+        "own_note"
+    ));
+    assert!(!plugin_can_read_term_field_for_owner(
+        ExtensionOwnerKind::Plugin,
+        &ok_manifest,
+        None,
+        FieldRole::Editor,
+        &public_schema,
+        "other_note"
+    ));
+    assert!(plugin_can_read_term_field_for_owner(
+        ExtensionOwnerKind::Theme,
+        &ok_manifest,
+        None,
+        FieldRole::Editor,
+        &public_schema,
+        "badge"
+    ));
+    assert!(!plugin_can_read_term_field_for_owner(
+        ExtensionOwnerKind::Theme,
+        &ok_manifest,
+        None,
+        FieldRole::Editor,
+        &private_schema,
+        "badge"
+    ));
 }

@@ -70,10 +70,47 @@ pub(super) struct AdminFrameContext<'a> {
     pub(super) role: &'a str,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
+pub(super) struct ThemeLayoutMenuCtx<'a> {
+    pub(super) hooks: &'a Arc<HookDispatcher>,
+    pub(super) render_cache: &'a Arc<crate::cache::ExtensionRenderCache>,
+    pub(super) request_path: &'a str,
+    pub(super) origin_host: String,
+}
+
+impl<'a> ThemeLayoutMenuCtx<'a> {
+    pub(super) fn from_parts(
+        hooks: &'a Arc<HookDispatcher>,
+        render_cache: &'a Arc<crate::cache::ExtensionRenderCache>,
+        headers: &HeaderMap,
+        request_path: &'a str,
+    ) -> Self {
+        Self {
+            hooks,
+            render_cache,
+            request_path,
+            origin_host: crate::routes::public_content::extract_origin_host(headers),
+        }
+    }
+
+    pub(super) fn root(
+        state: &'a crate::state::AppState,
+        headers: &HeaderMap,
+        request_path: &'a str,
+    ) -> Option<Self> {
+        Some(Self::from_parts(
+            &state.hooks,
+            &state.render_cache,
+            headers,
+            request_path,
+        ))
+    }
+}
+
+#[derive(Clone)]
 pub(super) struct RouteOutputOptions<'a> {
     pub(super) allow_html_document: bool,
-    pub(super) allow_theme_layout: bool,
+    pub(super) theme_layout: Option<ThemeLayoutMenuCtx<'a>>,
     pub(super) plugin_template_owner: Option<&'a str>,
     pub(super) plugins_root: Option<&'a std::path::Path>,
     pub(super) csp_policy: &'a crate::routes::public::PublicCspPolicy,

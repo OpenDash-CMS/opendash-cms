@@ -171,7 +171,9 @@ impl PluginRuntime {
                 .map_err(|_| PluginError::ConcurrencyLimit)
         } else if matches!(
             execution_mode,
-            HookExecutionMode::FilterRender | HookExecutionMode::RouteGet
+            HookExecutionMode::FilterRender
+                | HookExecutionMode::FilterPublicEdge
+                | HookExecutionMode::RouteGet
         ) || (execution_mode == HookExecutionMode::FilterAdminUi
             && principal == ExecutionPrincipal::Public)
         {
@@ -186,8 +188,10 @@ impl PluginRuntime {
             let target_sem = match execution_mode {
                 HookExecutionMode::AsyncPostCommit
                 | HookExecutionMode::FilterContactBeforeSubmit
-                | HookExecutionMode::FilterAuthGuard => &self.background_public_semaphore,
+                | HookExecutionMode::FilterAuthGuard
+                | HookExecutionMode::FilterSeoSitemap => &self.background_public_semaphore,
                 HookExecutionMode::FilterMailBeforeSend
+                | HookExecutionMode::FilterMediaBeforeUpload
                     if !matches!(
                         principal,
                         ExecutionPrincipal::Admin | ExecutionPrincipal::Editor

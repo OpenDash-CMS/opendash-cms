@@ -321,7 +321,7 @@ pub(crate) async fn try_dispatch_root_get(
                 exec.output,
                 RouteOutputOptions {
                     allow_html_document: true,
-                    allow_theme_layout: true,
+                    theme_layout: ThemeLayoutMenuCtx::root(state, headers, uri.path()),
                     plugin_template_owner: is_plugin.then_some(owner_id.as_str()),
                     plugins_root: Some(state.plugin_manager.plugins_root()),
                     csp_policy,
@@ -451,7 +451,7 @@ pub(crate) async fn try_dispatch_root_mutation(
                     exec.output,
                     RouteOutputOptions {
                         allow_html_document: true,
-                        allow_theme_layout: true,
+                        theme_layout: ThemeLayoutMenuCtx::root(state, headers, path),
                         plugin_template_owner: is_plugin.then_some(owner_id.as_str()),
                         plugins_root: Some(state.plugin_manager.plugins_root()),
                         csp_policy,
@@ -579,7 +579,7 @@ pub(crate) async fn try_dispatch_root_mutation(
                 exec.output,
                 RouteOutputOptions {
                     allow_html_document: true,
-                    allow_theme_layout: true,
+                    theme_layout: ThemeLayoutMenuCtx::root(state, headers, path),
                     plugin_template_owner: is_plugin.then_some(owner_id.as_str()),
                     plugins_root: Some(state.plugin_manager.plugins_root()),
                     csp_policy,

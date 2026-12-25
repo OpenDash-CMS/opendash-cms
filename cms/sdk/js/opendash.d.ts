@@ -45,7 +45,13 @@ export type HookEventName =
   | "customer/after_update"
   | "customer/after_delete"
   | "mail/after_send"
-  | "mail/send_failed";
+  | "mail/send_failed"
+  | "content/after_trash"
+  | "content/after_restore"
+  | "media/after_upload"
+  | "media/after_delete"
+  | "taxonomy/after_save"
+  | "taxonomy/after_delete";
 
 export type FilterEventName =
   | "filter:content/prepare_save"
@@ -61,7 +67,14 @@ export type FilterEventName =
   | "filter:admin/row_actions"
   | "filter:auth/before_login"
   | "filter:customer/before_register"
-  | "filter:mail/before_send";
+  | "filter:mail/before_send"
+  | "filter:content/render_html"
+  | "filter:nav/menu_items"
+  | "filter:media/before_upload"
+  | "filter:taxonomy/prepare_save"
+  | "filter:seo/robots_txt"
+  | "filter:seo/sitemap_entries"
+  | "filter:public/not_found";
 
 export interface OdEntryRecord {
   id: number;
@@ -858,6 +871,215 @@ export interface OdMailSendFailedPayload {
   order_id: number | null;
   plugin_id: string | null;
 }
+
+export interface OdContentAfterTrashPayload {
+  type_key: string;
+  id: number;
+  entry_id: number;
+  version: number | null;
+  locale: string;
+  publication_before: string | null;
+  publication_status: string | null;
+  translation_group_id: string;
+  trashed_at: string | null;
+  detached_parent_id: number | null;
+}
+
+export interface OdContentAfterRestorePayload {
+  type_key: string;
+  id: number;
+  entry_id: number;
+  version: number | null;
+  locale: string;
+  publication_status: string | null;
+  translation_group_id: string;
+  published_at: string | null;
+}
+
+export interface OdContentRenderHtmlPayload {
+  entry_id: number;
+  type_key: string;
+  version: number;
+  locale: string;
+  content_mode: "editor" | "builder";
+  html: string;
+}
+
+export type OdContentRenderHtmlOutput = null | undefined | string | { html?: string | null };
+
+export interface OdNavMenuItem {
+  id?: number;
+  label: string;
+  url: string;
+  is_external?: boolean;
+  children?: OdNavMenuItem[];
+}
+
+export interface OdNavMenuItemsPayload {
+  menu_id: number;
+  menu_key: string;
+  title: string;
+  locale: string;
+  is_customer_logged_in: boolean;
+  items: OdNavMenuItem[];
+}
+
+export type OdNavMenuItemsOutput = null | undefined | OdNavMenuItem[] | { items?: OdNavMenuItem[] | null };
+
+export interface OdMediaBeforeUploadPayload {
+  operation: "upload" | "replace";
+  media_id: string | null;
+  kind: "image" | "video";
+  filename: string;
+  title: string | null;
+  alt_text: string | null;
+  mime_type: string;
+  extension: string;
+  byte_size: number;
+  width: number | null;
+  height: number | null;
+  duration_ms: number | null;
+  content_sha256: string;
+  actor_user_id: number | null;
+}
+
+export type OdMediaBeforeUploadDecision =
+  | null
+  | undefined
+  | { decision?: "allow"; filename?: string; title?: string; alt_text?: string }
+  | { decision: "reject"; code?: string; message?: string };
+
+export interface OdMediaAfterUploadPayload {
+  operation: "upload" | "replace";
+  media_id: string;
+  kind: "image" | "video";
+  filename: string;
+  title: string | null;
+  alt_text: string | null;
+  mime_type: string;
+  extension: string;
+  byte_size: number;
+  width: number;
+  height: number;
+  duration_ms: number | null;
+  content_sha256: string;
+  generation: number;
+  version: number;
+  deduplicated: boolean;
+  actor_user_id: number | null;
+}
+
+export interface OdMediaAfterDeletePayload {
+  media_id: string;
+  kind: "image" | "video";
+  filename: string;
+  mime_type: string;
+  byte_size: number;
+  content_sha256: string;
+  actor_user_id: number | null;
+}
+
+export interface OdTaxonomyPrepareSavePayload {
+  operation: "create" | "update";
+  term_id: number | null;
+  kind: string;
+  public: boolean;
+  locale: string;
+  name: string;
+  slug: string;
+  parent_id: number | null;
+  description: string;
+  sort_order: number;
+  featured_image_media_id: string | null;
+  candidate_values: Record<string, unknown>;
+  actor_user_id: number;
+}
+
+export type OdTaxonomyPrepareSaveDecision =
+  | null
+  | undefined
+  | {
+      decision?: "allow";
+      name?: string;
+      slug?: string;
+      description?: string;
+      sort_order?: number;
+      featured_image_media_id?: string | null;
+      values_patch?: Record<string, unknown>;
+    }
+  | { decision: "reject"; code?: string; message?: string };
+
+export interface OdTaxonomyAfterSavePayload {
+  operation: "create" | "update";
+  term_id: number;
+  kind: string;
+  public: boolean;
+  locale: string;
+  translation_group_id: string;
+  name: string;
+  slug: string;
+  parent_id: number | null;
+  sort_order: number;
+  version: number;
+  actor_user_id: number;
+}
+
+export interface OdTaxonomyAfterDeletePayload {
+  term_id: number;
+  kind: string;
+  public: boolean;
+  locale: string;
+  translation_group_id: string;
+  name: string;
+  slug: string;
+  parent_id: number | null;
+  version: number;
+  actor_user_id: number;
+}
+
+export interface OdSeoRobotsTxtPayload {
+  text: string;
+  indexing_enabled: boolean;
+  public_origin: string | null;
+}
+
+export type OdSeoRobotsTxtOutput = null | undefined | string | { text?: string | null };
+
+export interface OdSeoSitemapEntriesPayload {
+  public_origin: string;
+  default_locale: string;
+  enabled_locales: string[];
+}
+
+export interface OdSeoSitemapEntry {
+  path: string;
+  lastmod?: string;
+  changefreq?: "always" | "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "never";
+  priority?: number;
+  locale?: string;
+  label?: string;
+  group?: string;
+}
+
+export type OdSeoSitemapEntriesOutput =
+  | null
+  | undefined
+  | OdSeoSitemapEntry[]
+  | { entries?: OdSeoSitemapEntry[] | null };
+
+export interface OdPublicNotFoundPayload {
+  method: string;
+  path: string;
+  raw_query: string | null;
+  locale: string | null;
+  origin_host: string;
+}
+
+export type OdPublicNotFoundDecision =
+  | null
+  | undefined
+  | { decision: "pass" }
+  | { decision: "redirect"; status?: 301 | 302 | 307 | 308; location: string };
 
 export interface OpenDashHostApi {
   on<TPayload = Record<string, unknown>>(

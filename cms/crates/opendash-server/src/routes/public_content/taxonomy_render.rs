@@ -273,12 +273,25 @@ pub(crate) async fn render_canonical_taxonomy(
         .as_ref()
         .filter(|_| !explicit_product_tax_target)
     {
-        let menus = crate::storage::menu::resolve_active_slot_menus_for_path(
+        let mut menus = crate::storage::menu::resolve_active_slot_menus_for_path(
             db,
             Some(&canonical_base),
             Some(&locale),
         )
         .await?;
+        if let Some(svc) = services {
+            svc.hooks
+                .filter_public_menu_map(
+                    &mut menus,
+                    &locale,
+                    Some(&canonical_base),
+                    svc.current_customer.is_some(),
+                    &svc.origin_host,
+                    &svc.render_cache,
+                    svc.preview_theme.is_some(),
+                )
+                .await;
+        }
         let mut seo_view = seo::build_term_seo_view_for_locale(
             db,
             term_id,
@@ -337,6 +350,7 @@ pub(crate) async fn render_canonical_taxonomy(
         &fallback_html,
         None,
         PublicRouteContext {
+            services,
             route_kind: "taxonomy",
             route_path: Some(&canonical_base),
             resolved_locale: &locale,

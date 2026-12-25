@@ -184,6 +184,100 @@ pub(crate) async fn upload_image_bytes_for_host(
     res
 }
 
+/// Shared image upload helper with pre-lease `filter:media/before_upload` and post-commit
+/// `media/after_upload` dispatch across API v1 and MCP media endpoints.
+#[allow(clippy::too_many_arguments)]
+pub async fn upload_image_bytes_with_hooks(
+    db: &SqlitePool,
+    store: &Arc<MediaStore>,
+    coordinator: &Arc<SiteCoordinator>,
+    hooks: &Arc<crate::hooks::HookDispatcher>,
+    principal: opendash_core::hooks::ExecutionPrincipal,
+    actor_user_id: Option<i64>,
+    raw_bytes: Vec<u8>,
+    declared_content_type: &str,
+    filename_hint: &str,
+) -> ApiResult<MediaAsset> {
+    let mut staged = decode_and_stage_image_for_upload(
+        store,
+        raw_bytes,
+        declared_content_type,
+        filename_hint,
+        None,
+        None,
+    )
+    .await?;
+    let outcome = match hooks
+        .dispatch_media_before_upload(
+            principal,
+            crate::hooks::MediaBeforeUploadRequest {
+                operation: "upload",
+                media_id: None,
+                kind: "image",
+                filename: &staged.template.filename,
+                title: None,
+                alt_text: None,
+                mime_type: &staged.template.mime_type,
+                extension: &staged.template.extension,
+                byte_size: staged.template.byte_size,
+                width: Some(staged.template.width),
+                height: Some(staged.template.height),
+                duration_ms: None,
+                content_sha256: &staged.template.content_sha256,
+                actor_user_id,
+            },
+        )
+        .await
+    {
+        Ok(o) => o,
+        Err(err) => {
+            let _ = tokio::fs::remove_dir_all(&staged.stage_dir).await;
+            return Err(err);
+        }
+    };
+    staged.template.filename = outcome.filename;
+    if outcome.title_modified {
+        staged.template.title = outcome.title.unwrap_or_default();
+    }
+    if outcome.alt_text_modified {
+        staged.template.alt_text = outcome.alt_text.unwrap_or_default();
+    }
+    let lease = match coordinator.admit_mutation() {
+        Ok(lease) => lease,
+        Err(_) => {
+            let _ = tokio::fs::remove_dir_all(&staged.stage_dir).await;
+            return Err(ApiError::service_unavailable(
+                "The system is under maintenance; media uploads are paused.",
+            ));
+        }
+    };
+    let (asset, newly_owned) = match media_storage::allocate_with_ownership(
+        db,
+        store,
+        &staged.template,
+        &staged.stage_dir,
+        Some(&staged.decoded),
+        &staged.decoded.variants,
+    )
+    .await
+    {
+        Ok(pair) => pair,
+        Err(err) => {
+            let _ = tokio::fs::remove_dir_all(&staged.stage_dir).await;
+            return Err(err);
+        }
+    };
+    hooks.enqueue_media_after_upload(
+        principal,
+        "upload",
+        &asset,
+        !newly_owned,
+        actor_user_id,
+        lease,
+    );
+    Ok(asset)
+}
+
 pub fn sanitize_filename(hint: &str, ext: &str) -> String {
     let base = hint.rsplit(['/', '\\']).next().unwrap_or("upload").trim();
     let stem = base

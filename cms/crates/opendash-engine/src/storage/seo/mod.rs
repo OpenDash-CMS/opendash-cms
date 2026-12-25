@@ -68,12 +68,15 @@ mod sitemap_index;
 pub use sitemap_index::*;
 mod sitemap_index_budget;
 mod sitemap_index_candidates;
+pub use sitemap_index_candidates::PreparedIndexRow;
 mod sitemap_index_dependencies;
 mod sitemap_index_enumeration;
 mod sitemap_index_publish;
 mod sitemap_index_queue;
 mod sitemap_index_worker;
-pub use sitemap_index_worker::run_sitemap_index_chunk;
+pub use sitemap_index_worker::{
+    StagedExtSitemapBatch, run_sitemap_index_chunk, run_sitemap_index_chunk_with_hooks,
+};
 mod sitemap_index_read;
 pub use sitemap_index_read::*;
 #[cfg(test)]

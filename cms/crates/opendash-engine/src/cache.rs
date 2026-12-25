@@ -99,6 +99,7 @@ pub struct ExtensionRenderCache {
     max_entries: usize,
     max_entry_bytes: usize,
     inner: Mutex<LruState>,
+    wave2: crate::cache_wave2::Wave2Caches,
 }
 
 impl Default for ExtensionRenderCache {
@@ -123,7 +124,12 @@ impl ExtensionRenderCache {
                 entries: HashMap::new(),
                 order: VecDeque::new(),
             }),
+            wave2: crate::cache_wave2::Wave2Caches::new(),
         }
+    }
+
+    pub fn wave2(&self) -> &crate::cache_wave2::Wave2Caches {
+        &self.wave2
     }
 
     pub fn get(&self, key: &RenderCacheKey) -> Option<CachedRenderFragment> {
@@ -162,6 +168,8 @@ impl ExtensionRenderCache {
         let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         guard.entries.clear();
         guard.order.clear();
+        drop(guard);
+        self.wave2.clear();
     }
 
     #[cfg(test)]

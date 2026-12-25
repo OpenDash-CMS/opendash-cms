@@ -39,6 +39,56 @@ pub fn strip_private_option_keys(
         .collect()
 }
 
+#[derive(Clone)]
+pub struct PublicMenuFilterCtx {
+    pub hooks: Arc<crate::hooks::HookDispatcher>,
+    pub render_cache: Arc<crate::cache::ExtensionRenderCache>,
+    pub origin_host: String,
+    pub bypass_cache: bool,
+}
+
+impl PublicMenuFilterCtx {
+    pub async fn apply(
+        &self,
+        menus: &mut BTreeMap<String, MenuViewModel>,
+        locale: &str,
+        current_path: Option<&str>,
+        is_customer_logged_in: bool,
+    ) {
+        self.hooks
+            .filter_public_menu_map(
+                menus,
+                locale,
+                current_path,
+                is_customer_logged_in,
+                &self.origin_host,
+                &self.render_cache,
+                self.bypass_cache,
+            )
+            .await;
+    }
+
+    pub async fn apply_json_map(
+        &self,
+        menus: &mut BTreeMap<String, serde_json::Value>,
+        locale: &str,
+        current_path: Option<&str>,
+        is_customer_logged_in: bool,
+    ) {
+        self.hooks
+            .filter_public_menu_json_map(
+                menus,
+                locale,
+                current_path,
+                is_customer_logged_in,
+                &self.origin_host,
+                &self.render_cache,
+                self.bypass_cache,
+            )
+            .await;
+    }
+}
+
 pub struct TemplateQueryBridge {
     pub db: SqlitePool,
     pub locale: String,
@@ -53,6 +103,7 @@ pub struct TemplateQueryBridge {
     pub cart_token_hash: Option<String>,
     pub cart_used: Option<Arc<std::sync::atomic::AtomicBool>>,
     pub current_entry_id: Option<i64>,
+    pub menu_filter: Option<PublicMenuFilterCtx>,
     query_count: AtomicUsize,
     cache: Mutex<BTreeMap<String, Value>>,
     local_richtext_nonces: Mutex<RichTextNonceTable>,
@@ -85,6 +136,7 @@ impl TemplateQueryBridge {
             cart_token_hash: None,
             cart_used: None,
             current_entry_id: None,
+            menu_filter: None,
             query_count: AtomicUsize::new(0),
             cache: Mutex::new(BTreeMap::new()),
             local_richtext_nonces: Mutex::new(RichTextNonceTable::default()),
@@ -115,6 +167,7 @@ impl TemplateQueryBridge {
             cart_token_hash,
             cart_used: Some(cart_used),
             current_entry_id: self.current_entry_id,
+            menu_filter: self.menu_filter.clone(),
             query_count: AtomicUsize::new(self.query_count.load(Ordering::Relaxed)),
             cache: Mutex::new(BTreeMap::new()),
             local_richtext_nonces: Mutex::new(RichTextNonceTable::default()),
@@ -143,6 +196,7 @@ impl TemplateQueryBridge {
             cart_token_hash: self.cart_token_hash.clone(),
             cart_used: self.cart_used.clone(),
             current_entry_id: self.current_entry_id,
+            menu_filter: self.menu_filter.clone(),
             query_count: AtomicUsize::new(self.query_count.load(Ordering::Relaxed)),
             cache: Mutex::new(BTreeMap::new()),
             local_richtext_nonces: Mutex::new(RichTextNonceTable::default()),
@@ -168,6 +222,36 @@ impl TemplateQueryBridge {
             cart_token_hash: self.cart_token_hash.clone(),
             cart_used: self.cart_used.clone(),
             current_entry_id,
+            menu_filter: self.menu_filter.clone(),
+            query_count: AtomicUsize::new(self.query_count.load(Ordering::Relaxed)),
+            cache: Mutex::new(BTreeMap::new()),
+            local_richtext_nonces: Mutex::new(RichTextNonceTable::default()),
+        })
+    }
+
+    pub fn with_menu_filter(
+        mut self: Arc<Self>,
+        menu_filter: Option<PublicMenuFilterCtx>,
+    ) -> Arc<Self> {
+        if let Some(inner) = Arc::get_mut(&mut self) {
+            inner.menu_filter = menu_filter;
+            return self;
+        }
+        Arc::new(Self {
+            db: self.db.clone(),
+            locale: self.locale.clone(),
+            is_preview: self.is_preview,
+            active_theme_id: self.active_theme_id.clone(),
+            current_path: self.current_path.clone(),
+            menus: Arc::clone(&self.menus),
+            theme_options: Arc::clone(&self.theme_options),
+            site_options: Arc::clone(&self.site_options),
+            unfiltered_html_policy: self.unfiltered_html_policy,
+            current_customer: self.current_customer.clone(),
+            cart_token_hash: self.cart_token_hash.clone(),
+            cart_used: self.cart_used.clone(),
+            current_entry_id: self.current_entry_id,
+            menu_filter,
             query_count: AtomicUsize::new(self.query_count.load(Ordering::Relaxed)),
             cache: Mutex::new(BTreeMap::new()),
             local_richtext_nonces: Mutex::new(RichTextNonceTable::default()),
@@ -363,10 +447,27 @@ impl TemplateQueryBridge {
         self.cached_or_query(&cache_key, || {
             let menu = self.run_async_read(resolve_menu_by_key(
                 self.db.clone(),
-                key,
+                key.clone(),
                 self.locale.clone(),
                 self.current_path.clone(),
             ))?;
+            let menu = match menu {
+                Some(m) if !self.is_preview => {
+                    if let Some(ref mf) = self.menu_filter {
+                        let mut one = BTreeMap::from([(key.clone(), m)]);
+                        let loc = self.locale.clone();
+                        let cp = self.current_path.clone();
+                        let logged = self.current_customer.is_some();
+                        self.run_async_read(async {
+                            mf.apply(&mut one, &loc, cp.as_deref(), logged).await;
+                            Ok::<_, String>(one.remove(&key))
+                        })?
+                    } else {
+                        Some(m)
+                    }
+                }
+                other => other,
+            };
             match menu {
                 Some(m) => {
                     let json = serde_json::to_value(&m).map_err(|e| mj_err(e.to_string()))?;

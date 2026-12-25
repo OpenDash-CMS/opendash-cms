@@ -313,6 +313,7 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         state.db.clone(),
         state.coordinator.clone(),
         state.recovery.clone(),
+        Some(state.hooks.clone()),
     );
 
     if state

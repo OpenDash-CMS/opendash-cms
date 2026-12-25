@@ -161,7 +161,7 @@ async fn execute_public_post(
                 exec.output,
                 RouteOutputOptions {
                     allow_html_document: false,
-                    allow_theme_layout: false,
+                    theme_layout: None,
                     plugin_template_owner: None,
                     plugins_root: None,
                     csp_policy: &csp_policy,

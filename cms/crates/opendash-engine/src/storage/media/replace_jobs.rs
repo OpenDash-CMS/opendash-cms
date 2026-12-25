@@ -293,18 +293,34 @@ pub async fn commit_replace_job_tx2(
     job: &MediaReplaceJob,
     variants: &[QueuedMediaVariant],
 ) -> ApiResult<MediaAsset> {
+    commit_replace_job_tx2_with_metadata(db, job, variants, None, None).await
+}
+
+pub async fn commit_replace_job_tx2_with_metadata(
+    db: &SqlitePool,
+    job: &MediaReplaceJob,
+    variants: &[QueuedMediaVariant],
+    title_override: Option<&Option<String>>,
+    alt_text_override: Option<&Option<String>>,
+) -> ApiResult<MediaAsset> {
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     let ready_ver = if job.new_kind == "image" {
         job.new_version
     } else {
         0
     };
+    let apply_title = title_override.is_some();
+    let title_val = title_override.and_then(|o| o.as_deref()).unwrap_or("");
+    let apply_alt = alt_text_override.is_some();
+    let alt_val = alt_text_override.and_then(|o| o.as_deref()).unwrap_or("");
 
     let updated = sqlx::query(
         "UPDATE media_assets
          SET content_sha256 = ?, filename = ?, mime_type = ?, extension = ?,
              byte_size = ?, width = ?, height = ?, thumb_width = ?, thumb_height = ?,
              duration_ms = ?, video_codec = ?, audio_codec = ?,
+             title = CASE WHEN ? THEN ? ELSE title END,
+             alt_text = CASE WHEN ? THEN ? ELSE alt_text END,
              generation = generation + 1, version = ?, variants_ready_version = ?,
              updated_at = datetime('now')
          WHERE id = ? AND generation = ? AND version = ? AND lifecycle_state = 'active'",
@@ -321,6 +337,10 @@ pub async fn commit_replace_job_tx2(
     .bind(job.new_duration_ms)
     .bind(&job.new_video_codec)
     .bind(&job.new_audio_codec)
+    .bind(apply_title)
+    .bind(title_val)
+    .bind(apply_alt)
+    .bind(alt_val)
     .bind(job.new_version)
     .bind(ready_ver)
     .bind(&job.media_id)

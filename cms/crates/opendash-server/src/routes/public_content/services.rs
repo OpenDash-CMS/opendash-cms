@@ -76,10 +76,12 @@ pub(crate) async fn build_public_render_services(
 }
 
 pub(crate) fn manual_public_redirect(status_code: u16, location: String) -> Response {
-    let status = if status_code == 302 {
-        StatusCode::FOUND
-    } else {
-        StatusCode::MOVED_PERMANENTLY
+    let status = match status_code {
+        301 => StatusCode::MOVED_PERMANENTLY,
+        302 => StatusCode::FOUND,
+        307 => StatusCode::TEMPORARY_REDIRECT,
+        308 => StatusCode::PERMANENT_REDIRECT,
+        _ => StatusCode::MOVED_PERMANENTLY,
     };
     (
         status,

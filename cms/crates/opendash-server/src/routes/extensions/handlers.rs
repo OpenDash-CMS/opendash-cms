@@ -109,9 +109,9 @@ pub(super) async fn render_trusted_layout_doc(
 ) -> Response {
     let tpl_opt = obj.get("template").and_then(Value::as_str);
     let use_theme_layout = match obj.get("layout").and_then(Value::as_str) {
-        None if tpl_opt.is_some() => opts.allow_theme_layout,
+        None if tpl_opt.is_some() => opts.theme_layout.is_some(),
         None | Some("standalone") => false,
-        Some("theme") if opts.allow_theme_layout => true,
+        Some("theme") if opts.theme_layout.is_some() => true,
         Some("theme") => {
             return json_error_response(
                 StatusCode::BAD_GATEWAY,
@@ -195,6 +195,7 @@ pub(super) async fn render_trusted_layout_doc(
         &normalized_body.body_fragment,
         &safe_title,
         use_theme_layout,
+        opts.theme_layout.clone(),
         opts.admin_frame.is_none(),
         opts.customer,
     )
@@ -292,6 +293,7 @@ pub(super) async fn handle_public_get_inner(
     db: SqlitePool,
     themes_root: Option<Extension<ThemeStoreRoot>>,
     hooks: Arc<HookDispatcher>,
+    render_cache: Arc<crate::cache::ExtensionRenderCache>,
     csp_policy: crate::routes::public::PublicCspPolicy,
     headers: HeaderMap,
     pkg: String,
@@ -357,7 +359,12 @@ pub(super) async fn handle_public_get_inner(
                 exec.output,
                 RouteOutputOptions {
                     allow_html_document: true,
-                    allow_theme_layout: true,
+                    theme_layout: Some(ThemeLayoutMenuCtx::from_parts(
+                        &hooks,
+                        &render_cache,
+                        &headers,
+                        uri.path(),
+                    )),
                     plugin_template_owner: is_plugin.then_some(owner_id.as_str()),
                     plugins_root: plugins_dir.as_deref(),
                     csp_policy: &csp_policy,
@@ -373,17 +380,30 @@ pub(super) async fn handle_public_get_inner(
 pub async fn extension_public_get_root(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
+    State(render_cache): State<Arc<crate::cache::ExtensionRenderCache>>,
     State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
     themes_root: Option<Extension<ThemeStoreRoot>>,
     headers: HeaderMap,
     Path(pkg): Path<String>,
     OriginalUri(uri): OriginalUri,
 ) -> ApiResult<Response> {
-    handle_public_get_inner(db, themes_root, hooks, csp_policy, headers, pkg, None, uri).await
+    handle_public_get_inner(
+        db,
+        themes_root,
+        hooks,
+        render_cache,
+        csp_policy,
+        headers,
+        pkg,
+        None,
+        uri,
+    )
+    .await
 }
 pub async fn extension_public_get(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
+    State(render_cache): State<Arc<crate::cache::ExtensionRenderCache>>,
     State(csp_policy): State<crate::routes::public::PublicCspPolicy>,
     themes_root: Option<Extension<ThemeStoreRoot>>,
     headers: HeaderMap,
@@ -394,6 +414,7 @@ pub async fn extension_public_get(
         db,
         themes_root,
         hooks,
+        render_cache,
         csp_policy,
         headers,
         pkg,

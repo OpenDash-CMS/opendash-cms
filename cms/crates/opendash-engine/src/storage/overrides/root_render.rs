@@ -183,6 +183,7 @@ pub async fn render_theme_root_with_commerce_runtime(
             .with_current_entry_id(template_data.and_then(|td| td.entry.map(|e| e.id)))
         };
     tx.commit().await?;
+    menu::overlay_filtered_menus(&mut state.menus, template_data);
     let mut effective_context = theme_context.clone();
     content_render::sync_preview_locale_and_search(&mut effective_context, &locale_context);
     let context = PublicBuilderContext {

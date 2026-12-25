@@ -55,6 +55,11 @@ pub enum StagedReplaceContent {
         audio_codec: Option<String>,
         staged_file_rel: String,
     },
+    WithMetadata {
+        inner: Box<StagedReplaceContent>,
+        title_override: Option<Option<String>>,
+        alt_text_override: Option<Option<String>>,
+    },
 }
 
 pub struct StagedReplacePayload {
@@ -205,17 +210,51 @@ pub async fn execute_replace_swap_and_commit(
     current: &MediaAsset,
     staged: StagedReplacePayload,
 ) -> ApiResult<MediaAssetDetails> {
-    execute_replace_swap_and_commit_inner(db, store, coordinator, current, staged, false).await
+    let (details, _lease) =
+        execute_replace_swap_and_commit_with_lease(db, store, coordinator, current, staged).await?;
+    Ok(details)
 }
 
+pub async fn execute_replace_swap_and_commit_with_lease(
+    db: &sqlx::SqlitePool,
+    store: &MediaStore,
+    coordinator: &SiteCoordinator,
+    current: &MediaAsset,
+    staged: StagedReplacePayload,
+) -> ApiResult<(MediaAssetDetails, crate::operations::MutationLease)> {
+    execute_replace_swap_and_commit_with_lease_inner(db, store, coordinator, current, staged, false)
+        .await
+}
+
+#[cfg(test)]
 pub(super) async fn execute_replace_swap_and_commit_inner(
+    db: &sqlx::SqlitePool,
+    store: &MediaStore,
+    coordinator: &SiteCoordinator,
+    current: &MediaAsset,
+    staged: StagedReplacePayload,
+    force_tx2_error: bool,
+) -> ApiResult<MediaAssetDetails> {
+    let (details, _lease) = execute_replace_swap_and_commit_with_lease_inner(
+        db,
+        store,
+        coordinator,
+        current,
+        staged,
+        force_tx2_error,
+    )
+    .await?;
+    Ok(details)
+}
+
+pub(super) async fn execute_replace_swap_and_commit_with_lease_inner(
     db: &sqlx::SqlitePool,
     store: &MediaStore,
     coordinator: &SiteCoordinator,
     current: &MediaAsset,
     mut staged: StagedReplacePayload,
     force_tx2_error: bool,
-) -> ApiResult<MediaAssetDetails> {
+) -> ApiResult<(MediaAssetDetails, crate::operations::MutationLease)> {
     let located_store = store.for_asset(current)?;
     let store = &located_store;
     if !store
@@ -227,7 +266,7 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
         ));
     }
 
-    let _lease = coordinator.admit_mutation().map_err(|_| {
+    let lease = coordinator.admit_mutation().map_err(|_| {
         ApiError::service_unavailable(
             "The system is under maintenance; media cannot be replaced now.",
         )
@@ -239,7 +278,20 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
         .ok_or_else(|| ApiError::internal("Invalid replacement staging directory."))?
         .to_path_buf();
 
-    let (mut input, mut queued_variants, video_stage_file) = match &staged.content {
+    let (title_override, alt_text_override, base_content) = match &staged.content {
+        StagedReplaceContent::WithMetadata {
+            inner,
+            title_override,
+            alt_text_override,
+        } => (
+            title_override.clone(),
+            alt_text_override.clone(),
+            inner.as_ref(),
+        ),
+        other => (None, None, other),
+    };
+
+    let (mut input, mut queued_variants, video_stage_file) = match base_content {
         StagedReplaceContent::Image {
             decoded,
             filename,
@@ -312,6 +364,11 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
             Vec::new(),
             Some(staged_file_rel.clone()),
         ),
+        StagedReplaceContent::WithMetadata { .. } => {
+            return Err(ApiError::internal(
+                "Nested media replace metadata is unsupported.",
+            ));
+        }
     };
 
     if store.location.is_some() {
@@ -421,9 +478,15 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
             if force_tx2_error {
                 Err(ApiError::internal("Simulated Tx 2 commit failure."))
             } else {
-                media_storage::commit_replace_job_tx2(db, &job, &queued_variants)
-                    .await
-                    .map(|_| ())
+                media_storage::commit_replace_job_tx2_with_metadata(
+                    db,
+                    &job,
+                    &queued_variants,
+                    title_override.as_ref(),
+                    alt_text_override.as_ref(),
+                )
+                .await
+                .map(|_| ())
             }
         }
         Err(err) => Err(err),
@@ -447,9 +510,12 @@ pub(super) async fn execute_replace_swap_and_commit_inner(
         remove_dir_best_effort(&old_var_dir).await;
     }
 
-    media_storage::find_details(db, &current.id, true)
+    let details = media_storage::find_details(db, &current.id, true)
         .await?
-        .ok_or_else(|| ApiError::internal("Could not reread the media details after replacement."))
+        .ok_or_else(|| {
+            ApiError::internal("Could not reread the media details after replacement.")
+        })?;
+    Ok((details, lease))
 }
 
 pub async fn recover_pending_replace_jobs_on_startup(

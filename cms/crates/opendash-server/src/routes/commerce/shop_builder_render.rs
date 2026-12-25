@@ -36,6 +36,7 @@ pub(crate) async fn try_render_builder_shop(
     budget: &mut overrides::PublicCompositionBudget,
 ) -> ApiResult<Option<Response>> {
     let cache = crate::page::BlockTemplateCache::global();
+    let menu_filter = services.menu_filter_ctx();
     let Some((rendered, theme_context)) = overrides::render_public_commerce_shop_root(
         &state.db,
         active,
@@ -53,6 +54,8 @@ pub(crate) async fn try_render_builder_shop(
         cache,
         services.cart_token_hash.as_deref(),
         services.cart_used.clone(),
+        Some(&menu_filter),
+        services.current_customer.is_some(),
     )
     .await?
     else {

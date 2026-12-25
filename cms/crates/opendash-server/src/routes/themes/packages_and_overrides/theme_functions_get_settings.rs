@@ -93,6 +93,9 @@ pub async fn theme_functions_put_settings(
     .await?;
 
     if !recovery.is_safe_mode() {
+        if outcome.changed {
+            let _ = crate::storage::seo::request_sitemap_rebuild(&db).await;
+        }
         if outcome.changed && outcome.has_projection_filters {
             let _handle =
                 crate::storage::plugin_projections::spawn_recompute_owner_projections_batched(

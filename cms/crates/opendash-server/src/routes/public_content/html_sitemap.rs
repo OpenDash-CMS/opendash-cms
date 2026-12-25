@@ -1,15 +1,17 @@
 use crate::routes::themes::ThemeStoreRoot;
 use crate::{
     error::{ApiError, ApiResult},
-    storage::{seo, settings},
+    hooks::HookDispatcher,
+    storage::{seo, settings, template_queries::bridge::PublicMenuFilterCtx},
 };
 use axum::Extension;
 use axum::{
     extract::{Path, RawQuery, State},
-    http::header,
+    http::{HeaderMap, header},
     response::Response,
 };
 use sqlx::SqlitePool;
+use std::sync::Arc;
 fn escape(value: &str) -> String {
     value
         .replace('&', "&amp;")
@@ -20,24 +22,43 @@ fn escape(value: &str) -> String {
 }
 pub async fn html_sitemap_default(
     State(db): State<SqlitePool>,
+    State(hooks): State<Arc<HookDispatcher>>,
+    State(render_cache): State<Arc<crate::cache::ExtensionRenderCache>>,
+    headers: HeaderMap,
     root: Option<Extension<ThemeStoreRoot>>,
     RawQuery(query): RawQuery,
 ) -> ApiResult<Response> {
-    render(&db, root, None, query.as_deref()).await
+    let mf = PublicMenuFilterCtx {
+        hooks,
+        render_cache,
+        origin_host: super::extract_origin_host(&headers),
+        bypass_cache: false,
+    };
+    render(&db, root, None, query.as_deref(), Some(&mf)).await
 }
 pub async fn html_sitemap_locale(
     State(db): State<SqlitePool>,
+    State(hooks): State<Arc<HookDispatcher>>,
+    State(render_cache): State<Arc<crate::cache::ExtensionRenderCache>>,
+    headers: HeaderMap,
     Path(locale): Path<String>,
     root: Option<Extension<ThemeStoreRoot>>,
     RawQuery(query): RawQuery,
 ) -> ApiResult<Response> {
-    render(&db, root, Some(&locale), query.as_deref()).await
+    let mf = PublicMenuFilterCtx {
+        hooks,
+        render_cache,
+        origin_host: super::extract_origin_host(&headers),
+        bypass_cache: false,
+    };
+    render(&db, root, Some(&locale), query.as_deref(), Some(&mf)).await
 }
 async fn render(
     db: &SqlitePool,
     root: Option<Extension<ThemeStoreRoot>>,
     requested: Option<&str>,
     query: Option<&str>,
+    menu_filter: Option<&PublicMenuFilterCtx>,
 ) -> ApiResult<Response> {
     let page = match query {
         None | Some("") => 1,
@@ -130,9 +151,16 @@ async fn render(
     if page > 1 {
         view.canonical_url = view.canonical_url.map(|url| format!("{url}?page={page}"));
     }
-    let (html, has_form) =
-        super::html_sitemap_chrome::sitemap_document(db, root, &locale, &base, &body, &view)
-            .await?;
+    let (html, has_form) = super::html_sitemap_chrome::sitemap_document(
+        db,
+        root,
+        &locale,
+        &base,
+        &body,
+        &view,
+        menu_filter,
+    )
+    .await?;
     if crate::cache::SiteCacheEpoch::global().current() != generation {
         return Err(ApiError::service_unavailable("sitemap_generation_changed"));
     }

@@ -48,6 +48,17 @@ impl RichTextNonceTable {
         Ok(nonce)
     }
 
+    /// Replaces an existing nonce entry's sanitized HTML payload in place without
+    /// consuming an additional slot out of `MAX_RICHTEXT_NONCES_PER_REQUEST`.
+    pub fn replace_sanitized(&mut self, nonce: &str, sanitized_html: String) -> bool {
+        if let Some((_, slot)) = self.entries.iter_mut().find(|(k, _)| k == nonce) {
+            *slot = sanitized_html;
+            true
+        } else {
+            false
+        }
+    }
+
     pub fn substitute_into_document(&self, html: String) -> Result<String, &'static str> {
         substitute_nonces_into_body(
             &self.entries,

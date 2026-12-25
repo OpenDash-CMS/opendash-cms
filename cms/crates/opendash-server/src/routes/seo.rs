@@ -5,14 +5,13 @@ use std::{net::SocketAddr, sync::Arc};
 use axum::{
     Json,
     extract::{ConnectInfo, Extension, OriginalUri, State},
-    http::{HeaderMap, Method, StatusCode, header},
+    http::{HeaderMap, Method, StatusCode},
     response::{IntoResponse, Response},
 };
 use opendash_core::{
     content::valid_content_type_key,
     redirects::{
-        MAX_NOT_FOUND_PATH_BYTES, MAX_REDIRECT_SOURCE_PATH_BYTES, build_redirect_location,
-        decode_safe_legacy_request_path,
+        MAX_REDIRECT_SOURCE_PATH_BYTES, build_redirect_location, decode_safe_legacy_request_path,
     },
 };
 use serde::Deserialize;
@@ -177,10 +176,6 @@ pub(crate) async fn public_fallback_with_services(
         path
     };
     let raw = uri.query();
-    let referer = headers.get(header::REFERER).and_then(|v| v.to_str().ok());
-    let user_agent = headers
-        .get(header::USER_AGENT)
-        .and_then(|v| v.to_str().ok());
 
     if lookup_path.contains('%') {
         let decoded_path = decode_safe_legacy_request_path(lookup_path)
@@ -220,21 +215,19 @@ pub(crate) async fn public_fallback_with_services(
         let inferred_locale =
             crate::storage::settings::enabled_secondary_locale_for_segment(&db, decoded_first_seg)
                 .await?;
-        let response = missing_public_page(
+        return super::not_found_filter::finish_not_found(
             &db,
             themes_root,
+            telemetry,
+            &headers,
+            &method,
+            &services,
             inferred_locale.as_deref(),
-            Some(&services),
+            Some(&decoded_path),
+            raw,
+            Some(&decoded_path),
         )
-        .await?;
-        if method == Method::GET
-            && decoded_path != "/"
-            && decoded_path.len() <= MAX_NOT_FOUND_PATH_BYTES
-            && let Some(Extension(buf)) = &telemetry
-        {
-            buf.record_404(&decoded_path, referer, user_agent);
-        }
-        return Ok(response);
+        .await;
     }
 
     validate_public_request_path(lookup_path).map_err(ApiError::bad_request)?;
@@ -343,25 +336,23 @@ pub(crate) async fn public_fallback_with_services(
         }
         let inferred_locale =
             crate::storage::settings::enabled_secondary_locale_for_segment(&db, first_seg).await?;
-        let response = missing_public_page(
-            &db,
-            themes_root,
-            inferred_locale.as_deref(),
-            Some(&services),
-        )
-        .await?;
         let is_secondary_root = inferred_locale
             .as_deref()
             .is_some_and(|loc| lookup_path == format!("/{loc}"));
-        if method == Method::GET
-            && !is_secondary_root
-            && lookup_path != "/"
-            && lookup_path.len() <= MAX_NOT_FOUND_PATH_BYTES
-            && let Some(Extension(buf)) = &telemetry
-        {
-            buf.record_404(lookup_path, referer, user_agent);
-        }
-        return Ok(response);
+        let not_found_target = (!is_secondary_root && lookup_path != "/").then_some(lookup_path);
+        return super::not_found_filter::finish_not_found(
+            &db,
+            themes_root,
+            telemetry,
+            &headers,
+            &method,
+            &services,
+            inferred_locale.as_deref(),
+            not_found_target,
+            raw,
+            not_found_target,
+        )
+        .await;
     };
     match resolved.target {
         PublicRouteTarget::Entry {
@@ -394,17 +385,20 @@ pub(crate) async fn public_fallback_with_services(
             }
             validate_single_query(raw).map_err(ApiError::bad_request)?;
             let Some(record) = public_content::get_published_by_id(&db, id).await? else {
-                let response =
-                    missing_public_page(&db, themes_root, Some(&locale), Some(&services)).await?;
-                if !is_home
-                    && method == Method::GET
-                    && lookup_path != "/"
-                    && lookup_path.len() <= MAX_NOT_FOUND_PATH_BYTES
-                    && let Some(Extension(buf)) = &telemetry
-                {
-                    buf.record_404(lookup_path, referer, user_agent);
-                }
-                return Ok(response);
+                let not_found_target = (!is_home && lookup_path != "/").then_some(lookup_path);
+                return super::not_found_filter::finish_not_found(
+                    &db,
+                    themes_root,
+                    telemetry,
+                    &headers,
+                    &method,
+                    &services,
+                    Some(&locale),
+                    not_found_target,
+                    raw,
+                    not_found_target,
+                )
+                .await;
             };
             if resolved.redirect || had_trailing_slash {
                 return Ok(permanent_public_redirect(resolved.canonical_path, raw));
@@ -442,16 +436,20 @@ pub(crate) async fn public_fallback_with_services(
                     ReadingPageState::Missing
                 )
             {
-                let response =
-                    missing_public_page(&db, themes_root, Some(&locale), Some(&services)).await?;
-                if method == Method::GET
-                    && lookup_path != "/"
-                    && lookup_path.len() <= MAX_NOT_FOUND_PATH_BYTES
-                    && let Some(Extension(buf)) = &telemetry
-                {
-                    buf.record_404(lookup_path, referer, user_agent);
-                }
-                return Ok(response);
+                let not_found_target = (lookup_path != "/").then_some(lookup_path);
+                return super::not_found_filter::finish_not_found(
+                    &db,
+                    themes_root,
+                    telemetry,
+                    &headers,
+                    &method,
+                    &services,
+                    Some(&locale),
+                    not_found_target,
+                    raw,
+                    not_found_target,
+                )
+                .await;
             }
             public_content::require_public_archive(&db, &type_key).await?;
             if resolved.redirect || had_trailing_slash {

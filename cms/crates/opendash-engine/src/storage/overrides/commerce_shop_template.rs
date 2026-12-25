@@ -198,6 +198,8 @@ pub async fn render_public_commerce_shop_root(
     cache: &page::BlockTemplateCache,
     cart_token_hash: Option<&str>,
     cart_used: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    menu_filter: Option<&crate::storage::template_queries::bridge::PublicMenuFilterCtx>,
+    is_customer_logged_in: bool,
 ) -> ApiResult<Option<(RenderedLayout, Value)>> {
     let target = TemplateCandidate {
         content_type: Some("product".to_owned()),
@@ -352,7 +354,7 @@ pub async fn render_public_commerce_shop_root(
         &mut scan_acc,
     )
     .await?;
-    let menus_by_key = resolve_scanned_menu_keys_in_tx(
+    let mut menus_by_key = resolve_scanned_menu_keys_in_tx(
         &mut tx,
         &scan_acc,
         Some(shop_path),
@@ -360,6 +362,24 @@ pub async fn render_public_commerce_shop_root(
         menus.len(),
     )
     .await?;
+    let (_, html_policy) = settings::load_runtime_policies_in_conn(&mut *tx).await?;
+    tx.commit().await?;
+    if let Some(mf) = menu_filter {
+        mf.apply(
+            &mut menus_by_key,
+            &effective_locale,
+            Some(shop_path),
+            is_customer_logged_in,
+        )
+        .await;
+        mf.apply_json_map(
+            &mut state.menus,
+            &effective_locale,
+            Some(shop_path),
+            is_customer_logged_in,
+        )
+        .await;
+    }
     let domain = active
         .manifest
         .text_domain
@@ -379,7 +399,6 @@ pub async fn render_public_commerce_shop_root(
         l10n_domain: Some(domain),
         l10n_catalogs,
     };
-    let (_, html_policy) = settings::load_runtime_policies_in_conn(&mut *tx).await?;
     let mut merged_menus = menus.clone();
     for (k, v) in &menus_by_key {
         merged_menus.entry(k.clone()).or_insert_with(|| v.clone());
@@ -396,7 +415,8 @@ pub async fn render_public_commerce_shop_root(
             &state.site_options,
             html_policy.unwrap_or_default(),
         )
-        .with_commerce_cart(cart_token_hash.map(str::to_owned), cart_used);
+        .with_commerce_cart(cart_token_hash.map(str::to_owned), cart_used)
+        .with_menu_filter(menu_filter.cloned());
     let site_logo = site_opts
         .get("site_logo")
         .and_then(crate::content_render::HydratedMedia::from_value);
@@ -423,7 +443,6 @@ pub async fn render_public_commerce_shop_root(
         is_preview: false,
         query_bridge: Some(query_bridge.clone()),
     };
-    tx.commit().await?;
 
     let empty_pages = BTreeMap::new();
     let context = PublicBuilderContext {

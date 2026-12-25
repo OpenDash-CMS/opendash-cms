@@ -48,7 +48,12 @@ pub(super) fn check_customer_read_policy(
 ) -> Result<(), &'static str> {
     if matches!(
         execution_mode,
-        HookExecutionMode::FilterAdminUi | HookExecutionMode::FilterMailBeforeSend
+        HookExecutionMode::FilterAdminUi
+            | HookExecutionMode::FilterMailBeforeSend
+            | HookExecutionMode::FilterPublicEdge
+            | HookExecutionMode::FilterSeoSitemap
+            | HookExecutionMode::FilterMediaBeforeUpload
+            | HookExecutionMode::FilterTaxonomyPrepareSave
     ) {
         return Err("od.customer APIs are forbidden in this filter execution mode.");
     }

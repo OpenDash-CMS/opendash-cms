@@ -7,6 +7,7 @@ pub(super) async fn sitemap_document(
     path: &str,
     body: &str,
     seo: &crate::seo::SeoView,
+    menu_filter: Option<&crate::storage::template_queries::bridge::PublicMenuFilterCtx>,
 ) -> ApiResult<(String, bool)> {
     let active = match root {
         Some(Extension(root)) => theme_storage::load_render_theme(db, &root.0).await?,
@@ -32,9 +33,12 @@ pub(super) async fn sitemap_document(
         Some(&mut budget.render_budget.richtext_nonces),
     )
     .await?;
-    let menus =
+    let mut menus =
         crate::storage::menu::resolve_active_slot_menus_for_path(db, Some(path), Some(locale))
             .await?;
+    if let Some(mf) = menu_filter {
+        mf.apply(&mut menus, locale, Some(path), false).await;
+    }
     let assets = active
         .as_ref()
         .map(theme_storage::ActiveTheme::asset_url_map)
