@@ -67,125 +67,90 @@ impl ExtensionRuntimeKind {
     }
 }
 
-/// Canonical lifecycle events, filters, and actions emitted by OpenDash.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-pub enum HookEvent {
-    #[serde(rename = "page/after_save")]
-    PageAfterSave,
-    #[serde(rename = "content/before_save")]
-    ContentBeforeSave,
-    #[serde(rename = "content/after_save")]
-    ContentAfterSave,
-    // Spec 2 — Lifecycle post-commit events (async)
-    #[serde(rename = "content/after_delete")]
-    ContentAfterDelete,
-    #[serde(rename = "content/after_publish")]
-    ContentAfterPublish,
-    #[serde(rename = "content/after_unpublish")]
-    ContentAfterUnpublish,
-    #[serde(rename = "contact/after_submit")]
-    ContactAfterSubmit,
-    #[serde(rename = "plugin/after_enable")]
-    PluginAfterEnable,
-    #[serde(rename = "plugin/after_disable")]
-    PluginAfterDisable,
-    #[serde(rename = "settings/after_save")]
-    SettingsAfterSave,
-    #[serde(rename = "theme/after_activate")]
-    ThemeAfterActivate,
-    // Spec 2 — Typed synchronous filters
-    #[serde(rename = "filter:content/prepare_save")]
-    FilterContentPrepareSave,
-    #[serde(rename = "filter:contact/before_submit")]
-    FilterContactBeforeSubmit,
-    #[serde(rename = "filter:seo/head")]
-    FilterSeoHead,
-    #[serde(rename = "filter:entry/view")]
-    FilterEntryView,
-    // Spec B — Dynamic render filters
-    #[serde(rename = "filter:render/head")]
-    FilterRenderHead,
-    #[serde(rename = "filter:render/footer")]
-    FilterRenderFooter,
-    #[serde(rename = "filter:render/slot")]
-    FilterRenderSlot,
+macro_rules! define_hook_events {
+    ($(($var:ident, $wire:literal, $filter:expr, $async_h:expr, $wave1:expr)),* $(,)?) => {
+        /// Canonical lifecycle events, filters, and actions emitted by OpenDash.
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+        pub enum HookEvent {
+            $(#[serde(rename = $wire)] $var,)*
+        }
+
+        impl HookEvent {
+            pub const ALL: &'static [HookEvent] = &[$(Self::$var,)*];
+
+            pub fn as_str(&self) -> &'static str {
+                match self {
+                    $(Self::$var => $wire,)*
+                }
+            }
+
+            pub fn from_str(raw: &str) -> Option<Self> {
+                match raw {
+                    $($wire => Some(Self::$var),)*
+                    _ => None,
+                }
+            }
+
+            pub fn is_filter(self) -> bool {
+                match self {
+                    $(Self::$var => $filter,)*
+                }
+            }
+
+            pub fn is_async_hook(self) -> bool {
+                match self {
+                    $(Self::$var => $async_h,)*
+                }
+            }
+
+            pub fn is_wave1_v071(self) -> bool {
+                match self {
+                    $(Self::$var => $wave1,)*
+                }
+            }
+        }
+    };
 }
 
-impl HookEvent {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            HookEvent::PageAfterSave => "page/after_save",
-            HookEvent::ContentBeforeSave => "content/before_save",
-            HookEvent::ContentAfterSave => "content/after_save",
-            HookEvent::ContentAfterDelete => "content/after_delete",
-            HookEvent::ContentAfterPublish => "content/after_publish",
-            HookEvent::ContentAfterUnpublish => "content/after_unpublish",
-            HookEvent::ContactAfterSubmit => "contact/after_submit",
-            HookEvent::PluginAfterEnable => "plugin/after_enable",
-            HookEvent::PluginAfterDisable => "plugin/after_disable",
-            HookEvent::SettingsAfterSave => "settings/after_save",
-            HookEvent::ThemeAfterActivate => "theme/after_activate",
-            HookEvent::FilterContentPrepareSave => "filter:content/prepare_save",
-            HookEvent::FilterContactBeforeSubmit => "filter:contact/before_submit",
-            HookEvent::FilterSeoHead => "filter:seo/head",
-            HookEvent::FilterEntryView => "filter:entry/view",
-            HookEvent::FilterRenderHead => "filter:render/head",
-            HookEvent::FilterRenderFooter => "filter:render/footer",
-            HookEvent::FilterRenderSlot => "filter:render/slot",
-        }
-    }
-
-    pub fn is_filter(self) -> bool {
-        match self {
-            Self::FilterContentPrepareSave
-            | Self::FilterContactBeforeSubmit
-            | Self::FilterSeoHead
-            | Self::FilterEntryView
-            | Self::FilterRenderHead
-            | Self::FilterRenderFooter
-            | Self::FilterRenderSlot => true,
-            _ => false,
-        }
-    }
-
-    pub fn from_str(raw: &str) -> Option<Self> {
-        Some(match raw {
-            "page/after_save" => Self::PageAfterSave,
-            "content/before_save" => Self::ContentBeforeSave,
-            "content/after_save" => Self::ContentAfterSave,
-            "content/after_delete" => Self::ContentAfterDelete,
-            "content/after_publish" => Self::ContentAfterPublish,
-            "content/after_unpublish" => Self::ContentAfterUnpublish,
-            "contact/after_submit" => Self::ContactAfterSubmit,
-            "plugin/after_enable" => Self::PluginAfterEnable,
-            "plugin/after_disable" => Self::PluginAfterDisable,
-            "settings/after_save" => Self::SettingsAfterSave,
-            "theme/after_activate" => Self::ThemeAfterActivate,
-            "filter:content/prepare_save" => Self::FilterContentPrepareSave,
-            "filter:contact/before_submit" => Self::FilterContactBeforeSubmit,
-            "filter:seo/head" => Self::FilterSeoHead,
-            "filter:entry/view" => Self::FilterEntryView,
-            "filter:render/head" => Self::FilterRenderHead,
-            "filter:render/footer" => Self::FilterRenderFooter,
-            "filter:render/slot" => Self::FilterRenderSlot,
-            _ => return None,
-        })
-    }
-
-    pub fn is_async_hook(self) -> bool {
-        matches!(
-            self,
-            Self::ContentAfterDelete
-                | Self::ContentAfterPublish
-                | Self::ContentAfterUnpublish
-                | Self::ContactAfterSubmit
-                | Self::PluginAfterEnable
-                | Self::PluginAfterDisable
-                | Self::SettingsAfterSave
-                | Self::ThemeAfterActivate
-        )
-    }
-}
+define_hook_events!(
+    (PageAfterSave, "page/after_save", false, false, false),
+    (ContentBeforeSave, "content/before_save", false, false, false),
+    (ContentAfterSave, "content/after_save", false, false, false),
+    (ContentAfterDelete, "content/after_delete", false, true, false),
+    (ContentAfterPublish, "content/after_publish", false, true, false),
+    (ContentAfterUnpublish, "content/after_unpublish", false, true, false),
+    (ContactAfterSubmit, "contact/after_submit", false, true, false),
+    (PluginAfterEnable, "plugin/after_enable", false, true, false),
+    (PluginAfterDisable, "plugin/after_disable", false, true, false),
+    (SettingsAfterSave, "settings/after_save", false, true, false),
+    (ThemeAfterActivate, "theme/after_activate", false, true, false),
+    (FilterContentPrepareSave, "filter:content/prepare_save", true, false, false),
+    (FilterContactBeforeSubmit, "filter:contact/before_submit", true, false, false),
+    (FilterSeoHead, "filter:seo/head", true, false, false),
+    (FilterEntryView, "filter:entry/view", true, false, false),
+    (FilterRenderHead, "filter:render/head", true, false, false),
+    (FilterRenderFooter, "filter:render/footer", true, false, false),
+    (FilterRenderSlot, "filter:render/slot", true, false, false),
+    (FilterAdminLoginSlot, "filter:admin/login_slot", true, false, true),
+    (FilterAdminNotices, "filter:admin/notices", true, false, true),
+    (FilterAdminShellSlot, "filter:admin/shell_slot", true, false, true),
+    (FilterAdminRowActions, "filter:admin/row_actions", true, false, true),
+    (FilterAuthBeforeLogin, "filter:auth/before_login", true, false, true),
+    (AuthAfterLogin, "auth/after_login", false, true, true),
+    (AuthLoginFailed, "auth/login_failed", false, true, true),
+    (AuthAfterLogout, "auth/after_logout", false, true, true),
+    (UserAfterCreate, "user/after_create", false, true, true),
+    (UserAfterUpdate, "user/after_update", false, true, true),
+    (UserAfterDelete, "user/after_delete", false, true, true),
+    (FilterCustomerBeforeRegister, "filter:customer/before_register", true, false, true),
+    (CustomerAfterRegister, "customer/after_register", false, true, true),
+    (CustomerAfterLogin, "customer/after_login", false, true, true),
+    (CustomerAfterUpdate, "customer/after_update", false, true, true),
+    (CustomerAfterDelete, "customer/after_delete", false, true, true),
+    (FilterMailBeforeSend, "filter:mail/before_send", true, false, true),
+    (MailAfterSend, "mail/after_send", false, true, true),
+    (MailSendFailed, "mail/send_failed", false, true, true),
+);
 
 /// Structured envelope passed to hook listeners and plugin dispatchers.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -239,8 +204,24 @@ pub enum HookExecutionMode {
     FilterContactBeforeSubmit,
     FilterProjection,
     FilterRender,
+    FilterAdminUi,
+    FilterAuthGuard,
+    FilterMailBeforeSend,
     RouteGet,
     RoutePost,
+}
+
+impl HookExecutionMode {
+    pub fn skips_db_execution_logs(self) -> bool {
+        matches!(
+            self,
+            Self::FilterRender
+                | Self::RouteGet
+                | Self::FilterAdminUi
+                | Self::FilterAuthGuard
+                | Self::FilterMailBeforeSend
+        )
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

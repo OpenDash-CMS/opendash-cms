@@ -143,3 +143,133 @@ fn spec2_events_helpers_and_envelope_v2_roundtrip() {
         env2
     );
 }
+
+#[test]
+fn wave1_events_all_roundtrip_and_rbac_helpers() {
+    assert_eq!(HookEvent::ALL.len(), 37);
+    let mut seen = std::collections::BTreeSet::new();
+    for &ev in HookEvent::ALL {
+        let wire = ev.as_str();
+        assert!(seen.insert(wire), "duplicate HookEvent wire name: {wire}");
+        assert_eq!(HookEvent::from_str(wire), Some(ev));
+        assert_eq!(ev.is_filter(), wire.starts_with("filter:"));
+    }
+    assert!(HookEvent::FilterAdminLoginSlot.is_wave1_v071());
+    assert!(HookEvent::AuthAfterLogin.is_wave1_v071());
+    assert!(HookEvent::MailSendFailed.is_wave1_v071());
+    assert!(!HookEvent::FilterSeoHead.is_wave1_v071());
+
+    assert!(HookExecutionMode::FilterAdminUi.skips_db_execution_logs());
+    assert!(HookExecutionMode::FilterAuthGuard.skips_db_execution_logs());
+    assert!(HookExecutionMode::FilterMailBeforeSend.skips_db_execution_logs());
+    assert!(!HookExecutionMode::AsyncPostCommit.skips_db_execution_logs());
+
+    let manifest = crate::plugin::PluginManifest::from_json_str(
+        &serde_json::json!({
+            "id": "wave1-tester",
+            "name": "Wave 1 Tester",
+            "version": "1.0.0",
+            "api_version": 1,
+            "manifest_schema": 4,
+            "min_host_version": "0.7.1",
+            "actions": [
+                { "id": "editor_act", "required_role": "editor", "capabilities": ["content_read"] },
+                { "id": "admin_act", "required_role": "admin", "capabilities": ["content_read"] }
+            ],
+            "filters": ["filter:admin/login_slot", "filter:mail/before_send"]
+        })
+        .to_string(),
+    )
+    .expect("valid v0.7.1 manifest");
+
+    assert!(
+        manifest
+            .action_allowed_for_role("editor_act", crate::content::FieldRole::Editor)
+            .is_some()
+    );
+    assert!(
+        manifest
+            .action_allowed_for_role("editor_act", crate::content::FieldRole::Admin)
+            .is_some()
+    );
+    assert!(
+        manifest
+            .action_allowed_for_role("admin_act", crate::content::FieldRole::Editor)
+            .is_none()
+    );
+    assert!(
+        manifest
+            .action_allowed_for_role("admin_act", crate::content::FieldRole::Admin)
+            .is_some()
+    );
+
+    let low_ver = serde_json::json!({
+        "id": "too-low",
+        "name": "Too Low",
+        "version": "1.0.0",
+        "api_version": 1,
+        "manifest_schema": 4,
+        "min_host_version": "0.7.0",
+        "filters": ["filter:admin/login_slot"]
+    });
+    assert!(crate::plugin::PluginManifest::from_json_str(&low_ver.to_string()).is_err());
+}
+
+#[test]
+fn admin_ui_slots_validators_enforce_security_invariants() {
+    use crate::admin_ui_slots::*;
+
+    // URL validation: allow_hash = false permits / and https://, rejects http://, //, javascript:
+    assert_eq!(
+        validate_safe_admin_slot_url("/sso/oidc", false).unwrap(),
+        ("/sso/oidc".to_string(), None)
+    );
+    assert_eq!(
+        validate_safe_admin_slot_url("https://auth.example.com/login", false).unwrap(),
+        (
+            "https://auth.example.com/login".to_string(),
+            Some("auth.example.com".to_string())
+        )
+    );
+    for bad in [
+        "",
+        "http://insecure.example.com",
+        "javascript:alert(1)",
+        "//evil.example.com",
+        "data:text/html,hi",
+        "https://user:pass@example.com/",
+        "#/posts",
+    ] {
+        assert!(
+            validate_safe_admin_slot_url(bad, false).is_err(),
+            "expected error for {bad}"
+        );
+    }
+
+    // allow_hash = true permits / and #/, rejects external https://
+    assert_eq!(
+        validate_safe_admin_slot_url("#/posts/10", true).unwrap(),
+        ("#/posts/10".to_string(), None)
+    );
+    assert!(validate_safe_admin_slot_url("https://example.com/", true).is_err());
+
+    // Forbid inside_form and primary button variant on login slots
+    assert!(
+        serde_json::from_value::<AdminLoginSlotItem>(serde_json::json!({
+            "kind": "text",
+            "position": "inside_form",
+            "text": "no"
+        }))
+        .is_err()
+    );
+    assert!(
+        serde_json::from_value::<AdminLoginSlotItem>(serde_json::json!({
+            "kind": "link_button",
+            "label": "Fake Login",
+            "href": "/auth",
+            "variant": "primary"
+        }))
+        .is_err()
+    );
+    assert_eq!(percent_encode_url_segment("a b/c?d"), "a%20b%2Fc%3Fd");
+}

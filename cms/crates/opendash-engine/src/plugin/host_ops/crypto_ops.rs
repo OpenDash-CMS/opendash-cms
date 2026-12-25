@@ -118,9 +118,9 @@ pub(super) fn handle_crypto_hash_password(
     ctx: &HostContext,
     password: &str,
 ) -> HostOperationResponse {
-    if ctx.execution_mode == HookExecutionMode::FilterContactBeforeSubmit {
+    if !wave1_policy::argon2_allowed(ctx.execution_mode) {
         return HostOperationResponse::err(
-            "Password hashing is forbidden in filter:contact/before_submit.",
+            "Password hashing is forbidden in this filter execution mode.",
         );
     }
     if password.is_empty() || password.len() > MAX_PASSWORD_BYTES {
@@ -138,9 +138,9 @@ pub(super) fn handle_crypto_verify_password(
     password: &str,
     hash: &str,
 ) -> HostOperationResponse {
-    if ctx.execution_mode == HookExecutionMode::FilterContactBeforeSubmit {
+    if !wave1_policy::argon2_allowed(ctx.execution_mode) {
         return HostOperationResponse::err(
-            "Password verification is forbidden in filter:contact/before_submit.",
+            "Password verification is forbidden in this filter execution mode.",
         );
     }
     if password.is_empty() || password.len() > MAX_PASSWORD_BYTES || hash.len() > MAX_PASSWORD_BYTES

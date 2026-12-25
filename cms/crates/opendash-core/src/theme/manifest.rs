@@ -91,6 +91,19 @@ impl ThemeFunctionsSpec {
         }
         crate::plugin::validate_min_host_version(self.min_host_version.as_deref())?;
         crate::plugin::validate_hooks_and_filters(&self.hooks, &self.filters, true)?;
+        let uses_wave1 = self
+            .hooks
+            .iter()
+            .chain(self.filters.iter())
+            .any(|sub| sub.core_event().is_some_and(|ev| ev.is_wave1_v071()));
+        if uses_wave1
+            && let Some(min_ver) = self.min_host_version.as_deref()
+            && !crate::plugin::host_satisfies_min_version(min_ver, "0.7.1")
+        {
+            return Err(
+                "Theme functions using Wave 1 hooks/filters require min_host_version >= 0.7.1 when specified.",
+            );
+        }
         let secret_keys = crate::plugin::validate_settings_schema(&self.settings_schema)?;
         if let Some(raw) = &self.permissions {
             if !raw.http.is_empty() {

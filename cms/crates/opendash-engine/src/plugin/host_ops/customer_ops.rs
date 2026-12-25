@@ -46,6 +46,12 @@ pub(super) fn check_customer_read_policy(
     action_caps: Option<&[String]>,
     req: &HostReadRequest,
 ) -> Result<(), &'static str> {
+    if matches!(
+        execution_mode,
+        HookExecutionMode::FilterAdminUi | HookExecutionMode::FilterMailBeforeSend
+    ) {
+        return Err("od.customer APIs are forbidden in this filter execution mode.");
+    }
     match req {
         HostReadRequest::CustomerGet { id, email } => {
             check_customer_perm_and_cap(manifest, action_caps, false)?;
@@ -60,6 +66,9 @@ pub(super) fn check_customer_read_policy(
             check_customer_perm_and_cap(manifest, action_caps, false)?;
         }
         HostReadRequest::CustomerVerifyPassword { email, password } => {
+            if execution_mode == HookExecutionMode::FilterAuthGuard {
+                return Err("od.customer.verifyPassword is forbidden in auth guard filters.");
+            }
             check_customer_perm_and_cap(manifest, action_caps, false)?;
             normalize_and_validate_email(email)?;
             if password.is_empty() || password.len() > 128 {

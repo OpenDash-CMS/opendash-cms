@@ -150,11 +150,7 @@ pub(super) fn handle_http_request(
     if ctx.is_cancelled() {
         return HostOperationResponse::err("Quá thời gian thực thi (deadline exceeded).");
     }
-    let call_cap = match ctx.execution_mode {
-        HookExecutionMode::FilterContactBeforeSubmit => 1,
-        HookExecutionMode::FilterRender | HookExecutionMode::RouteGet => MAX_RENDER_HTTP_CALLS,
-        _ => crate::plugin::egress::MAX_HTTP_CALLS_PER_INVOCATION,
-    };
+    let call_cap = wave1_policy::http_call_cap(ctx.execution_mode);
     if ctx.http_calls_count >= call_cap {
         return HostOperationResponse::err(format!(
             "quota_exceeded: Exceeded the limit of {call_cap} HTTP requests per run."

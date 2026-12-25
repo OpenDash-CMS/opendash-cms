@@ -1,14 +1,15 @@
 use super::*;
 
 fn custom_hook_mode_allowed(execution_mode: HookExecutionMode) -> bool {
-    matches!(
-        execution_mode,
-        HookExecutionMode::Standard
-            | HookExecutionMode::ContentAfterSave
-            | HookExecutionMode::AsyncPostCommit
-            | HookExecutionMode::RouteGet
-            | HookExecutionMode::RoutePost
-    )
+    !wave1_policy::is_wave1_readonly_mode(execution_mode)
+        && matches!(
+            execution_mode,
+            HookExecutionMode::Standard
+                | HookExecutionMode::ContentAfterSave
+                | HookExecutionMode::AsyncPostCommit
+                | HookExecutionMode::RouteGet
+                | HookExecutionMode::RoutePost
+        )
 }
 
 pub(super) fn check_custom_hook_read_policy(

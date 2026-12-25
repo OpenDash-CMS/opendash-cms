@@ -392,10 +392,7 @@ impl PluginManager {
             .map(|r| r.output);
         match run_res {
             Ok(val) => {
-                if !matches!(
-                    execution_mode,
-                    HookExecutionMode::FilterRender | HookExecutionMode::RouteGet
-                ) {
+                if !execution_mode.skips_db_execution_logs() {
                     plugin_storage::record_owner_execution_result(
                         &self.db_pool,
                         ExtensionOwnerKind::Theme,
@@ -431,10 +428,7 @@ impl PluginManager {
                     PluginError::ModuleCompilation(_) => ("module_compilation", err.to_string()),
                     PluginError::Internal(_) => ("internal_error", err.to_string()),
                 };
-                if !matches!(
-                    execution_mode,
-                    HookExecutionMode::FilterRender | HookExecutionMode::RouteGet
-                ) {
+                if !execution_mode.skips_db_execution_logs() {
                     plugin_storage::record_owner_execution_result(
                         &self.db_pool,
                         ExtensionOwnerKind::Theme,
@@ -654,10 +648,7 @@ impl PluginManager {
             .map(|r| r.output);
         match run_res {
             Ok(val) => {
-                if !matches!(
-                    execution_mode,
-                    HookExecutionMode::FilterRender | HookExecutionMode::RouteGet
-                ) {
+                if !execution_mode.skips_db_execution_logs() {
                     plugin_storage::record_plugin_execution_result(
                         &self.db_pool,
                         id,
@@ -692,10 +683,7 @@ impl PluginManager {
                     PluginError::ModuleCompilation(_) => ("module_compilation", err.to_string()),
                     PluginError::Internal(_) => ("internal_error", err.to_string()),
                 };
-                if !matches!(
-                    execution_mode,
-                    HookExecutionMode::FilterRender | HookExecutionMode::RouteGet
-                ) {
+                if !execution_mode.skips_db_execution_logs() {
                     plugin_storage::record_plugin_execution_result(
                         &self.db_pool,
                         id,

@@ -430,6 +430,14 @@ pub(crate) fn validate_plugin_manifest_rules(
         });
     super::routes_actions::validate_v4_manifest_gate(manifest)?;
     validate_min_host_version(manifest.min_host_version.as_deref())?;
+    if super::routes_actions::uses_wave1_v071_features(manifest)
+        && !manifest
+            .min_host_version
+            .as_deref()
+            .is_some_and(|min_ver| host_satisfies_min_version(min_ver, "0.7.1"))
+    {
+        return Err("Wave 1 hooks/filters require min_host_version >= 0.7.1.");
+    }
     crate::plugin::validate_cron_decls(&manifest.cron)?;
     if uses_lifecycle_v011
         && !manifest

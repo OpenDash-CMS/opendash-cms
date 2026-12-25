@@ -13,6 +13,7 @@ mod taxonomy_ops;
 mod template_ops;
 mod types;
 mod types_ext;
+pub(crate) mod wave1_policy;
 
 pub(crate) use commerce_ops::*;
 use content_ops::*;

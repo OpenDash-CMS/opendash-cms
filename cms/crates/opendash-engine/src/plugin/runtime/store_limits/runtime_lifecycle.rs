@@ -144,7 +144,9 @@ impl PluginRuntime {
         } else if matches!(
             execution_mode,
             HookExecutionMode::FilterRender | HookExecutionMode::RouteGet
-        ) {
+        ) || (execution_mode == HookExecutionMode::FilterAdminUi
+            && principal == ExecutionPrincipal::Public)
+        {
             tokio::time::timeout(
                 PUBLIC_RENDER_SEMAPHORE_WAIT,
                 self.public_render_semaphore.clone().acquire_owned(),
@@ -155,7 +157,16 @@ impl PluginRuntime {
         } else {
             let target_sem = match execution_mode {
                 HookExecutionMode::AsyncPostCommit
-                | HookExecutionMode::FilterContactBeforeSubmit => &self.background_public_semaphore,
+                | HookExecutionMode::FilterContactBeforeSubmit
+                | HookExecutionMode::FilterAuthGuard => &self.background_public_semaphore,
+                HookExecutionMode::FilterMailBeforeSend
+                    if !matches!(
+                        principal,
+                        ExecutionPrincipal::Admin | ExecutionPrincipal::Editor
+                    ) =>
+                {
+                    &self.background_public_semaphore
+                }
                 HookExecutionMode::RoutePost | HookExecutionMode::Standard
                     if principal == ExecutionPrincipal::Public =>
                 {

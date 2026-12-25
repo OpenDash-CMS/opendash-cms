@@ -175,14 +175,7 @@ pub(super) fn handle_kv_list(
     prefix: Option<String>,
     limit: Option<usize>,
 ) -> HostOperationResponse {
-    let max_limit = if matches!(
-        ctx.execution_mode,
-        HookExecutionMode::FilterRender | HookExecutionMode::RouteGet
-    ) {
-        50
-    } else {
-        100
-    };
+    let max_limit = wave1_policy::kv_list_max_limit(ctx.execution_mode);
     let clamped = limit.unwrap_or(50).clamp(1, max_limit);
     let prefix_val = prefix.unwrap_or_default();
     if prefix_val.len() > MAX_KV_KEY_BYTES {

@@ -437,10 +437,8 @@ impl PluginRuntime {
             ));
         }
 
-        if !matches!(
-            execution_mode,
-            HookExecutionMode::FilterRender | HookExecutionMode::RouteGet
-        ) && (!staged_kv.is_empty() || !staged_logs.is_empty())
+        if !execution_mode.skips_db_execution_logs()
+            && (!staged_kv.is_empty() || !staged_logs.is_empty())
         {
             let had_kv_writes = !staged_kv.is_empty();
             if cancellation_token.load(Ordering::Relaxed) || Instant::now() >= deadline {
