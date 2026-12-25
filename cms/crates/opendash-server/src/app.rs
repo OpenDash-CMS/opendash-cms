@@ -849,7 +849,8 @@ pub fn build_router_with_telemetry(
         );
     let router_without_telemetry =
         crate::routes::commerce::mount_commerce_routes(router_without_telemetry)
-            .layer(DefaultBodyLimit::max(MAX_ZIP_BYTES));
+            .layer(DefaultBodyLimit::max(MAX_ZIP_BYTES))
+            .merge(crate::routes::operations::data_import_router());
     crate::app_setup::finalize_app_router(
         router_without_telemetry,
         state,

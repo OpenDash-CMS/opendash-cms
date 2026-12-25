@@ -17,8 +17,9 @@ pub mod routes;
 
 pub(crate) use opendash_engine::{
     activity, api_audit, auth, backup, backup_archive, backup_worker, builtin_themes, cache,
-    cloud_library, config, contact, contact_sheets, content_render, dev_mode, document, error,
-    hooks, i18n, l10n, media, media_lifecycle, media_video, operations, operations_worker_process,
-    package, package_fs, page, paths, paths_resolve, plugin, public_context, redirects, restore,
-    secrets, seo, seo_sitemap_worker, smtp, state, storage, template_sec, theme, updates,
+    cloud_library, config, contact, contact_sheets, content_render, data_import, dev_mode,
+    document, error, hooks, i18n, l10n, media, media_lifecycle, media_video, operations,
+    operations_worker_process, package, package_fs, page, paths, paths_resolve, plugin,
+    public_context, redirects, restore, secrets, seo, seo_sitemap_worker, smtp, state, storage,
+    template_sec, theme, updates,
 };

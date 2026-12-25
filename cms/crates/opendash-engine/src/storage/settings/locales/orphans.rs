@@ -88,9 +88,9 @@ pub(in crate::storage::settings) async fn count_locale_data_in_conn(
               + (SELECT COUNT(*) FROM term_field_media_refs WHERE term_id IN (SELECT id FROM taxonomy_terms WHERE locale = ?1))",
     )
     .bind(code)
-    .fetch_one(conn)
+    .fetch_one(&mut *conn)
     .await?;
-    let mut counts = OrphanedLocaleCounts {
+    let counts_row = (
         entries,
         terms,
         settings,
@@ -98,9 +98,26 @@ pub(in crate::storage::settings) async fn count_locale_data_in_conn(
         routes,
         projections,
         media_seo_refs,
+    );
+    let active_import_jobs: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM data_import_jobs
+          WHERE target_locale = ? AND state IN ('staged', 'queued', 'running')",
+    )
+    .bind(code)
+    .fetch_one(&mut *conn)
+    .await?;
+    let mut counts = OrphanedLocaleCounts {
+        entries: counts_row.0,
+        terms: counts_row.1,
+        settings: counts_row.2,
+        menu_slots: counts_row.3,
+        routes: counts_row.4,
+        projections: counts_row.5,
+        media_seo_refs: counts_row.6,
         total: 0,
     };
     counts.update_total();
+    counts.total += active_import_jobs;
     Ok(counts)
 }
 

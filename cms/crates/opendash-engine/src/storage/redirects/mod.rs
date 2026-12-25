@@ -114,7 +114,7 @@ impl TelemetryFlushBatch {
 
 /// Resolves effective public origin from `site_public_settings.public_origin`,
 /// falling back to the request header origin when no public origin is configured.
-pub(super) async fn resolve_site_origin_in_conn(
+pub(in crate::storage) async fn resolve_site_origin_in_conn(
     conn: &mut SqliteConnection,
     header_origin: Option<&str>,
 ) -> RedirectStorageResult<Option<String>> {

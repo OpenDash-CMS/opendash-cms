@@ -86,6 +86,7 @@ export type {
   OwnedContentTypeWithSettings,
 } from './content.ts';
 export * from './contact.ts';
+export * from './dataImport.ts';
 export * from './smtp.ts';
 export * from './operations.ts';
 export * from './locales.ts';

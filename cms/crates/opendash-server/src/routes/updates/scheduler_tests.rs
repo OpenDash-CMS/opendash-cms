@@ -227,6 +227,7 @@ async fn build_state(
         recovery: recovery_val,
         runtime_config,
         updates_service,
+        data_import_wakeup: crate::data_import::shared_wakeup(),
     };
     (root, recovery, state)
 }

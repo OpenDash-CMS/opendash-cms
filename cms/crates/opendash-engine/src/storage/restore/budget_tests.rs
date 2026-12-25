@@ -174,7 +174,7 @@ async fn actual_sql_byte_limits_precede_authentication() {
 
 #[tokio::test]
 async fn current_and_historical_schema_restore_but_tampered_objects_reject() {
-    for version in [1] {
+    for version in [1, 2, 3] {
         let fixture = Fixture::new();
         let mut conn = fixture.connection().await;
         let base = compiled_migrator();
@@ -477,5 +477,51 @@ async fn sanitize_restored_db_preserves_confirmed_2fa_and_wipes_ephemeral_auth()
     assert_eq!(enabled, 1);
     assert_eq!(kept_ref.as_deref(), Some(secret_ref.as_str()));
     assert!(cleared_pending.is_none());
+    reopened.close().await.unwrap();
+}
+
+#[tokio::test]
+async fn sanitize_restored_db_cleans_staged_and_interrupts_active_data_imports() {
+    let fixture = Fixture::new();
+    let mut conn = fixture.connection().await;
+    compiled_migrator().run(&mut conn).await.unwrap();
+    sqlx::query(
+        "INSERT INTO users(username,password_hash,role,email) VALUES('imp_admin','test-hash','admin','imp@example.com')",
+    )
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO data_import_jobs (id, source_kind, source_scope, target_locale, state, staged_rel_path) VALUES (?, 'wordpress_wxr', 'old.site', 'vi', 'staged', 'a.xml'), (?, 'wordpress_wxr', 'old.site', 'vi', 'running', 'b.xml'), (?, 'wordpress_wxr', 'old.site', 'vi', 'succeeded', 'c.xml')")
+        .bind("1".repeat(64))
+        .bind("2".repeat(64))
+        .bind("3".repeat(64))
+        .execute(&mut conn)
+        .await
+        .unwrap();
+    conn.close().await.unwrap();
+
+    validate_and_rebase_copy(&fixture.db()).await.unwrap();
+
+    let mut reopened = fixture.connection().await;
+    let staged: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM data_import_jobs WHERE state = 'staged'")
+            .fetch_one(&mut reopened)
+            .await
+            .unwrap();
+    assert_eq!(staged, 0);
+    let running_state: String =
+        sqlx::query_scalar("SELECT state FROM data_import_jobs WHERE id = ?")
+            .bind("2".repeat(64))
+            .fetch_one(&mut reopened)
+            .await
+            .unwrap();
+    assert_eq!(running_state, "interrupted");
+    let non_null_paths: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM data_import_jobs WHERE staged_rel_path IS NOT NULL",
+    )
+    .fetch_one(&mut reopened)
+    .await
+    .unwrap();
+    assert_eq!(non_null_paths, 0);
     reopened.close().await.unwrap();
 }

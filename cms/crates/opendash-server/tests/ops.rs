@@ -30,6 +30,8 @@ mod cli_setup_test;
 mod contact_sheets_backup_restore;
 #[path = "support/current_packages.rs"]
 mod current_packages;
+#[path = "ops/data_import_wxr.rs"]
+mod data_import_wxr;
 #[path = "ops/email_provider_backup_restore.rs"]
 mod email_provider_backup_restore;
 #[path = "ops/hub_github_sync.rs"]

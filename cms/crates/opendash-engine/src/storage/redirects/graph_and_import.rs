@@ -35,7 +35,7 @@ pub struct CsvImportExecution {
     pub rows: Vec<StoredCsvPreviewRow>,
 }
 
-struct RedirectGraphState {
+pub(in crate::storage) struct RedirectGraphState {
     manual_edges: HashMap<String, Option<String>>,
     auto_edges: HashMap<String, String>,
     effective_edges: HashMap<String, Option<String>>,
@@ -122,7 +122,12 @@ impl RedirectGraphState {
         max_depth
     }
 
-    fn check_edge(&self, src: &str, target: &str, public_origin: Option<&str>) -> bool {
+    pub(in crate::storage) fn check_edge(
+        &self,
+        src: &str,
+        target: &str,
+        public_origin: Option<&str>,
+    ) -> bool {
         let Some(effective_target) = extract_effective_target_path(target, public_origin) else {
             return true;
         };
@@ -153,7 +158,7 @@ impl RedirectGraphState {
         }
     }
 
-    fn apply_manual_rule(
+    pub(in crate::storage) fn apply_manual_rule(
         &mut self,
         src: &str,
         target: &str,
@@ -181,7 +186,7 @@ impl RedirectGraphState {
     }
 }
 
-async fn load_graph_state_in_conn(
+pub(in crate::storage) async fn load_graph_state_in_conn(
     conn: &mut SqliteConnection,
     exclude_id: Option<i64>,
     public_origin: Option<&str>,

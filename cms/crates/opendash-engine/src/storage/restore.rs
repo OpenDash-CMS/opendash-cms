@@ -317,6 +317,19 @@ pub async fn validate_and_rebase_copy(db_path: &Path) -> ApiResult<i64> {
     )
     .execute(&mut conn)
     .await?;
+    sqlx::query("DELETE FROM data_import_jobs WHERE state = 'staged'")
+        .execute(&mut conn)
+        .await?;
+    sqlx::query(
+        "UPDATE data_import_jobs
+            SET state = CASE WHEN state IN ('queued', 'running') THEN 'interrupted' ELSE state END,
+                staged_rel_path = NULL,
+                version = version + 1,
+                finished_at = CASE WHEN state IN ('queued', 'running') THEN COALESCE(finished_at, datetime('now')) ELSE finished_at END,
+                updated_at = datetime('now')",
+    )
+    .execute(&mut conn)
+    .await?;
     let smtp_row: (String, String) = sqlx::query_as(
         "SELECT provider, provider_config_json FROM site_smtp_settings WHERE id = 1",
     )

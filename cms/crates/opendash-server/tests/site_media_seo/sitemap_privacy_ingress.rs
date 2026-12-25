@@ -268,6 +268,7 @@ async fn http_and_mcp_commits_withdraw_published_translation_before_worker_runs(
         recovery: recovery.clone(),
         runtime_config: RuntimeConfigV1::load(&paths).unwrap(),
         updates_service: Arc::new(opendash_engine::updates::UpdatesService::from_env(recovery)),
+        data_import_wakeup: opendash_engine::data_import::shared_wakeup(),
     };
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();

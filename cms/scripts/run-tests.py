@@ -371,6 +371,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             ("revisions/", {"builder", "content"}),
             ("commerce/", {"commerce"}),
             ("updates/", {"ops"}),
+            ("import/", {"ops", "content", "site-media-seo"}),
         )
         for prefix, groups in core_prefixes:
             if sub_core.startswith(prefix):
@@ -440,6 +441,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             (("permalink", "redirect", "404", "seo", "menu", "media", "responsive", "variant", "contact", "smtp", "option", "setting", "acf_content_structure"), "site-media-seo"),
             (("backup", "operation", "maintenance", "restore", "job", "replace", "hub"), "ops"),
             (("commerce", "product", "order", "cart", "shipping", "discount"), "commerce"),
+            (("import", "pipeline"), "ops"),
         )
         matched_any = False
         for keywords, target in keyword_map:
@@ -735,6 +737,8 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             ("routes/operations/", {"ops"}),
             ("storage/commerce/", {"commerce"}),
             ("routes/commerce/", {"commerce"}),
+            ("data_import/", {"ops"}),
+            ("storage/data_import/", {"ops"}),
             ("storage/settings/commerce_settings.rs", {"commerce", "site-media-seo"}),
             ("storage/template_queries/commerce_queries.rs", {"commerce", "theme"}),
             ("seo/", {"site-media-seo"}),

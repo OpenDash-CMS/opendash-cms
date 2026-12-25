@@ -524,8 +524,9 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
   const tools = fullTree.find(item => item.id === 'tools');
   assert.deepEqual(
     tools.children.map(c => c.hash),
-    ['#/tools/activity', '#/tools/backup', '#/tools/search', '#/tools/media-reconcile'],
+    ['#/tools/activity', '#/tools/backup', '#/tools/search', '#/tools/media-reconcile', '#/tools/import'],
   );
+  assert.equal(getAdminSubLabel('import', s => s, s => s), 'Data import');
 
   const plugins = fullTree.find(item => item.id === 'plugins');
   assert.deepEqual(plugins.children, [
@@ -593,6 +594,7 @@ test('Site Tools active parent follows deep links and legacy restore alias', () 
     ['#/tools/restore', 'tools'],
     ['#/tools/search', 'tools'],
     ['#/tools/media-reconcile', 'tools'],
+    ['#/tools/import', 'tools'],
     ['#/tools/health', null],
     ['#/tools/updates', null],
     ['#/settings/general', null],

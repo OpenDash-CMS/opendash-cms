@@ -169,6 +169,7 @@ impl TestSite {
             recovery: recovery.clone(),
             runtime_config: runtime_config.clone(),
             updates_service: Arc::new(crate::updates::UpdatesService::from_env(recovery.clone())),
+            data_import_wakeup: crate::data_import::shared_wakeup(),
         };
 
         let recorder = Arc::new(RecordingMailSender::default());

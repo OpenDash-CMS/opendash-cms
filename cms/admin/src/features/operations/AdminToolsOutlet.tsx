@@ -4,6 +4,7 @@ import type { AuthUser } from '../../types.ts';
 import { SystemStatus } from '../system/SystemStatus.tsx';
 import { ActivityHistoryPage } from './ActivityHistoryPage.tsx';
 import { BackupToolsPanel } from './BackupToolsPanel.tsx';
+import { DataImportPanel } from './DataImportPanel.tsx';
 import { ReconcilePanel } from './ReconcilePanel.tsx';
 import { RedirectsToolsPanel } from './RedirectsToolsPanel.tsx';
 import { SearchIndexToolsPanel } from './SearchIndexToolsPanel.tsx';
@@ -84,6 +85,14 @@ export const AdminToolsOutlet: React.FC<AdminToolsOutletProps> = ({
     }
     if (sub === 'activity') {
       return <ActivityHistoryPage onApiError={onApiError} />;
+    }
+    if (sub === 'import') {
+      return (
+        <DataImportPanel
+          csrfToken={csrfToken}
+          onApiError={(error) => onApiError(error, __("Could not complete data import request."))}
+        />
+      );
     }
     if (system && sub === 'overview') {
       return <SystemStatus onApiError={onApiError} />;

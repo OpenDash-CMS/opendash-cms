@@ -147,6 +147,7 @@ async fn plugin_settings_http_routes_enforce_cas_no_store_redaction_and_secret_l
         updates_service: Arc::new(crate::updates::UpdatesService::from_env(
             crate::config::RecoveryState::new(false),
         )),
+        data_import_wakeup: crate::data_import::shared_wakeup(),
     };
 
     let wasm_bytes = wat::parse_str(

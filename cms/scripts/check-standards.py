@@ -942,6 +942,8 @@ def check(root):
         router_files.append('routes/patterns.rs')
     if (server / 'routes/operations/blueprint.rs').is_file():
         router_files.append('routes/operations/blueprint.rs')
+    if (server / 'routes/operations/data_import.rs').is_file():
+        router_files.append('routes/operations/data_import.rs')
     for rel_router in router_files:
         router_src = production_source((server / rel_router).read_text(encoding='utf-8'))
         imports, constructors, import_errors = app_imports(router_src, rel_router)
