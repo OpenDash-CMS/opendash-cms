@@ -374,6 +374,35 @@ pub fn parse_weight_to_grams(raw: &str, default_unit: CommerceWeightUnit) -> i64
     }
 }
 
+/// Splits WooCommerce comma/newline/pipe-separated URL lists without breaking commas inside
+/// CDN transform paths (e.g. `https://cdn.example/w_800,c_scale/img.jpg`).
+pub(super) fn split_woocommerce_image_urls(raw: &str) -> Vec<String> {
+    let mut urls = Vec::new();
+    for line in raw.split(['\r', '\n', '|']) {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let mut start = 0usize;
+        for (idx, _) in trimmed.match_indices(',') {
+            let after = trimmed[idx + 1..].trim_start();
+            let lower = after.get(..8).unwrap_or(after).to_ascii_lowercase();
+            if lower.starts_with("http://") || lower.starts_with("https://") {
+                let seg = trimmed[start..idx].trim();
+                if !seg.is_empty() {
+                    urls.push(seg.to_owned());
+                }
+                start = idx + 1;
+            }
+        }
+        let tail = trimmed[start..].trim();
+        if !tail.is_empty() {
+            urls.push(tail.to_owned());
+        }
+    }
+    urls
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

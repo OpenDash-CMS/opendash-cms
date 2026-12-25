@@ -1,14 +1,23 @@
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
+use std::path::PathBuf;
 
+use opendash_core::commerce::CurrencyConfig;
 use opendash_core::import::{
-    CommerceParseError, MAX_COMMERCE_UPLOAD_BYTES, MAX_XLSX_DECODED_BYTES, MAX_XLSX_ENTRIES,
-    MAX_XLSX_EXPANSION_RATIO, MAX_XLSX_PARSED_CELLS_BYTES, MAX_XLSX_VISIBLE_SHEETS_PROBED,
-    XlsxCell, parse_shared_strings_xml, parse_workbook_sheets, parse_worksheet_xml_bounded,
+    CommerceParseError, CommerceParsedCatalog, CommerceRunOptions, MAX_COMMERCE_UPLOAD_BYTES,
+    MAX_XLSX_DECODED_BYTES, MAX_XLSX_ENTRIES, MAX_XLSX_EXPANSION_RATIO,
+    MAX_XLSX_PARSED_CELLS_BYTES, MAX_XLSX_VISIBLE_SHEETS_PROBED, XlsxCell,
+    parse_shared_strings_xml, parse_shopee_csv_bytes, parse_shopee_export_rows,
+    parse_woocommerce_csv_bytes, parse_workbook_sheets, parse_worksheet_xml_bounded,
     shopee_rows_match_headers,
 };
+use sha2::{Digest, Sha256};
 
 use crate::package::{open_bounded_zip, read_bounded_entry};
+use crate::storage::data_import::{
+    ERR_COMMERCE_CSV_INVALID, ERR_COMMERCE_QUOTA_EXCEEDED, ERR_COMMERCE_XLSX_ENTITY_FORBIDDEN,
+    ERR_COMMERCE_XLSX_INVALID, ERR_STAGED_FILE_MISSING,
+};
 
 fn is_safe_ooxml_entry_name(name: &str) -> bool {
     if name.is_empty() || name.starts_with('/') || name.contains('\\') || name.contains("..") {
@@ -174,4 +183,93 @@ pub fn read_shopee_xlsx_bytes(
             "Could not locate any readable worksheet in XLSX.".to_owned(),
         )
     })
+}
+
+pub(super) async fn parse_staged_commerce_verified(
+    path: PathBuf,
+    expected_sha256: String,
+    source_kind: String,
+    currency: CurrencyConfig,
+    options: CommerceRunOptions,
+) -> Result<CommerceParsedCatalog, (&'static str, String)> {
+    tokio::task::spawn_blocking(move || {
+        let mut f = std::fs::File::open(&path).map_err(|_| {
+            (
+                "import.staged_file_missing",
+                ERR_STAGED_FILE_MISSING.to_owned(),
+            )
+        })?;
+        let mut raw = Vec::new();
+        f.by_ref()
+            .take((MAX_COMMERCE_UPLOAD_BYTES + 1) as u64)
+            .read_to_end(&mut raw)
+            .map_err(|_| {
+                (
+                    "import.staged_file_missing",
+                    ERR_STAGED_FILE_MISSING.to_owned(),
+                )
+            })?;
+        if raw.len() > MAX_COMMERCE_UPLOAD_BYTES {
+            return Err((
+                "import.commerce_quota_exceeded",
+                ERR_COMMERCE_QUOTA_EXCEEDED.to_owned(),
+            ));
+        }
+        let actual_sha = format!("{:x}", Sha256::digest(&raw));
+        if actual_sha != expected_sha256 {
+            return Err((
+                "import.staged_file_missing",
+                ERR_STAGED_FILE_MISSING.to_owned(),
+            ));
+        }
+        match source_kind.as_str() {
+            "woocommerce_csv" => parse_woocommerce_csv_bytes(
+                &raw,
+                &currency,
+                options.default_weight_unit,
+                options.strip_shortcodes,
+            )
+            .map_err(map_commerce_parse_err),
+            "shopee_export" => {
+                if raw.starts_with(b"PK\x03\x04") {
+                    let rows = read_shopee_xlsx_bytes(&raw).map_err(map_commerce_parse_err)?;
+                    parse_shopee_export_rows(&rows, &currency, options.default_weight_unit, true)
+                        .map_err(map_commerce_parse_err)
+                } else {
+                    parse_shopee_csv_bytes(&raw, &currency, options.default_weight_unit)
+                        .map_err(map_commerce_parse_err)
+                }
+            }
+            _ => Err((
+                "import.execution_failed",
+                "Unsupported commerce import source kind.".to_owned(),
+            )),
+        }
+    })
+    .await
+    .map_err(|_| {
+        (
+            "import.execution_failed",
+            "Failed running Commerce parser worker task.".to_owned(),
+        )
+    })?
+}
+
+fn map_commerce_parse_err(err: CommerceParseError) -> (&'static str, String) {
+    match err {
+        CommerceParseError::EntityForbidden => (
+            "import.xlsx_entity_forbidden",
+            ERR_COMMERCE_XLSX_ENTITY_FORBIDDEN.to_owned(),
+        ),
+        CommerceParseError::QuotaExceeded(_) => (
+            "import.commerce_quota_exceeded",
+            ERR_COMMERCE_QUOTA_EXCEEDED.to_owned(),
+        ),
+        CommerceParseError::XlsxInvalid(_) => {
+            ("import.xlsx_invalid", ERR_COMMERCE_XLSX_INVALID.to_owned())
+        }
+        CommerceParseError::CsvInvalid(_) => {
+            ("import.csv_invalid", ERR_COMMERCE_CSV_INVALID.to_owned())
+        }
+    }
 }

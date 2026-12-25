@@ -12,6 +12,7 @@ use crate::import::{
 
 use super::price_weight::{
     clamp_external_key, parse_localized_price_to_minor, parse_weight_to_grams,
+    split_woocommerce_image_urls,
 };
 use super::types::{
     CommerceParseError, CommerceParsedCatalog, CommerceWeightUnit, ImportedCommerceTerm,
@@ -112,35 +113,6 @@ fn cell(row: &[String], col: Option<usize>) -> &str {
     col.and_then(|i| row.get(i))
         .map(String::as_str)
         .unwrap_or("")
-}
-
-/// Splits WooCommerce comma/newline/pipe-separated URL lists without breaking commas inside
-/// CDN transform paths (e.g. `https://cdn.example/w_800,c_scale/img.jpg`).
-fn split_woocommerce_image_urls(raw: &str) -> Vec<String> {
-    let mut urls = Vec::new();
-    for line in raw.split(['\r', '\n', '|']) {
-        let trimmed = line.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
-        let mut start = 0usize;
-        for (idx, _) in trimmed.match_indices(',') {
-            let after = trimmed[idx + 1..].trim_start();
-            let lower = after.get(..8).unwrap_or(after).to_ascii_lowercase();
-            if lower.starts_with("http://") || lower.starts_with("https://") {
-                let seg = trimmed[start..idx].trim();
-                if !seg.is_empty() {
-                    urls.push(seg.to_owned());
-                }
-                start = idx + 1;
-            }
-        }
-        let tail = trimmed[start..].trim();
-        if !tail.is_empty() {
-            urls.push(tail.to_owned());
-        }
-    }
-    urls
 }
 
 fn parse_wc_prices(
@@ -608,51 +580,4 @@ pub fn parse_woocommerce_csv_bytes(
         .filter_map(|k| tag_map.remove(&k))
         .collect();
     Ok(catalog)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parses_woocommerce_variable_hierarchy_and_cloudinary_urls() {
-        let csv = concat!(
-            "\u{FEFF}ID;Type;SKU;Name;Published;Description;Regular price;Sale price;Stock;Weight (kg);Categories;Tags;Images;Parent;Position;Attribute 1 name;Attribute 1 value(s);Attribute 2 name;Attribute 2 value(s)\n",
-            "102;variation;TEE-M;Áo - M;1;;290.000;240.000;7;; ; ; ;100;2;Size;M;Color;Đen\n",
-            "100;variable;TEE-ROOT;Áo Thun Demo;1;\"<p>[vc_row]Mô tả</p>\";;;;0.25;\"Nam > Áo thun, Nổi bật\";\"cotton, hot\";\"https://cdn.example.com/w_800,c_scale/cover.jpg, https://cdn.example.com/g1.png\";;;Size;\"S, M\";Color;\"Đen, Trắng\"\n",
-            "101;variation;TEE-S;Áo - S;1;;290.000;;5;; ; ;https://cdn.example.com/v1.png;TEE-ROOT;1;Size;S;Color;Trắng\n",
-            "999;variation;ORPHAN;Mồ côi;1;;100.000;;;; ; ; ;missing-parent;1;Size;L\n"
-        );
-        let parsed = parse_woocommerce_csv_bytes(
-            csv.as_bytes(),
-            &CurrencyConfig::vnd_default(),
-            CommerceWeightUnit::Grams,
-            true,
-        )
-        .unwrap();
-        assert_eq!(parsed.products.len(), 1);
-        let p = &parsed.products[0];
-        assert_eq!(p.product_kind, ProductKind::Variable);
-        assert_eq!(p.variants.len(), 2);
-        assert_eq!(p.variants[0].sku.as_deref(), Some("TEE-S"));
-        assert_eq!(p.variants[1].price_minor, 240_000);
-        assert_eq!(p.variants[1].compare_at_minor, Some(290_000));
-        assert_eq!(p.weight_grams, 250);
-        assert_eq!(
-            p.cover_image_url.as_deref(),
-            Some("https://cdn.example.com/w_800,c_scale/cover.jpg")
-        );
-        assert_eq!(
-            p.gallery_image_urls,
-            vec!["https://cdn.example.com/g1.png".to_owned()]
-        );
-        assert!(!p.description_html.contains("[vc_row]"));
-        assert!(parsed.categories.len() >= 3);
-        assert!(
-            parsed
-                .warnings
-                .iter()
-                .any(|w| w.code == "orphan_variation_skipped")
-        );
-    }
 }

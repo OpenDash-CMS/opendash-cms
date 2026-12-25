@@ -1,14 +1,19 @@
+use std::collections::BTreeMap;
+
 use opendash_core::commerce::CurrencyConfig;
+use opendash_core::content::EffectiveContentSchema;
 use opendash_core::import::{
     CommercePreflightReport, CommerceRunOptions, ImportPhase, ImportProgressSnapshot,
     ImportWarningItem, MAX_IMPORT_WARNINGS_STORED, WxrPreflightReport, WxrRunOptions,
 };
-use sqlx::SqlitePool;
+use serde_json::Value;
+use sqlx::{SqlitePool, Transaction};
 
 use crate::error::{ApiError, ApiResult};
 use crate::storage::settings::list_enabled_locales_in_conn;
 
 use super::commerce_preflight::is_commerce_import_ready_in_conn;
+use super::commerce_write::PreparedCommerceProduct;
 use super::{
     DataImportJobDetailDto, ERR_COMMERCE_DISABLED, ERR_CURRENCY_CHANGED, ERR_JOB_ALREADY_RUNNING,
     ERR_JOB_INVALID_STATE, ERR_JOB_VERSION_MISMATCH, ERR_LOCALE_UNAVAILABLE,
@@ -330,4 +335,56 @@ pub(crate) fn decode_queued_run_options(
 
 pub(crate) fn parse_warnings_slice(raw: &str) -> Vec<ImportWarningItem> {
     serde_json::from_str(raw).unwrap_or_default()
+}
+
+pub(super) async fn sync_product_refs(
+    tx: &mut Transaction<'_, sqlx::Sqlite>,
+    entry_id: i64,
+    schema: &EffectiveContentSchema,
+    values: &BTreeMap<String, Value>,
+    prev_body: Option<&str>,
+) -> ApiResult<()> {
+    crate::storage::entries::sync_entry_body_refs_in_conn(
+        &mut **tx,
+        entry_id,
+        schema,
+        values,
+        prev_body,
+        opendash_core::content::FieldRole::Admin,
+        true,
+    )
+    .await?;
+    crate::storage::entries::sync_entry_field_media_refs_in_conn(
+        &mut **tx, entry_id, schema, values,
+    )
+    .await
+}
+
+pub(super) fn apply_product_values(
+    values: &mut BTreeMap<String, Value>,
+    schema: &EffectiveContentSchema,
+    item: &PreparedCommerceProduct<'_>,
+    cover_media_id: Option<&str>,
+) {
+    if schema.effective_fields.contains_key("body") {
+        values.insert(
+            "body".to_owned(),
+            Value::String(item.rewritten_body_html.clone()),
+        );
+    }
+    if schema.effective_fields.contains_key("excerpt") {
+        if item.product.excerpt.is_empty() {
+            values.remove("excerpt");
+        } else {
+            values.insert(
+                "excerpt".to_owned(),
+                Value::String(item.product.excerpt.clone()),
+            );
+        }
+    }
+    if let Some(mid) = cover_media_id
+        && schema.effective_fields.contains_key("featured_image")
+    {
+        values.insert("featured_image".to_owned(), Value::String(mid.to_owned()));
+    }
 }

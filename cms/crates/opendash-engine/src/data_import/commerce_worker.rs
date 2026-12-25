@@ -1,25 +1,18 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::io::Read;
-use std::path::PathBuf;
 
 use opendash_core::commerce::CurrencyConfig;
 use opendash_core::import::{
-    CommerceParseError, CommerceParsedCatalog, CommerceRunOptions, ImportExecutionSummary,
-    ImportPhase, ImportProgressSnapshot, ImportWarningItem, MAX_COMMERCE_IMAGE_FETCHES_PER_JOB,
-    MAX_COMMERCE_UPLOAD_BYTES, MAX_IMPORT_WARNINGS_STORED, extract_candidate_image_urls,
-    parse_shopee_csv_bytes, parse_shopee_export_rows, parse_woocommerce_csv_bytes,
-    rewrite_html_media_urls,
+    CommerceParsedCatalog, CommerceRunOptions, ImportExecutionSummary, ImportPhase,
+    ImportProgressSnapshot, ImportWarningItem, MAX_COMMERCE_IMAGE_FETCHES_PER_JOB,
+    MAX_IMPORT_WARNINGS_STORED, extract_candidate_image_urls, rewrite_html_media_urls,
 };
-use sha2::{Digest, Sha256};
 use tokio::sync::watch;
 
 use crate::error::ApiError;
 use crate::state::AppState;
 use crate::storage::data_import::{
-    ERR_COMMERCE_CSV_INVALID, ERR_COMMERCE_DISABLED, ERR_COMMERCE_QUOTA_EXCEEDED,
-    ERR_COMMERCE_XLSX_ENTITY_FORBIDDEN, ERR_COMMERCE_XLSX_INVALID, ERR_CURRENCY_CHANGED,
-    ERR_STAGED_FILE_MISSING, PreparedCommerceProduct, QueuedImportExecutionRow, ScopeSourceMap,
-    finish_import_job, get_secondary_locale_roots_set, is_active_image_asset,
+    ERR_COMMERCE_DISABLED, ERR_CURRENCY_CHANGED, PreparedCommerceProduct, QueuedImportExecutionRow,
+    ScopeSourceMap, finish_import_job, get_secondary_locale_roots_set, is_active_image_asset,
     load_commerce_runtime_state, load_global_sku_owner_map_in_conn, load_scope_source_map,
     media_external_id, sync_permalink_claims_and_bump_cache, update_running_progress,
     upsert_commerce_product_chunk_in_tx, upsert_commerce_terms_chunk_in_tx,
@@ -27,7 +20,7 @@ use crate::storage::data_import::{
 
 use super::sideload::SideloadContext;
 use super::worker::{JobOutcome, acquire_mutation_when_ready, wait_if_paused_or_cancelled};
-use super::xlsx_zip::read_shopee_xlsx_bytes;
+use super::xlsx_zip::parse_staged_commerce_verified;
 use super::{allow_import_loopback, remove_staged_import_file, resolve_staged_import_path};
 
 const COMMERCE_PRODUCT_CHUNK_SIZE: usize = 15;
@@ -530,95 +523,6 @@ async fn resolve_commerce_media(
             shutdown_rx,
         )
         .await
-}
-
-async fn parse_staged_commerce_verified(
-    path: PathBuf,
-    expected_sha256: String,
-    source_kind: String,
-    currency: CurrencyConfig,
-    options: CommerceRunOptions,
-) -> Result<CommerceParsedCatalog, (&'static str, String)> {
-    tokio::task::spawn_blocking(move || {
-        let mut f = std::fs::File::open(&path).map_err(|_| {
-            (
-                "import.staged_file_missing",
-                ERR_STAGED_FILE_MISSING.to_owned(),
-            )
-        })?;
-        let mut raw = Vec::new();
-        f.by_ref()
-            .take((MAX_COMMERCE_UPLOAD_BYTES + 1) as u64)
-            .read_to_end(&mut raw)
-            .map_err(|_| {
-                (
-                    "import.staged_file_missing",
-                    ERR_STAGED_FILE_MISSING.to_owned(),
-                )
-            })?;
-        if raw.len() > MAX_COMMERCE_UPLOAD_BYTES {
-            return Err((
-                "import.commerce_quota_exceeded",
-                ERR_COMMERCE_QUOTA_EXCEEDED.to_owned(),
-            ));
-        }
-        let actual_sha = format!("{:x}", Sha256::digest(&raw));
-        if actual_sha != expected_sha256 {
-            return Err((
-                "import.staged_file_missing",
-                ERR_STAGED_FILE_MISSING.to_owned(),
-            ));
-        }
-        match source_kind.as_str() {
-            "woocommerce_csv" => parse_woocommerce_csv_bytes(
-                &raw,
-                &currency,
-                options.default_weight_unit,
-                options.strip_shortcodes,
-            )
-            .map_err(map_commerce_parse_err),
-            "shopee_export" => {
-                if raw.starts_with(b"PK\x03\x04") {
-                    let rows = read_shopee_xlsx_bytes(&raw).map_err(map_commerce_parse_err)?;
-                    parse_shopee_export_rows(&rows, &currency, options.default_weight_unit, true)
-                        .map_err(map_commerce_parse_err)
-                } else {
-                    parse_shopee_csv_bytes(&raw, &currency, options.default_weight_unit)
-                        .map_err(map_commerce_parse_err)
-                }
-            }
-            _ => Err((
-                "import.execution_failed",
-                "Unsupported commerce import source kind.".to_owned(),
-            )),
-        }
-    })
-    .await
-    .map_err(|_| {
-        (
-            "import.execution_failed",
-            "Failed running Commerce parser worker task.".to_owned(),
-        )
-    })?
-}
-
-fn map_commerce_parse_err(err: CommerceParseError) -> (&'static str, String) {
-    match err {
-        CommerceParseError::EntityForbidden => (
-            "import.xlsx_entity_forbidden",
-            ERR_COMMERCE_XLSX_ENTITY_FORBIDDEN.to_owned(),
-        ),
-        CommerceParseError::QuotaExceeded(_) => (
-            "import.commerce_quota_exceeded",
-            ERR_COMMERCE_QUOTA_EXCEEDED.to_owned(),
-        ),
-        CommerceParseError::XlsxInvalid(_) => {
-            ("import.xlsx_invalid", ERR_COMMERCE_XLSX_INVALID.to_owned())
-        }
-        CommerceParseError::CsvInvalid(_) => {
-            ("import.csv_invalid", ERR_COMMERCE_CSV_INVALID.to_owned())
-        }
-    }
 }
 
 fn map_api_err(err: ApiError) -> (&'static str, String) {

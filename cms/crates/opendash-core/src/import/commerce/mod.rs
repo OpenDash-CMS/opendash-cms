@@ -4,6 +4,9 @@ pub mod types;
 pub mod woocommerce;
 pub mod xlsx_xml;
 
+#[cfg(test)]
+mod tests;
+
 pub use price_weight::*;
 pub use shopee::*;
 pub use types::*;

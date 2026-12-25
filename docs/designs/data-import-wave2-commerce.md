@@ -269,6 +269,7 @@ All `.route(...)` registrations stay inside [`routes/operations/data_import.rs`]
 | `cms/crates/opendash-core/src/import/commerce/xlsx_xml.rs` | Create | `S01` | Pure-Rust OOXML parser (`32 MiB` cell cap, DTD/`<!ENTITY` guard, `.rels` path resolver). |
 | `cms/crates/opendash-core/src/import/commerce/woocommerce.rs` | Create | `S01` | `parse_woocommerce_csv_bytes` (EN/VI headers, two-pass parent join, variation normalization). |
 | `cms/crates/opendash-core/src/import/commerce/shopee.rs` | Create | `S01` | `parse_shopee_export_rows` (rows `1..=10` header scan, Shopee variations, hint filtering). |
+| `cms/crates/opendash-core/src/import/commerce/tests.rs` | Create | `S01` | Unit tests for WooCommerce CSV & Shopee XLSX/CSV parsers. |
 | `cms/crates/opendash-engine/src/data_import/xlsx_zip.rs` | Create | `S02` | Guarded ZIP/OOXML extractor reusing `package::open_bounded_zip` & `read_bounded_entry`. |
 | `cms/crates/opendash-engine/src/data_import/commerce_worker.rs` | Create | `S02` | `execute_commerce_job`, image sideload collection, chunk loop + `sku_owner_map`. |
 | [`cms/crates/opendash-engine/src/data_import/mod.rs`](../../cms/crates/opendash-engine/src/data_import/mod.rs) | Modify | `S02` | Export `xlsx_zip` and `commerce_worker`. |
@@ -325,6 +326,7 @@ All `.route(...)` registrations stay inside [`routes/operations/data_import.rs`]
   - `cms/crates/opendash-core/src/import/commerce/xlsx_xml.rs`
   - `cms/crates/opendash-core/src/import/commerce/woocommerce.rs`
   - `cms/crates/opendash-core/src/import/commerce/shopee.rs`
+  - `cms/crates/opendash-core/src/import/commerce/tests.rs`
 - **Acceptance Criteria:**
   - Existing `commerce::csv::parse_csv_bytes` unit tests stay 100% green (`<= 4 MiB / 2,000` rows, `','` only, accurate dynamic column limit message); `parse_commerce_csv_bytes` handles `,`/`;`/`\t` auto-detection and rejects UTF-16 BOMs.
   - Unit tests cover negative price rejection, `VND` `"250.000"` vs Excel `t="n"` `"250000.0"`, `USD` `"19.99"`/`"19,99"`, `.xlsx` sharedString + inlineStr + multi-sheet workbook probing + DTD rejection + `32 MiB` cell cap, WooCommerce EN/VI `Categories` + comma-in-URL preservation + `<= 64`-byte SKU truncation + two-pass `variable`/`variation` + orphan variation skip, and Shopee rows `1..=10` header scan + dual EN/VI header merge + leading hint skip vs late invalid price warning + numeric ID handling.

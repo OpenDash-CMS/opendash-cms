@@ -15,6 +15,7 @@ use crate::storage::commerce::products::{
     get_product_commerce_in_conn, upsert_product_commerce_in_tx,
 };
 
+use super::commerce_jobs::{apply_product_values, sync_product_refs};
 use super::commerce_preflight::is_commerce_import_ready_in_conn;
 use super::rollback_commerce::variant_is_protected_in_conn;
 use super::source_map::{ScopeSourceMap, SourceMapTarget, upsert_source_map_in_tx};
@@ -563,56 +564,4 @@ async fn sync_product_commerce_in_savepoint(
         }
     }
     Ok(())
-}
-
-async fn sync_product_refs(
-    tx: &mut Transaction<'_, sqlx::Sqlite>,
-    entry_id: i64,
-    schema: &EffectiveContentSchema,
-    values: &BTreeMap<String, Value>,
-    prev_body: Option<&str>,
-) -> ApiResult<()> {
-    crate::storage::entries::sync_entry_body_refs_in_conn(
-        &mut **tx,
-        entry_id,
-        schema,
-        values,
-        prev_body,
-        opendash_core::content::FieldRole::Admin,
-        true,
-    )
-    .await?;
-    crate::storage::entries::sync_entry_field_media_refs_in_conn(
-        &mut **tx, entry_id, schema, values,
-    )
-    .await
-}
-
-fn apply_product_values(
-    values: &mut BTreeMap<String, Value>,
-    schema: &EffectiveContentSchema,
-    item: &PreparedCommerceProduct<'_>,
-    cover_media_id: Option<&str>,
-) {
-    if schema.effective_fields.contains_key("body") {
-        values.insert(
-            "body".to_owned(),
-            Value::String(item.rewritten_body_html.clone()),
-        );
-    }
-    if schema.effective_fields.contains_key("excerpt") {
-        if item.product.excerpt.is_empty() {
-            values.remove("excerpt");
-        } else {
-            values.insert(
-                "excerpt".to_owned(),
-                Value::String(item.product.excerpt.clone()),
-            );
-        }
-    }
-    if let Some(mid) = cover_media_id
-        && schema.effective_fields.contains_key("featured_image")
-    {
-        values.insert("featured_image".to_owned(), Value::String(mid.to_owned()));
-    }
 }
