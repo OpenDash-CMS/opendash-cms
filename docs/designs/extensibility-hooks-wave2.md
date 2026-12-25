@@ -4,7 +4,9 @@
 - **Parent Master Plan:** [`extensibility-hooks-master-plan.md`](extensibility-hooks-master-plan.md)
 - **Date:** 2026-12-25
 - **Author:** Orion
-- **Status:** Draft
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner chat approval ("duyệt") · 2026-12-25
 - **Reserved Migration:** None (0 SQL migrations)
 - **Scope:** Core, Engine, Server, Template Sec, Plugin SDK, JS SDK, Contracts
 - **Goldfish Review:** Round 1 & Round 2 (egm-structural, egm-style, egm-design, egm-implementation-readiness, egm-codebase-details) · 2026-12-25 · baseline c86eb1b1 · all R1/R2 findings resolved in Draft (0 Blockers, 0 Majors remaining)
