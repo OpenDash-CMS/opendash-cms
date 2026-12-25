@@ -36,13 +36,20 @@ pub fn sha256_hex_pure(data: &[u8]) -> String {
         for i in 16..64 {
             let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
             let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16].wrapping_add(s0).wrapping_add(w[i - 7]).wrapping_add(s1);
+            w[i] = w[i - 16]
+                .wrapping_add(s0)
+                .wrapping_add(w[i - 7])
+                .wrapping_add(s1);
         }
         let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut hh] = h;
         for i in 0..64 {
             let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
             let ch = (e & f) ^ ((!e) & g);
-            let t1 = hh.wrapping_add(s1).wrapping_add(ch).wrapping_add(K[i]).wrapping_add(w[i]);
+            let t1 = hh
+                .wrapping_add(s1)
+                .wrapping_add(ch)
+                .wrapping_add(K[i])
+                .wrapping_add(w[i]);
             let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
             let maj = (a & b) ^ (a & c) ^ (b & c);
             let t2 = s0.wrapping_add(maj);
@@ -185,7 +192,8 @@ fn strip_currency_decorators(raw: &str) -> Option<String> {
         if ch.is_ascii_digit() || ch == '.' || ch == ',' {
             cleaned.push(ch);
             i += 1;
-        } else if ch.is_whitespace() || matches!(ch, '₫' | 'đ' | 'Đ' | '$' | '€' | '£' | '¥') {
+        } else if ch.is_whitespace() || matches!(ch, '₫' | 'đ' | 'Đ' | '$' | '€' | '£' | '¥')
+        {
             i += 1;
         } else if ch.is_ascii_alphabetic() {
             let start = i;
@@ -391,16 +399,28 @@ mod tests {
         let usd = CurrencyConfig::usd_default();
         assert_eq!(parse_xlsx_number_to_minor("19.99", &usd), Some(1_999));
         assert_eq!(parse_xlsx_number_to_minor("19.995", &usd), Some(2_000));
-        assert_eq!(parse_localized_price_to_minor("$1,250.50", &usd), Some(125_050));
+        assert_eq!(
+            parse_localized_price_to_minor("$1,250.50", &usd),
+            Some(125_050)
+        );
         assert_eq!(parse_localized_price_to_minor("19,99", &usd), Some(1_999));
         assert_eq!(parse_localized_price_to_minor("1.250", &usd), Some(125_000));
     }
 
     #[test]
     fn converts_weight_units_and_clamps() {
-        assert_eq!(parse_weight_to_grams("0.5", CommerceWeightUnit::Kilograms), 500);
-        assert_eq!(parse_weight_to_grams("250 g", CommerceWeightUnit::Kilograms), 250);
-        assert_eq!(parse_weight_to_grams("1.2 kg", CommerceWeightUnit::Grams), 1_200);
+        assert_eq!(
+            parse_weight_to_grams("0.5", CommerceWeightUnit::Kilograms),
+            500
+        );
+        assert_eq!(
+            parse_weight_to_grams("250 g", CommerceWeightUnit::Kilograms),
+            250
+        );
+        assert_eq!(
+            parse_weight_to_grams("1.2 kg", CommerceWeightUnit::Grams),
+            1_200
+        );
         assert_eq!(parse_weight_to_grams("-3", CommerceWeightUnit::Grams), 0);
     }
 }

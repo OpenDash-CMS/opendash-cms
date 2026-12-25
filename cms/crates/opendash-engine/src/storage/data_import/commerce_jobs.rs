@@ -13,8 +13,8 @@ use super::{
     DataImportJobDetailDto, ERR_COMMERCE_DISABLED, ERR_CURRENCY_CHANGED, ERR_JOB_ALREADY_RUNNING,
     ERR_JOB_INVALID_STATE, ERR_JOB_VERSION_MISMATCH, ERR_LOCALE_UNAVAILABLE,
     ERR_STAGED_QUOTA_EXCEEDED, ERR_START_OPTIONS_MISMATCH, MAX_STAGED_IMPORT_JOBS,
-    STALE_STAGED_HOURS, db_unique_violation, jobs::get_import_job_detail_in_conn,
-    is_valid_import_job_id, missing_job_err,
+    STALE_STAGED_HOURS, db_unique_violation, is_valid_import_job_id,
+    jobs::get_import_job_detail_in_conn, missing_job_err,
 };
 
 #[derive(Debug, Clone)]

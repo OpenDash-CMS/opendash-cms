@@ -42,9 +42,7 @@ pub async fn is_commerce_import_ready_in_conn(conn: &mut SqliteConnection) -> Ap
     Ok(active != 0)
 }
 
-pub async fn load_commerce_runtime_state(
-    db: &SqlitePool,
-) -> ApiResult<(bool, CurrencyConfig)> {
+pub async fn load_commerce_runtime_state(db: &SqlitePool) -> ApiResult<(bool, CurrencyConfig)> {
     let mut conn = db.acquire().await?;
     let enabled = is_commerce_import_ready_in_conn(&mut conn).await?;
     let (settings, _) = get_commerce_settings_in_conn(&mut conn).await?;
@@ -196,7 +194,8 @@ pub async fn analyze_commerce_preflight(
         for g in &prod.gallery_image_urls {
             unique_images.insert(g.clone());
         }
-        for img in opendash_core::import::extract_candidate_image_urls(&prod.description_html, None) {
+        for img in opendash_core::import::extract_candidate_image_urls(&prod.description_html, None)
+        {
             unique_images.insert(img);
         }
 
@@ -388,22 +387,42 @@ pub async fn upsert_commerce_terms_chunk_in_tx(
 
         if let Some(tid) = reused_id {
             if conflict_mode == ImportConflictMode::Upsert {
-                sqlx::query("UPDATE taxonomy_terms SET name = ?, version = version + 1 WHERE id = ?")
-                    .bind(&clean_name)
-                    .bind(tid)
-                    .execute(&mut **tx)
-                    .await?;
+                sqlx::query(
+                    "UPDATE taxonomy_terms SET name = ?, version = version + 1 WHERE id = ?",
+                )
+                .bind(&clean_name)
+                .bind(tid)
+                .execute(&mut **tx)
+                .await?;
             }
-            upsert_source_map_in_tx(&mut **tx, source_kind, source_scope, target_locale, &term.external_id, SourceMapTarget::Term(tid), None, job_id).await?;
+            upsert_source_map_in_tx(
+                &mut **tx,
+                source_kind,
+                source_scope,
+                target_locale,
+                &term.external_id,
+                SourceMapTarget::Term(tid),
+                None,
+                job_id,
+            )
+            .await?;
             source_map.terms.insert(term.external_id.clone(), tid);
             term_ext_to_id.insert(term.external_id.clone(), tid);
             summary.terms_reused += 1;
             continue;
         }
 
-        let unique_slug = alloc_unique_term_slug(&base_slug, &term.taxonomy, secondary_roots, &slug_to_id);
+        let unique_slug =
+            alloc_unique_term_slug(&base_slug, &term.taxonomy, secondary_roots, &slug_to_id);
         if unique_slug != base_slug {
-            push_warn(warnings, warnings_total, "term_slug_suffixed", ImportWarningSeverity::Info, Some(&term.external_id), format!("Term slug '{base_slug}' adjusted to '{unique_slug}' to avoid collision."));
+            push_warn(
+                warnings,
+                warnings_total,
+                "term_slug_suffixed",
+                ImportWarningSeverity::Info,
+                Some(&term.external_id),
+                format!("Term slug '{base_slug}' adjusted to '{unique_slug}' to avoid collision."),
+            );
         }
         let group_id = crate::storage::settings::generate_translation_group_id("tg");
         let new_id = sqlx::query(
@@ -424,8 +443,26 @@ pub async fn upsert_commerce_terms_chunk_in_tx(
         if is_cat {
             cat_parents.insert(new_id, expected_parent_id);
         }
-        by_id.insert(new_id, (term.taxonomy.clone(), unique_slug, expected_parent_id, clean_name));
-        upsert_source_map_in_tx(&mut **tx, source_kind, source_scope, target_locale, &term.external_id, SourceMapTarget::Term(new_id), Some(job_id), job_id).await?;
+        by_id.insert(
+            new_id,
+            (
+                term.taxonomy.clone(),
+                unique_slug,
+                expected_parent_id,
+                clean_name,
+            ),
+        );
+        upsert_source_map_in_tx(
+            &mut **tx,
+            source_kind,
+            source_scope,
+            target_locale,
+            &term.external_id,
+            SourceMapTarget::Term(new_id),
+            Some(job_id),
+            job_id,
+        )
+        .await?;
         source_map.terms.insert(term.external_id.clone(), new_id);
         term_ext_to_id.insert(term.external_id.clone(), new_id);
         summary.terms_created += 1;
@@ -452,7 +489,11 @@ fn alloc_unique_term_slug(
     existing: &HashMap<(String, String), i64>,
 ) -> String {
     for n in 1usize..=500 {
-        let cand = if n == 1 { base_slug.to_owned() } else { fit_slug_with_suffix(base_slug, n, 64) };
+        let cand = if n == 1 {
+            base_slug.to_owned()
+        } else {
+            fit_slug_with_suffix(base_slug, n, 64)
+        };
         if !crate::seo::is_reserved_system_root(&cand)
             && cand != "posts"
             && !secondary_roots.contains(&cand)

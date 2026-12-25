@@ -195,16 +195,19 @@ pub(super) async fn rollback_standalone_variants(
                         "rollback_variant_protected",
                         ImportWarningSeverity::Warning,
                         Some(&ext),
-                        format!("Retained standalone variant #{vid} because it is protected or the last variant."),
+                        format!(
+                            "Retained standalone variant #{vid} because it is protected or the last variant."
+                        ),
                     );
                     continue;
                 }
 
-                let res = sqlx::query("DELETE FROM commerce_variants WHERE id = ? AND entry_id = ?")
-                    .bind(vid)
-                    .bind(eid)
-                    .execute(&mut *tx)
-                    .await?;
+                let res =
+                    sqlx::query("DELETE FROM commerce_variants WHERE id = ? AND entry_id = ?")
+                        .bind(vid)
+                        .bind(eid)
+                        .execute(&mut *tx)
+                        .await?;
                 if res.rows_affected() > 0 {
                     total_existing -= 1;
                     ctx.summary.variants_deleted += 1;
@@ -272,7 +275,8 @@ async fn reconcile_surviving_product_after_variant_delete(
             .await?;
         ProductKind::Simple.as_str()
     } else {
-        let mut axis_sets: [BTreeSet<String>; 3] = [BTreeSet::new(), BTreeSet::new(), BTreeSet::new()];
+        let mut axis_sets: [BTreeSet<String>; 3] =
+            [BTreeSet::new(), BTreeSet::new(), BTreeSet::new()];
         for r in &surviving {
             if let Some(ref o1) = r.1 {
                 axis_sets[0].insert(o1.clone());
@@ -346,11 +350,13 @@ pub(crate) mod test_support {
     use sqlx::SqlitePool;
 
     pub(crate) async fn count_cat_by_name(db: &SqlitePool, name: &str) -> i64 {
-        sqlx::query_scalar("SELECT COUNT(*) FROM taxonomy_terms WHERE kind = 'product_cat' AND name = ?")
-            .bind(name)
-            .fetch_one(db)
-            .await
-            .unwrap()
+        sqlx::query_scalar(
+            "SELECT COUNT(*) FROM taxonomy_terms WHERE kind = 'product_cat' AND name = ?",
+        )
+        .bind(name)
+        .fetch_one(db)
+        .await
+        .unwrap()
     }
 
     pub(crate) async fn mapped_entry_id(db: &SqlitePool, ext_id: &str) -> i64 {
@@ -363,12 +369,14 @@ pub(crate) mod test_support {
 
     pub(crate) async fn set_entry_builder_mode(db: &SqlitePool, entry_id: i64, body: &str) {
         let json = serde_json::json!({ "body": body }).to_string();
-        sqlx::query("UPDATE content_entries SET content_mode = 'builder', values_json = ? WHERE id = ?")
-            .bind(json)
-            .bind(entry_id)
-            .execute(db)
-            .await
-            .unwrap();
+        sqlx::query(
+            "UPDATE content_entries SET content_mode = 'builder', values_json = ? WHERE id = ?",
+        )
+        .bind(json)
+        .bind(entry_id)
+        .execute(db)
+        .await
+        .unwrap();
     }
 
     pub(crate) async fn entry_values_json(db: &SqlitePool, entry_id: i64) -> String {
@@ -380,12 +388,14 @@ pub(crate) mod test_support {
     }
 
     pub(crate) async fn variant_stock_by_opt1(db: &SqlitePool, entry_id: i64, opt1: &str) -> i64 {
-        sqlx::query_scalar("SELECT stock_qty FROM commerce_variants WHERE entry_id = ? AND option1 = ?")
-            .bind(entry_id)
-            .bind(opt1)
-            .fetch_one(db)
-            .await
-            .unwrap()
+        sqlx::query_scalar(
+            "SELECT stock_qty FROM commerce_variants WHERE entry_id = ? AND option1 = ?",
+        )
+        .bind(entry_id)
+        .bind(opt1)
+        .fetch_one(db)
+        .await
+        .unwrap()
     }
 
     pub(crate) async fn count_variants(db: &SqlitePool, entry_id: i64) -> i64 {
@@ -426,7 +436,17 @@ pub(crate) mod test_support {
 
 #[allow(clippy::type_complexity)]
 fn summarize_surviving_prices(
-    rows: &[(i64, Option<String>, Option<String>, Option<String>, i64, Option<i64>, i64, i64, i64)],
+    rows: &[(
+        i64,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        i64,
+        Option<i64>,
+        i64,
+        i64,
+        i64,
+    )],
 ) -> (i64, i64, Option<i64>) {
     let mut pmin = i64::MAX;
     let mut pmax = i64::MIN;

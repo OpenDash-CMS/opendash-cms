@@ -308,7 +308,9 @@ fn parse_cell_col_index(cell_ref: &str) -> Option<usize> {
     for b in cell_ref.bytes() {
         if b.is_ascii_alphabetic() {
             let upper = b.to_ascii_uppercase();
-            col = col.checked_mul(26)?.checked_add(usize::from(upper - b'A') + 1)?;
+            col = col
+                .checked_mul(26)?
+                .checked_add(usize::from(upper - b'A') + 1)?;
             if col > 16_384 {
                 return None;
             }
@@ -396,7 +398,9 @@ pub fn parse_worksheet_xml_bounded(
                 "t" if in_cell && in_inline_str && rph_depth == 0 => in_t = true,
                 _ => {}
             },
-            XmlToken::Text(t) if in_cell && ((in_val) || (in_inline_str && in_t && rph_depth == 0)) => {
+            XmlToken::Text(t)
+                if in_cell && ((in_val) || (in_inline_str && in_t && rph_depth == 0)) =>
+            {
                 if val_buf.len().saturating_add(t.len()) > MAX_XLSX_CELL_BYTES {
                     return Err(CommerceParseError::QuotaExceeded(
                         "XLSX cell exceeds 64 KiB limit.",
@@ -491,7 +495,8 @@ mod tests {
 
     #[test]
     fn rejects_dtd_and_traversal_paths() {
-        let evil = b"<?xml version=\"1.0\"?><!DOCTYPE worksheet [<!ENTITY x \"bomb\">]><worksheet/>";
+        let evil =
+            b"<?xml version=\"1.0\"?><!DOCTYPE worksheet [<!ENTITY x \"bomb\">]><worksheet/>";
         let mut budget = MAX_XLSX_PARSED_CELLS_BYTES;
         assert_eq!(
             parse_worksheet_xml_bounded(evil, &[], &mut budget).unwrap_err(),

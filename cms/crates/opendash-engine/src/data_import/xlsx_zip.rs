@@ -56,7 +56,10 @@ fn read_checked_ooxml_entry<R: Read + std::io::Seek>(
         ));
     }
     let check_comp = comp_size.max(1);
-    if (data.len() as u64) > check_comp.saturating_mul(MAX_XLSX_EXPANSION_RATIO).max(1024 * 1024)
+    if (data.len() as u64)
+        > check_comp
+            .saturating_mul(MAX_XLSX_EXPANSION_RATIO)
+            .max(1024 * 1024)
     {
         return Err(CommerceParseError::QuotaExceeded(
             "XLSX ZIP entry exceeded maximum compression expansion ratio.",
@@ -68,19 +71,16 @@ fn read_checked_ooxml_entry<R: Read + std::io::Seek>(
 
 /// Safely unpacks a Shopee Seller Center `.xlsx` ZIP package, probing visible sheets in order
 /// and returning rows from the first sheet matching Shopee headers.
-pub fn read_shopee_xlsx_bytes(raw: &[u8]) -> Result<Vec<(usize, Vec<XlsxCell>)>, CommerceParseError> {
-    let mut archive = open_bounded_zip(
-        raw,
-        MAX_COMMERCE_UPLOAD_BYTES,
-        "OVERSIZE",
-        "INVALID",
-    )
-    .map_err(|msg| match msg {
-        "OVERSIZE" => CommerceParseError::QuotaExceeded("XLSX file exceeds 16 MiB limit."),
-        _ => CommerceParseError::XlsxInvalid(
-            "Invalid or duplicate-entry XLSX ZIP package.".to_owned(),
-        ),
-    })?;
+pub fn read_shopee_xlsx_bytes(
+    raw: &[u8],
+) -> Result<Vec<(usize, Vec<XlsxCell>)>, CommerceParseError> {
+    let mut archive = open_bounded_zip(raw, MAX_COMMERCE_UPLOAD_BYTES, "OVERSIZE", "INVALID")
+        .map_err(|msg| match msg {
+            "OVERSIZE" => CommerceParseError::QuotaExceeded("XLSX file exceeds 16 MiB limit."),
+            _ => CommerceParseError::XlsxInvalid(
+                "Invalid or duplicate-entry XLSX ZIP package.".to_owned(),
+            ),
+        })?;
 
     let entry_count = archive.len();
     if entry_count == 0 || entry_count > MAX_XLSX_ENTRIES {
@@ -109,7 +109,9 @@ pub fn read_shopee_xlsx_bytes(raw: &[u8]) -> Result<Vec<(usize, Vec<XlsxCell>)>,
         }
         let name = entry
             .name()
-            .map_err(|_| CommerceParseError::XlsxInvalid("Invalid XLSX ZIP entry name.".to_owned()))?
+            .map_err(|_| {
+                CommerceParseError::XlsxInvalid("Invalid XLSX ZIP entry name.".to_owned())
+            })?
             .into_owned();
         if !is_safe_ooxml_entry_name(&name) {
             return Err(CommerceParseError::XlsxInvalid(
@@ -131,7 +133,9 @@ pub fn read_shopee_xlsx_bytes(raw: &[u8]) -> Result<Vec<(usize, Vec<XlsxCell>)>,
     let rels_idx = *path_to_idx
         .get("xl/_rels/workbook.xml.rels")
         .ok_or_else(|| {
-            CommerceParseError::XlsxInvalid("XLSX is missing xl/_rels/workbook.xml.rels.".to_owned())
+            CommerceParseError::XlsxInvalid(
+                "XLSX is missing xl/_rels/workbook.xml.rels.".to_owned(),
+            )
         })?;
 
     let wb_xml = read_checked_ooxml_entry(&mut archive, wb_idx, &mut decoded_so_far)?;
@@ -166,6 +170,8 @@ pub fn read_shopee_xlsx_bytes(raw: &[u8]) -> Result<Vec<(usize, Vec<XlsxCell>)>,
     }
 
     first_sheet_rows.ok_or_else(|| {
-        CommerceParseError::XlsxInvalid("Could not locate any readable worksheet in XLSX.".to_owned())
+        CommerceParseError::XlsxInvalid(
+            "Could not locate any readable worksheet in XLSX.".to_owned(),
+        )
     })
 }

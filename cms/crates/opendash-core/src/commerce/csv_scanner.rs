@@ -195,7 +195,9 @@ pub fn parse_csv_bytes_with_bounds(
 }
 
 /// Parses Wave 2 Commerce CSV exports (`<= 16 MiB`, `<= 5,000` data rows, auto-detecting `,` / `;` / `\t`).
-pub fn parse_commerce_csv_bytes(raw: &[u8]) -> Result<Vec<(usize, Vec<String>)>, CommerceCsvRowError> {
+pub fn parse_commerce_csv_bytes(
+    raw: &[u8],
+) -> Result<Vec<(usize, Vec<String>)>, CommerceCsvRowError> {
     check_non_utf16_bom(raw)?;
     let delimiter = detect_csv_delimiter(raw);
     parse_csv_bytes_with_bounds(

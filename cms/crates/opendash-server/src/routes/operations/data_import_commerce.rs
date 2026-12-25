@@ -135,7 +135,9 @@ fn validate_commerce_content_type(raw: &str, src: CommerceUploadSource) -> ApiRe
     if !ok {
         let msg = match src {
             CommerceUploadSource::WooCommerceCsv => "Chỉ chấp nhận tệp CSV sản phẩm WooCommerce.",
-            CommerceUploadSource::ShopeeExport => "Chỉ chấp nhận tệp bảng tính Shopee XLSX hoặc CSV.",
+            CommerceUploadSource::ShopeeExport => {
+                "Chỉ chấp nhận tệp bảng tính Shopee XLSX hoặc CSV."
+            }
         };
         return Err(ApiError::unsupported_media_type(msg));
     }
@@ -169,9 +171,13 @@ async fn handle_commerce_preflight(
     }
 
     let target_locale = query.target_locale.trim().to_ascii_lowercase();
-    let stale_paths =
-        check_import_preflight_eligibility(&state.db, Some(&state.coordinator), &target_locale, true)
-            .await?;
+    let stale_paths = check_import_preflight_eligibility(
+        &state.db,
+        Some(&state.coordinator),
+        &target_locale,
+        true,
+    )
+    .await?;
     let paths = state.coordinator.paths().clone();
     for rel in stale_paths {
         remove_staged_import_file(&paths, Some(&rel)).await;
@@ -340,7 +346,9 @@ fn map_parse_err(err: CommerceParseError) -> ApiError {
         CommerceParseError::EntityForbidden => {
             ApiError::unprocessable(ERR_COMMERCE_XLSX_ENTITY_FORBIDDEN)
         }
-        CommerceParseError::QuotaExceeded(_) => ApiError::unprocessable(ERR_COMMERCE_QUOTA_EXCEEDED),
+        CommerceParseError::QuotaExceeded(_) => {
+            ApiError::unprocessable(ERR_COMMERCE_QUOTA_EXCEEDED)
+        }
         CommerceParseError::XlsxInvalid(_) => ApiError::unprocessable(ERR_COMMERCE_XLSX_INVALID),
         CommerceParseError::CsvInvalid(_) => ApiError::unprocessable(ERR_COMMERCE_CSV_INVALID),
     }

@@ -11,7 +11,9 @@ use sqlx::Transaction;
 
 use crate::config::RuntimeConfigV1;
 use crate::error::{ApiError, ApiResult};
-use crate::storage::commerce::products::{get_product_commerce_in_conn, upsert_product_commerce_in_tx};
+use crate::storage::commerce::products::{
+    get_product_commerce_in_conn, upsert_product_commerce_in_tx,
+};
 
 use super::commerce_preflight::is_commerce_import_ready_in_conn;
 use super::rollback_commerce::variant_is_protected_in_conn;
@@ -81,28 +83,51 @@ pub async fn upsert_commerce_product_chunk_in_tx(
         "data_import".to_owned()
     };
     let allow_unfiltered = crate::storage::entries::resolve_caller_unfiltered_html_in_conn(
-        &mut **tx, &runtime_cfg.portable, safe_mode, crate::auth::Role::Admin,
+        &mut **tx,
+        &runtime_cfg.portable,
+        safe_mode,
+        crate::auth::Role::Admin,
     )
     .await;
 
     let mut any_committed = false;
     for (idx, item) in prepared.iter().enumerate() {
         let sp = format!("sp_prod_{idx}");
-        sqlx::query(sqlx::AssertSqlSafe(format!("SAVEPOINT {sp}"))).execute(&mut **tx).await?;
+        sqlx::query(sqlx::AssertSqlSafe(format!("SAVEPOINT {sp}")))
+            .execute(&mut **tx)
+            .await?;
         let res = write_single_product_in_savepoint(
-            tx, job_id, source_kind, source_scope, target_locale, actor_user_id,
-            &actor_label, allow_unfiltered, &schema, options, item, source_map, sku_owner_map,
-        ).await;
+            tx,
+            job_id,
+            source_kind,
+            source_scope,
+            target_locale,
+            actor_user_id,
+            &actor_label,
+            allow_unfiltered,
+            &schema,
+            options,
+            item,
+            source_map,
+            sku_owner_map,
+        )
+        .await;
 
         match res {
             Ok(delta) => {
-                sqlx::query(sqlx::AssertSqlSafe(format!("RELEASE SAVEPOINT {sp}"))).execute(&mut **tx).await?;
+                sqlx::query(sqlx::AssertSqlSafe(format!("RELEASE SAVEPOINT {sp}")))
+                    .execute(&mut **tx)
+                    .await?;
                 if delta.entry_created {
                     summary.entries_created += 1;
-                    source_map.entries.insert(item.product.external_id.clone(), delta.entry_id);
+                    source_map
+                        .entries
+                        .insert(item.product.external_id.clone(), delta.entry_id);
                 } else if delta.entry_updated {
                     summary.entries_updated += 1;
-                    source_map.entries.insert(item.product.external_id.clone(), delta.entry_id);
+                    source_map
+                        .entries
+                        .insert(item.product.external_id.clone(), delta.entry_id);
                 } else if delta.entry_skipped {
                     summary.entries_skipped += 1;
                 }
@@ -119,9 +144,20 @@ pub async fn upsert_commerce_product_chunk_in_tx(
                 }
             }
             Err(err) => {
-                let _ = sqlx::query(sqlx::AssertSqlSafe(format!("ROLLBACK TO SAVEPOINT {sp}"))).execute(&mut **tx).await;
-                let _ = sqlx::query(sqlx::AssertSqlSafe(format!("RELEASE SAVEPOINT {sp}"))).execute(&mut **tx).await;
-                push_warn(warnings, warnings_total, "product_write_failed", ImportWarningSeverity::Warning, Some(&item.product.external_id), format!("Rolled back product '{}': {}", item.product.title, err.1));
+                let _ = sqlx::query(sqlx::AssertSqlSafe(format!("ROLLBACK TO SAVEPOINT {sp}")))
+                    .execute(&mut **tx)
+                    .await;
+                let _ = sqlx::query(sqlx::AssertSqlSafe(format!("RELEASE SAVEPOINT {sp}")))
+                    .execute(&mut **tx)
+                    .await;
+                push_warn(
+                    warnings,
+                    warnings_total,
+                    "product_write_failed",
+                    ImportWarningSeverity::Warning,
+                    Some(&item.product.external_id),
+                    format!("Rolled back product '{}': {}", item.product.title, err.1),
+                );
             }
         }
     }
@@ -151,10 +187,20 @@ async fn write_single_product_in_savepoint(
     let mut delta = ProductSavepointDelta::default();
     let p = item.product;
     let (title, _) = normalize_entry_title(&p.title, &p.external_id);
-    let desired_status = if options.force_draft || p.raw_status != "published" { "draft" } else { "published" };
+    let desired_status = if options.force_draft || p.raw_status != "published" {
+        "draft"
+    } else {
+        "published"
+    };
 
     let active_cover_id = match item.cover_media_id.as_deref() {
-        Some(mid) if crate::storage::media_refs::ensure_media_active_in_tx(&mut **tx, mid).await.is_ok() => Some(mid.to_owned()),
+        Some(mid)
+            if crate::storage::media_refs::ensure_media_active_in_tx(&mut **tx, mid)
+                .await
+                .is_ok() =>
+        {
+            Some(mid.to_owned())
+        }
         _ => None,
     };
 
@@ -166,22 +212,38 @@ async fn write_single_product_in_savepoint(
     let entry_id = if let Some(existing) = existing_mapped {
         if existing.trashed {
             delta.entry_skipped = true;
-            delta.warns.push(("mapped_entry_in_trash_skipped", ImportWarningSeverity::Warning, Some(p.external_id.clone()), "Mapped product is currently in Trash and was skipped.".to_owned()));
+            delta.warns.push((
+                "mapped_entry_in_trash_skipped",
+                ImportWarningSeverity::Warning,
+                Some(p.external_id.clone()),
+                "Mapped product is currently in Trash and was skipped.".to_owned(),
+            ));
             return Ok(delta);
         }
         if options.conflict_mode == ImportConflictMode::Skip {
             delta.entry_skipped = true;
             return Ok(delta);
         }
-        crate::storage::revisions::capture_baseline_if_missing_in_tx(&mut **tx, existing.id).await?;
+        crate::storage::revisions::capture_baseline_if_missing_in_tx(&mut **tx, existing.id)
+            .await?;
         crate::storage::revisions::clear_all_entry_autosaves_in_tx(&mut **tx, existing.id).await?;
 
         if existing.content_mode != "builder" {
-            let prev_values: BTreeMap<String, Value> = serde_json::from_str(&existing.values_json).unwrap_or_default();
-            let prev_body = prev_values.get("body").and_then(Value::as_str).map(str::to_owned);
+            let prev_values: BTreeMap<String, Value> =
+                serde_json::from_str(&existing.values_json).unwrap_or_default();
+            let prev_body = prev_values
+                .get("body")
+                .and_then(Value::as_str)
+                .map(str::to_owned);
             let mut next_values = prev_values.clone();
             apply_product_values(&mut next_values, schema, item, active_cover_id.as_deref());
-            crate::storage::entries::sanitize_disallowed_entry_values(schema, &mut next_values, Some(&prev_values), allow_unfiltered, None);
+            crate::storage::entries::sanitize_disallowed_entry_values(
+                schema,
+                &mut next_values,
+                Some(&prev_values),
+                allow_unfiltered,
+                None,
+            );
             let values_json = serde_json::to_string(&next_values)?;
             sqlx::query(
                 "UPDATE content_entries
@@ -208,13 +270,34 @@ async fn write_single_product_in_savepoint(
             delta.warns.push(("entry_slug_conflict_skipped", ImportWarningSeverity::Warning, Some(p.external_id.clone()), format!("Skipped unmapped product because slug '{base_slug}' already exists in '{target_locale}'.")));
             return Ok(delta);
         }
-        let resolved_slug = allocate_unique_entry_slug_in_tx(&mut **tx, "product", target_locale, &base_slug, &item.term_ids, item.primary_category_term_id).await?;
+        let resolved_slug = allocate_unique_entry_slug_in_tx(
+            &mut **tx,
+            "product",
+            target_locale,
+            &base_slug,
+            &item.term_ids,
+            item.primary_category_term_id,
+        )
+        .await?;
         if resolved_slug != base_slug {
-            delta.warns.push(("entry_slug_suffixed", ImportWarningSeverity::Info, Some(p.external_id.clone()), format!("Product slug '{base_slug}' adjusted to '{resolved_slug}' to avoid collision.")));
+            delta.warns.push((
+                "entry_slug_suffixed",
+                ImportWarningSeverity::Info,
+                Some(p.external_id.clone()),
+                format!(
+                    "Product slug '{base_slug}' adjusted to '{resolved_slug}' to avoid collision."
+                ),
+            ));
         }
         let mut next_values = BTreeMap::new();
         apply_product_values(&mut next_values, schema, item, active_cover_id.as_deref());
-        crate::storage::entries::sanitize_disallowed_entry_values(schema, &mut next_values, None, allow_unfiltered, None);
+        crate::storage::entries::sanitize_disallowed_entry_values(
+            schema,
+            &mut next_values,
+            None,
+            allow_unfiltered,
+            None,
+        );
         let values_json = serde_json::to_string(&next_values)?;
         let group_id = crate::storage::settings::generate_translation_group_id("eg");
         let new_id = sqlx::query(
@@ -246,11 +329,32 @@ async fn write_single_product_in_savepoint(
     crate::storage::entries::replace_term_ids(tx, entry_id, &keep_terms).await?;
 
     sync_product_commerce_in_savepoint(
-        tx, job_id, source_kind, source_scope, target_locale, actor_label,
-        entry_id, options, item, source_map, sku_owner_map, &mut delta,
-    ).await?;
+        tx,
+        job_id,
+        source_kind,
+        source_scope,
+        target_locale,
+        actor_label,
+        entry_id,
+        options,
+        item,
+        source_map,
+        sku_owner_map,
+        &mut delta,
+    )
+    .await?;
 
-    upsert_source_map_in_tx(&mut **tx, source_kind, source_scope, target_locale, &p.external_id, SourceMapTarget::Entry(entry_id), delta.entry_created.then_some(job_id), job_id).await?;
+    upsert_source_map_in_tx(
+        &mut **tx,
+        source_kind,
+        source_scope,
+        target_locale,
+        &p.external_id,
+        SourceMapTarget::Entry(entry_id),
+        delta.entry_created.then_some(job_id),
+        job_id,
+    )
+    .await?;
     crate::storage::revisions::capture_import_revisions_in_conn(&mut **tx, &[entry_id]).await?;
     crate::storage::search::sync_entry_search_index_in_conn(&mut **tx, entry_id).await?;
     Ok(delta)
@@ -272,10 +376,22 @@ async fn sync_product_commerce_in_savepoint(
     delta: &mut ProductSavepointDelta,
 ) -> ApiResult<()> {
     let p = item.product;
-    let has_axes: i64 = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM commerce_attribute_axes WHERE entry_id = ?)").bind(entry_id).fetch_one(&mut **tx).await?;
+    let has_axes: i64 = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM commerce_attribute_axes WHERE entry_id = ?)",
+    )
+    .bind(entry_id)
+    .fetch_one(&mut **tx)
+    .await?;
     if has_axes != 0 {
         let old = get_product_commerce_in_conn(&mut **tx, entry_id).await?;
-        let ok = old.is_some_and(|o| o.options.len() == p.options.len() && o.options.iter().zip(&p.options).all(|(a, b)| a.name == b.name) && o.variants.len() == p.variants.len());
+        let ok = old.is_some_and(|o| {
+            o.options.len() == p.options.len()
+                && o.options
+                    .iter()
+                    .zip(&p.options)
+                    .all(|(a, b)| a.name == b.name)
+                && o.variants.len() == p.variants.len()
+        });
         if !ok {
             delta.warns.push(("product_has_attribute_axes", ImportWarningSeverity::Warning, Some(p.external_id.clone()), "Skipped variant/option update because product uses global Commerce attribute axes.".to_owned()));
             return Ok(());
@@ -295,15 +411,31 @@ async fn sync_product_commerce_in_savepoint(
     }
 
     for (i, iv) in p.variants.iter().enumerate() {
-        let mut pick = source_map.variants.get(&iv.external_id).copied().filter(|id| existing_vars.iter().any(|ev| ev.0 == *id));
-        if pick.is_none() && let Some(ref sku) = iv.sku {
-            pick = existing_vars.iter().find(|ev| ev.1.as_deref() == Some(sku.as_str())).map(|ev| ev.0);
+        let mut pick = source_map
+            .variants
+            .get(&iv.external_id)
+            .copied()
+            .filter(|id| existing_vars.iter().any(|ev| ev.0 == *id));
+        if pick.is_none()
+            && let Some(ref sku) = iv.sku
+        {
+            pick = existing_vars
+                .iter()
+                .find(|ev| ev.1.as_deref() == Some(sku.as_str()))
+                .map(|ev| ev.0);
         }
-        if pick.is_none() && p.product_kind == ProductKind::Simple && existing_vars.len() == 1 && existing_vars[0].2.is_none() {
+        if pick.is_none()
+            && p.product_kind == ProductKind::Simple
+            && existing_vars.len() == 1
+            && existing_vars[0].2.is_none()
+        {
             pick = Some(existing_vars[0].0);
         }
         if pick.is_none() && p.product_kind == ProductKind::Variable {
-            pick = existing_vars.iter().find(|ev| ev.2 == iv.option1 && ev.3 == iv.option2 && ev.4 == iv.option3).map(|ev| ev.0);
+            pick = existing_vars
+                .iter()
+                .find(|ev| ev.2 == iv.option1 && ev.3 == iv.option2 && ev.4 == iv.option3)
+                .map(|ev| ev.0);
         }
         if let Some(vid) = pick.filter(|id| used_ids.insert(*id)) {
             matched_ids[i] = Some(vid);
@@ -325,14 +457,24 @@ async fn sync_product_commerce_in_savepoint(
         let vid = matched_ids[i];
         let mut final_sku = iv.sku.clone();
         if let Some(ref sku) = final_sku {
-            let cross_owner = sku_owner_map.get(sku).copied().is_some_and(|oe| oe != entry_id);
+            let cross_owner = sku_owner_map
+                .get(sku)
+                .copied()
+                .is_some_and(|oe| oe != entry_id);
             if cross_owner || !seen_local_skus.insert(sku.clone()) {
-                delta.warns.push(("sku_collision_cleared", ImportWarningSeverity::Warning, Some(iv.external_id.clone()), format!("Cleared colliding SKU '{sku}' on secondary variant.")));
+                delta.warns.push((
+                    "sku_collision_cleared",
+                    ImportWarningSeverity::Warning,
+                    Some(iv.external_id.clone()),
+                    format!("Cleared colliding SKU '{sku}' on secondary variant."),
+                ));
                 final_sku = None;
             }
         }
         if let (Some(id), Some(nsku)) = (vid, &final_sku)
-            && existing_vars.iter().any(|ev| ev.0 != id && keep_ids.contains(&ev.0) && ev.1.as_deref() == Some(nsku.as_str()))
+            && existing_vars.iter().any(|ev| {
+                ev.0 != id && keep_ids.contains(&ev.0) && ev.1.as_deref() == Some(nsku.as_str())
+            })
         {
             need_sku_preclear = true;
         }
@@ -347,37 +489,77 @@ async fn sync_product_commerce_in_savepoint(
             delta.sku_updates.push((sku.clone(), entry_id));
         }
         var_inputs.push(VariantInput {
-            id: vid, sku: final_sku, title: iv.title.clone(),
-            option1: iv.option1.clone(), option2: iv.option2.clone(), option3: iv.option3.clone(),
-            price_minor: iv.price_minor, compare_at_minor: iv.compare_at_minor, cost_minor: iv.cost_minor,
-            track_inventory, stock_qty, weight_grams: iv.weight_grams,
-            image_media_id: item.variant_media_ids.get(i).cloned().flatten(), is_default: iv.is_default,
+            id: vid,
+            sku: final_sku,
+            title: iv.title.clone(),
+            option1: iv.option1.clone(),
+            option2: iv.option2.clone(),
+            option3: iv.option3.clone(),
+            price_minor: iv.price_minor,
+            compare_at_minor: iv.compare_at_minor,
+            cost_minor: iv.cost_minor,
+            track_inventory,
+            stock_qty,
+            weight_grams: iv.weight_grams,
+            image_media_id: item.variant_media_ids.get(i).cloned().flatten(),
+            is_default: iv.is_default,
         });
     }
 
     if need_sku_preclear {
-        sqlx::query("UPDATE commerce_variants SET sku = NULL WHERE entry_id = ?").bind(entry_id).execute(&mut **tx).await?;
+        sqlx::query("UPDATE commerce_variants SET sku = NULL WHERE entry_id = ?")
+            .bind(entry_id)
+            .execute(&mut **tx)
+            .await?;
     }
 
     let commerce_input = ProductCommerceInput {
-        attributes: None, axes: None, variant_attributes: None, expected_commerce_version: None,
-        product_kind: p.product_kind, gallery_media_ids: item.gallery_media_ids.clone(),
-        taxable: p.taxable, requires_shipping: p.requires_shipping, weight_grams: p.weight_grams,
-        options: p.options.clone(), variants: var_inputs,
+        attributes: None,
+        axes: None,
+        variant_attributes: None,
+        expected_commerce_version: None,
+        product_kind: p.product_kind,
+        gallery_media_ids: item.gallery_media_ids.clone(),
+        taxable: p.taxable,
+        requires_shipping: p.requires_shipping,
+        weight_grams: p.weight_grams,
+        options: p.options.clone(),
+        variants: var_inputs,
     };
-    let saved = upsert_product_commerce_in_tx(&mut **tx, entry_id, &commerce_input, None, Some(actor_label)).await?;
+    let saved = upsert_product_commerce_in_tx(
+        &mut **tx,
+        entry_id,
+        &commerce_input,
+        None,
+        Some(actor_label),
+    )
+    .await?;
     delta.variants_upserted = saved.variants.len();
 
     for (i, iv) in p.variants.iter().enumerate() {
         let matched_saved = if p.product_kind == ProductKind::Simple {
             saved.variants.first()
         } else {
-            saved.variants.iter().find(|sv| sv.option1 == iv.option1 && sv.option2 == iv.option2 && sv.option3 == iv.option3)
+            saved.variants.iter().find(|sv| {
+                sv.option1 == iv.option1 && sv.option2 == iv.option2 && sv.option3 == iv.option3
+            })
         };
         if let Some(sv) = matched_saved {
             let created_flag = matched_ids[i].is_none();
-            upsert_source_map_in_tx(&mut **tx, source_kind, source_scope, target_locale, &iv.external_id, SourceMapTarget::Variant(sv.id), created_flag.then_some(job_id), job_id).await?;
-            delta.variant_maps.push((iv.external_id.clone(), sv.id, created_flag));
+            upsert_source_map_in_tx(
+                &mut **tx,
+                source_kind,
+                source_scope,
+                target_locale,
+                &iv.external_id,
+                SourceMapTarget::Variant(sv.id),
+                created_flag.then_some(job_id),
+                job_id,
+            )
+            .await?;
+            delta
+                .variant_maps
+                .push((iv.external_id.clone(), sv.id, created_flag));
         }
     }
     Ok(())
@@ -390,8 +572,20 @@ async fn sync_product_refs(
     values: &BTreeMap<String, Value>,
     prev_body: Option<&str>,
 ) -> ApiResult<()> {
-    crate::storage::entries::sync_entry_body_refs_in_conn(&mut **tx, entry_id, schema, values, prev_body, opendash_core::content::FieldRole::Admin, true).await?;
-    crate::storage::entries::sync_entry_field_media_refs_in_conn(&mut **tx, entry_id, schema, values).await
+    crate::storage::entries::sync_entry_body_refs_in_conn(
+        &mut **tx,
+        entry_id,
+        schema,
+        values,
+        prev_body,
+        opendash_core::content::FieldRole::Admin,
+        true,
+    )
+    .await?;
+    crate::storage::entries::sync_entry_field_media_refs_in_conn(
+        &mut **tx, entry_id, schema, values,
+    )
+    .await
 }
 
 fn apply_product_values(
@@ -401,13 +595,19 @@ fn apply_product_values(
     cover_media_id: Option<&str>,
 ) {
     if schema.effective_fields.contains_key("body") {
-        values.insert("body".to_owned(), Value::String(item.rewritten_body_html.clone()));
+        values.insert(
+            "body".to_owned(),
+            Value::String(item.rewritten_body_html.clone()),
+        );
     }
     if schema.effective_fields.contains_key("excerpt") {
         if item.product.excerpt.is_empty() {
             values.remove("excerpt");
         } else {
-            values.insert("excerpt".to_owned(), Value::String(item.product.excerpt.clone()));
+            values.insert(
+                "excerpt".to_owned(),
+                Value::String(item.product.excerpt.clone()),
+            );
         }
     }
     if let Some(mid) = cover_media_id

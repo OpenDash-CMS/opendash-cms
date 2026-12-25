@@ -244,7 +244,10 @@ pub(crate) fn register_category_path(
         let slug = normalize_kebab_slug(&name, &name, "t-", 64);
         path_slugs.push(slug.clone());
         let joined = path_slugs.join("/");
-        let ext_id = super::price_weight::clamp_external_key("product_cat:", &format!("product_cat:{joined}"));
+        let ext_id = super::price_weight::clamp_external_key(
+            "product_cat:",
+            &format!("product_cat:{joined}"),
+        );
         if !cat_map.contains_key(&ext_id) {
             cat_map.insert(
                 ext_id.clone(),
@@ -275,7 +278,8 @@ pub(crate) fn register_tag_name(
         return None;
     }
     let slug = normalize_kebab_slug(name, name, "t-", 64);
-    let ext_id = super::price_weight::clamp_external_key("product_tag:", &format!("product_tag:{slug}"));
+    let ext_id =
+        super::price_weight::clamp_external_key("product_tag:", &format!("product_tag:{slug}"));
     if !tag_map.contains_key(&ext_id) {
         tag_map.insert(
             ext_id.clone(),
@@ -378,8 +382,7 @@ pub(crate) fn sanitize_http_url(raw: &str) -> Option<String> {
         return None;
     }
     let parsed = url::Url::parse(trimmed).ok()?;
-    if !matches!(parsed.scheme(), "http" | "https") || parsed.host_str().is_none_or(str::is_empty)
-    {
+    if !matches!(parsed.scheme(), "http" | "https") || parsed.host_str().is_none_or(str::is_empty) {
         return None;
     }
     Some(parsed.to_string())
@@ -460,8 +463,7 @@ pub(crate) fn finalize_product_options_and_variants(
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
                 .unwrap_or("Default");
-            let val =
-                clamp_option_value_unique(raw_val, &mut raw_maps[axis], &mut used_sets[axis]);
+            let val = clamp_option_value_unique(raw_val, &mut raw_maps[axis], &mut used_sets[axis]);
             if !axis_lists[axis].contains(&val) {
                 if axis_lists[axis].len() >= MAX_OPTION_VALUES {
                     exceeded_values = true;

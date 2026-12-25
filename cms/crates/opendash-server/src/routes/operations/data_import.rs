@@ -28,9 +28,8 @@ use crate::storage::data_import::{
     DataImportJobDetailDto, DataImportListResponseDto, ERR_JOB_INVALID_STATE,
     ERR_STAGED_FILE_MISSING, ERR_STAGED_QUOTA_EXCEEDED, ERR_WXR_ENTITY_FORBIDDEN,
     ERR_WXR_INVALID_XML, ERR_WXR_QUOTA_EXCEEDED, StagedJobCreateInput, analyze_wxr_preflight,
-    check_import_preflight_eligibility, get_import_job_detail, insert_staged_job,
-    list_import_jobs, request_cancel_import_job, rollback_import_job,
-    start_import_job_generic_cas,
+    check_import_preflight_eligibility, get_import_job_detail, insert_staged_job, list_import_jobs,
+    request_cancel_import_job, rollback_import_job, start_import_job_generic_cas,
 };
 
 const WXR_UPLOAD_TIMEOUT: Duration = Duration::from_secs(120);
@@ -183,9 +182,13 @@ pub async fn preflight_wxr(
     }
 
     let target_locale = query.target_locale.trim().to_ascii_lowercase();
-    let stale_paths =
-        check_import_preflight_eligibility(&state.db, Some(&state.coordinator), &target_locale, false)
-            .await?;
+    let stale_paths = check_import_preflight_eligibility(
+        &state.db,
+        Some(&state.coordinator),
+        &target_locale,
+        false,
+    )
+    .await?;
     let paths = state.coordinator.paths().clone();
     for rel in stale_paths {
         remove_staged_import_file(&paths, Some(&rel)).await;

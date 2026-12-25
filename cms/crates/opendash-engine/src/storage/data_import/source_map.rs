@@ -186,13 +186,8 @@ pub async fn upsert_source_map_in_tx(
     last_job_id: &str,
 ) -> ApiResult<()> {
     let entity_kind = target.kind_str();
-    let (
-        target_entry_id,
-        target_term_id,
-        target_media_id,
-        target_redirect_id,
-        target_variant_id,
-    ) = target.cols();
+    let (target_entry_id, target_term_id, target_media_id, target_redirect_id, target_variant_id) =
+        target.cols();
     sqlx::query(
         "INSERT INTO data_import_source_map (
             source_kind, source_scope, target_locale, source_entity_kind, source_external_id,

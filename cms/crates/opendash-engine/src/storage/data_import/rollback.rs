@@ -320,7 +320,8 @@ async fn rollback_single_entry_in_tx(
         .await;
     }
 
-    if let Some((code, msg)) = check_commerce_entry_rollback_protection(&mut **tx, entry_id).await? {
+    if let Some((code, msg)) = check_commerce_entry_rollback_protection(&mut **tx, entry_id).await?
+    {
         return record_rollback_skip(&mut **tx, job_id, "entry", entry_id, code, msg, ctx).await;
     }
 

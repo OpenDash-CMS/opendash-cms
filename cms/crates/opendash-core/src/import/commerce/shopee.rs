@@ -62,22 +62,33 @@ fn bind_shopee_token(cols: &mut ShopeeCols, idx: usize, h: &str) {
         | "mã phân loại" => {
             cols.variation_id.get_or_insert(idx);
         }
-        "et_title_variation_name" | "variation name" | "tên phân loại hàng" | "phân loại" | "variation" => {
+        "et_title_variation_name"
+        | "variation name"
+        | "tên phân loại hàng"
+        | "phân loại"
+        | "variation" => {
             cols.variation_name.get_or_insert(idx);
         }
-        "et_title_variation_1" | "variation1" | "nhóm phân loại 1" | "tên nhóm phân loại hàng 1" => {
+        "et_title_variation_1"
+        | "variation1"
+        | "nhóm phân loại 1"
+        | "tên nhóm phân loại hàng 1" => {
             cols.tier1_name.get_or_insert(idx);
         }
         "et_title_option_for_variation_1" | "option for variation 1" | "phân loại hàng 1" => {
             cols.tier1_opt.get_or_insert(idx);
         }
-        "et_title_variation_2" | "variation2" | "nhóm phân loại 2" | "tên nhóm phân loại hàng 2" => {
+        "et_title_variation_2"
+        | "variation2"
+        | "nhóm phân loại 2"
+        | "tên nhóm phân loại hàng 2" => {
             cols.tier2_name.get_or_insert(idx);
         }
         "et_title_option_for_variation_2" | "option for variation 2" | "phân loại hàng 2" => {
             cols.tier2_opt.get_or_insert(idx);
         }
-        "et_title_variation_image" | "variation image" | "ảnh phân loại" | "hình ảnh phân loại" => {
+        "et_title_variation_image" | "variation image" | "ảnh phân loại" | "hình ảnh phân loại" =>
+        {
             cols.var_image.get_or_insert(idx);
         }
         "ps_sku_short" | "sku" | "sku phân loại" => {
@@ -110,7 +121,8 @@ fn bind_shopee_token(cols: &mut ShopeeCols, idx: usize, h: &str) {
                     return;
                 }
             }
-            if (h == "item image" || h == "hình ảnh sản phẩm") && !cols.item_images.contains(&idx) {
+            if (h == "item image" || h == "hình ảnh sản phẩm") && !cols.item_images.contains(&idx)
+            {
                 cols.item_images.push(idx);
             }
         }
@@ -132,12 +144,10 @@ fn scan_shopee_header_row(row: &[XlsxCell]) -> (ShopeeCols, bool) {
 
 /// Checks if any of rows `1..=10` in a visible sheet match required Shopee headers (`Product Name` + `Price`).
 pub fn shopee_rows_match_headers(rows: &[(usize, Vec<XlsxCell>)]) -> bool {
-    rows.iter()
-        .take(10)
-        .any(|(_, r)| {
-            let (cols, _) = scan_shopee_header_row(r);
-            cols.name.is_some() && cols.price.is_some()
-        })
+    rows.iter().take(10).any(|(_, r)| {
+        let (cols, _) = scan_shopee_header_row(r);
+        cols.name.is_some() && cols.price.is_some()
+    })
 }
 
 fn cell_text(row: &[XlsxCell], col: Option<usize>) -> &str {
@@ -173,7 +183,10 @@ fn is_leading_shopee_hint_row(row: &[XlsxCell], cols: &ShopeeCols) -> bool {
             || s.contains("ví dụ")
             || s.contains("example")
     };
-    marker(&name) || marker(&price) || marker(&pid) || (price.chars().any(char::is_alphabetic) && !price.chars().any(|c| c.is_ascii_digit()))
+    marker(&name)
+        || marker(&price)
+        || marker(&pid)
+        || (price.chars().any(char::is_alphabetic) && !price.chars().any(|c| c.is_ascii_digit()))
 }
 
 fn parse_shopee_price(cell: Option<&XlsxCell>, currency: &CurrencyConfig) -> Option<i64> {
@@ -242,11 +255,13 @@ pub fn parse_shopee_export_rows(
     };
 
     let mut data_start = h_idx + 1;
-    if is_tech
-        && let Some((_, next_row)) = rows.get(data_start)
-    {
+    if is_tech && let Some((_, next_row)) = rows.get(data_start) {
         let (next_cols, next_tech) = scan_shopee_header_row(next_row);
-        if !next_tech && (next_cols.name.is_some() || next_cols.price.is_some() || next_cols.product_id.is_some()) {
+        if !next_tech
+            && (next_cols.name.is_some()
+                || next_cols.price.is_some()
+                || next_cols.product_id.is_some())
+        {
             for (c_idx, cell) in next_row.iter().enumerate() {
                 bind_shopee_token(&mut cols, c_idx, &sanitize_header_token(&cell.value));
             }
@@ -298,7 +313,10 @@ pub fn parse_shopee_export_rows(
             group_order.push(key.clone());
         }
         last_group_key = Some(key.clone());
-        groups.entry(key).or_default().push((*row_num, row.as_slice()));
+        groups
+            .entry(key)
+            .or_default()
+            .push((*row_num, row.as_slice()));
     }
 
     let mut catalog = CommerceParsedCatalog::default();
@@ -316,7 +334,8 @@ pub fn parse_shopee_export_rows(
         let raw_slug = normalize_kebab_slug("", &title, "p-", 64);
         let prod_ext_id = clamp_external_key("product:", &format!("product:{key}"));
         let desc = cell_text(first, cols.desc).trim().to_owned();
-        let weight_grams = parse_weight_to_grams(cell_text(first, cols.weight), default_weight_unit);
+        let weight_grams =
+            parse_weight_to_grams(cell_text(first, cols.weight), default_weight_unit);
 
         let mut cat_ext_ids = Vec::new();
         let cat_segs = clean_shopee_category(cell_text(first, cols.category));
@@ -341,21 +360,39 @@ pub fn parse_shopee_export_rows(
         let has_tier2_col = cols.tier2_opt.is_some();
         let mut opt_names = Vec::new();
         if has_tier1_col {
-            let t1_vals_present = group_rows.iter().any(|(_, r)| !cell_text(r, cols.tier1_opt).trim().is_empty());
+            let t1_vals_present = group_rows
+                .iter()
+                .any(|(_, r)| !cell_text(r, cols.tier1_opt).trim().is_empty());
             if t1_vals_present {
                 let n1 = cell_text(first, cols.tier1_name).trim();
-                opt_names.push(if n1.is_empty() { "Phân loại 1".to_owned() } else { n1.to_owned() });
+                opt_names.push(if n1.is_empty() {
+                    "Phân loại 1".to_owned()
+                } else {
+                    n1.to_owned()
+                });
             }
             if has_tier2_col
-                && group_rows.iter().any(|(_, r)| !cell_text(r, cols.tier2_opt).trim().is_empty())
+                && group_rows
+                    .iter()
+                    .any(|(_, r)| !cell_text(r, cols.tier2_opt).trim().is_empty())
             {
                 let n2 = cell_text(first, cols.tier2_name).trim();
-                opt_names.push(if n2.is_empty() { "Phân loại 2".to_owned() } else { n2.to_owned() });
+                opt_names.push(if n2.is_empty() {
+                    "Phân loại 2".to_owned()
+                } else {
+                    n2.to_owned()
+                });
             }
-        } else if group_rows.len() > 1 || group_rows.iter().any(|(_, r)| !cell_text(r, cols.variation_name).trim().is_empty()) {
+        } else if group_rows.len() > 1
+            || group_rows
+                .iter()
+                .any(|(_, r)| !cell_text(r, cols.variation_name).trim().is_empty())
+        {
             let sample = group_rows
                 .iter()
-                .map(|(_, r)| split_combined_variation_name(cell_text(r, cols.variation_name)).len())
+                .map(|(_, r)| {
+                    split_combined_variation_name(cell_text(r, cols.variation_name)).len()
+                })
                 .max()
                 .unwrap_or(0)
                 .min(3);
@@ -437,7 +474,8 @@ pub fn parse_shopee_export_rows(
                 cost_minor: None,
                 track_inventory,
                 stock_qty,
-                weight_grams: parse_weight_to_grams(cell_text(r, cols.weight), default_weight_unit).max(weight_grams),
+                weight_grams: parse_weight_to_grams(cell_text(r, cols.weight), default_weight_unit)
+                    .max(weight_grams),
                 image_url: var_img,
                 is_default: raw_variants.is_empty(),
             });
@@ -465,7 +503,11 @@ pub fn parse_shopee_export_rows(
             raw_status: "published".to_owned(),
             description_html: desc,
             excerpt: String::new(),
-            product_kind: if options.is_empty() { ProductKind::Simple } else { ProductKind::Variable },
+            product_kind: if options.is_empty() {
+                ProductKind::Simple
+            } else {
+                ProductKind::Variable
+            },
             requires_shipping: true,
             taxable: true,
             weight_grams,
@@ -539,19 +581,198 @@ mod tests {
     #[test]
     fn parses_shopee_dual_headers_hints_and_xlsx_numeric_prices() {
         let rows = vec![
-            (1, vec![XlsxCell { value: "et_title_product_id".into(), is_numeric: false }, XlsxCell { value: "ps_product_name".into(), is_numeric: false }, XlsxCell { value: "et_title_variation_name".into(), is_numeric: false }, XlsxCell { value: "ps_sku_short".into(), is_numeric: false }, XlsxCell { value: "ps_price".into(), is_numeric: false }, XlsxCell { value: "ps_stock".into(), is_numeric: false }]),
-            (2, vec![XlsxCell { value: "Mã sản phẩm".into(), is_numeric: false }, XlsxCell { value: "Tên sản phẩm".into(), is_numeric: false }, XlsxCell { value: "Tên phân loại hàng".into(), is_numeric: false }, XlsxCell { value: "SKU".into(), is_numeric: false }, XlsxCell { value: "Giá".into(), is_numeric: false }, XlsxCell { value: "Kho hàng".into(), is_numeric: false }]),
-            (3, vec![XlsxCell { value: "Không chỉnh sửa".into(), is_numeric: false }, XlsxCell { value: "Bắt buộc".into(), is_numeric: false }, XlsxCell { value: "Ví dụ: Đen, L".into(), is_numeric: false }, XlsxCell { value: "".into(), is_numeric: false }, XlsxCell { value: "Bắt buộc".into(), is_numeric: false }, XlsxCell { value: "0".into(), is_numeric: false }]),
-            (4, vec![XlsxCell { value: "888001.0".into(), is_numeric: true }, XlsxCell { value: "Áo Polo Shopee".into(), is_numeric: false }, XlsxCell { value: "Đen, M".into(), is_numeric: false }, XlsxCell { value: "PL-BK-M".into(), is_numeric: false }, XlsxCell { value: "250000.0".into(), is_numeric: true }, XlsxCell { value: "10".into(), is_numeric: true }]),
-            (5, vec![XlsxCell { value: "888001.0".into(), is_numeric: true }, XlsxCell { value: "Áo Polo Shopee".into(), is_numeric: false }, XlsxCell { value: "Trắng, L".into(), is_numeric: false }, XlsxCell { value: "PL-WH-L".into(), is_numeric: false }, XlsxCell { value: "255000.0".into(), is_numeric: true }, XlsxCell { value: "5".into(), is_numeric: true }]),
-            (6, vec![XlsxCell { value: "888002.0".into(), is_numeric: true }, XlsxCell { value: "Áo Lỗi Giá".into(), is_numeric: false }, XlsxCell { value: "".into(), is_numeric: false }, XlsxCell { value: "BAD-1".into(), is_numeric: false }, XlsxCell { value: "-100".into(), is_numeric: true }, XlsxCell { value: "1".into(), is_numeric: true }]),
+            (
+                1,
+                vec![
+                    XlsxCell {
+                        value: "et_title_product_id".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "ps_product_name".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "et_title_variation_name".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "ps_sku_short".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "ps_price".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "ps_stock".into(),
+                        is_numeric: false,
+                    },
+                ],
+            ),
+            (
+                2,
+                vec![
+                    XlsxCell {
+                        value: "Mã sản phẩm".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "Tên sản phẩm".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "Tên phân loại hàng".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "SKU".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "Giá".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "Kho hàng".into(),
+                        is_numeric: false,
+                    },
+                ],
+            ),
+            (
+                3,
+                vec![
+                    XlsxCell {
+                        value: "Không chỉnh sửa".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "Bắt buộc".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "Ví dụ: Đen, L".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "Bắt buộc".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "0".into(),
+                        is_numeric: false,
+                    },
+                ],
+            ),
+            (
+                4,
+                vec![
+                    XlsxCell {
+                        value: "888001.0".into(),
+                        is_numeric: true,
+                    },
+                    XlsxCell {
+                        value: "Áo Polo Shopee".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "Đen, M".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "PL-BK-M".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "250000.0".into(),
+                        is_numeric: true,
+                    },
+                    XlsxCell {
+                        value: "10".into(),
+                        is_numeric: true,
+                    },
+                ],
+            ),
+            (
+                5,
+                vec![
+                    XlsxCell {
+                        value: "888001.0".into(),
+                        is_numeric: true,
+                    },
+                    XlsxCell {
+                        value: "Áo Polo Shopee".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "Trắng, L".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "PL-WH-L".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "255000.0".into(),
+                        is_numeric: true,
+                    },
+                    XlsxCell {
+                        value: "5".into(),
+                        is_numeric: true,
+                    },
+                ],
+            ),
+            (
+                6,
+                vec![
+                    XlsxCell {
+                        value: "888002.0".into(),
+                        is_numeric: true,
+                    },
+                    XlsxCell {
+                        value: "Áo Lỗi Giá".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "BAD-1".into(),
+                        is_numeric: false,
+                    },
+                    XlsxCell {
+                        value: "-100".into(),
+                        is_numeric: true,
+                    },
+                    XlsxCell {
+                        value: "1".into(),
+                        is_numeric: true,
+                    },
+                ],
+            ),
         ];
-        let parsed = parse_shopee_export_rows(&rows, &CurrencyConfig::vnd_default(), CommerceWeightUnit::Grams, true).unwrap();
+        let parsed = parse_shopee_export_rows(
+            &rows,
+            &CurrencyConfig::vnd_default(),
+            CommerceWeightUnit::Grams,
+            true,
+        )
+        .unwrap();
         assert_eq!(parsed.products.len(), 1);
         assert_eq!(parsed.products[0].external_id, "product:id:888001");
         assert_eq!(parsed.products[0].product_kind, ProductKind::Variable);
         assert_eq!(parsed.products[0].variants.len(), 2);
         assert_eq!(parsed.products[0].variants[0].price_minor, 250_000);
-        assert!(parsed.warnings.iter().any(|w| w.code == "invalid_product_price"));
+        assert!(
+            parsed
+                .warnings
+                .iter()
+                .any(|w| w.code == "invalid_product_price")
+        );
     }
 }

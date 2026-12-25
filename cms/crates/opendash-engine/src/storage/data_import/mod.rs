@@ -324,7 +324,10 @@ pub(crate) fn build_detail_dto(
             None,
             None,
             Some(serde_json::from_str::<CommerceRunOptions>(&options_json).unwrap_or_default()),
-            Some(serde_json::from_str::<CommercePreflightReport>(&preflight_json).unwrap_or_default()),
+            Some(
+                serde_json::from_str::<CommercePreflightReport>(&preflight_json)
+                    .unwrap_or_default(),
+            ),
         )
     };
     let progress: ImportProgressSnapshot = serde_json::from_str(&progress_json).unwrap_or_default();

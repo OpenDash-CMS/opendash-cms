@@ -3,8 +3,8 @@ use std::io::Write;
 use axum::http::StatusCode;
 use opendash_core::commerce::CurrencyConfig;
 use opendash_core::import::{
-    CommerceParseError, CommerceRunOptions, CommerceWeightUnit,
-    parse_shopee_export_rows, parse_woocommerce_csv_bytes,
+    CommerceParseError, CommerceRunOptions, CommerceWeightUnit, parse_shopee_export_rows,
+    parse_woocommerce_csv_bytes,
 };
 use zip::write::SimpleFileOptions;
 
@@ -76,19 +76,39 @@ fn make_shopee_xlsx_with_guide_and_template() -> Vec<u8> {
 #[test]
 fn xlsx_zip_guards_bomb_traversal_xxe_and_probes_multi_sheet() {
     let trav = build_zip_bytes(&[("../evil.xml", b"<a/>")]);
-    assert!(matches!(read_shopee_xlsx_bytes(&trav), Err(CommerceParseError::XlsxInvalid(_))));
+    assert!(matches!(
+        read_shopee_xlsx_bytes(&trav),
+        Err(CommerceParseError::XlsxInvalid(_))
+    ));
 
-    let many: Vec<(String, &'static [u8])> = (0..130).map(|i| (format!("f{i}.xml"), &b"<a/>"[..])).collect();
+    let many: Vec<(String, &'static [u8])> = (0..130)
+        .map(|i| (format!("f{i}.xml"), &b"<a/>"[..]))
+        .collect();
     let refs: Vec<(&str, &[u8])> = many.iter().map(|(k, v)| (k.as_str(), *v)).collect();
-    assert!(matches!(read_shopee_xlsx_bytes(&build_zip_bytes(&refs)), Err(CommerceParseError::QuotaExceeded(_))));
+    assert!(matches!(
+        read_shopee_xlsx_bytes(&build_zip_bytes(&refs)),
+        Err(CommerceParseError::QuotaExceeded(_))
+    ));
 
     let evil_wb = br#"<?xml version="1.0"?><!DOCTYPE workbook [<!ENTITY x "a">]><workbook/>"#;
-    let xxe = build_zip_bytes(&[("xl/workbook.xml", evil_wb), ("xl/_rels/workbook.xml.rels", b"<Relationships/>")]);
-    assert_eq!(read_shopee_xlsx_bytes(&xxe), Err(CommerceParseError::EntityForbidden));
+    let xxe = build_zip_bytes(&[
+        ("xl/workbook.xml", evil_wb),
+        ("xl/_rels/workbook.xml.rels", b"<Relationships/>"),
+    ]);
+    assert_eq!(
+        read_shopee_xlsx_bytes(&xxe),
+        Err(CommerceParseError::EntityForbidden)
+    );
 
     let valid = make_shopee_xlsx_with_guide_and_template();
     let rows = read_shopee_xlsx_bytes(&valid).unwrap();
-    let cat = parse_shopee_export_rows(&rows, &CurrencyConfig::vnd_default(), CommerceWeightUnit::Grams, true).unwrap();
+    let cat = parse_shopee_export_rows(
+        &rows,
+        &CurrencyConfig::vnd_default(),
+        CommerceWeightUnit::Grams,
+        true,
+    )
+    .unwrap();
     assert_eq!(cat.products.len(), 1);
     assert_eq!(cat.products[0].variants.len(), 2);
 }
@@ -96,14 +116,24 @@ fn xlsx_zip_guards_bomb_traversal_xxe_and_probes_multi_sheet() {
 #[tokio::test]
 async fn commerce_guards_savepoint_swaps_inventory_builder_and_rollback() {
     let (root, state) = engine_test_state("commerce-e2e").await;
-    let admin_id = crate::storage::data_import::source_map::test_support::seed_admin_user(&state.db, "admin_test").await;
+    let admin_id = crate::storage::data_import::source_map::test_support::seed_admin_user(
+        &state.db,
+        "admin_test",
+    )
+    .await;
 
-    let dis = check_import_preflight_eligibility(&state.db, Some(&state.coordinator), "vi", true).await.unwrap_err();
+    let dis = check_import_preflight_eligibility(&state.db, Some(&state.coordinator), "vi", true)
+        .await
+        .unwrap_err();
     assert_eq!(dis.0, StatusCode::CONFLICT);
     assert_eq!(dis.1, ERR_COMMERCE_DISABLED);
 
-    toggle_commerce(&state.db, &test_admin_ctx(admin_id), true).await.unwrap();
-    check_import_preflight_eligibility(&state.db, Some(&state.coordinator), "vi", true).await.unwrap();
+    toggle_commerce(&state.db, &test_admin_ctx(admin_id), true)
+        .await
+        .unwrap();
+    check_import_preflight_eligibility(&state.db, Some(&state.coordinator), "vi", true)
+        .await
+        .unwrap();
 
     let wc1 = concat!(
         "ID,Type,SKU,Name,Published,Regular price,Stock,Categories,Parent,Position,Attribute 1 name,Attribute 1 value(s)\n",
@@ -117,42 +147,68 @@ async fn commerce_guards_savepoint_swaps_inventory_builder_and_rollback() {
     let vnd = CurrencyConfig::vnd_default();
     let parsed1 = parse_woocommerce_csv_bytes(&wc1, &vnd, CommerceWeightUnit::Grams, true).unwrap();
     let mut conn = state.db.acquire().await.unwrap();
-    let pre1 = analyze_commerce_preflight(&mut conn, "woocommerce_csv", &parsed1, &vnd, "vi", None).await.unwrap();
+    let pre1 = analyze_commerce_preflight(&mut conn, "woocommerce_csv", &parsed1, &vnd, "vi", None)
+        .await
+        .unwrap();
     drop(conn);
     assert_eq!(pre1.resolved_source_scope, "default");
     assert_eq!(pre1.counts.sku_collisions, 1);
 
-    let (mut cs, cver) = crate::storage::settings::get_commerce_settings(&state.db).await.unwrap();
-    cs.currency = CurrencyConfig::usd_default();
-    crate::storage::settings::save_commerce_settings(&state.db, &test_admin_ctx(admin_id), cver, &cs)
+    let (mut cs, cver) = crate::storage::settings::get_commerce_settings(&state.db)
         .await
         .unwrap();
+    cs.currency = CurrencyConfig::usd_default();
+    crate::storage::settings::save_commerce_settings(
+        &state.db,
+        &test_admin_ctx(admin_id),
+        cver,
+        &cs,
+    )
+    .await
+    .unwrap();
 
     let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let worker = spawn_data_import_worker(state.clone(), state.data_import_wakeup.clone(), shutdown_rx);
+    let worker =
+        spawn_data_import_worker(state.clone(), state.data_import_wakeup.clone(), shutdown_rx);
 
     let dir = imports_staging_dir(state.coordinator.paths());
     std::fs::create_dir_all(&dir).unwrap();
     let jid1 = format!("{:064x}", 301);
     std::fs::write(dir.join(format!("{jid1}.wc.csv")), &wc1).unwrap();
-    let job1 = insert_staged_commerce_job(&state.db, &StagedCommerceJobCreateInput {
-        id: jid1.clone(),
-        source_kind: "woocommerce_csv".into(),
-        source_scope: "default".into(),
-        target_locale: "vi".into(),
-        actor_user_id: Some(admin_id),
-        original_filename: "wc1.csv".into(),
-        file_sha256: sha256_hex_bytes(&wc1),
-        file_bytes: wc1.len() as i64,
-        staged_rel_path: format!("{jid1}.wc.csv"),
-        preflight: pre1.clone(),
-    }).await.unwrap().0;
+    let job1 = insert_staged_commerce_job(
+        &state.db,
+        &StagedCommerceJobCreateInput {
+            id: jid1.clone(),
+            source_kind: "woocommerce_csv".into(),
+            source_scope: "default".into(),
+            target_locale: "vi".into(),
+            actor_user_id: Some(admin_id),
+            original_filename: "wc1.csv".into(),
+            file_sha256: sha256_hex_bytes(&wc1),
+            file_bytes: wc1.len() as i64,
+            staged_rel_path: format!("{jid1}.wc.csv"),
+            preflight: pre1.clone(),
+        },
+    )
+    .await
+    .unwrap()
+    .0;
 
-    let curr_err = start_import_job_generic_cas(&state.db, &jid1, job1.version, None, Some(CommerceRunOptions::default())).await.unwrap_err();
+    let curr_err = start_import_job_generic_cas(
+        &state.db,
+        &jid1,
+        job1.version,
+        None,
+        Some(CommerceRunOptions::default()),
+    )
+    .await
+    .unwrap_err();
     assert_eq!(curr_err.0, StatusCode::CONFLICT);
     assert_eq!(curr_err.1, ERR_CURRENCY_CHANGED);
 
-    let (mut cs2, cver2) = crate::storage::settings::get_commerce_settings(&state.db).await.unwrap();
+    let (mut cs2, cver2) = crate::storage::settings::get_commerce_settings(&state.db)
+        .await
+        .unwrap();
     cs2.currency = vnd.clone();
     crate::storage::settings::save_commerce_settings(
         &state.db,
@@ -163,13 +219,28 @@ async fn commerce_guards_savepoint_swaps_inventory_builder_and_rollback() {
     .await
     .unwrap();
 
-    let q1 = start_import_job_generic_cas(&state.db, &jid1, job1.version, None, Some(CommerceRunOptions { sideload_images: false, ..Default::default() })).await.unwrap();
+    let q1 = start_import_job_generic_cas(
+        &state.db,
+        &jid1,
+        job1.version,
+        None,
+        Some(CommerceRunOptions {
+            sideload_images: false,
+            ..Default::default()
+        }),
+    )
+    .await
+    .unwrap();
     assert_eq!(q1.state, "queued");
     state.data_import_wakeup.wake();
     let d1 = poll_done(&state, &jid1).await;
     assert_eq!(d1.state, "succeeded", "err: {:?}", d1.error_message);
     assert_eq!(d1.summary.as_ref().unwrap().entries_created, 3);
-    assert!(d1.warnings.iter().any(|w| w.code == "sku_collision_cleared"));
+    assert!(
+        d1.warnings
+            .iter()
+            .any(|w| w.code == "sku_collision_cleared")
+    );
 
     assert_eq!(cdb::count_cat_by_name(&state.db, "Áo").await, 2);
     let p21_id = cdb::mapped_entry_id(&state.db, "product:21").await;
@@ -187,41 +258,103 @@ async fn commerce_guards_savepoint_swaps_inventory_builder_and_rollback() {
     ).as_bytes().to_vec();
     let parsed2 = parse_woocommerce_csv_bytes(&wc2, &vnd, CommerceWeightUnit::Grams, true).unwrap();
     let mut conn = state.db.acquire().await.unwrap();
-    let pre2 = analyze_commerce_preflight(&mut conn, "woocommerce_csv", &parsed2, &vnd, "vi", None).await.unwrap();
+    let pre2 = analyze_commerce_preflight(&mut conn, "woocommerce_csv", &parsed2, &vnd, "vi", None)
+        .await
+        .unwrap();
     drop(conn);
 
     let jid2 = format!("{:064x}", 302);
     std::fs::write(dir.join(format!("{jid2}.wc.csv")), &wc2).unwrap();
-    let job2 = insert_staged_commerce_job(&state.db, &StagedCommerceJobCreateInput {
-        id: jid2.clone(), source_kind: "woocommerce_csv".into(), source_scope: "default".into(),
-        target_locale: "vi".into(), actor_user_id: Some(admin_id), original_filename: "wc2.csv".into(),
-        file_sha256: sha256_hex_bytes(&wc2), file_bytes: wc2.len() as i64, staged_rel_path: format!("{jid2}.wc.csv"), preflight: pre2,
-    }).await.unwrap().0;
-    start_import_job_generic_cas(&state.db, &jid2, job2.version, None, Some(CommerceRunOptions { sideload_images: false, update_inventory: false, ..Default::default() })).await.unwrap();
+    let job2 = insert_staged_commerce_job(
+        &state.db,
+        &StagedCommerceJobCreateInput {
+            id: jid2.clone(),
+            source_kind: "woocommerce_csv".into(),
+            source_scope: "default".into(),
+            target_locale: "vi".into(),
+            actor_user_id: Some(admin_id),
+            original_filename: "wc2.csv".into(),
+            file_sha256: sha256_hex_bytes(&wc2),
+            file_bytes: wc2.len() as i64,
+            staged_rel_path: format!("{jid2}.wc.csv"),
+            preflight: pre2,
+        },
+    )
+    .await
+    .unwrap()
+    .0;
+    start_import_job_generic_cas(
+        &state.db,
+        &jid2,
+        job2.version,
+        None,
+        Some(CommerceRunOptions {
+            sideload_images: false,
+            update_inventory: false,
+            ..Default::default()
+        }),
+    )
+    .await
+    .unwrap();
     state.data_import_wakeup.wake();
     let d2 = poll_done(&state, &jid2).await;
     assert_eq!(d2.state, "succeeded", "err2: {:?}", d2.error_message);
 
-    assert!(cdb::entry_values_json(&state.db, p10_id).await.contains("builder"));
+    assert!(
+        cdb::entry_values_json(&state.db, p10_id)
+            .await
+            .contains("builder")
+    );
     assert_eq!(cdb::variant_stock_by_opt1(&state.db, p10_id, "S").await, 10);
 
-    let rb2 = rollback_import_job(&state.db, &jid2, Some(admin_id), "admin_test", d2.version, true).await.unwrap();
+    let rb2 = rollback_import_job(
+        &state.db,
+        &jid2,
+        Some(admin_id),
+        "admin_test",
+        d2.version,
+        true,
+    )
+    .await
+    .unwrap();
     assert_eq!(rb2.rollback_summary.as_ref().unwrap().variants_deleted, 1);
     assert_eq!(cdb::count_variants(&state.db, p10_id).await, 2);
     assert_eq!(cdb::product_kind(&state.db, p10_id).await, "variable");
 
     let p20_id = cdb::mapped_entry_id(&state.db, "product:20").await;
     cdb::attach_digital_file(&state.db, p20_id).await;
-    let rb1 = rollback_import_job(&state.db, &jid1, Some(admin_id), "admin_test", d1.version, true).await.unwrap();
-    assert_eq!(rb1.rollback_summary.as_ref().unwrap().entries_skipped_protected, 1);
-    assert!(rb1.warnings.iter().any(|w| w.code == "rollback_product_has_digital_files"));
+    let rb1 = rollback_import_job(
+        &state.db,
+        &jid1,
+        Some(admin_id),
+        "admin_test",
+        d1.version,
+        true,
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        rb1.rollback_summary
+            .as_ref()
+            .unwrap()
+            .entries_skipped_protected,
+        1
+    );
+    assert!(
+        rb1.warnings
+            .iter()
+            .any(|w| w.code == "rollback_product_has_digital_files")
+    );
 
     let _ = shutdown_tx.send(true);
     let _ = worker.await;
     let _ = std::fs::remove_dir_all(&root);
 }
 
-async fn poll_done(state: &crate::state::AppState, job_id: &str) -> crate::storage::data_import::DataImportJobDetailDto {
+async fn poll_done(
+    state: &crate::state::AppState,
+    job_id: &str,
+) -> crate::storage::data_import::DataImportJobDetailDto {
     let mut d = get_import_job_detail(&state.db, job_id).await.unwrap();
     for _ in 0..80 {
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
