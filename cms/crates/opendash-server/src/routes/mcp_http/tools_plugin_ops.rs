@@ -144,6 +144,7 @@ async fn update_plugin_settings_tool(state: &AppState, headers: &HeaderMap, args
         Err(e) => return err_text(e.1.to_string()),
     };
     if outcome.changed {
+        let _ = crate::storage::seo::request_sitemap_rebuild(&state.db).await;
         maybe_spawn_projection_recompute(
             &state.db,
             &state.plugin_manager,

@@ -35,5 +35,7 @@ mod dispatch_wave2_content_nav;
 pub use dispatch_wave2_content_nav::*;
 mod dispatch_wave2_media_taxonomy;
 pub use dispatch_wave2_media_taxonomy::*;
+mod dispatch_wave2_seo_edge;
+pub use dispatch_wave2_seo_edge::*;
 mod render_hooks;
 pub use render_hooks::*;

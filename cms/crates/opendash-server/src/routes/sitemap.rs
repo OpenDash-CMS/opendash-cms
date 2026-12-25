@@ -3,14 +3,18 @@ use crate::l10n::host_extractors::HostPath;
 use crate::storage::sitemap::SITEMAP_MAX_PARTS;
 use axum::{
     extract::State,
-    http::{StatusCode, header},
+    http::{HeaderMap, StatusCode, header},
     response::{IntoResponse, Response},
 };
 use sqlx::SqlitePool;
+use std::sync::Arc;
 
 use crate::{
+    cache::ExtensionRenderCache,
     error::{ApiError, ApiResult},
-    seo::{render_robots_txt, render_sitemap_index},
+    hooks::HookDispatcher,
+    routes::public_content::extract_origin_host,
+    seo::render_sitemap_index,
     storage::settings,
 };
 
@@ -30,9 +34,17 @@ fn parse_sitemap_part(raw: &str) -> Option<usize> {
     }
 }
 
-pub async fn robots_txt(State(db): State<SqlitePool>) -> ApiResult<Response> {
+pub async fn robots_txt(
+    State(db): State<SqlitePool>,
+    State(hooks): State<Arc<HookDispatcher>>,
+    State(render_cache): State<Arc<ExtensionRenderCache>>,
+    headers: HeaderMap,
+) -> ApiResult<Response> {
     let pub_settings = settings::get_public(&db).await?;
-    let body = render_robots_txt(&pub_settings);
+    let origin_host = extract_origin_host(&headers);
+    let body = hooks
+        .filter_robots_txt(&pub_settings, &origin_host, &render_cache)
+        .await;
     Ok((
         StatusCode::OK,
         [

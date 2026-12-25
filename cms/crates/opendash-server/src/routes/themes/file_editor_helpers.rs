@@ -190,6 +190,7 @@ pub(crate) async fn execute_single_theme_file_write(
         .await?;
     }
     refresh_active_theme_runtime(state, is_active).await;
+    maybe_rebuild_sitemap_for_active_theme(state, is_active).await;
 
     Ok(ThemeFileWriteOutcome {
         path: rel_path.to_owned(),
@@ -292,6 +293,7 @@ pub(crate) async fn execute_single_theme_file_delete(
         .await?;
     }
     refresh_active_theme_runtime(state, is_active).await;
+    maybe_rebuild_sitemap_for_active_theme(state, is_active).await;
 
     Ok(ThemeFileDeleteOutcome {
         path: rel_path.to_owned(),
@@ -350,6 +352,7 @@ pub(crate) async fn execute_reload_theme(
         .await?
     };
     refresh_active_theme_runtime(state, is_active).await;
+    maybe_rebuild_sitemap_for_active_theme(state, is_active).await;
 
     Ok(ThemeReloadOutcome {
         theme_id: resolved.theme_id,
@@ -359,6 +362,12 @@ pub(crate) async fn execute_reload_theme(
         content_digest,
         warnings: pkg.warnings,
     })
+}
+
+async fn maybe_rebuild_sitemap_for_active_theme(state: &AppState, is_active: bool) {
+    if is_active && let Ok(_lease) = state.coordinator.admit_mutation() {
+        let _ = crate::storage::seo::request_sitemap_rebuild(&state.db).await;
+    }
 }
 
 async fn validate_token_budget(

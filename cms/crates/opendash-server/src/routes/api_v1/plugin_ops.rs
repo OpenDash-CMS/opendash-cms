@@ -161,6 +161,7 @@ async fn put_settings(
     )
     .await?;
     if outcome.changed {
+        let _ = crate::storage::seo::request_sitemap_rebuild(&state.db).await;
         maybe_spawn_projection_recompute(
             &state.db,
             &state.plugin_manager,

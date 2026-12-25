@@ -231,7 +231,7 @@ pub fn spawn_dev_watcher(
                                             Ok(_) => {
                                                 last_hashes.insert(key, fp);
                                                 if rev_id.starts_with("folder:")
-                                                    && coordinator.admit_mutation().is_ok()
+                                                    && let Ok(_lease) = coordinator.admit_mutation()
                                                 {
                                                     let _ = crate::storage::theme::activate_folder_theme(
                                                         &db,
@@ -271,7 +271,7 @@ pub fn spawn_dev_watcher(
                                 if last_hashes.get(&key) != Some(&snap.revision_digest) {
                                     if !last_hashes.contains_key(&key) {
                                         last_hashes.insert(key, snap.revision_digest.clone());
-                                    } else if coordinator.admit_mutation().is_ok() {
+                                    } else if let Ok(_lease) = coordinator.admit_mutation() {
                                         last_hashes.insert(key, snap.revision_digest.clone());
                                         let _ = crate::storage::plugin::sync_dev_plugin_in_db(&db, &snap).await;
                                         plugin_changed = true;
@@ -307,7 +307,7 @@ pub fn spawn_dev_watcher(
                             if last_hashes.get(&key) != Some(&fp) {
                                 if !last_hashes.contains_key(&key) {
                                     last_hashes.insert(key, fp);
-                                } else if coordinator.admit_mutation().is_ok() {
+                                } else if let Ok(_lease) = coordinator.admit_mutation() {
                                     last_hashes.insert(key, fp);
                                     if crate::storage::plugin::activate_folder_plugin(
                                         &db,
@@ -332,6 +332,9 @@ pub fn spawn_dev_watcher(
                         render_cache.clear();
                         crate::cache::SiteCacheEpoch::global().bump();
                         let _ = catalog_registry.reload_site_with_active_packages(&db, &paths).await;
+                        if let Ok(_lease) = coordinator.admit_mutation() {
+                            let _ = crate::storage::seo::request_sitemap_rebuild(&db).await;
+                        }
                         let kind = if theme_changed { "theme_changed" } else { "plugin_changed" };
                         DevEventsBroadcaster::global().publish_json(serde_json::json!({
                             "kind": kind,

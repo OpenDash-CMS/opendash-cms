@@ -9,6 +9,8 @@ use std::{
 };
 
 use crate::storage::menu::MenuViewModel;
+use opendash_core::id::is_reserved_system_root;
+use opendash_core::redirects::{decode_safe_legacy_request_path, normalize_redirect_target_url};
 
 pub const NAV_MENU_CACHE_MAX_ENTRIES: usize = 128;
 pub const NAV_MENU_CACHE_MAX_BYTES: usize = 64 * 1024;
@@ -234,4 +236,253 @@ pub fn validate_builder_token_multiset(baseline: &BTreeMap<String, usize>, outpu
     extract_od_token_multiset(output)
         .into_iter()
         .all(|(tok, cnt)| baseline.get(&tok).is_some_and(|&base_cnt| cnt <= base_cnt))
+}
+
+const RESERVED_DISALLOW: [&str; 4] = ["/admin", "/builder", "/api", "/auth"];
+const RESERVED_SITEMAP_PREFIXES: [&str; 10] = [
+    "/admin",
+    "/api",
+    "/auth",
+    "/builder",
+    "/preview",
+    "/mcp",
+    "/oauth",
+    "/sitemap.xml",
+    "/sitemaps",
+    "/robots.txt",
+];
+
+fn decode_path_opt(raw: &str) -> Option<String> {
+    if raw.contains('%') {
+        decode_safe_legacy_request_path(raw).ok()
+    } else {
+        Some(raw.to_owned())
+    }
+}
+
+fn origin_matches_url(origin: Option<&str>, url_str: &str) -> bool {
+    let Some(base) = origin.map(str::trim).filter(|s| !s.is_empty()) else {
+        return false;
+    };
+    let (Ok(o), Ok(u)) = (url::Url::parse(base), url::Url::parse(url_str)) else {
+        return false;
+    };
+    o.scheme().eq_ignore_ascii_case(u.scheme())
+        && o.port_or_known_default() == u.port_or_known_default()
+        && o.host_str()
+            .is_some_and(|oh| u.host_str().is_some_and(|uh| oh.eq_ignore_ascii_case(uh)))
+}
+
+fn is_reserved_allow_rule(rule_val: &str) -> bool {
+    let raw = rule_val.split('#').next().unwrap_or(rule_val).trim();
+    if raw.is_empty() || raw == "/" {
+        return false;
+    }
+    let prefix = raw.split('*').next().unwrap_or(raw).trim_end_matches('$');
+    let decoded = decode_path_opt(prefix).unwrap_or_else(|| prefix.to_owned());
+    let check = format!("/{}", decoded.trim_start_matches('/').to_ascii_lowercase());
+    RESERVED_DISALLOW.iter().any(|r| {
+        check == *r || check.starts_with(&format!("{r}/")) || check.starts_with(&format!("{r}?"))
+    })
+}
+
+pub fn harden_robots_txt(raw_text: &str, public_origin: Option<&str>) -> String {
+    let mut out = Vec::new();
+    let (mut has_star, mut in_group, mut has_dir) = (false, false, false);
+    let mut seen = [false; 4];
+    let flush = |out: &mut Vec<String>, seen: &mut [bool; 4]| {
+        for (i, res) in RESERVED_DISALLOW.iter().enumerate() {
+            if !seen[i] {
+                out.push(format!("Disallow: {res}"));
+            }
+        }
+        *seen = [false; 4];
+    };
+    let canon_sitemap = public_origin
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|o| format!("{}/sitemap.xml", o.trim_end_matches('/')));
+
+    for line in raw_text
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+    {
+        let Some((k, v_raw)) = line.split_once(':') else {
+            continue;
+        };
+        let (key, val) = (k.trim(), v_raw.split('#').next().unwrap_or(v_raw).trim());
+        if val.is_empty() {
+            continue;
+        }
+        if key.eq_ignore_ascii_case("user-agent") {
+            if in_group && has_dir {
+                flush(&mut out, &mut seen);
+            }
+            has_star |= val == "*";
+            (in_group, has_dir) = (true, false);
+            out.push(format!("User-agent: {val}"));
+        } else if key.eq_ignore_ascii_case("sitemap") {
+            if in_group {
+                flush(&mut out, &mut seen);
+                (in_group, has_dir) = (false, false);
+            }
+            if origin_matches_url(public_origin, val) && canon_sitemap.as_deref() != Some(val) {
+                out.push(format!("Sitemap: {val}"));
+            }
+        } else if in_group && key.eq_ignore_ascii_case("allow") {
+            if !is_reserved_allow_rule(val) {
+                has_dir = true;
+                out.push(format!("Allow: {val}"));
+            }
+        } else if in_group && key.eq_ignore_ascii_case("disallow") {
+            has_dir = true;
+            for (i, r) in RESERVED_DISALLOW.iter().enumerate() {
+                if val == *r {
+                    seen[i] = true;
+                }
+            }
+            out.push(format!("Disallow: {val}"));
+        } else if in_group {
+            has_dir = true;
+            out.push(format!("{key}: {val}"));
+        }
+    }
+    if in_group {
+        flush(&mut out, &mut seen);
+    }
+    if !has_star {
+        out.extend(["User-agent: *".into(), "Allow: /".into()]);
+        out.extend(RESERVED_DISALLOW.iter().map(|r| format!("Disallow: {r}")));
+    }
+    if let Some(s) = canon_sitemap {
+        out.push(format!("Sitemap: {s}"));
+    }
+    let mut joined = out.join("\n");
+    joined.push('\n');
+    joined
+}
+
+pub fn escape_xml_text(input: &str) -> String {
+    input
+        .chars()
+        .fold(String::with_capacity(input.len()), |mut acc, c| {
+            match c {
+                '&' => acc.push_str("&amp;"),
+                '<' => acc.push_str("&lt;"),
+                '>' => acc.push_str("&gt;"),
+                '"' => acc.push_str("&quot;"),
+                '\'' => acc.push_str("&apos;"),
+                _ => acc.push(c),
+            }
+            acc
+        })
+}
+
+pub fn valid_w3c_lastmod(raw: &str) -> Option<String> {
+    let t = raw.trim();
+    let b = t.as_bytes();
+    if t.len() < 10
+        || b[4] != b'-'
+        || b[7] != b'-'
+        || !(b[0..4].iter().chain(&b[5..7]).chain(&b[8..10])).all(u8::is_ascii_digit)
+    {
+        return None;
+    }
+    let (m, d): (u8, u8) = (t[5..7].parse().ok()?, t[8..10].parse().ok()?);
+    if !(1..=12).contains(&m) || !(1..=31).contains(&d) {
+        return None;
+    }
+    if t.len() >= 19
+        && (b[10] == b'T' || b[10] == b' ')
+        && b[13] == b':'
+        && b[16] == b':'
+        && (b[11..13].iter().chain(&b[14..16]).chain(&b[17..19])).all(u8::is_ascii_digit)
+    {
+        return Some(format!("{}T{}Z", &t[..10], &t[11..19]));
+    }
+    Some(t[..10].to_owned())
+}
+
+pub fn valid_sitemap_path(raw: &str) -> Option<String> {
+    if !raw.starts_with('/')
+        || raw.contains("//")
+        || raw.contains('?')
+        || raw.contains('#')
+        || raw.chars().any(|c| c.is_control() || c.is_whitespace())
+    {
+        return None;
+    }
+    let canon = if raw.len() > 1 {
+        raw.trim_end_matches('/').to_owned()
+    } else {
+        raw.to_owned()
+    };
+    let lower = decode_path_opt(&canon)?.to_ascii_lowercase();
+    if RESERVED_SITEMAP_PREFIXES
+        .iter()
+        .any(|p| lower == *p || lower.starts_with(&format!("{p}/")))
+    {
+        return None;
+    }
+    Some(canon)
+}
+
+pub fn validate_not_found_redirect(
+    raw_loc: &str,
+    lookup_path: &str,
+    raw_query: &str,
+    public_origin: Option<&str>,
+    origin_host: &str,
+) -> Option<String> {
+    if raw_loc.len() > 2048 {
+        return None;
+    }
+    let norm = normalize_redirect_target_url(raw_loc).ok()?;
+    let req_pq = if raw_query.is_empty() {
+        lookup_path.to_owned()
+    } else {
+        format!("{lookup_path}?{raw_query}")
+    };
+    if norm == req_pq || (raw_query.is_empty() && norm == lookup_path) {
+        return None;
+    }
+    if norm.starts_with('/') {
+        let decoded = decode_path_opt(norm.split(['?', '#']).next().unwrap_or(&norm))?;
+        let seg = decoded[1..].split('/').next().unwrap_or("");
+        return (seg.is_empty() || !is_reserved_system_root(&seg.to_ascii_lowercase()))
+            .then_some(norm);
+    }
+    let u = url::Url::parse(&norm).ok()?;
+    if u.scheme() != "https" || !u.username().is_empty() || u.password().is_some() {
+        return None;
+    }
+    let req_host = origin_host.split(':').next().unwrap_or(origin_host);
+    if origin_matches_url(public_origin, &norm)
+        || u.host_str()
+            .is_some_and(|h| h.eq_ignore_ascii_case(req_host))
+    {
+        let decoded = decode_path_opt(u.path())?;
+        let seg = decoded
+            .trim_start_matches('/')
+            .split('/')
+            .next()
+            .unwrap_or("");
+        if !seg.is_empty() && is_reserved_system_root(&seg.to_ascii_lowercase()) {
+            return None;
+        }
+        let p = if u.path().len() > 1 {
+            u.path().trim_end_matches('/')
+        } else {
+            "/"
+        };
+        let pq = u
+            .query()
+            .filter(|q| !q.is_empty())
+            .map_or_else(|| p.to_owned(), |q| format!("{p}?{q}"));
+        if pq == req_pq {
+            return None;
+        }
+    }
+    Some(norm)
 }

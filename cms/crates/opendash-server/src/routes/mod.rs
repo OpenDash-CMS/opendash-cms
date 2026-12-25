@@ -24,6 +24,7 @@ pub mod l10n;
 pub mod mcp_http;
 pub mod media;
 pub mod menu;
+pub(crate) mod not_found_filter;
 pub mod oauth;
 pub mod operations;
 pub mod options_pages;

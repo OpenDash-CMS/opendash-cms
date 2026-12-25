@@ -202,6 +202,7 @@ pub async fn plugin_put_settings(
     )
     .await?;
     if outcome.changed {
+        let _ = crate::storage::seo::request_sitemap_rebuild(&db).await;
         maybe_spawn_projection_recompute(&db, &plugins, &hooks, &coordinator, &id).await;
     }
     hooks.enqueue_async(crate::hooks::AsyncHookJob {
