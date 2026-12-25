@@ -1,5 +1,70 @@
 use super::*;
 
+fn item_has_non_empty_query(raw: &str) -> bool {
+    raw.split('#')
+        .next()
+        .unwrap_or("")
+        .split_once('?')
+        .is_some_and(|(_, query)| !query.is_empty())
+}
+
+fn normalized_path_preserving_query(raw: &str) -> String {
+    let no_frag = raw.split('#').next().unwrap_or("");
+    if let Some((path, query)) = no_frag.split_once('?') {
+        let base = normalize_menu_path(path);
+        if query.is_empty() {
+            base
+        } else {
+            format!("{base}?{query}")
+        }
+    } else {
+        normalize_menu_path(no_frag)
+    }
+}
+
+pub fn recompute_menu_active_flags(items: &mut [MenuItemView], current_path: Option<&str>) {
+    let normalized_current = current_path.map(normalize_menu_path);
+    for item in items.iter_mut() {
+        recompute_menu_active_flags(&mut item.children, current_path);
+        item.is_active = !item.is_external
+            && if item_has_non_empty_query(&item.url) {
+                current_path.is_some_and(|cur| {
+                    normalized_path_preserving_query(cur)
+                        == normalized_path_preserving_query(&item.url)
+                })
+            } else {
+                normalized_current
+                    .as_deref()
+                    .is_some_and(|cur| normalize_menu_path(&item.url) == cur)
+            };
+        item.is_ancestor = item.children.iter().any(|c| c.is_active || c.is_ancestor);
+    }
+}
+
+pub fn overlay_filtered_menus(
+    state_menus: &mut BTreeMap<String, serde_json::Value>,
+    template_data: Option<&crate::content_render::TemplateRenderData<'_>>,
+) {
+    let Some(td) = template_data else {
+        return;
+    };
+    for filtered in td.menus_by_slot.values().chain(td.menus_by_key.values()) {
+        let Ok(filtered_val) = serde_json::to_value(filtered) else {
+            continue;
+        };
+        for view in state_menus.values_mut() {
+            if view.get("menu_key").and_then(serde_json::Value::as_str)
+                == Some(filtered.menu_key.as_str())
+            {
+                *view = filtered_val.clone();
+            }
+        }
+        if !state_menus.contains_key(&filtered.menu_key) {
+            state_menus.insert(filtered.menu_key.clone(), filtered_val);
+        }
+    }
+}
+
 pub(in crate::storage) async fn resolve_and_build_menu_view(
     conn: &mut SqliteConnection,
     menu: MenuRecord,
@@ -149,28 +214,6 @@ pub(in crate::storage) async fn resolve_and_build_menu_view_for_locale(
                 .entry(item.parent_id)
                 .or_default()
                 .push(item.id);
-        }
-    }
-
-    fn item_has_non_empty_query(raw: &str) -> bool {
-        raw.split('#')
-            .next()
-            .unwrap_or("")
-            .split_once('?')
-            .is_some_and(|(_, query)| !query.is_empty())
-    }
-
-    fn normalized_path_preserving_query(raw: &str) -> String {
-        let no_frag = raw.split('#').next().unwrap_or("");
-        if let Some((path, query)) = no_frag.split_once('?') {
-            let base = normalize_menu_path(path);
-            if query.is_empty() {
-                base
-            } else {
-                format!("{base}?{query}")
-            }
-        } else {
-            normalize_menu_path(no_frag)
         }
     }
 
@@ -463,4 +506,74 @@ pub async fn preview_menu(
     .await?;
     tx.commit().await?;
     Ok(Some(view))
+}
+
+#[derive(Deserialize)]
+struct MenuJsonItem {
+    id: i64,
+    label: String,
+    url: String,
+    is_active: bool,
+    is_ancestor: bool,
+    is_external: bool,
+    depth: usize,
+    #[serde(default)]
+    children: Vec<MenuJsonItem>,
+}
+
+#[derive(Deserialize)]
+struct MenuJsonView {
+    menu_id: i64,
+    menu_key: String,
+    title: String,
+    #[serde(default)]
+    items: Vec<MenuJsonItem>,
+}
+
+fn to_menu_item_views(items: Vec<MenuJsonItem>) -> Vec<MenuItemView> {
+    items
+        .into_iter()
+        .map(|i| MenuItemView {
+            id: i.id,
+            label: i.label,
+            url: i.url,
+            is_active: i.is_active,
+            is_ancestor: i.is_ancestor,
+            is_external: i.is_external,
+            depth: i.depth,
+            children: to_menu_item_views(i.children),
+        })
+        .collect()
+}
+
+pub fn parse_menu_view_models_from_json(
+    menus: &BTreeMap<String, serde_json::Value>,
+) -> BTreeMap<String, MenuViewModel> {
+    let mut out = BTreeMap::new();
+    for (k, v) in menus {
+        if let Ok(parsed) = serde_json::from_value::<MenuJsonView>(v.clone()) {
+            out.insert(
+                k.clone(),
+                MenuViewModel {
+                    menu_id: parsed.menu_id,
+                    menu_key: parsed.menu_key,
+                    title: parsed.title,
+                    items: to_menu_item_views(parsed.items),
+                    diagnostics: Vec::new(),
+                },
+            );
+        }
+    }
+    out
+}
+
+pub fn write_menu_view_models_to_json(
+    menus: &mut BTreeMap<String, serde_json::Value>,
+    typed: BTreeMap<String, MenuViewModel>,
+) {
+    for (k, v) in typed {
+        if let Ok(json_val) = serde_json::to_value(v) {
+            menus.insert(k, json_val);
+        }
+    }
 }

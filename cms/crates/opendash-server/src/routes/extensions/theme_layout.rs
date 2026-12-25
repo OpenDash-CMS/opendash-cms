@@ -13,6 +13,7 @@ pub(super) async fn render_extension_html_document(
     body_fragment: &str,
     safe_title: &str,
     use_theme_layout: bool,
+    theme_layout: Option<ThemeLayoutMenuCtx<'_>>,
     allow_commerce_shell: bool,
     customer: Option<&crate::storage::customers::CustomerView>,
 ) -> Result<String, Response> {
@@ -167,10 +168,27 @@ pub(super) async fn render_extension_html_document(
     budget.render_budget.locale = resolved_locale.clone();
     budget.render_budget.page_title = Some(safe_title.to_owned());
 
-    let menus =
-        crate::storage::menu::resolve_active_slot_menus_for_path(db, None, Some(&resolved_locale))
-            .await
-            .unwrap_or_default();
+    let req_path = theme_layout.as_ref().map(|c| c.request_path);
+    let mut menus = crate::storage::menu::resolve_active_slot_menus_for_path(
+        db,
+        req_path,
+        Some(&resolved_locale),
+    )
+    .await
+    .unwrap_or_default();
+    if let Some(ref ctx) = theme_layout {
+        ctx.hooks
+            .filter_public_menu_map(
+                &mut menus,
+                &resolved_locale,
+                Some(ctx.request_path),
+                customer.is_some(),
+                &ctx.origin_host,
+                ctx.render_cache,
+                false,
+            )
+            .await;
+    }
     let theme_assets = active
         .as_ref()
         .map_or_else(BTreeMap::new, theme_storage::ActiveTheme::asset_url_map);
@@ -183,7 +201,7 @@ pub(super) async fn render_extension_html_document(
         theme_assets: &theme_assets,
         menus: &menus,
         route_kind: "extension",
-        route_path: None,
+        route_path: req_path,
         breadcrumbs: &[],
         pagination: &pagination,
         archive_url: None,
@@ -210,17 +228,38 @@ pub(super) async fn render_extension_html_document(
     let cache = crate::page::BlockTemplateCache::global();
     let wrapped_body = if let Some(active) = active.as_ref() {
         if let Some(source) = active.templates.get("page") {
-            let menus_by_key = overrides::resolve_theme_root_menus_by_key_for_path(
+            let mut menus_by_key = overrides::resolve_theme_root_menus_by_key_for_path(
                 db,
                 "page",
                 source,
                 Some(active),
-                None,
+                req_path,
                 Some(&resolved_locale),
                 menus.len(),
             )
             .await
             .unwrap_or_default();
+            if let Some(ref ctx) = theme_layout {
+                ctx.hooks
+                    .filter_public_menu_map(
+                        &mut menus_by_key,
+                        &resolved_locale,
+                        Some(ctx.request_path),
+                        customer.is_some(),
+                        &ctx.origin_host,
+                        ctx.render_cache,
+                        false,
+                    )
+                    .await;
+            }
+            let menu_filter = theme_layout.as_ref().map(|ctx| {
+                crate::storage::template_queries::bridge::PublicMenuFilterCtx {
+                    hooks: Arc::clone(ctx.hooks),
+                    render_cache: Arc::clone(ctx.render_cache),
+                    origin_host: ctx.origin_host.clone(),
+                    bypass_cache: false,
+                }
+            });
             let empty_entries = Vec::new();
             let empty_breadcrumbs = Vec::new();
             let locale_render_ctx = crate::storage::seo::build_locale_render_context(
@@ -256,13 +295,14 @@ pub(super) async fn render_extension_html_document(
                     resolved_locale.clone(),
                     false,
                     Some(active.manifest.theme_id.clone()),
-                    None,
+                    req_path.map(str::to_owned),
                     &menus,
                     &opts,
                     &site_opts,
                     html_policy,
                 )
-                .with_customer(customer.cloned());
+                .with_customer(customer.cloned())
+                .with_menu_filter(menu_filter);
             let site_logo = site_opts
                 .get("site_logo")
                 .and_then(content_render::HydratedMedia::from_value);

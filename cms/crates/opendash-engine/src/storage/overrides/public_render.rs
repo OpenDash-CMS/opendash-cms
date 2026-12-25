@@ -396,6 +396,7 @@ pub async fn render_resolved_public_builder_with_commerce_runtime(
             .with_current_entry_id(template_data.and_then(|td| td.entry.map(|e| e.id)))
         };
     tx.commit().await?;
+    menu::overlay_filtered_menus(&mut state.menus, template_data);
     let context = PublicBuilderContext {
         state: &state,
         active,

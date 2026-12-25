@@ -283,8 +283,13 @@ fn wave2_events_gates_modes_and_taxonomy_field_acls() {
     };
     use crate::field_schema::{FieldSpec, FieldType};
     use crate::hooks::ExtensionOwnerKind;
-    use crate::plugin::{PluginManifest, plugin_can_read_term_field_for_owner, plugin_can_write_term_field_for_owner};
-    use crate::registry::{DeclarationState, FieldGroupDomain, FieldGroupPresentation, FieldGroupStatus, ProviderStatus, ResourceOwner};
+    use crate::plugin::{
+        PluginManifest, plugin_can_read_term_field_for_owner, plugin_can_write_term_field_for_owner,
+    };
+    use crate::registry::{
+        DeclarationState, FieldGroupDomain, FieldGroupPresentation, FieldGroupStatus,
+        ProviderStatus, ResourceOwner,
+    };
     use crate::theme::ThemeFunctionsSpec;
 
     for ev in [

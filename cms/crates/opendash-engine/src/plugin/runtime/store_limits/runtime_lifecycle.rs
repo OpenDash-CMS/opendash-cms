@@ -190,7 +190,8 @@ impl PluginRuntime {
                 | HookExecutionMode::FilterContactBeforeSubmit
                 | HookExecutionMode::FilterAuthGuard
                 | HookExecutionMode::FilterSeoSitemap => &self.background_public_semaphore,
-                HookExecutionMode::FilterMailBeforeSend | HookExecutionMode::FilterMediaBeforeUpload
+                HookExecutionMode::FilterMailBeforeSend
+                | HookExecutionMode::FilterMediaBeforeUpload
                     if !matches!(
                         principal,
                         ExecutionPrincipal::Admin | ExecutionPrincipal::Editor

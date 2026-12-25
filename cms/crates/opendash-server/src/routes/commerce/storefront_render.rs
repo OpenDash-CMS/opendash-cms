@@ -25,13 +25,14 @@ pub(crate) async fn render_commerce_root_template(
     fragment: &str,
     canonical_path: &str,
     qb: std::sync::Arc<dyn TemplateQueryExecutor>,
+    services: Option<&crate::routes::public_content::PublicRenderServices>,
     budget: &mut overrides::PublicCompositionBudget,
 ) -> ApiResult<String> {
     let (root_key, page_src) = match act.templates.get("page") {
         Some(src) => ("page", src),
         None => ("index", &act.templates["index"]),
     };
-    let menus_by_key = overrides::resolve_theme_root_menus_by_key_for_path(
+    let mut menus_by_key = overrides::resolve_theme_root_menus_by_key_for_path(
         db,
         root_key,
         page_src,
@@ -41,6 +42,19 @@ pub(crate) async fn render_commerce_root_template(
         menus.len(),
     )
     .await?;
+    if let Some(svc) = services {
+        svc.hooks
+            .filter_public_menu_map(
+                &mut menus_by_key,
+                resolved_locale,
+                Some(canonical_path),
+                svc.current_customer.is_some(),
+                &svc.origin_host,
+                &svc.render_cache,
+                svc.preview_theme.is_some(),
+            )
+            .await;
+    }
     let site_logo = site_opts
         .get("site_logo")
         .and_then(content_render::HydratedMedia::from_value);

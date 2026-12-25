@@ -432,14 +432,14 @@ impl HookDispatcher {
                 outcome.record(accepted);
             }
             EntryMutationKind::Trash => {
-                // Trash of a published entry emits ContentAfterUnpublish with lifecycle context;
-                // draft Trash emits no publication event. Trash NEVER emits ContentAfterDelete.
+                // Trash of a published entry emits ContentAfterUnpublish alongside ContentAfterTrash;
+                // Trash never emits ContentAfterDelete.
                 if receipt.publication_before.as_deref() == Some("published") {
                     let accepted = self.enqueue_async(AsyncHookJob {
                         event: HookEvent::ContentAfterUnpublish,
                         principal,
-                        locale,
-                        type_key,
+                        locale: locale.clone(),
+                        type_key: type_key.clone(),
                         payload: serde_json::json!({
                             "type_key": &receipt.type_key,
                             "id": receipt.id,
@@ -452,20 +452,41 @@ impl HookDispatcher {
                             "trashed_at": receipt.trashed_at.as_deref(),
                         }),
                         dispatch_depth: 0,
-                        lease,
+                        lease: lease.clone(),
                     });
                     outcome.record(accepted);
                 }
+                let accepted = self.enqueue_async(AsyncHookJob {
+                    event: HookEvent::ContentAfterTrash,
+                    principal,
+                    locale,
+                    type_key,
+                    payload: serde_json::json!({
+                        "type_key": &receipt.type_key,
+                        "id": receipt.id,
+                        "entry_id": receipt.id,
+                        "version": receipt.version_after,
+                        "locale": &receipt.locale,
+                        "publication_before": receipt.publication_before.as_deref(),
+                        "publication_status": receipt.publication_after.as_deref(),
+                        "translation_group_id": &receipt.translation_group_id,
+                        "trashed_at": receipt.trashed_at.as_deref(),
+                        "detached_parent_id": receipt.detached_parent_id,
+                    }),
+                    dispatch_depth: 0,
+                    lease,
+                });
+                outcome.record(accepted);
             }
             EntryMutationKind::Restore => {
-                // Only immediate-mode Restore transitioning to published emits ContentAfterPublish;
-                // draft Restore emits no publication event.
+                // Immediate-mode Restore transitioning to published emits ContentAfterPublish
+                // alongside ContentAfterRestore.
                 if receipt.publication_after.as_deref() == Some("published") {
                     let accepted = self.enqueue_async(AsyncHookJob {
                         event: HookEvent::ContentAfterPublish,
                         principal,
-                        locale,
-                        type_key,
+                        locale: locale.clone(),
+                        type_key: type_key.clone(),
                         payload: serde_json::json!({
                             "type_key": &receipt.type_key,
                             "id": receipt.id,
@@ -478,10 +499,29 @@ impl HookDispatcher {
                             "published_at": receipt.published_at.as_deref(),
                         }),
                         dispatch_depth: 0,
-                        lease,
+                        lease: lease.clone(),
                     });
                     outcome.record(accepted);
                 }
+                let accepted = self.enqueue_async(AsyncHookJob {
+                    event: HookEvent::ContentAfterRestore,
+                    principal,
+                    locale,
+                    type_key,
+                    payload: serde_json::json!({
+                        "type_key": &receipt.type_key,
+                        "id": receipt.id,
+                        "entry_id": receipt.id,
+                        "version": receipt.version_after,
+                        "locale": &receipt.locale,
+                        "publication_status": receipt.publication_after.as_deref(),
+                        "translation_group_id": &receipt.translation_group_id,
+                        "published_at": receipt.published_at.as_deref(),
+                    }),
+                    dispatch_depth: 0,
+                    lease,
+                });
+                outcome.record(accepted);
             }
             EntryMutationKind::Purge => {
                 // Actual Purge emits ContentAfterDelete exactly once with retained pre-delete metadata.

@@ -85,6 +85,7 @@ pub(crate) async fn render_not_found_response_for_locale(
         &format!("<main><h1>{}</h1></main>", l10n.not_found_title),
         None,
         PublicRouteContext {
+            services,
             route_kind: "not_found",
             route_path: None,
             resolved_locale: &resolved_locale,

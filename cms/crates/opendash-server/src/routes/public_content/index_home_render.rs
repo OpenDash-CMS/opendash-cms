@@ -238,6 +238,7 @@ pub(crate) async fn render_index_home_response_for_locale(
                 &fallback_html,
                 None,
                 PublicRouteContext {
+                    services,
                     route_kind: "home",
                     route_path: Some(&canonical_path),
                     resolved_locale: locale,

@@ -315,6 +315,7 @@ pub(crate) async fn render_canonical_archive(
         &fallback_html,
         None,
         PublicRouteContext {
+            services: services.as_ref(),
             route_kind: "archive",
             route_path: Some(&canonical_base),
             resolved_locale: &locale,

@@ -18,8 +18,7 @@ pub(super) async fn render_public_entry_builder_body(
     list_base_path: &str,
     list_pages: &BTreeMap<String, i64>,
     current_customer: Option<&crate::storage::customers::CustomerView>,
-    cart_token_hash: Option<&str>,
-    cart_used: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    visitor: &super::entry_lookup::EntryVisitorOptions<'_>,
     render_budget: &mut crate::page::RenderBudget,
     cache: &crate::page::BlockTemplateCache,
 ) -> ApiResult<Option<crate::page::RenderedLayout>> {
@@ -46,7 +45,7 @@ pub(super) async fn render_public_entry_builder_body(
         return Ok(None);
     }
 
-    let (mut state, doc, lists, forms, query_bridge) = {
+    let (mut state, doc, lists, forms, mut slot_menus, html_policy) = {
         let mut tx = db.begin().await?;
         let mut state = builder::read_render_context_for_locale_tx(
             &mut tx,
@@ -98,26 +97,47 @@ pub(super) async fn render_public_entry_builder_body(
         )
         .await?;
         let (_, html_policy) = settings::load_runtime_policies_in_conn(&mut *tx).await?;
-        let mut bridge = template_queries::TemplateQueryBridge::new(
-            db.clone(),
-            entry_locale.to_owned(),
-            false,
-            active.map(|a| a.manifest.theme_id.clone()),
-            Some(list_base_path.to_owned()),
-            &slot_menus,
-            &state.options,
-            &state.site_options,
-            html_policy.unwrap_or_default(),
-        )
-        .with_current_entry_id(Some(entry.id))
-        .with_customer(current_customer.cloned());
-        if let Some(used) = cart_used {
-            bridge = bridge.with_commerce_cart(cart_token_hash.map(str::to_owned), used);
-        }
-        let qb: std::sync::Arc<dyn crate::template_sec::TemplateQueryExecutor> = bridge;
         tx.commit().await?;
-        (state, doc, lists, forms, qb)
+        (state, doc, lists, forms, slot_menus, html_policy)
     };
+    if let Some(mf) = visitor.menu_filter {
+        let is_logged_in = current_customer.is_some();
+        mf.apply(
+            &mut slot_menus,
+            entry_locale,
+            Some(list_base_path),
+            is_logged_in,
+        )
+        .await;
+        mf.apply_json_map(
+            &mut state.menus,
+            entry_locale,
+            Some(list_base_path),
+            is_logged_in,
+        )
+        .await;
+    }
+    let mut bridge = template_queries::TemplateQueryBridge::new(
+        db.clone(),
+        entry_locale.to_owned(),
+        false,
+        active.map(|a| a.manifest.theme_id.clone()),
+        Some(list_base_path.to_owned()),
+        &slot_menus,
+        &state.options,
+        &state.site_options,
+        html_policy.unwrap_or_default(),
+    )
+    .with_current_entry_id(Some(entry.id))
+    .with_customer(current_customer.cloned())
+    .with_menu_filter(visitor.menu_filter.cloned());
+    if let Some(ref used) = visitor.cart_used {
+        bridge = bridge.with_commerce_cart(
+            visitor.cart_token_hash.map(str::to_owned),
+            std::sync::Arc::clone(used),
+        );
+    }
+    let query_bridge: std::sync::Arc<dyn crate::template_sec::TemplateQueryExecutor> = bridge;
 
     let patterns = builder::resolve_patterns_with_pool_and_budget(
         db,

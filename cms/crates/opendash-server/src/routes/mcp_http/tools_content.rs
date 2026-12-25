@@ -269,7 +269,7 @@ async fn lifecycle_entry(
     {
         return err_text(e.1.to_string());
     }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
+    let Ok(lease) = state.coordinator.admit_mutation() else {
         return err_text("Site is currently draining for maintenance.".into());
     };
     let ct = args
@@ -294,6 +294,24 @@ async fn lifecycle_entry(
     };
     match execute_lifecycle_transition(&state.db, &cmd, &authority).await {
         Ok(receipt) => {
+            if operation == LifecycleOperation::Restore {
+                let _ = crate::storage::entry_lifecycle::recompute_projections_nonfatal(
+                    &state.db,
+                    &state.hooks,
+                    receipt.id,
+                    receipt.publication_after.as_deref() == Some("published"),
+                )
+                .await;
+            }
+            state.hooks.enqueue_entry_lifecycle_hooks(
+                if actor.user.role == crate::auth::Role::Admin {
+                    opendash_core::hooks::ExecutionPrincipal::Admin
+                } else {
+                    opendash_core::hooks::ExecutionPrincipal::Editor
+                },
+                &receipt,
+                lease,
+            );
             if receipt.publication_before.as_deref() == Some("published")
                 || receipt.publication_after.as_deref() == Some("published")
             {

@@ -6,6 +6,7 @@ pub mod backup_archive;
 pub mod backup_worker;
 pub mod builtin_themes;
 pub mod cache;
+pub mod cache_wave2;
 pub mod cloud_library;
 pub mod config;
 pub mod contact;

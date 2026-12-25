@@ -78,7 +78,7 @@ pub(super) async fn handle_api_get_inner(
                 exec.output,
                 RouteOutputOptions {
                     allow_html_document: true,
-                    allow_theme_layout: false,
+                    theme_layout: None,
                     plugin_template_owner: is_plugin.then_some(owner_id.as_str()),
                     plugins_root: plugins_dir.as_deref(),
                     csp_policy: &csp_policy,
@@ -215,7 +215,7 @@ pub(super) async fn execute_api_post_after_auth(
                 exec.output,
                 RouteOutputOptions {
                     allow_html_document: false,
-                    allow_theme_layout: false,
+                    theme_layout: None,
                     plugin_template_owner: None,
                     plugins_root: None,
                     csp_policy: &csp_policy,

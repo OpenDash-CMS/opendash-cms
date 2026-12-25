@@ -216,6 +216,7 @@ pub(crate) async fn render_search_response_for_locale(
         &fallback_html,
         None,
         PublicRouteContext {
+            services,
             route_kind: "search",
             route_path: Some(&search_url),
             resolved_locale: &resolved_locale,

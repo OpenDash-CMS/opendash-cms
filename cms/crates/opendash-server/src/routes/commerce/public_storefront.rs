@@ -171,13 +171,25 @@ pub(crate) async fn try_render_commerce_fallback(
         clean_services.cart_token_hash = None;
     }
     let services = &clean_services;
-    let menus = crate::storage::menu::resolve_active_slot_menus_for_path(
+    let mut menus = crate::storage::menu::resolve_active_slot_menus_for_path(
         db,
         Some(&canonical_path),
         Some(&resolved_locale),
     )
     .await
     .unwrap_or_default();
+    services
+        .hooks
+        .filter_public_menu_map(
+            &mut menus,
+            &resolved_locale,
+            Some(&canonical_path),
+            services.current_customer.is_some(),
+            &services.origin_host,
+            &services.render_cache,
+            preview,
+        )
+        .await;
     if route == StorefrontRoute::Shop
         && let Some(ref act) = active
         && let Some(resp) = super::shop_builder_render::try_render_builder_shop(
@@ -339,6 +351,7 @@ pub(crate) async fn try_render_commerce_fallback(
             &fragment,
             &canonical_path,
             qb,
+            Some(services),
             &mut budget,
         )
         .await?

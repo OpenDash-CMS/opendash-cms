@@ -40,6 +40,7 @@ pub(crate) async fn build_commerce_query_bridge(
         services.and_then(|s| s.cart_token_hash.clone()),
         services.map(|s| s.cart_used.clone()).unwrap_or_default(),
     )
+    .with_menu_filter(services.map(PublicRenderServices::menu_filter_ctx))
 }
 
 pub(crate) fn commerce_loader_and_digest(
@@ -125,6 +126,7 @@ pub(crate) async fn wrap_commerce_fragment_to_response(
             fragment,
             canonical_base,
             qb,
+            services,
             &mut budget,
         )
         .await?

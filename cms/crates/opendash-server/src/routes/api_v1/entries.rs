@@ -329,8 +329,7 @@ async fn trash_entry(
     Path((type_key, id)): Path<(String, i64)>,
 ) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
     let resp = run_lifecycle(
-        &state.db,
-        &state.recovery,
+        &state,
         &headers,
         type_key.clone(),
         id,
@@ -347,8 +346,7 @@ async fn restore_entry(
     Path((type_key, id)): Path<(String, i64)>,
 ) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
     let resp = run_lifecycle(
-        &state.db,
-        &state.recovery,
+        &state,
         &headers,
         type_key.clone(),
         id,
@@ -360,16 +358,23 @@ async fn restore_entry(
 }
 
 async fn run_lifecycle(
-    db: &SqlitePool,
-    recovery: &RecoveryState,
+    state: &AppState,
     headers: &HeaderMap,
     type_key: String,
     entry_id: i64,
     operation: LifecycleOperation,
 ) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
     let actor =
-        require_api_scope_for_mutation(headers, db, recovery, ApiScope::ContentWrite).await?;
+        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::ContentWrite)
+            .await?;
     let expected_version = parse_if_match_version(headers)?;
+    let lease = state.coordinator.admit_mutation().map_err(|_| {
+        ApiV1Error::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "maintenance_active",
+            "Site is currently draining for maintenance.",
+        )
+    })?;
     let cmd = LifecycleCommand {
         operation,
         type_key: type_key.clone(),
@@ -382,14 +387,32 @@ async fn run_lifecycle(
         confirmation: LifecycleConfirmationEvidence::None,
         scope: LifecycleScope::Ordinary,
     };
-    let receipt = execute_lifecycle_transition(db, &cmd, &authority).await?;
+    let receipt = execute_lifecycle_transition(&state.db, &cmd, &authority).await?;
+    if operation == LifecycleOperation::Restore {
+        let _ = crate::storage::entry_lifecycle::recompute_projections_nonfatal(
+            &state.db,
+            &state.hooks,
+            receipt.id,
+            receipt.publication_after.as_deref() == Some("published"),
+        )
+        .await;
+    }
+    state.hooks.enqueue_entry_lifecycle_hooks(
+        if actor.user.role == crate::auth::Role::Admin {
+            opendash_core::hooks::ExecutionPrincipal::Admin
+        } else {
+            opendash_core::hooks::ExecutionPrincipal::Editor
+        },
+        &receipt,
+        lease,
+    );
     if receipt.publication_before.as_deref() == Some("published")
         || receipt.publication_after.as_deref() == Some("published")
     {
         crate::routes::public_content::warm::home()
     }
     record_bearer_audit(
-        &db,
+        &state.db,
         &actor,
         "POST",
         &format!("/api/v1/content-types/{type_key}/entries/{entry_id}/lifecycle"),

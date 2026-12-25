@@ -123,6 +123,7 @@ pub(super) struct BuildPublicTemplateDataInput<'a> {
     pub(super) current_customer: Option<&'a crate::storage::customers::CustomerView>,
     pub(super) cart_token_hash: Option<String>,
     pub(super) cart_used: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    pub(super) menu_filter: Option<crate::storage::template_queries::bridge::PublicMenuFilterCtx>,
 }
 
 pub(super) async fn build_public_template_data(
@@ -136,7 +137,7 @@ pub(super) async fn build_public_template_data(
     let locale =
         seo::build_locale_render_context(db, Some(input.resolved_locale), input.locale_target)
             .await?;
-    let menus_by_key = if input.inspection.requested_menu_keys.is_empty() {
+    let mut menus_by_key = if input.inspection.requested_menu_keys.is_empty() {
         BTreeMap::new()
     } else {
         let keys: Vec<String> = input
@@ -155,6 +156,15 @@ pub(super) async fn build_public_template_data(
         )
         .await?
     };
+    if let Some(ref mf) = input.menu_filter {
+        mf.apply(
+            &mut menus_by_key,
+            input.resolved_locale,
+            input.route_path,
+            input.current_customer.is_some(),
+        )
+        .await;
+    }
 
     let (adjacent_entries_global, adjacent_entries_same_taxonomy) =
         if (input.inspection.uses_adjacent_global || input.inspection.uses_adjacent_same_taxonomy)
@@ -222,7 +232,8 @@ pub(super) async fn build_public_template_data(
         html_policy,
     )
     .with_current_entry_id(input.entry.map(|e| e.id))
-    .with_customer(input.current_customer.cloned());
+    .with_customer(input.current_customer.cloned())
+    .with_menu_filter(input.menu_filter);
     if let Some(cart_used) = input.cart_used {
         query_bridge = query_bridge.with_commerce_cart(input.cart_token_hash, cart_used);
     }

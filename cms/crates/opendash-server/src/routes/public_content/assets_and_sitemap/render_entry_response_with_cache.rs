@@ -32,6 +32,7 @@ pub(crate) async fn render_entry_response_with_cache(
     let db = db.clone();
     let list_pages = crate::public_context::parse_list_pages(raw_query);
     let list_base_path = canonical_path_override.as_deref().unwrap_or("/");
+    let menu_filter = services.map(PublicRenderServices::menu_filter_ctx);
     let snapshot = public_content::load_entry_render_snapshot_with_options_and_visitor(
         &db,
         entry.id,
@@ -40,8 +41,11 @@ pub(crate) async fn render_entry_response_with_cache(
         list_base_path,
         &list_pages,
         services.and_then(|s| s.current_customer.as_ref()),
-        services.and_then(|s| s.cart_token_hash.as_deref()),
-        services.map(|s| s.cart_used.clone()),
+        public_content::EntryVisitorOptions {
+            cart_token_hash: services.and_then(|s| s.cart_token_hash.as_deref()),
+            cart_used: services.map(|s| s.cart_used.clone()),
+            menu_filter: menu_filter.as_ref(),
+        },
     )
     .await?;
     let Some(snapshot) = snapshot else {
@@ -125,7 +129,7 @@ pub(crate) async fn render_entry_response_with_cache(
         time_format: site.time_format.clone(),
         ..Default::default()
     };
-    let (archive_path, view, entry_allow_unfiltered) = {
+    let (archive_path, mut view, entry_allow_unfiltered) = {
         let mut conn = db.acquire().await?;
         let path =
             permalinks::canonical_archive_path_in_tx(&mut conn, &type_key, &entry_locale).await?;
@@ -189,34 +193,105 @@ pub(crate) async fn render_entry_response_with_cache(
         .as_ref()
         .is_some_and(|body| body.has_active_contact_form);
     let entry_needs_blocks_js = entry_body.as_ref().is_some_and(|body| body.needs_blocks_js);
-    let builder_body_fragment =
-        entry_body.as_ref().map(
-            |body| match crate::document::normalize_public_document_with_options(&body.html, true) {
-                Ok(parts) => {
-                    let mut fragment = parts.authorized_styles.concat();
-                    fragment.push_str(&parts.body_fragment);
-                    fragment
-                }
-                Err(_) => body.html.clone(),
-            },
-        );
+    let (builder_body_fragment, builder_fallback_override) = match entry_body.as_ref() {
+        Some(body) => match services {
+            Some(svc) => {
+                let (frag, ov) = svc
+                    .hooks
+                    .transform_builder_entry_body(
+                        crate::hooks::ContentRenderHtmlRequest {
+                            entry_id: entry.id,
+                            type_key: &type_key,
+                            version: entry.version,
+                            locale: &entry_locale,
+                            origin_host: &svc.origin_host,
+                            content_mode: "builder",
+                            allow_unfiltered: entry_allow_unfiltered,
+                            bypass_cache: svc.preview_theme.is_some(),
+                        },
+                        &body.html,
+                        &svc.render_cache,
+                    )
+                    .await;
+                (Some(frag), ov)
+            }
+            None => {
+                let unchanged =
+                    match crate::document::normalize_public_document_with_options(&body.html, true)
+                    {
+                        Ok(parts) => {
+                            let mut f = parts.authorized_styles.concat();
+                            f.push_str(&parts.body_fragment);
+                            f
+                        }
+                        Err(_) => body.html.clone(),
+                    };
+                (Some(unchanged), None)
+            }
+        },
+        None => (None, None),
+    };
     let classic_body_fragment = if entry_body.is_none() {
-        if let Some(hydrated) = view.richtext_html.get("body").filter(|_| {
-            !entry
-                .values
+        let is_hydrated_classic = !entry
+            .values
+            .get("body")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(opendash_core::builder_blocks::contains_blocks);
+        let hydrated_raw = view
+            .richtext_html
+            .get("body")
+            .cloned()
+            .filter(|_| is_hydrated_classic);
+        let existing_nonce = if is_hydrated_classic {
+            view.fields
                 .get("body")
                 .and_then(serde_json::Value::as_str)
-                .is_some_and(opendash_core::builder_blocks::contains_blocks)
-        }) {
-            richtext_nonces.register_sanitized(hydrated.clone()).ok()
+                .filter(|s| s.starts_with("OD_"))
+                .map(str::to_owned)
         } else {
+            None
+        };
+        let fallback_body_raw = if hydrated_raw.is_none() {
             content_render::render_entry_body_fragment_with_policy(
                 &entry.values,
                 &effective_schema,
                 false,
                 entry_allow_unfiltered,
-                Some(&mut richtext_nonces),
+                None,
             )
+        } else {
+            None
+        };
+        match services {
+            Some(svc) => {
+                svc.hooks
+                    .transform_classic_entry_body(
+                        crate::hooks::ContentRenderHtmlRequest {
+                            entry_id: entry.id,
+                            type_key: &type_key,
+                            version: entry.version,
+                            locale: &entry_locale,
+                            origin_host: &svc.origin_host,
+                            content_mode: "editor",
+                            allow_unfiltered: entry_allow_unfiltered,
+                            bypass_cache: svc.preview_theme.is_some(),
+                        },
+                        hydrated_raw,
+                        existing_nonce,
+                        fallback_body_raw,
+                        &mut view.richtext_html,
+                        &mut richtext_nonces,
+                        &svc.render_cache,
+                    )
+                    .await
+            }
+            None => match hydrated_raw {
+                Some(_) if existing_nonce.is_some() => existing_nonce,
+                Some(raw) => richtext_nonces.register_sanitized(raw).ok(),
+                None => {
+                    fallback_body_raw.and_then(|raw| richtext_nonces.register_sanitized(raw).ok())
+                }
+            },
         }
     } else {
         None
@@ -276,9 +351,10 @@ pub(crate) async fn render_entry_response_with_cache(
     let entry_body_html = builder_body_fragment
         .as_deref()
         .or(merged_classic_body.as_deref());
-    let fallback_html = match entry_body {
-        Some(body) => body.html,
-        None => {
+    let fallback_html = match (builder_fallback_override, entry_body) {
+        (Some(rebuilt), _) => rebuilt,
+        (None, Some(body)) => body.html,
+        (None, None) => {
             let mut localized_schema = schema.clone();
             localized_schema.label = display_type_label.to_owned();
             content_render::render_single_with_context_for_locale(
@@ -339,6 +415,7 @@ pub(crate) async fn render_entry_response_with_cache(
         &fallback_html,
         Some((&type_key, &entry.slug)),
         PublicRouteContext {
+            services,
             route_kind: if is_home { "home" } else { "single" },
             route_path: Some(&canonical_path_for_seo),
             resolved_locale: &entry_locale,
