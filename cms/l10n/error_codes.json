@@ -23447,6 +23447,41 @@
       "import.rollback_conflict",
       "Không thể hoàn tác tiến trình import đang chạy hoặc thiếu xác nhận.",
       "Cannot roll back an active import job or missing confirmation."
+    ],
+    [
+      "import.commerce_disabled",
+      "Tính năng Thương mại điện tử đang tắt; hãy bật Commerce trước khi import sản phẩm.",
+      "Commerce is currently disabled; enable Commerce before importing products."
+    ],
+    [
+      "import.currency_changed",
+      "Đơn vị tiền tệ của cửa hàng đã thay đổi sau bước phân tích tệp; hãy tải lên lại tệp import.",
+      "The store currency changed after preflight analysis; please re-upload the import file."
+    ],
+    [
+      "import.csv_invalid",
+      "Tệp CSV sản phẩm không hợp lệ hoặc thiếu cột bắt buộc.",
+      "The product CSV file is invalid or missing required columns."
+    ],
+    [
+      "import.xlsx_invalid",
+      "Tệp bảng tính XLSX không hợp lệ hoặc bị hỏng.",
+      "The XLSX spreadsheet file is invalid or corrupted."
+    ],
+    [
+      "import.xlsx_entity_forbidden",
+      "Tệp XLSX chứa khai báo XML DTD hoặc ENTITY không được phép.",
+      "The XLSX file contains forbidden XML DTD or ENTITY declarations."
+    ],
+    [
+      "import.commerce_quota_exceeded",
+      "Tệp import sản phẩm vượt quá giới hạn dòng hoặc dung lượng cho phép.",
+      "The product import file exceeds the maximum allowed rows or file size."
+    ],
+    [
+      "import.start_options_mismatch",
+      "Tùy chọn khởi chạy không khớp với loại nguồn dữ liệu của tiến trình import.",
+      "The start options do not match the source kind of this import job."
     ]
   ],
   "templates": [
