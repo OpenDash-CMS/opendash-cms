@@ -278,18 +278,16 @@ fn admin_ui_slots_validators_enforce_security_invariants() {
 #[test]
 fn wave2_events_gates_modes_and_taxonomy_field_acls() {
     use crate::content::{
-        AttachedFieldGroupSnapshot, EffectiveTermSchema, FieldRole, PublicExposure,
-        TaxonomyDeclaration, TaxonomyDefinition, TaxonomySettings,
+        AttachedFieldGroupSnapshot, EffectiveTermSchema, FieldGroupDomain, FieldGroupPresentation,
+        FieldGroupStatus, FieldRole, LocationOp, LocationParam, LocationRule, PublicExposure,
+        TaxonomyDefinition, TaxonomySettings,
     };
-    use crate::field_schema::{FieldSpec, FieldType};
+    use crate::field_schema::{FieldAcl, FieldSpec, FieldType};
     use crate::hooks::ExtensionOwnerKind;
     use crate::plugin::{
         PluginManifest, plugin_can_read_term_field_for_owner, plugin_can_write_term_field_for_owner,
     };
-    use crate::registry::{
-        DeclarationState, FieldGroupDomain, FieldGroupPresentation, FieldGroupStatus,
-        ProviderStatus, ResourceOwner,
-    };
+    use crate::registry::{DeclarationState, ProviderStatus, ResourceOwner};
     use crate::theme::ThemeFunctionsSpec;
 
     for ev in [
@@ -354,48 +352,50 @@ fn wave2_events_gates_modes_and_taxonomy_field_acls() {
         )
         .is_err()
     );
-    assert!(
-        ThemeFunctionsSpec::from_json_str(
-            &json!({
-                "api_version": 1,
-                "min_host_version": "0.7.0",
-                "filters": ["filter:nav/menu_items"]
-            })
-            .to_string()
-        )
-        .is_err()
-    );
+    let bad_theme_fn: ThemeFunctionsSpec = serde_json::from_value(json!({
+        "api_version": 1,
+        "min_host_version": "0.7.0",
+        "filters": ["filter:nav/menu_items"]
+    }))
+    .expect("valid json shape");
+    assert!(bad_theme_fn.validate().is_err());
 
+    let loc = vec![vec![LocationRule {
+        param: LocationParam::TaxonomyTerm,
+        op: LocationOp::Eq,
+        value: "category".into(),
+    }]];
     let make_schema = |public: bool| {
-        let mut pub_field = FieldSpec::new_simple("badge", "Badge", FieldType::Text);
-        pub_field.min_view_role = Some(FieldRole::Editor);
-        pub_field.min_edit_role = Some(FieldRole::Admin);
-        pub_field.public_exposure = PublicExposure::Public;
+        let mut pub_field = FieldSpec::new(FieldType::Text, "badge", "Badge");
+        pub_field.public = true;
+        pub_field.acl = Some(FieldAcl::canonical(
+            FieldRole::Editor,
+            FieldRole::Admin,
+            PublicExposure::Public,
+        ));
 
-        let mut priv_own = FieldSpec::new_simple("own_note", "Own", FieldType::Text);
-        priv_own.min_view_role = Some(FieldRole::Editor);
-        priv_own.min_edit_role = Some(FieldRole::Editor);
-        priv_own.public_exposure = PublicExposure::Private;
+        let mut priv_own = FieldSpec::new(FieldType::Text, "own_note", "Own");
+        priv_own.acl = Some(FieldAcl::canonical(
+            FieldRole::Editor,
+            FieldRole::Editor,
+            PublicExposure::Private,
+        ));
 
-        let mut priv_other = FieldSpec::new_simple("other_note", "Other", FieldType::Text);
-        priv_other.min_view_role = Some(FieldRole::Editor);
-        priv_other.min_edit_role = Some(FieldRole::Editor);
-        priv_other.public_exposure = PublicExposure::Private;
+        let mut priv_other = FieldSpec::new(FieldType::Text, "other_note", "Other");
+        priv_other.acl = Some(FieldAcl::canonical(
+            FieldRole::Editor,
+            FieldRole::Editor,
+            PublicExposure::Private,
+        ));
 
-        let decl = TaxonomyDeclaration {
+        let def = TaxonomyDefinition {
             key: "category".into(),
             label: "Category".into(),
             hierarchical: true,
             public,
             settings: TaxonomySettings::default(),
-            version: 1,
-        };
-        let def = TaxonomyDefinition {
-            key: decl.key.clone(),
-            label: decl.label.clone(),
-            hierarchical: decl.hierarchical,
-            public: decl.public,
-            settings: decl.settings.clone(),
+            rewrite_base: None,
+            content_types: vec!["post".into()],
             version: 1,
             owner: ResourceOwner::Core,
             provider_status: ProviderStatus::Active,
@@ -408,8 +408,8 @@ fn wave2_events_gates_modes_and_taxonomy_field_acls() {
                 local_key: "g_pub".into(),
                 title: "Pub".into(),
                 description: String::new(),
-                domain: FieldGroupDomain::TaxonomyTerm,
-                location: Default::default(),
+                domain: FieldGroupDomain::Term,
+                location: loc.clone(),
                 presentation: FieldGroupPresentation::default(),
                 active: true,
                 fields: vec![pub_field, priv_other],
@@ -423,8 +423,8 @@ fn wave2_events_gates_modes_and_taxonomy_field_acls() {
                 local_key: "g_own".into(),
                 title: "Own".into(),
                 description: String::new(),
-                domain: FieldGroupDomain::TaxonomyTerm,
-                location: Default::default(),
+                domain: FieldGroupDomain::Term,
+                location: loc.clone(),
                 presentation: FieldGroupPresentation::default(),
                 active: true,
                 fields: vec![priv_own],
