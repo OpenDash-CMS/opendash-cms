@@ -12,6 +12,9 @@ use crate::storage::activity_logs::{NewActivityLog, insert_activity_log};
 use crate::storage::taxonomy::MAX_CATEGORY_DEPTH;
 
 use super::jobs::get_import_job_detail_in_conn;
+use super::rollback_commerce::{
+    check_commerce_entry_rollback_protection, rollback_standalone_variants,
+};
 use super::{
     DataImportJobDetailDto, ERR_JOB_VERSION_MISMATCH, ERR_ROLLBACK_CONFLICT, can_rollback_state,
     is_valid_import_job_id, missing_job_err, push_warn,
@@ -41,7 +44,11 @@ pub async fn rollback_import_job(
         warnings: pre.existing_warnings,
         warnings_total: 0,
     };
-    ctx.warnings_total = ctx.warnings.len();
+    ctx.warnings_total = pre
+        .execution_summary
+        .as_ref()
+        .map_or(0, |s| s.warnings_count)
+        .max(ctx.warnings.len());
 
     for chunk in pre.redirect_ids.chunks(200) {
         let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
@@ -65,6 +72,8 @@ pub async fn rollback_import_job(
         }
         tx.commit().await?;
     }
+
+    rollback_standalone_variants(db, id, &mut ctx).await?;
 
     let mut remaining_terms = pre.term_ids;
     let mut skipped_terms: HashSet<i64> = HashSet::new();
@@ -221,10 +230,10 @@ async fn load_and_validate_rollback_target(
     })
 }
 
-struct RollbackCtx {
-    summary: ImportRollbackSummary,
-    warnings: Vec<ImportWarningItem>,
-    warnings_total: usize,
+pub(super) struct RollbackCtx {
+    pub(super) summary: ImportRollbackSummary,
+    pub(super) warnings: Vec<ImportWarningItem>,
+    pub(super) warnings_total: usize,
 }
 
 async fn rollback_single_entry_in_tx(
@@ -309,6 +318,10 @@ async fn rollback_single_entry_in_tx(
             ctx,
         )
         .await;
+    }
+
+    if let Some((code, msg)) = check_commerce_entry_rollback_protection(&mut **tx, entry_id).await? {
+        return record_rollback_skip(&mut **tx, job_id, "entry", entry_id, code, msg, ctx).await;
     }
 
     let live_ver: Option<i64> =
@@ -451,6 +464,13 @@ async fn record_rollback_skip(
 ) -> ApiResult<()> {
     let col = if kind == "entry" {
         ctx.summary.entries_skipped_protected += 1;
+        sqlx::query(
+            "UPDATE data_import_source_map SET created_by_job_id = NULL WHERE created_by_job_id = ? AND target_variant_id IN (SELECT id FROM commerce_variants WHERE entry_id = ?)",
+        )
+        .bind(job_id)
+        .bind(target_id)
+        .execute(&mut *conn)
+        .await?;
         "target_entry_id"
     } else {
         ctx.summary.terms_skipped_referenced += 1;

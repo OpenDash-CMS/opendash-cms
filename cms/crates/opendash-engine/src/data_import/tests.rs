@@ -28,7 +28,7 @@ use crate::storage::data_import::{
 
 static TEST_SEQ: AtomicU64 = AtomicU64::new(0);
 
-async fn engine_test_state(label: &str) -> (std::path::PathBuf, AppState) {
+pub(super) async fn engine_test_state(label: &str) -> (std::path::PathBuf, AppState) {
     let seq = TEST_SEQ.fetch_add(1, Ordering::Relaxed);
     let temp_base = std::fs::canonicalize(std::env::temp_dir()).unwrap();
     let root = temp_base.join(format!(
@@ -83,7 +83,7 @@ async fn engine_test_state(label: &str) -> (std::path::PathBuf, AppState) {
     (root, state)
 }
 
-fn minimal_valid_webp() -> Vec<u8> {
+pub(super) fn minimal_valid_webp() -> Vec<u8> {
     let img = image::RgbaImage::from_pixel(4, 4, image::Rgba([20, 120, 220, 255]));
     let dyn_img = image::DynamicImage::ImageRgba8(img);
     let mut cursor = std::io::Cursor::new(Vec::new());
@@ -329,8 +329,10 @@ async fn sideload_ssrf_and_content_type_sniffing_enforced() {
         media_store: state.media_store.clone(),
         coordinator: state.coordinator.clone(),
         job_id: format!("{:064x}", 1),
+        source_kind: "wordpress_wxr".into(),
         source_scope: "127.0.0.1".into(),
         target_locale: "vi".into(),
+        max_fetches: 2_000,
         allow_loopback: false,
         allow_external_hosts: false,
         allowed_hosts: ["127.0.0.1".into()].into_iter().collect(),

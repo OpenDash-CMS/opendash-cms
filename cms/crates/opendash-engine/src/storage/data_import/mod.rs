@@ -1,7 +1,11 @@
-//! Persistent SQLite storage for source-agnostic Wave 1 data import pipeline and WXR execution.
+//! Persistent SQLite storage for Data Import Pipeline (Wave 1 WXR & Wave 2 Commerce).
 
+pub mod commerce_jobs;
+pub mod commerce_preflight;
+pub mod commerce_write;
 pub mod jobs;
 pub mod rollback;
+pub mod rollback_commerce;
 pub mod source_map;
 pub mod wxr_entry_meta;
 pub mod wxr_preflight;
@@ -9,6 +13,9 @@ pub mod wxr_redirects;
 pub mod wxr_terms;
 pub mod wxr_write;
 
+pub use commerce_jobs::*;
+pub use commerce_preflight::*;
+pub use commerce_write::*;
 pub use jobs::*;
 pub use rollback::*;
 pub use source_map::*;
@@ -16,10 +23,11 @@ pub use wxr_preflight::*;
 pub use wxr_terms::*;
 pub use wxr_write::*;
 
+use opendash_core::commerce::CurrencyConfig;
 use opendash_core::import::{
-    ImportExecutionSummary, ImportProgressSnapshot, ImportRollbackSummary, ImportWarningItem,
-    ImportWarningSeverity, MAX_IMPORT_WARNINGS_STORED, RollbackCreatedCounts, WxrPreflightReport,
-    WxrRunOptions,
+    CommercePreflightReport, CommerceRunOptions, ImportExecutionSummary, ImportProgressSnapshot,
+    ImportRollbackSummary, ImportWarningItem, ImportWarningSeverity, MAX_IMPORT_WARNINGS_STORED,
+    RollbackCreatedCounts, WxrPreflightReport, WxrRunOptions,
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -46,6 +54,18 @@ pub const ERR_STAGED_FILE_MISSING: &str =
     "Tệp XML tạm đã bị xóa hoặc không còn nguyên vẹn; vui lòng tải lại.";
 pub const ERR_ROLLBACK_CONFLICT: &str =
     "Không thể hoàn tác tiến trình import đang chạy hoặc thiếu xác nhận.";
+pub const ERR_COMMERCE_DISABLED: &str =
+    "Tính năng Thương mại điện tử đang tắt; hãy bật Commerce trước khi import sản phẩm.";
+pub const ERR_CURRENCY_CHANGED: &str =
+    "Đơn vị tiền tệ của cửa hàng đã thay đổi sau bước phân tích tệp; hãy tải lên lại tệp import.";
+pub const ERR_COMMERCE_CSV_INVALID: &str = "Tệp CSV sản phẩm không hợp lệ hoặc thiếu cột bắt buộc.";
+pub const ERR_COMMERCE_XLSX_INVALID: &str = "Tệp bảng tính XLSX không hợp lệ hoặc bị hỏng.";
+pub const ERR_COMMERCE_XLSX_ENTITY_FORBIDDEN: &str =
+    "Tệp XLSX chứa khai báo XML DTD hoặc ENTITY không được phép.";
+pub const ERR_COMMERCE_QUOTA_EXCEEDED: &str =
+    "Tệp import sản phẩm vượt quá giới hạn dòng hoặc dung lượng cho phép.";
+pub const ERR_START_OPTIONS_MISMATCH: &str =
+    "Tùy chọn khởi chạy không khớp với loại nguồn dữ liệu của tiến trình import.";
 pub const ERR_JOB_NOT_FOUND: &str = "Không tìm thấy tác vụ vận hành.";
 pub const ERR_JOB_VERSION_MISMATCH: &str = "Phiên bản tác vụ đã thay đổi (CAS mismatch).";
 pub const ERR_ADMIN_NOT_FOUND: &str = "Không tìm thấy tài khoản Admin hiện tại.";
@@ -93,8 +113,14 @@ pub struct DataImportJobDetailDto {
     pub state: String,
     pub original_filename: String,
     pub file_bytes: i64,
-    pub options: WxrRunOptions,
-    pub preflight: WxrPreflightReport,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub options: Option<WxrRunOptions>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub preflight: Option<WxrPreflightReport>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub commerce_options: Option<CommerceRunOptions>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub commerce_preflight: Option<CommercePreflightReport>,
     pub progress: ImportProgressSnapshot,
     pub summary: Option<ImportExecutionSummary>,
     pub rollback_summary: Option<ImportRollbackSummary>,
@@ -117,6 +143,8 @@ pub struct DataImportListResponseDto {
     pub recent_jobs: Vec<DataImportJobListItemDto>,
     pub default_locale: String,
     pub enabled_locales: Vec<DataImportLocaleDto>,
+    pub commerce_enabled: bool,
+    pub currency: CurrencyConfig,
 }
 
 #[derive(Debug, Clone)]
@@ -128,7 +156,7 @@ pub struct QueuedImportExecutionRow {
     pub actor_user_id: Option<i64>,
     pub file_sha256: String,
     pub staged_rel_path: String,
-    pub options: WxrRunOptions,
+    pub queued_options: QueuedRunOptions,
     pub warnings: Vec<ImportWarningItem>,
     pub initial_warnings_total: usize,
     pub version: i64,
@@ -251,7 +279,7 @@ pub(crate) fn truncate_utf8_bytes(raw: &str, max_bytes: usize) -> &str {
 
 pub(crate) fn can_rollback_state(state: &str, counts: &RollbackCreatedCounts) -> bool {
     matches!(state, "succeeded" | "failed" | "cancelled" | "interrupted")
-        && (counts.redirects + counts.entries + counts.terms > 0)
+        && (counts.redirects + counts.entries + counts.terms + counts.variants > 0)
 }
 
 pub(crate) fn parse_rollback_summary(raw: Option<&str>) -> Option<ImportRollbackSummary> {
@@ -283,8 +311,22 @@ pub(crate) fn build_detail_dto(
         finished_at,
         rolled_back_at,
     } = row;
-    let options: WxrRunOptions = serde_json::from_str(&options_json).unwrap_or_default();
-    let preflight: WxrPreflightReport = serde_json::from_str(&preflight_json).unwrap_or_default();
+    let is_wxr = source_kind == "wordpress_wxr";
+    let (options, preflight, commerce_options, commerce_preflight) = if is_wxr {
+        (
+            Some(serde_json::from_str::<WxrRunOptions>(&options_json).unwrap_or_default()),
+            Some(serde_json::from_str::<WxrPreflightReport>(&preflight_json).unwrap_or_default()),
+            None,
+            None,
+        )
+    } else {
+        (
+            None,
+            None,
+            Some(serde_json::from_str::<CommerceRunOptions>(&options_json).unwrap_or_default()),
+            Some(serde_json::from_str::<CommercePreflightReport>(&preflight_json).unwrap_or_default()),
+        )
+    };
     let progress: ImportProgressSnapshot = serde_json::from_str(&progress_json).unwrap_or_default();
     let mut rollback_summary = None;
     let summary = match summary_json.as_deref() {
@@ -305,10 +347,18 @@ pub(crate) fn build_detail_dto(
         None => None,
     };
     let warnings: Vec<ImportWarningItem> = serde_json::from_str(&warnings_json).unwrap_or_default();
+    let preflight_warns = preflight
+        .as_ref()
+        .map(|p| p.total_warnings)
+        .or_else(|| commerce_preflight.as_ref().map(|p| p.total_warnings))
+        .unwrap_or(0);
     let warnings_total = summary
         .as_ref()
         .map(|s| s.warnings_count)
-        .unwrap_or_else(|| progress.warnings_count.max(preflight.total_warnings))
+        .unwrap_or(0)
+        .max(rollback_summary.as_ref().map_or(0, |r| r.warnings_count))
+        .max(progress.warnings_count)
+        .max(preflight_warns)
         .max(warnings.len());
     let can_rollback = can_rollback_state(&state, &created_counts);
     let error_message_display = error_message.clone();
@@ -323,6 +373,8 @@ pub(crate) fn build_detail_dto(
         file_bytes,
         options,
         preflight,
+        commerce_options,
+        commerce_preflight,
         progress,
         summary,
         rollback_summary,
@@ -415,7 +467,9 @@ pub async fn is_active_image_asset(db: &sqlx::SqlitePool, media_id: &str) -> Api
 }
 
 pub async fn record_media_source_map_entry(
+    _lease: &crate::operations::MutationLease,
     db: &sqlx::SqlitePool,
+    source_kind: &str,
     source_scope: &str,
     target_locale: &str,
     external_id: &str,
@@ -426,7 +480,7 @@ pub async fn record_media_source_map_entry(
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     upsert_source_map_in_tx(
         &mut tx,
-        "wordpress_wxr",
+        source_kind,
         source_scope,
         target_locale,
         external_id,
