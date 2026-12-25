@@ -510,7 +510,6 @@ export function patchEntryMetadata(
   });
 }
 
-/** Legacy HTTP DELETE alias now performs recoverable Trash. */
 export function deleteContentEntry(
   typeKey: string,
   id: number,
@@ -523,4 +522,41 @@ export function deleteContentEntry(
     ifMatchVersion: version,
     defaultErrorMessage: __("Could not move the entry to Trash."),
   }).then(() => undefined);
+}
+
+export type AdminRowActionKind = 'action' | 'link';
+export type AdminRowActionTone = 'accent' | 'muted' | 'danger';
+
+export interface AdminRowActionView {
+  owner_kind: 'plugin' | 'theme';
+  owner_id: string;
+  id: string;
+  label: string;
+  kind: AdminRowActionKind;
+  tone: AdminRowActionTone;
+  action_id?: string | null;
+  href?: string | null;
+  confirm_message?: string | null;
+  entry_version: number;
+}
+
+export interface AdminRowActionsResponse {
+  items_by_entry_id: Record<string, AdminRowActionView[]>;
+}
+
+export function getAdminRowActions(
+  typeKey: string,
+  ids: number[],
+  locale?: string | null,
+  signal?: AbortSignal,
+): Promise<AdminRowActionsResponse> {
+  const params = new URLSearchParams({ ids: ids.slice(0, 100).join(',') });
+  if (locale) params.set('locale', locale);
+  return requestJson<AdminRowActionsResponse>(
+    `/api/admin/content-types/${encodeURIComponent(typeKey)}/row-actions?${params.toString()}`,
+    {
+      signal,
+      defaultErrorMessage: __("Could not load extension row actions."),
+    },
+  );
 }

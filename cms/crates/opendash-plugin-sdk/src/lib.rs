@@ -7,6 +7,7 @@ pub mod mock;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod mock_ext;
 pub mod types;
+pub mod wave1_hooks;
 
 pub use serde_json;
 

@@ -19,50 +19,45 @@ pub async fn system_diagnostics(
     let cache_epoch = crate::cache::SiteCacheEpoch::global().current();
 
     let mut hook_subscriptions = Vec::new();
-    for event in [
-        opendash_core::hooks::HookEvent::FilterRenderHead,
-        opendash_core::hooks::HookEvent::FilterRenderSlot,
-        opendash_core::hooks::HookEvent::FilterRenderFooter,
-        opendash_core::hooks::HookEvent::FilterSeoHead,
-        opendash_core::hooks::HookEvent::FilterEntryView,
-        opendash_core::hooks::HookEvent::ContentAfterSave,
-        opendash_core::hooks::HookEvent::ContentAfterPublish,
-        opendash_core::hooks::HookEvent::ContentAfterDelete,
-        opendash_core::hooks::HookEvent::ThemeAfterActivate,
-        opendash_core::hooks::HookEvent::PluginAfterEnable,
-        opendash_core::hooks::HookEvent::PluginAfterDisable,
-    ] {
-        if let Ok(subs) = state
-            .plugin_manager
-            .owner_filter_subscriptions(event, None)
-            .await
-        {
-            for s in subs {
-                hook_subscriptions.push(serde_json::json!({
-                    "owner_kind": s.owner.kind,
-                    "owner_id": s.owner.id,
-                    "event": event.as_str(),
-                    "kind": "filter",
-                    "priority": s.priority,
-                }));
+    for &event in opendash_core::hooks::HookEvent::ALL {
+        if matches!(
+            event,
+            opendash_core::hooks::HookEvent::FilterRenderHead
+                | opendash_core::hooks::HookEvent::FilterRenderSlot
+                | opendash_core::hooks::HookEvent::FilterRenderFooter
+        ) {
+            if let Ok(subs) = state
+                .plugin_manager
+                .owner_render_filter_subscriptions(event)
+                .await
+            {
+                for s in subs {
+                    hook_subscriptions.push(serde_json::json!({
+                        "owner_kind": s.owner.kind,
+                        "owner_id": s.owner.id,
+                        "event": event.as_str(),
+                        "kind": "render_filter",
+                        "priority": s.priority,
+                    }));
+                }
             }
-        }
-        if let Ok(subs) = state
-            .plugin_manager
-            .owner_render_filter_subscriptions(event)
-            .await
-        {
-            for s in subs {
-                hook_subscriptions.push(serde_json::json!({
-                    "owner_kind": s.owner.kind,
-                    "owner_id": s.owner.id,
-                    "event": event.as_str(),
-                    "kind": "render_filter",
-                    "priority": s.priority,
-                }));
+        } else if event.is_filter() {
+            if let Ok(subs) = state
+                .plugin_manager
+                .owner_filter_subscriptions(event, None)
+                .await
+            {
+                for s in subs {
+                    hook_subscriptions.push(serde_json::json!({
+                        "owner_kind": s.owner.kind,
+                        "owner_id": s.owner.id,
+                        "event": event.as_str(),
+                        "kind": "filter",
+                        "priority": s.priority,
+                    }));
+                }
             }
-        }
-        if let Ok(subs) = state.plugin_manager.owner_hook_subscriptions(event).await {
+        } else if let Ok(subs) = state.plugin_manager.owner_hook_subscriptions(event).await {
             for s in subs {
                 hook_subscriptions.push(serde_json::json!({
                     "owner_kind": s.owner.kind,
@@ -132,6 +127,7 @@ pub async fn system_cache_clear(
     crate::page::BlockTemplateCache::global().clear();
     crate::template_sec::ThemeCompositionCache::global().clear();
     state.render_cache.clear();
+    state.admin_ui_slot_cache.clear();
     let cache_epoch = state.full_page_cache.clear();
     crate::routes::public_content::warm::home();
     Ok(Json(serde_json::json!({

@@ -285,6 +285,7 @@ impl PluginManager {
                 actor_fence,
                 crate::plugin::runtime::RuntimeExecExtras {
                     dispatch_depth: 0,
+                    mail_hook_depth: 0,
                     upload_scope_id: resolved.upload_scope_id,
                     has_active_mutation_lease: resolved.has_active_mutation_lease,
                     active_mutation_lease: resolved.active_mutation_lease,

@@ -1,17 +1,10 @@
 use std::collections::VecDeque;
 use std::io::{BufReader, Read, Write};
-use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use opendash_core::hooks::{
-    ExecutionPrincipal, ExtensionOwnerKind, ExtensionRuntimeKind, HookExecutionMode,
-};
-use serde_json::Value;
 use sha2::{Digest, Sha256};
-use sqlx::SqlitePool;
-use tokio::sync::watch;
 
 use crate::operations_worker_process::{
     GuardedChild, PLUGIN_BOOTSTRAP_PROOF, PLUGIN_WORKER_MEMORY_LIMIT_BYTES, WorkerSpawnConfig,
@@ -20,11 +13,11 @@ use crate::operations_worker_process::{
 use crate::plugin::host_ops::{
     HostToWorkerFrame, MAX_IPC_FRAME_BYTES, WorkerExecutionResult, WorkerToHostFrame,
 };
-use crate::plugin::manifest::PluginManifest;
 use crate::plugin::worker::{
     IPC_PERSISTENT_STREAM_MAGIC, WorkerInvocationRequest, read_ipc_frame, write_ipc_frame,
 };
 
+pub(crate) use super::store_limits::WorkerExecParams;
 use super::store_limits::{
     HostReadExtras, PluginError, execute_host_read_request_for_owner_with_extras,
     scan_ipc_magic_bytes,
@@ -296,44 +289,6 @@ pub(crate) fn spawn_persistent_worker(
     })
 }
 
-pub(crate) struct WorkerExecParams {
-    pub(crate) owner_kind: ExtensionOwnerKind,
-    pub(crate) runtime_kind: ExtensionRuntimeKind,
-    pub(crate) code_bytes: Vec<u8>,
-    pub(crate) manifest: PluginManifest,
-    pub(crate) input: Value,
-    pub(crate) db_pool: SqlitePool,
-    pub(crate) secrets_root: PathBuf,
-    pub(crate) plugins_root: Option<PathBuf>,
-    pub(crate) themes_root: Option<PathBuf>,
-    pub(crate) plugin_db: Arc<crate::storage::plugin_db::PluginDbManager>,
-    pub(crate) smtp_service: Option<Arc<crate::smtp::SmtpService>>,
-    pub(crate) correlation_id: String,
-    pub(crate) allow_loopback: bool,
-    pub(crate) execution_mode: HookExecutionMode,
-    pub(crate) principal: ExecutionPrincipal,
-    pub(crate) action_capabilities: Option<Vec<String>>,
-    pub(crate) dispatch_depth: u8,
-    pub(crate) actor_user_id: Option<i64>,
-    pub(crate) upload_scope_id: Option<String>,
-    pub(crate) has_active_mutation_lease: bool,
-    pub(crate) active_mutation_lease: Option<crate::operations::MutationLease>,
-    pub(crate) hook_dispatcher:
-        Option<Arc<std::sync::OnceLock<std::sync::Weak<crate::hooks::HookDispatcher>>>>,
-    pub(crate) temp_uploads: Option<Arc<crate::plugin::temp_uploads::TempUploadStore>>,
-    pub(crate) media_store: Option<Arc<crate::media::MediaStore>>,
-    pub(crate) coordinator: Option<Arc<crate::operations::SiteCoordinator>>,
-    pub(crate) recovery: Option<crate::config::RecoveryState>,
-    pub(crate) public_origin: Option<String>,
-    pub(crate) job_enqueued_flag: Arc<AtomicBool>,
-    pub(crate) remaining: Duration,
-    pub(crate) deadline: Instant,
-    pub(crate) tokio_handle: tokio::runtime::Handle,
-    pub(crate) cancellation_token: Arc<AtomicBool>,
-    pub(crate) cancel_watch: watch::Receiver<bool>,
-    pub(crate) active_child_ref: Arc<Mutex<Option<GuardedChild>>>,
-}
-
 impl WarmWorkerPool {
     pub(crate) fn run_blocking(
         &self,
@@ -362,6 +317,7 @@ impl WarmWorkerPool {
             runtime_kind: params.runtime_kind,
             owner_kind: params.owner_kind,
             dispatch_depth: params.dispatch_depth,
+            mail_hook_depth: params.mail_hook_depth,
         };
 
         if let Some(mut pooled) = pooled_worker {
@@ -452,19 +408,23 @@ impl WarmWorkerPool {
                             TEST_IPC_KV_GET_WAITING.store(true, Ordering::SeqCst);
                         }
 
-                        let db = params.db_pool.clone();
-                        let m = params.manifest.clone();
-                        let caps = params.action_capabilities.clone();
-                        let sec_root = params.secrets_root.clone();
-                        let p_root = params.plugins_root.clone();
-                        let t_root = params.themes_root.clone();
-                        let p_db = Arc::clone(&params.plugin_db);
-                        let smtp_svc = params.smtp_service.clone();
-                        let owner_kind = params.owner_kind;
-                        let execution_mode = params.execution_mode;
-                        let principal = params.principal;
+                        let (db, m, caps) = (
+                            params.db_pool.clone(),
+                            params.manifest.clone(),
+                            params.action_capabilities.clone(),
+                        );
+                        let (sec_root, p_root, t_root) = (
+                            params.secrets_root.clone(),
+                            params.plugins_root.clone(),
+                            params.themes_root.clone(),
+                        );
+                        let (p_db, smtp_svc) =
+                            (Arc::clone(&params.plugin_db), params.smtp_service.clone());
+                        let (owner_kind, execution_mode, principal) =
+                            (params.owner_kind, params.execution_mode, params.principal);
                         let extras = HostReadExtras {
                             dispatch_depth: params.dispatch_depth,
+                            mail_hook_depth: params.mail_hook_depth,
                             actor_user_id: params.actor_user_id,
                             remaining_budget: Some(rem),
                             hook_dispatcher: params

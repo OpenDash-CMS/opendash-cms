@@ -83,5 +83,6 @@ pub async fn put_smtp_settings_cas(
             "Cấu hình SMTP đã thay đổi (If-Match không khớp).",
         ));
     }
+    crate::cache::SiteCacheEpoch::global().bump();
     get_smtp_settings(db).await
 }

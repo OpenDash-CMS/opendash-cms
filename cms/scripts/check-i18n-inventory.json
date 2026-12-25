@@ -7690,7 +7690,7 @@
       "kind": "metadata-sink",
       "source": "v.title"
     },
-  {
+    {
       "id": "282a08d19f5945ea46add8b6",
       "disposition": "finite-table",
       "reason": "Metric labels are translated inline with __ in CacheMetrics.",
@@ -7770,78 +7770,78 @@
       "kind": "rust-error",
       "source": "Err(\"unsupported_theme\""
     },
-      {
-        "id": "a67c20591456d78abb86bc2c",
-        "disposition": "typed-boundary",
-        "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
-        "consumer": "cms/crates/opendash-engine/src/storage/settings/media_performance.rs",
-        "kind": "rust-error",
-        "source": "ApiError::bad_request(\"Invalid media section.\""
-      },
-      {
-        "id": "d85cdab3ff2644669b802a41",
-        "disposition": "typed-boundary",
-        "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
-        "consumer": "cms/crates/opendash-engine/src/storage/settings/media_performance.rs",
-        "kind": "rust-error",
-        "source": "ApiError::bad_request(\"Invalid media settings.\""
-      },
-      {
-        "id": "289523d7da354ea7d3644dab",
-        "disposition": "typed-boundary",
-        "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
-        "consumer": "cms/crates/opendash-engine/src/storage/settings/media_performance.rs",
-        "kind": "rust-error",
-        "source": "ApiError::bad_request(\"Invalid media selector.\""
-      },
-      {
-        "id": "b40ba80d17a7ce1858b784da",
-        "disposition": "typed-boundary",
-        "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
-        "consumer": "cms/crates/opendash-engine/src/storage/settings/media_performance.rs",
-        "kind": "rust-error",
-        "source": "ApiError::bad_request(\"Too many selectors.\""
-      },
-      {
-        "id": "064440e8af8e008f4fc73924",
-        "disposition": "typed-boundary",
-        "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
-        "consumer": "cms/crates/opendash-engine/src/storage/settings/media_performance.rs",
-        "kind": "rust-error",
-        "source": "ApiError::precondition_failed(\"Media settings changed.\""
-      },
-      {
-        "id": "a75afc826762d770100d7281",
-        "disposition": "typed-boundary",
-        "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
-        "consumer": "cms/crates/opendash-server/src/routes/settings/media_performance.rs",
-        "kind": "rust-error",
-        "source": "ApiError::internal(\"Invalid configuration.\""
-      },
-      {
-        "id": "eef493aebf6df12965a3450c",
-        "disposition": "typed-boundary",
-        "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
-        "consumer": "cms/crates/opendash-server/src/routes/settings/media_performance.rs",
-        "kind": "rust-error",
-        "source": "ApiError::bad_request(\"Invalid media settings.\""
-      },
-      {
-        "id": "021718da12c7e0bb7a9f68b7",
-        "disposition": "typed-boundary",
-        "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
-        "consumer": "cms/crates/opendash-server/src/routes/settings/media_performance.rs",
-        "kind": "rust-error",
-        "source": "ApiError::bad_request(\"Invalid media revision.\""
-      },
-      {
-        "id": "893c26d941a0732a3375f4e6",
-        "disposition": "typed-boundary",
-        "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
-        "consumer": "cms/crates/opendash-server/src/routes/settings/media_performance.rs",
-        "kind": "rust-error",
-        "source": "ApiError::internal(\"Media write interrupted.\""
-      },
+    {
+      "id": "a67c20591456d78abb86bc2c",
+      "disposition": "typed-boundary",
+      "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
+      "consumer": "cms/crates/opendash-engine/src/storage/settings/media_performance.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Invalid media section.\""
+    },
+    {
+      "id": "d85cdab3ff2644669b802a41",
+      "disposition": "typed-boundary",
+      "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
+      "consumer": "cms/crates/opendash-engine/src/storage/settings/media_performance.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Invalid media settings.\""
+    },
+    {
+      "id": "289523d7da354ea7d3644dab",
+      "disposition": "typed-boundary",
+      "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
+      "consumer": "cms/crates/opendash-engine/src/storage/settings/media_performance.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Invalid media selector.\""
+    },
+    {
+      "id": "b40ba80d17a7ce1858b784da",
+      "disposition": "typed-boundary",
+      "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
+      "consumer": "cms/crates/opendash-engine/src/storage/settings/media_performance.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Too many selectors.\""
+    },
+    {
+      "id": "064440e8af8e008f4fc73924",
+      "disposition": "typed-boundary",
+      "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
+      "consumer": "cms/crates/opendash-engine/src/storage/settings/media_performance.rs",
+      "kind": "rust-error",
+      "source": "ApiError::precondition_failed(\"Media settings changed.\""
+    },
+    {
+      "id": "a75afc826762d770100d7281",
+      "disposition": "typed-boundary",
+      "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
+      "consumer": "cms/crates/opendash-server/src/routes/settings/media_performance.rs",
+      "kind": "rust-error",
+      "source": "ApiError::internal(\"Invalid configuration.\""
+    },
+    {
+      "id": "eef493aebf6df12965a3450c",
+      "disposition": "typed-boundary",
+      "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
+      "consumer": "cms/crates/opendash-server/src/routes/settings/media_performance.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Invalid media settings.\""
+    },
+    {
+      "id": "021718da12c7e0bb7a9f68b7",
+      "disposition": "typed-boundary",
+      "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
+      "consumer": "cms/crates/opendash-server/src/routes/settings/media_performance.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Invalid media revision.\""
+    },
+    {
+      "id": "893c26d941a0732a3375f4e6",
+      "disposition": "typed-boundary",
+      "reason": "Media panel maps API failure status to localized alerts and inline selector validation.",
+      "consumer": "cms/crates/opendash-server/src/routes/settings/media_performance.rs",
+      "kind": "rust-error",
+      "source": "ApiError::internal(\"Media write interrupted.\""
+    },
     {
       "id": "32666a0f1fc29ca2480838c7",
       "file": "cms/crates/opendash-core/src/hub/backup_rules.rs",
@@ -8171,6 +8171,478 @@
       "consumer": "cms/crates/opendash-server/src/routes/hub/updates_v2.rs",
       "disposition": "typed-boundary",
       "reason": "Hub and CLI diagnostics for operators. The Updates client maps failure codes to localized status messages."
+    },
+    {
+      "id": "0d9fba83441c22e23341628f",
+      "file": "cms/admin/src/features/content/EntryRowActionsCell.tsx",
+      "kind": "metadata-sink",
+      "source": "item.label",
+      "consumer": "cms/admin/src/features/content/EntryRowActionsCell.tsx:167",
+      "disposition": "opaque-provider",
+      "reason": "Renders declarative slot copy or action label supplied by an active plugin or theme; host sanitizes length and control chars without re-translating."
+    },
+    {
+      "id": "d391a0b1d2de494a780e414d",
+      "file": "cms/admin/src/features/content/EntryRowActionsCell.tsx",
+      "kind": "metadata-sink",
+      "source": "item.label",
+      "consumer": "cms/admin/src/features/content/EntryRowActionsCell.tsx:179",
+      "disposition": "opaque-provider",
+      "reason": "Renders declarative slot copy or action label supplied by an active plugin or theme; host sanitizes length and control chars without re-translating."
+    },
+    {
+      "id": "b43aba2461542afdf44bd4be",
+      "file": "cms/admin/src/features/content/EntryRowActionsCell.tsx",
+      "kind": "metadata-sink",
+      "source": "item.label",
+      "consumer": "cms/admin/src/features/content/EntryRowActionsCell.tsx:187",
+      "disposition": "opaque-provider",
+      "reason": "Renders declarative slot copy or action label supplied by an active plugin or theme; host sanitizes length and control chars without re-translating."
+    },
+    {
+      "id": "3f1a9992ea1674118c6d4678",
+      "file": "cms/admin/src/features/content/EntryRowActionsCell.tsx",
+      "kind": "metadata-sink",
+      "source": "item.label",
+      "consumer": "cms/admin/src/features/content/EntryRowActionsCell.tsx:196",
+      "disposition": "opaque-provider",
+      "reason": "Renders declarative slot copy or action label supplied by an active plugin or theme; host sanitizes length and control chars without re-translating."
+    },
+    {
+      "id": "f1e3561d55cb98bb3206a1e4",
+      "file": "cms/admin/src/features/content/EntryRowActionsCell.tsx",
+      "kind": "metadata-sink",
+      "source": "item.label",
+      "consumer": "cms/admin/src/features/content/EntryRowActionsCell.tsx:212",
+      "disposition": "opaque-provider",
+      "reason": "Renders declarative slot copy or action label supplied by an active plugin or theme; host sanitizes length and control chars without re-translating."
+    },
+    {
+      "id": "a6459f2451ac99e930cc37b0",
+      "file": "cms/admin/src/features/content/EntryRowActionsCell.tsx",
+      "kind": "metadata-sink",
+      "source": "item.label",
+      "consumer": "cms/admin/src/features/content/EntryRowActionsCell.tsx:227",
+      "disposition": "opaque-provider",
+      "reason": "Renders declarative slot copy or action label supplied by an active plugin or theme; host sanitizes length and control chars without re-translating."
+    },
+    {
+      "id": "b6d936e1c14c6e41fdec8f39",
+      "file": "cms/admin/src/features/extensions/AdminShellSlots.tsx",
+      "kind": "metadata-sink",
+      "source": "slot.label",
+      "consumer": "cms/admin/src/features/extensions/AdminShellSlots.tsx:131",
+      "disposition": "opaque-provider",
+      "reason": "Renders declarative slot copy or action label supplied by an active plugin or theme; host sanitizes length and control chars without re-translating."
+    },
+    {
+      "id": "728fc88e37bdc5bb2277e57b",
+      "file": "cms/admin/src/features/extensions/AdminShellSlots.tsx",
+      "kind": "metadata-sink",
+      "source": "notice.title",
+      "consumer": "cms/admin/src/features/extensions/AdminShellSlots.tsx:265",
+      "disposition": "opaque-provider",
+      "reason": "Renders declarative slot copy or action label supplied by an active plugin or theme; host sanitizes length and control chars without re-translating."
+    },
+    {
+      "id": "27d1d2f8ce22186cef1e717f",
+      "file": "cms/admin/src/features/extensions/AdminShellSlots.tsx",
+      "kind": "metadata-sink",
+      "source": "notice.message",
+      "consumer": "cms/admin/src/features/extensions/AdminShellSlots.tsx:266",
+      "disposition": "opaque-provider",
+      "reason": "Renders declarative slot copy or action label supplied by an active plugin or theme; host sanitizes length and control chars without re-translating."
+    },
+    {
+      "id": "6ba5382e8aa2be790550b7ab",
+      "file": "cms/admin/src/features/extensions/AdminShellSlots.tsx",
+      "kind": "metadata-sink",
+      "source": "actionResult.message",
+      "consumer": "cms/admin/src/features/extensions/AdminShellSlots.tsx:269",
+      "disposition": "opaque-provider",
+      "reason": "Renders declarative slot copy or action label supplied by an active plugin or theme; host sanitizes length and control chars without re-translating."
+    },
+    {
+      "id": "d6d0950566d1760ab347555b",
+      "file": "cms/admin/src/features/extensions/AdminShellSlots.tsx",
+      "kind": "metadata-sink",
+      "source": "notice.link.label",
+      "consumer": "cms/admin/src/features/extensions/AdminShellSlots.tsx:282",
+      "disposition": "opaque-provider",
+      "reason": "Renders declarative slot copy or action label supplied by an active plugin or theme; host sanitizes length and control chars without re-translating."
+    },
+    {
+      "id": "14923234a3e245ae5fb1a4ea",
+      "file": "cms/admin/src/features/extensions/AdminShellSlots.tsx",
+      "kind": "metadata-sink",
+      "source": "notice.link.label",
+      "consumer": "cms/admin/src/features/extensions/AdminShellSlots.tsx:289",
+      "disposition": "opaque-provider",
+      "reason": "Renders declarative slot copy or action label supplied by an active plugin or theme; host sanitizes length and control chars without re-translating."
+    },
+    {
+      "id": "b7b553ed92999ffeecb89ae5",
+      "file": "cms/admin/src/features/extensions/LoginExtensionSlots.tsx",
+      "kind": "metadata-sink",
+      "source": "item.label",
+      "consumer": "cms/admin/src/features/extensions/LoginExtensionSlots.tsx:107",
+      "disposition": "opaque-provider",
+      "reason": "Renders declarative slot copy or action label supplied by an active plugin or theme; host sanitizes length and control chars without re-translating."
+    },
+    {
+      "id": "f84df83ea4af7d773402872c",
+      "file": "cms/admin/src/features/extensions/LoginExtensionSlots.tsx",
+      "kind": "metadata-sink",
+      "source": "item.title",
+      "consumer": "cms/admin/src/features/extensions/LoginExtensionSlots.tsx:116",
+      "disposition": "opaque-provider",
+      "reason": "Renders declarative slot copy or action label supplied by an active plugin or theme; host sanitizes length and control chars without re-translating."
+    },
+    {
+      "id": "4873e29dc30c97822506a9cb",
+      "file": "cms/admin/src/features/extensions/LoginExtensionSlots.tsx",
+      "kind": "metadata-sink",
+      "source": "item.message",
+      "consumer": "cms/admin/src/features/extensions/LoginExtensionSlots.tsx:117",
+      "disposition": "opaque-provider",
+      "reason": "Renders declarative slot copy or action label supplied by an active plugin or theme; host sanitizes length and control chars without re-translating."
+    },
+    {
+      "id": "30c62773f8f45272fadb09e6",
+      "file": "cms/admin/src/features/extensions/LoginExtensionSlots.tsx",
+      "kind": "metadata-sink",
+      "source": "cred.label",
+      "consumer": "cms/admin/src/features/extensions/LoginExtensionSlots.tsx:129",
+      "disposition": "opaque-provider",
+      "reason": "Renders declarative slot copy or action label supplied by an active plugin or theme; host sanitizes length and control chars without re-translating."
+    },
+    {
+      "id": "c114476d96ef43961841e668",
+      "file": "cms/admin/src/features/extensions/LoginExtensionSlots.tsx",
+      "kind": "metadata-sink",
+      "source": "fact.label",
+      "consumer": "cms/admin/src/features/extensions/LoginExtensionSlots.tsx:184",
+      "disposition": "opaque-provider",
+      "reason": "Renders declarative slot copy or action label supplied by an active plugin or theme; host sanitizes length and control chars without re-translating."
+    },
+    {
+      "id": "c989426f4ac23e2375ed7271",
+      "file": "cms/admin/src/features/extensions/LoginExtensionSlots.tsx",
+      "kind": "metadata-sink",
+      "source": "item.link.label",
+      "consumer": "cms/admin/src/features/extensions/LoginExtensionSlots.tsx:211",
+      "disposition": "opaque-provider",
+      "reason": "Renders declarative slot copy or action label supplied by an active plugin or theme; host sanitizes length and control chars without re-translating."
+    },
+    {
+      "id": "9ef1f5762a31af23a66a6664",
+      "file": "cms/crates/opendash-core/src/admin_ui_slots.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Slot URL contains forbidden control characters or backslashes.\"",
+      "message": "Slot URL contains forbidden control characters or backslashes.",
+      "consumer": "cms/crates/opendash-core/src/admin_ui_slots.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "4ef6d353c47caa43a6038ffb",
+      "file": "cms/crates/opendash-core/src/admin_ui_slots.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Slot URL is empty or exceeds maximum length.\"",
+      "message": "Slot URL is empty or exceeds maximum length.",
+      "consumer": "cms/crates/opendash-core/src/admin_ui_slots.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "04b3a60f486d47dd022cd16a",
+      "file": "cms/crates/opendash-core/src/admin_ui_slots.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Protocol-relative URLs ('//') are forbidden in slot links.\"",
+      "message": "Protocol-relative URLs ('//') are forbidden in slot links.",
+      "consumer": "cms/crates/opendash-core/src/admin_ui_slots.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "c68455971b931c63ec7a1f41",
+      "file": "cms/crates/opendash-core/src/admin_ui_slots.rs",
+      "kind": "rust-error",
+      "source": "Err(format!(\"URL scheme '{bad}' is forbidden in slot links.\"",
+      "message": "URL scheme '{bad}' is forbidden in slot links.",
+      "consumer": "cms/crates/opendash-core/src/admin_ui_slots.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "35f75e922766505c7baa6f24",
+      "file": "cms/crates/opendash-core/src/admin_ui_slots.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Authenticated Admin slot URLs must start with '/' or '#/'.\"",
+      "message": "Authenticated Admin slot URLs must start with '/' or '#/'.",
+      "consumer": "cms/crates/opendash-core/src/admin_ui_slots.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "04ae1020394d4a2a87c8c281",
+      "file": "cms/crates/opendash-core/src/admin_ui_slots.rs",
+      "kind": "rust-error",
+      "source": "Err(\"https:// slot URL must not contain userinfo credentials.\"",
+      "message": "https:// slot URL must not contain userinfo credentials.",
+      "consumer": "cms/crates/opendash-core/src/admin_ui_slots.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "7a6cc2146408eeef11d98d17",
+      "file": "cms/crates/opendash-core/src/admin_ui_slots.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Login slot URL must start with '/' or 'https://'.\"",
+      "message": "Login slot URL must start with '/' or 'https://'.",
+      "consumer": "cms/crates/opendash-core/src/admin_ui_slots.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "1f646d7956d2357fe772f1b2",
+      "file": "cms/crates/opendash-core/src/plugin/permissions_validate.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Wave 1 hooks/filters require min_host_version >= 0.7.1.\"",
+      "message": "Wave 1 hooks/filters require min_host_version >= 0.7.1.",
+      "consumer": "cms/crates/opendash-core/src/plugin/permissions_validate.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "c744f77977d32bb221d5f927",
+      "file": "cms/crates/opendash-core/src/theme/manifest.rs",
+      "kind": "rust-error",
+      "source": "Err(\n                \"Theme functions using Wave 1 hooks/filters require min_host_version >= 0.7.1 when specified.\"",
+      "message": "Theme functions using Wave 1 hooks/filters require min_host_version >= 0.7.1 when specified.",
+      "consumer": "cms/crates/opendash-core/src/theme/manifest.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "ab05d4bf887fe89916748f3d",
+      "file": "cms/crates/opendash-engine/src/hooks/types/admin_slot_sanitize.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Empty login callout ignored.\"",
+      "message": "Empty login callout ignored.",
+      "consumer": "cms/crates/opendash-engine/src/hooks/types/admin_slot_sanitize.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "0cd1ff7adb7b1e82e31be61c",
+      "file": "cms/crates/opendash-engine/src/hooks/types/admin_slot_sanitize.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Invalid admin notice id (expected snake_key <= 64 chars).\"",
+      "message": "Invalid admin notice id (expected snake_key <= 64 chars).",
+      "consumer": "cms/crates/opendash-engine/src/hooks/types/admin_slot_sanitize.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "08ec8468a9e48712614bc4d0",
+      "file": "cms/crates/opendash-engine/src/hooks/types/admin_slot_sanitize.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Admin notice views array cannot be empty when present.\"",
+      "message": "Admin notice views array cannot be empty when present.",
+      "consumer": "cms/crates/opendash-engine/src/hooks/types/admin_slot_sanitize.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "d825969651be56b8d5764236",
+      "file": "cms/crates/opendash-engine/src/hooks/types/admin_slot_sanitize.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Invalid admin shell slot id (expected snake_key <= 64 chars).\"",
+      "message": "Invalid admin shell slot id (expected snake_key <= 64 chars).",
+      "consumer": "cms/crates/opendash-engine/src/hooks/types/admin_slot_sanitize.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "761bcc24957aa25db86774c5",
+      "file": "cms/crates/opendash-engine/src/plugin/host_ops/commerce_ops.rs",
+      "kind": "rust-error",
+      "source": "Err(\n            \"permission_denied: Commerce APIs are forbidden in this filter execution mode.\"",
+      "message": "permission_denied: Commerce APIs are forbidden in this filter execution mode.",
+      "consumer": "cms/crates/opendash-engine/src/plugin/host_ops/commerce_ops.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "35840149058527ac1824af4b",
+      "file": "cms/crates/opendash-engine/src/plugin/host_ops/customer_ops.rs",
+      "kind": "rust-error",
+      "source": "Err(\"od.customer APIs are forbidden in this filter execution mode.\"",
+      "message": "od.customer APIs are forbidden in this filter execution mode.",
+      "consumer": "cms/crates/opendash-engine/src/plugin/host_ops/customer_ops.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "41f98f391e9686ad63cff4fb",
+      "file": "cms/crates/opendash-engine/src/plugin/host_ops/customer_ops.rs",
+      "kind": "rust-error",
+      "source": "Err(\"od.customer.verifyPassword is forbidden in auth guard filters.\"",
+      "message": "od.customer.verifyPassword is forbidden in auth guard filters.",
+      "consumer": "cms/crates/opendash-engine/src/plugin/host_ops/customer_ops.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "32d65556567693f49eadc0cd",
+      "file": "cms/crates/opendash-engine/src/plugin/host_ops/job_ops.rs",
+      "kind": "rust-error",
+      "source": "Err(\"job_forbidden_in_mode: od.jobs is forbidden in this filter execution mode.\"",
+      "message": "job_forbidden_in_mode: od.jobs is forbidden in this filter execution mode.",
+      "consumer": "cms/crates/opendash-engine/src/plugin/host_ops/job_ops.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "652c13d2d4e0a1e27a4f0cf1",
+      "file": "cms/crates/opendash-engine/src/plugin/host_ops/wave1_policy.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Host operation is forbidden in filter:admin/* execution mode.\"",
+      "message": "Host operation is forbidden in filter:admin/* execution mode.",
+      "consumer": "cms/crates/opendash-engine/src/plugin/host_ops/wave1_policy.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "8187b5a182a278876b22ca17",
+      "file": "cms/crates/opendash-engine/src/plugin/host_ops/wave1_policy.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Host operation is forbidden in auth/customer guard filters.\"",
+      "message": "Host operation is forbidden in auth/customer guard filters.",
+      "consumer": "cms/crates/opendash-engine/src/plugin/host_ops/wave1_policy.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "4f2ff9910571e85c23f22e82",
+      "file": "cms/crates/opendash-engine/src/plugin/host_ops/wave1_policy.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Host operation is forbidden in filter:mail/before_send.\"",
+      "message": "Host operation is forbidden in filter:mail/before_send.",
+      "consumer": "cms/crates/opendash-engine/src/plugin/host_ops/wave1_policy.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "8f7d1e72f23a5a645ef312f3",
+      "file": "cms/crates/opendash-engine/src/smtp/contact_mail_hooks.rs",
+      "kind": "rust-error",
+      "source": "Err(\"smtp_disabled\"",
+      "message": "smtp_disabled",
+      "consumer": "cms/crates/opendash-engine/src/smtp/contact_mail_hooks.rs",
+      "disposition": "internal-only",
+      "reason": "Internal plugin/theme policy guard, manifest validation, or slot sanitizer diagnostic logged or enforced at host boundary."
+    },
+    {
+      "id": "c7112fb4515c32a0a545535d",
+      "file": "cms/crates/opendash-engine/src/smtp/mail_hooks.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(format!(\"Chưa cấu hình đầy đủ email transport ({code}).\"",
+      "message": "Chưa cấu hình đầy đủ email transport ({code}).",
+      "consumer": "cms/crates/opendash-engine/src/smtp/mail_hooks.rs",
+      "disposition": "typed-boundary",
+      "reason": "Route or SMTP boundary diagnostic/validation message mapped at the Admin/API client or mail outcome boundary."
+    },
+    {
+      "id": "9e7344e3cfa71ecb89a95fd5",
+      "file": "cms/crates/opendash-server/src/routes/admin_slots.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Chế độ login slot không hợp lệ.\"",
+      "message": "Chế độ login slot không hợp lệ.",
+      "consumer": "cms/crates/opendash-server/src/routes/admin_slots.rs",
+      "disposition": "typed-boundary",
+      "reason": "Route or SMTP boundary diagnostic/validation message mapped at the Admin/API client or mail outcome boundary."
+    },
+    {
+      "id": "d530c786233044a9e045b001",
+      "file": "cms/crates/opendash-server/src/routes/admin_slots.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Admin view không hợp lệ.\"",
+      "message": "Admin view không hợp lệ.",
+      "consumer": "cms/crates/opendash-server/src/routes/admin_slots.rs",
+      "disposition": "typed-boundary",
+      "reason": "Route or SMTP boundary diagnostic/validation message mapped at the Admin/API client or mail outcome boundary."
+    },
+    {
+      "id": "b829d994d01f7167f77b4860",
+      "file": "cms/crates/opendash-server/src/routes/admin_slots.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n                    \"Loại nội dung không tồn tại trong hệ thống.\"",
+      "message": "Loại nội dung không tồn tại trong hệ thống.",
+      "consumer": "cms/crates/opendash-server/src/routes/admin_slots.rs",
+      "disposition": "typed-boundary",
+      "reason": "Route or SMTP boundary diagnostic/validation message mapped at the Admin/API client or mail outcome boundary."
+    },
+    {
+      "id": "48cad733fd3c1935f8582967",
+      "file": "cms/crates/opendash-server/src/routes/admin_slots.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Danh sách ids phải là số nguyên dương.\"",
+      "message": "Danh sách ids phải là số nguyên dương.",
+      "consumer": "cms/crates/opendash-server/src/routes/admin_slots.rs",
+      "disposition": "typed-boundary",
+      "reason": "Route or SMTP boundary diagnostic/validation message mapped at the Admin/API client or mail outcome boundary."
+    },
+    {
+      "id": "6a4d673e0a11172e964bad72",
+      "file": "cms/crates/opendash-server/src/routes/admin_slots.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n                \"ID bài viết phải là số nguyên dương.\"",
+      "message": "ID bài viết phải là số nguyên dương.",
+      "consumer": "cms/crates/opendash-server/src/routes/admin_slots.rs",
+      "disposition": "typed-boundary",
+      "reason": "Route or SMTP boundary diagnostic/validation message mapped at the Admin/API client or mail outcome boundary."
+    },
+    {
+      "id": "f152690213c2c740b00d925c",
+      "file": "cms/crates/opendash-server/src/routes/admin_slots.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n                \"Tối đa 100 IDs mỗi lần truy vấn row-actions.\"",
+      "message": "Tối đa 100 IDs mỗi lần truy vấn row-actions.",
+      "consumer": "cms/crates/opendash-server/src/routes/admin_slots.rs",
+      "disposition": "typed-boundary",
+      "reason": "Route or SMTP boundary diagnostic/validation message mapped at the Admin/API client or mail outcome boundary."
+    },
+    {
+      "id": "9d8fbb73a70d08f478a6d839",
+      "file": "cms/crates/opendash-server/src/routes/admin_slots.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Thiếu danh sách ids hợp lệ.\"",
+      "message": "Thiếu danh sách ids hợp lệ.",
+      "consumer": "cms/crates/opendash-server/src/routes/admin_slots.rs",
+      "disposition": "typed-boundary",
+      "reason": "Route or SMTP boundary diagnostic/validation message mapped at the Admin/API client or mail outcome boundary."
+    },
+    {
+      "id": "87da0a490586297d53a979c3",
+      "file": "cms/crates/opendash-server/src/routes/auth.rs",
+      "kind": "rust-error",
+      "source": "ApiError::forbidden(format!(\"{code}: {message}\"",
+      "message": "{code}: {message}",
+      "consumer": "cms/crates/opendash-server/src/routes/auth.rs",
+      "disposition": "typed-boundary",
+      "reason": "Route or SMTP boundary diagnostic/validation message mapped at the Admin/API client or mail outcome boundary."
+    },
+    {
+      "id": "c70f49fb8251e75ef45b3ef8",
+      "file": "cms/crates/opendash-server/src/routes/customer_auth.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(format!(\"{code}: {message}\"",
+      "message": "{code}: {message}",
+      "consumer": "cms/crates/opendash-server/src/routes/customer_auth.rs",
+      "disposition": "typed-boundary",
+      "reason": "Route or SMTP boundary diagnostic/validation message mapped at the Admin/API client or mail outcome boundary."
     }
   ]
 }

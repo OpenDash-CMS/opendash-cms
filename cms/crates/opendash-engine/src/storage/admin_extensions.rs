@@ -20,6 +20,66 @@ enum Declaration {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub struct EntryRowActionSummary {
+    pub id: i64,
+    pub slug: String,
+    pub status: String,
+    pub version: i64,
+}
+
+pub async fn load_entry_row_action_summaries(
+    db: &SqlitePool,
+    type_key: &str,
+    ids: &[i64],
+) -> ApiResult<Vec<EntryRowActionSummary>> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut qb = sqlx::QueryBuilder::<sqlx::Sqlite>::new(
+        "SELECT id, slug, publication_status, version FROM content_entries WHERE content_type_key = ",
+    );
+    qb.push_bind(type_key);
+    qb.push(" AND trashed_at IS NULL AND id IN (");
+    let mut separated = qb.separated(", ");
+    for &id in ids {
+        separated.push_bind(id);
+    }
+    drop(separated);
+    qb.push(") ORDER BY id ASC");
+    let rows = qb.build().fetch_all(db).await?;
+    rows.into_iter()
+        .map(|r| {
+            Ok(EntryRowActionSummary {
+                id: r.try_get("id")?,
+                slug: r.try_get("slug")?,
+                status: r.try_get("publication_status")?,
+                version: r.try_get("version")?,
+            })
+        })
+        .collect()
+}
+
+pub async fn load_healthy_enabled_plugin_ids(
+    db: &SqlitePool,
+) -> ApiResult<std::collections::HashSet<String>> {
+    let ids: Vec<String> =
+        sqlx::query_scalar("SELECT id FROM plugins WHERE enabled = 1 AND last_error IS NULL")
+            .fetch_all(db)
+            .await?;
+    Ok(ids.into_iter().collect())
+}
+
+pub async fn is_plugin_enabled_and_healthy(db: &SqlitePool, plugin_id: &str) -> ApiResult<bool> {
+    let row: Option<i64> = sqlx::query_scalar(
+        "SELECT 1 FROM plugins WHERE id = ?1 AND enabled = 1 AND last_error IS NULL LIMIT 1",
+    )
+    .bind(plugin_id)
+    .fetch_optional(db)
+    .await?;
+    Ok(row.is_some())
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct EffectiveDashboardWidget {
     pub owner_id: String,
     pub local_key: String,

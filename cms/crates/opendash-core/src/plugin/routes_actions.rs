@@ -132,8 +132,17 @@ pub fn match_route_path(
     Some(params)
 }
 
+pub(super) fn uses_wave1_v071_features(manifest: &PluginManifest) -> bool {
+    manifest
+        .hooks
+        .iter()
+        .chain(manifest.filters.iter())
+        .any(|sub| sub.core_event().is_some_and(|ev| ev.is_wave1_v071()))
+}
+
 pub(super) fn validate_v4_manifest_gate(manifest: &PluginManifest) -> Result<(), &'static str> {
-    let uses_v4_features = !manifest.permissions.custom_hooks_emit.is_empty()
+    let uses_v4_features = uses_wave1_v071_features(manifest)
+        || !manifest.permissions.custom_hooks_emit.is_empty()
         || manifest.permissions.media_write
         || manifest.permissions.taxonomy_write
         || manifest.permissions.jobs_enqueue
@@ -335,6 +344,17 @@ impl PluginManifest {
 
     pub fn action(&self, id: &str) -> Option<&PluginActionDeclaration> {
         self.actions.iter().find(|a| a.id == id)
+    }
+
+    pub fn action_allowed_for_role(
+        &self,
+        action_id: &str,
+        role: crate::content::FieldRole,
+    ) -> Option<&PluginActionDeclaration> {
+        self.actions.iter().find(|a| {
+            a.id == action_id
+                && (role == crate::content::FieldRole::Admin || a.required_role == "editor")
+        })
     }
 
     pub fn has_core_hook(&self, ev: crate::hooks::HookEvent) -> bool {

@@ -141,6 +141,7 @@ async fn plugin_settings_http_routes_enforce_cas_no_store_redaction_and_secret_l
         full_page_cache: Default::default(),
         site_cache_epoch: Arc::clone(crate::cache::SiteCacheEpoch::global()),
         render_cache: Arc::new(crate::cache::ExtensionRenderCache::new()),
+        admin_ui_slot_cache: Arc::new(crate::cache::AdminSlotCaches::new()),
         catalog_registry: Arc::new(crate::l10n::CatalogRegistry::new_empty()),
         recovery: crate::config::RecoveryState::new(false),
         runtime_config,

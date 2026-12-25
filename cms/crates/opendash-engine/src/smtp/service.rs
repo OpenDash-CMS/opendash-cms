@@ -1,7 +1,8 @@
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock, Weak};
 
 use axum::http::StatusCode;
-use lettre::message::Mailbox;
+use opendash_core::admin_ui_slots::MailCategory;
+use opendash_core::hooks::HookEvent;
 use opendash_core::mail::{
     MailProviderConfig, MailProviderKind, validate_http_api_key, validate_mailgun_domain,
 };
@@ -9,12 +10,14 @@ use sqlx::SqlitePool;
 use tokio::sync::Semaphore;
 
 use super::{
-    CompositeMailSender, MAX_SMTP_BODY_BYTES, MailDeliveryError, MailDeliveryRequest,
-    MailFailureKind, MailMessage, MailSender, MailTransport, SMTP_MAX_CONCURRENT_SENDS,
-    SMTP_TOTAL_DEADLINE, validate_mailbox, validate_smtp_host,
+    CompositeMailSender, MailDeliveryRequest, MailMessage, MailSender, MailTransport,
+    SMTP_MAX_CONCURRENT_SENDS, SMTP_TOTAL_DEADLINE, mail_hooks, validate_mailbox,
+    validate_smtp_host,
 };
 use crate::{
     error::{ApiError, ApiResult},
+    hooks::HookDispatcher,
+    operations::SiteCoordinator,
     secrets::SecretStore,
     storage::smtp::{
         self as smtp_store, NotificationAttemptFull, NotificationAttemptPublic, TlsMode,
@@ -23,11 +26,13 @@ use crate::{
 
 #[derive(Clone)]
 pub struct SmtpService {
-    db: SqlitePool,
+    pub(super) db: SqlitePool,
     secrets: SecretStore,
-    permits: Arc<Semaphore>,
-    sender: Arc<dyn MailSender>,
-    recovery: crate::config::RecoveryState,
+    pub(super) permits: Arc<Semaphore>,
+    pub(super) sender: Arc<dyn MailSender>,
+    pub(super) recovery: crate::config::RecoveryState,
+    pub(super) dispatcher: Arc<OnceLock<Weak<HookDispatcher>>>,
+    pub(super) coordinator: Arc<OnceLock<Weak<SiteCoordinator>>>,
 }
 
 impl SmtpService {
@@ -46,6 +51,8 @@ impl SmtpService {
             permits: Arc::new(Semaphore::new(SMTP_MAX_CONCURRENT_SENDS)),
             sender: Arc::new(CompositeMailSender::new()),
             recovery,
+            dispatcher: Arc::new(OnceLock::new()),
+            coordinator: Arc::new(OnceLock::new()),
         }
     }
 
@@ -71,7 +78,26 @@ impl SmtpService {
             permits: Arc::new(Semaphore::new(SMTP_MAX_CONCURRENT_SENDS)),
             sender,
             recovery,
+            dispatcher: Arc::new(OnceLock::new()),
+            coordinator: Arc::new(OnceLock::new()),
         }
+    }
+
+    pub fn attach_dispatcher(&self, dispatcher: &Arc<HookDispatcher>) {
+        let _ = self.dispatcher.set(Arc::downgrade(dispatcher));
+    }
+
+    pub fn attach_coordinator(&self, coordinator: &Arc<SiteCoordinator>) {
+        let _ = self.coordinator.set(Arc::downgrade(coordinator));
+    }
+
+    pub(crate) async fn has_before_send_subscribers(&self) -> bool {
+        let Some(dispatcher) = self.dispatcher.get().and_then(Weak::upgrade) else {
+            return false;
+        };
+        dispatcher
+            .has_core_filter_subscribers(HookEvent::FilterMailBeforeSend)
+            .await
     }
 
     pub fn spawn_initial_attempt(&self, attempt_id: i64, lease: crate::operations::MutationLease) {
@@ -89,49 +115,10 @@ impl SmtpService {
         &self,
         attempt: NotificationAttemptFull,
     ) -> ApiResult<NotificationAttemptPublic> {
-        if self.recovery.is_safe_mode() {
-            return smtp_store::finish_attempt(&self.db, attempt.id, "failed", Some("safe_mode"))
-                .await;
-        }
-        let req = match self.prepare_submission_mail(&attempt).await {
-            Ok(req) => req,
-            Err(code) => {
-                return smtp_store::finish_attempt(&self.db, attempt.id, "failed", Some(code))
-                    .await;
-            }
-        };
-
-        let send_res = tokio::time::timeout(SMTP_TOTAL_DEADLINE, async {
-            let _permit = self.permits.acquire().await.map_err(|_| {
-                MailDeliveryError::unknown("transport_error_or_timeout", "semaphore closed")
-            })?;
-            self.sender.send_mail(&req).await
-        })
-        .await;
-
-        match send_res {
-            Ok(Ok(())) => smtp_store::finish_attempt(&self.db, attempt.id, "sent", None).await,
-            Ok(Err(err)) => {
-                let state = match err.kind {
-                    MailFailureKind::Failed => "failed",
-                    MailFailureKind::Unknown => "unknown",
-                };
-                smtp_store::finish_attempt(&self.db, attempt.id, state, Some(err.diagnostic_code))
-                    .await
-            }
-            Err(_) => {
-                smtp_store::finish_attempt(
-                    &self.db,
-                    attempt.id,
-                    "unknown",
-                    Some("transport_error_or_timeout"),
-                )
-                .await
-            }
-        }
+        super::contact_mail_hooks::execute_contact_attempt(self, attempt).await
     }
 
-    fn build_attempt_transport(
+    pub(super) fn build_attempt_transport(
         &self,
         provider: MailProviderKind,
         provider_config: &MailProviderConfig,
@@ -192,82 +179,6 @@ impl SmtpService {
                 }
             }
         }
-    }
-
-    async fn prepare_submission_mail(
-        &self,
-        attempt: &NotificationAttemptFull,
-    ) -> Result<MailDeliveryRequest, &'static str> {
-        let snap = &attempt.snapshot;
-        let from =
-            validate_mailbox(&snap.from_address, "from_address").map_err(|_| "invalid_from")?;
-        let to = validate_mailbox(&snap.recipient_address, "recipient_address")
-            .map_err(|_| "invalid_recipient")?;
-        let transport = self.build_attempt_transport(
-            snap.provider,
-            &snap.provider_config,
-            &snap.host,
-            snap.port,
-            snap.tls_mode,
-            &snap.username,
-            snap.secret_ref.as_deref(),
-        )?;
-
-        let ctx = smtp_store::get_submission_mail_context(&self.db, attempt.submission_id)
-            .await
-            .map_err(|_| "db_error")?
-            .ok_or("submission_missing")?;
-
-        let payload: serde_json::Map<String, serde_json::Value> =
-            serde_json::from_str(&ctx.values_json).map_err(|_| "invalid_payload")?;
-        let schema: opendash_core::contact::FormSchema =
-            serde_json::from_str(&ctx.schema_json).map_err(|_| "invalid_schema")?;
-
-        let mut reply_to: Option<Mailbox> = None;
-        if let Some(rt_email) = ctx.stored_reply_to.as_deref() {
-            if let Ok(mb) = validate_mailbox(rt_email, "reply_to") {
-                reply_to = Some(mb);
-            }
-        } else if let Some(rt_key) = schema.reply_to_field.as_deref() {
-            let is_email_field = schema
-                .fields
-                .iter()
-                .any(|f| f.key == rt_key && f.kind == opendash_core::contact::FormKind::Email);
-            if is_email_field
-                && let Some(val) = payload.get(rt_key).and_then(|v| v.as_str())
-                && let Ok(mb) = validate_mailbox(val, "reply_to")
-            {
-                reply_to = Some(mb);
-            }
-        }
-
-        let mut body = format!(
-            "Thư liên hệ mới #{}\nForm: {}\nThời gian: {}\n\n",
-            attempt.submission_id, ctx.form_title, ctx.created_at
-        );
-        for field in &schema.fields {
-            if let Some(val) = payload.get(&field.key).and_then(|v| v.as_str()) {
-                body.push_str(&format!("{}: {}\n", field.label, val));
-            }
-        }
-        if body.len() > MAX_SMTP_BODY_BYTES {
-            body.truncate(MAX_SMTP_BODY_BYTES);
-            while !body.is_char_boundary(body.len()) {
-                body.pop();
-            }
-        }
-
-        Ok(MailDeliveryRequest {
-            transport,
-            message: MailMessage {
-                from,
-                to,
-                reply_to,
-                subject: format!("OpenDash contact #{}", attempt.submission_id),
-                body,
-                html: None,
-            },
-        })
     }
 
     pub async fn send_test_email(&self) -> ApiResult<()> {
@@ -434,94 +345,80 @@ impl SmtpService {
         html: Option<&str>,
         reply_to_raw: Option<&str>,
     ) -> ApiResult<()> {
-        self.send_email_inner(true, to_raw, subject, text, html, reply_to_raw)
-            .await
+        self.send_transactional_email_with_category(
+            MailCategory::PluginMail,
+            to_raw,
+            subject,
+            text,
+            html,
+            reply_to_raw,
+        )
+        .await
+    }
+
+    pub async fn send_transactional_email_with_category(
+        &self,
+        category: MailCategory,
+        to_raw: &str,
+        subject: &str,
+        text: &str,
+        html: Option<&str>,
+        reply_to_raw: Option<&str>,
+    ) -> ApiResult<()> {
+        mail_hooks::send_direct_email(
+            self,
+            category,
+            true,
+            None,
+            None,
+            to_raw,
+            subject,
+            text,
+            html,
+            reply_to_raw,
+            0,
+        )
+        .await
     }
 
     pub async fn send_plugin_email(
         &self,
-        _plugin_id: &str,
+        plugin_id: &str,
         to_raw: &str,
         subject: &str,
         text: &str,
         html: Option<&str>,
         reply_to_raw: Option<&str>,
     ) -> ApiResult<()> {
-        self.send_email_inner(false, to_raw, subject, text, html, reply_to_raw)
+        self.send_plugin_email_with_depth(plugin_id, to_raw, subject, text, html, reply_to_raw, 0)
             .await
     }
 
-    async fn send_email_inner(
+    #[allow(clippy::too_many_arguments)]
+    pub async fn send_plugin_email_with_depth(
         &self,
-        require_enabled: bool,
+        plugin_id: &str,
         to_raw: &str,
         subject: &str,
         text: &str,
         html: Option<&str>,
         reply_to_raw: Option<&str>,
+        mail_hook_depth: u8,
     ) -> ApiResult<()> {
-        if self.recovery.is_safe_mode() {
-            return Err(ApiError::service_unavailable(
-                "Hệ thống đang ở safe mode sau khi khôi phục; SMTP đang bị tắt.",
-            ));
-        }
-        let settings = smtp_store::get_smtp_settings(&self.db).await?;
-        if require_enabled && !settings.enabled {
-            return Err(ApiError::bad_request(
-                "Chưa cấu hình hoặc chưa bật dịch vụ email.",
-            ));
-        }
-        let provider = settings.provider;
-        let from = validate_mailbox(&settings.from_address, "from_address")?;
-        let to = validate_mailbox(to_raw, "to")?;
-        let reply_to = match reply_to_raw {
-            Some(rt) => Some(validate_mailbox(rt, "reply_to")?),
-            None => None,
-        };
-        let transport = self
-            .build_attempt_transport(
-                provider,
-                &settings.provider_config,
-                &settings.host,
-                settings.port,
-                settings.tls_mode,
-                &settings.username,
-                settings.secret_ref.as_deref(),
-            )
-            .map_err(|code| {
-                ApiError::bad_request(format!("Chưa cấu hình đầy đủ email transport ({code})."))
-            })?;
-
-        let req = MailDeliveryRequest {
-            transport,
-            message: MailMessage {
-                from,
-                to,
-                reply_to,
-                subject: subject.to_owned(),
-                body: text.to_owned(),
-                html: html.map(ToOwned::to_owned),
-            },
-        };
-        let res = tokio::time::timeout(SMTP_TOTAL_DEADLINE, async {
-            let _permit = self
-                .permits
-                .acquire()
-                .await
-                .map_err(|_| ApiError::internal("Không thể cấp phép kết nối SMTP."))?;
-            self.sender
-                .send_mail(&req)
-                .await
-                .map_err(|err| ApiError(StatusCode::BAD_GATEWAY, err.detail.into()))
-        })
-        .await;
-        match res {
-            Ok(inner) => inner,
-            Err(_) => Err(ApiError(
-                StatusCode::BAD_GATEWAY,
-                "Hết thời gian chờ gửi email (10s).".into(),
-            )),
-        }
+        mail_hooks::send_direct_email(
+            self,
+            MailCategory::PluginMail,
+            false,
+            Some(plugin_id),
+            None,
+            to_raw,
+            subject,
+            text,
+            html,
+            reply_to_raw,
+            mail_hook_depth,
+        )
+        .await
     }
 
     pub fn spawn_commerce_order_email(
@@ -532,51 +429,7 @@ impl SmtpService {
         let svc = self.clone();
         tokio::spawn(async move {
             let _lease = lease;
-            if svc.recovery.is_safe_mode() || job.to_email.trim().is_empty() {
-                return;
-            }
-            let Ok(settings) = smtp_store::get_smtp_settings(&svc.db).await else {
-                return;
-            };
-            if !settings.enabled {
-                return;
-            }
-            match svc
-                .send_plugin_email(
-                    "commerce",
-                    &job.to_email,
-                    &job.subject,
-                    &job.text_body,
-                    job.html_body.as_deref(),
-                    None,
-                )
-                .await
-            {
-                Ok(()) => {
-                    let _ = crate::storage::commerce::append_order_event(
-                        &svc.db,
-                        job.order_id,
-                        "system",
-                        "smtp",
-                        "order_email_sent",
-                        &format!("Đã gửi email thông báo tới {}.", job.to_email),
-                        None,
-                    )
-                    .await;
-                }
-                Err(err) => {
-                    let _ = crate::storage::commerce::append_order_event(
-                        &svc.db,
-                        job.order_id,
-                        "system",
-                        "smtp",
-                        "order_email_failed",
-                        &format!("Không thể gửi email tới {}: {}", job.to_email, err.1),
-                        None,
-                    )
-                    .await;
-                }
-            }
+            mail_hooks::send_commerce_order_email(&svc, &job).await;
         });
     }
 }

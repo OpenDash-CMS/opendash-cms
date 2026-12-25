@@ -85,6 +85,7 @@ pub struct HostContext {
     pub staged_lifecycle_command: Option<StagedLifecycleCommand>,
     pub action_capabilities: Option<Vec<String>>,
     pub dispatch_depth: u8,
+    pub mail_hook_depth: u8,
     pub p4_counters: HostP4Counters,
 }
 

@@ -1,5 +1,7 @@
 pub mod commerce_mail;
+mod contact_mail_hooks;
 mod http_transport;
+mod mail_hooks;
 mod service;
 mod smtp_transport;
 

@@ -10,13 +10,19 @@ use std::{
     },
 };
 
-use opendash_core::{hooks::ExtensionOwnerKind, plugin::RenderCachePolicy};
+use opendash_core::{
+    admin_ui_slots::{AdminLoginSlotMode, AdminUiSlotsResponse, LoginSlotsResponse},
+    hooks::ExtensionOwnerKind,
+    plugin::RenderCachePolicy,
+};
 use sha2::{Digest, Sha256};
 
 use crate::public_context::{QueryScope, parse_query};
 
 pub const EXTENSION_RENDER_CACHE_MAX_ENTRIES: usize = 512;
 pub const EXTENSION_RENDER_CACHE_MAX_ENTRY_BYTES: usize = 256 * 1024;
+pub const ADMIN_SLOT_CACHE_MAX_ENTRIES: usize = 128;
+pub const ADMIN_SLOT_CACHE_MAX_ENTRY_BYTES: usize = 64 * 1024;
 
 /// Single monotonically increasing data-epoch counter bumped on every
 /// SQLite mutation commit across all storage modules and post-commit plugin writes.
@@ -241,6 +247,144 @@ pub fn hash_render_args(args: Option<&serde_json::Value>) -> String {
         let _ = write!(&mut out, "{b:02x}");
     }
     out
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct LoginSlotCacheKey {
+    pub mode: AdminLoginSlotMode,
+    pub server_locale: String,
+    pub setup_required: bool,
+    pub password_reset_available: bool,
+    pub origin_host: String,
+    pub site_data_epoch: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct AdminUiSlotCacheKey {
+    pub view: String,
+    pub type_key: Option<String>,
+    pub server_locale: String,
+    pub role: String,
+    pub site_data_epoch: u64,
+}
+
+struct BoundedSlotLru<K, V> {
+    max_entries: usize,
+    max_entry_bytes: usize,
+    entries: HashMap<K, V>,
+    order: VecDeque<K>,
+}
+
+impl<K: Eq + std::hash::Hash + Clone, V: Clone + serde::Serialize> BoundedSlotLru<K, V> {
+    fn new(max_entries: usize, max_entry_bytes: usize) -> Self {
+        Self {
+            max_entries: max_entries.max(1),
+            max_entry_bytes,
+            entries: HashMap::new(),
+            order: VecDeque::new(),
+        }
+    }
+
+    fn get(&mut self, key: &K) -> Option<V> {
+        let val = self.entries.get(key).cloned()?;
+        if let Some(pos) = self.order.iter().position(|k| k == key) {
+            self.order.remove(pos);
+        }
+        self.order.push_back(key.clone());
+        Some(val)
+    }
+
+    fn insert(&mut self, key: K, val: V) {
+        let serialized_len = serde_json::to_vec(&val).map_or(usize::MAX, |b| b.len());
+        if serialized_len > self.max_entry_bytes {
+            return;
+        }
+        if self.entries.contains_key(&key) {
+            if let Some(pos) = self.order.iter().position(|k| k == &key) {
+                self.order.remove(pos);
+            }
+        } else {
+            while self.entries.len() >= self.max_entries {
+                let Some(oldest) = self.order.pop_front() else {
+                    break;
+                };
+                self.entries.remove(&oldest);
+            }
+        }
+        self.entries.insert(key.clone(), val);
+        self.order.push_back(key);
+    }
+
+    fn clear(&mut self) {
+        self.entries.clear();
+        self.order.clear();
+    }
+}
+
+/// Separate bounded LRU caches for guest `login_slots` and authenticated `admin_ui_slots`.
+pub struct AdminSlotCaches {
+    login_slots: Mutex<BoundedSlotLru<LoginSlotCacheKey, LoginSlotsResponse>>,
+    admin_ui_slots: Mutex<BoundedSlotLru<AdminUiSlotCacheKey, AdminUiSlotsResponse>>,
+}
+
+impl Default for AdminSlotCaches {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl AdminSlotCaches {
+    pub fn new() -> Self {
+        Self {
+            login_slots: Mutex::new(BoundedSlotLru::new(
+                ADMIN_SLOT_CACHE_MAX_ENTRIES,
+                ADMIN_SLOT_CACHE_MAX_ENTRY_BYTES,
+            )),
+            admin_ui_slots: Mutex::new(BoundedSlotLru::new(
+                ADMIN_SLOT_CACHE_MAX_ENTRIES,
+                ADMIN_SLOT_CACHE_MAX_ENTRY_BYTES,
+            )),
+        }
+    }
+
+    pub fn get_login_slots(&self, key: &LoginSlotCacheKey) -> Option<LoginSlotsResponse> {
+        self.login_slots
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(key)
+    }
+
+    pub fn put_login_slots(&self, key: LoginSlotCacheKey, val: LoginSlotsResponse) {
+        self.login_slots
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(key, val);
+    }
+
+    pub fn get_admin_ui_slots(&self, key: &AdminUiSlotCacheKey) -> Option<AdminUiSlotsResponse> {
+        self.admin_ui_slots
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(key)
+    }
+
+    pub fn put_admin_ui_slots(&self, key: AdminUiSlotCacheKey, val: AdminUiSlotsResponse) {
+        self.admin_ui_slots
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(key, val);
+    }
+
+    pub fn clear(&self) {
+        self.login_slots
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
+        self.admin_ui_slots
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
+    }
 }
 
 #[cfg(test)]

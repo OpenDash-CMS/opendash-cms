@@ -40,15 +40,11 @@ pub async fn entry_table_provider_action(
         opendash_core::content::FieldRole::Editor
     };
     let config = crate::storage::admin_extensions::effective_list(&db, &type_key, role).await?;
-    if !config.columns.iter().any(|col| {
+    let column_authorized = config.columns.iter().any(|col| {
         col.owner_kind == "plugin"
             && col.owner_id == plugin_id
             && col.action_id.as_deref() == Some(&action_id)
-    }) {
-        return Err(ApiError::forbidden(
-            "Action không thuộc cột hiệu lực hoặc không đủ quyền.",
-        ));
-    }
+    });
     crate::storage::entry_lifecycle::ensure_active_entry_version(&db, &type_key, id, version)
         .await?;
     let record = entry_storage::get_entry(&db, &type_key, id)
@@ -58,6 +54,46 @@ pub async fn entry_table_provider_action(
         return Err(ApiError::precondition_failed(
             "Nội dung đã thay đổi trước khi chạy action; hãy tải lại hàng.",
         ));
+    }
+    if !column_authorized {
+        let active_cpt = {
+            let catalog = content_registry.read().await;
+            catalog
+                .get(&type_key)
+                .is_some_and(|d| d.status == opendash_core::registry::ProviderStatus::Active)
+        };
+        let manifest_ok = plugins
+            .cached_healthy_plugin_manifest(&plugin_id)
+            .await
+            .is_some_and(|m| {
+                m.has_core_filter(opendash_core::hooks::HookEvent::FilterAdminRowActions)
+                    && m.can_read_content_type(&type_key)
+                    && m.action_allowed_for_role(&action_id, role)
+                        .is_some_and(|a| a.capabilities.iter().any(|c| c == "content_read"))
+            });
+        let summary = crate::storage::admin_extensions::EntryRowActionSummary {
+            id: record.id,
+            slug: record.slug.clone(),
+            status: record.publication_status.clone(),
+            version: record.version,
+        };
+        let row_action_authorized = active_cpt
+            && manifest_ok
+            && hooks
+                .verify_plugin_row_action(
+                    &plugin_id,
+                    &action_id,
+                    &type_key,
+                    &record.locale,
+                    role,
+                    summary,
+                )
+                .await;
+        if !row_action_authorized {
+            return Err(ApiError::forbidden(
+                "Action không thuộc cột hiệu lực hoặc không đủ quyền.",
+            ));
+        }
     }
     // The action manager additionally applies its manifest scoped grants to
     // top-level values and performs the role-generation fence during Wasm.

@@ -20,11 +20,16 @@ pub(super) use std::{
 // Catch both callback construction and asynchronous polling panics without spawning
 // detached tasks. Rust callbacks are trusted/cooperative; Wasm stays in its worker.
 
+mod admin_slot_sanitize;
 mod definitions;
 pub use definitions::*;
+mod dispatch_admin_slots;
 mod dispatch_async;
+mod dispatch_auth_mail;
 mod dispatch_content;
 mod dispatch_core;
 mod dispatch_custom;
+mod dispatch_mail;
+pub(crate) use dispatch_mail::{MailBeforeSendOutcome, MailCandidateFields, clamp_utf8_bytes};
 mod render_hooks;
 pub use render_hooks::*;

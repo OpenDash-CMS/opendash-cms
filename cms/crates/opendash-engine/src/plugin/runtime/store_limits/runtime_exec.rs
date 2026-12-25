@@ -325,6 +325,7 @@ impl PluginRuntime {
             principal,
             action_capabilities: action_capabilities.clone(),
             dispatch_depth: extras.dispatch_depth,
+            mail_hook_depth: extras.mail_hook_depth,
             actor_user_id: actor_fence.as_ref().map(|f| f.user_id),
             upload_scope_id: extras.upload_scope_id,
             has_active_mutation_lease: extras.has_active_mutation_lease,
@@ -437,10 +438,8 @@ impl PluginRuntime {
             ));
         }
 
-        if !matches!(
-            execution_mode,
-            HookExecutionMode::FilterRender | HookExecutionMode::RouteGet
-        ) && (!staged_kv.is_empty() || !staged_logs.is_empty())
+        if !execution_mode.skips_db_execution_logs()
+            && (!staged_kv.is_empty() || !staged_logs.is_empty())
         {
             let had_kv_writes = !staged_kv.is_empty();
             if cancellation_token.load(Ordering::Relaxed) || Instant::now() >= deadline {

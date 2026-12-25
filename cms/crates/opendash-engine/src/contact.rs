@@ -197,9 +197,12 @@ pub async fn submit(
     hasher.update(values_json.as_bytes());
     let payload_hash = format!("{:x}", hasher.finalize());
 
+    let allow_mail_hook_attempt = hooks
+        .has_core_filter_subscribers(opendash_core::hooks::HookEvent::FilterMailBeforeSend)
+        .await;
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     let (submission_id, deduplicated, initial_attempt_id, initial_sheet_attempt_id) =
-        store::record_submission_in_tx(
+        store::record_submission_in_tx_with_mail_policy(
             &mut tx,
             form.id,
             form.version,
@@ -209,6 +212,7 @@ pub async fn submit(
             &values_json,
             validated.reply_to_email.as_deref(),
             now_secs,
+            allow_mail_hook_attempt,
         )
         .await?;
     tx.commit().await?;

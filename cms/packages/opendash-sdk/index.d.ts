@@ -33,7 +33,19 @@ export type HookEventName =
   | "plugin/after_enable"
   | "plugin/after_disable"
   | "settings/after_save"
-  | "theme/after_activate";
+  | "theme/after_activate"
+  | "auth/after_login"
+  | "auth/login_failed"
+  | "auth/after_logout"
+  | "user/after_create"
+  | "user/after_update"
+  | "user/after_delete"
+  | "customer/after_register"
+  | "customer/after_login"
+  | "customer/after_update"
+  | "customer/after_delete"
+  | "mail/after_send"
+  | "mail/send_failed";
 
 export type FilterEventName =
   | "filter:content/prepare_save"
@@ -42,7 +54,14 @@ export type FilterEventName =
   | "filter:entry/view"
   | "filter:render/head"
   | "filter:render/footer"
-  | "filter:render/slot";
+  | "filter:render/slot"
+  | "filter:admin/login_slot"
+  | "filter:admin/notices"
+  | "filter:admin/shell_slot"
+  | "filter:admin/row_actions"
+  | "filter:auth/before_login"
+  | "filter:customer/before_register"
+  | "filter:mail/before_send";
 
 export interface OdEntryRecord {
   id: number;
@@ -545,6 +564,299 @@ export interface OdMailSendResult {
   queued?: boolean;
   provider?: string;
   [key: string]: unknown;
+}
+
+export type OdAdminLoginSlotMode =
+  | "login"
+  | "setup"
+  | "forgot_password"
+  | "reset_password"
+  | "mfa";
+
+export type OdAdminLoginSlotPosition = "before_form" | "after_form" | "footer";
+export type OdAdminSlotTone = "info" | "success" | "warning" | "error";
+export type OdAdminLoginSlotButtonVariant = "secondary" | "ghost";
+
+export interface OdAdminLoginCredential {
+  label: string;
+  username: string;
+  password?: string;
+  role_badge?: string;
+  allow_copy?: boolean;
+  allow_quick_fill?: boolean;
+}
+
+export interface OdAdminLoginFact {
+  label: string;
+  value: string;
+  copyable?: boolean;
+}
+
+export interface OdAdminSlotLink {
+  label: string;
+  href: string;
+}
+
+export interface OdAdminLoginSlotPayload {
+  mode: OdAdminLoginSlotMode;
+  locale: string;
+  setup_required: boolean;
+  password_reset_available: boolean;
+  site: {
+    title: string;
+    tagline: string;
+  };
+}
+
+export type OdAdminLoginSlotItem =
+  | {
+      kind: "callout";
+      position?: OdAdminLoginSlotPosition;
+      tone?: OdAdminSlotTone;
+      title?: string;
+      message?: string;
+      credentials?: OdAdminLoginCredential[];
+      facts?: OdAdminLoginFact[];
+      link?: OdAdminSlotLink;
+    }
+  | {
+      kind: "link_button";
+      position?: OdAdminLoginSlotPosition;
+      label: string;
+      href: string;
+      variant?: OdAdminLoginSlotButtonVariant;
+    }
+  | {
+      kind: "text";
+      position?: OdAdminLoginSlotPosition;
+      text: string;
+    };
+
+export interface OdAdminNoticesPayload {
+  view: string;
+  type_key: string | null;
+  role: "admin" | "editor";
+  locale: string;
+}
+
+export interface OdAdminNoticeItem {
+  id: string;
+  tone?: OdAdminSlotTone;
+  title?: string;
+  message: string;
+  views?: string[];
+  dismissible?: boolean;
+  link?: OdAdminSlotLink;
+  action_id?: string;
+  action_label?: string;
+}
+
+export type OdAdminShellSlotPosition = "topbar_start" | "topbar_end" | "sidebar_footer";
+export type OdAdminShellSlotTone = "neutral" | "success" | "warning" | "danger";
+
+export interface OdAdminShellSlotPayload {
+  view: string;
+  type_key: string | null;
+  role: "admin" | "editor";
+  locale: string;
+}
+
+export interface OdAdminShellSlotItem {
+  id?: string;
+  position: OdAdminShellSlotPosition;
+  tone?: OdAdminShellSlotTone;
+  label: string;
+  tooltip?: string;
+  href?: string;
+}
+
+export type OdAdminRowActionKind = "action" | "link";
+export type OdAdminRowActionTone = "accent" | "muted" | "danger";
+
+export interface OdAdminRowActionEntrySummary {
+  id: number;
+  slug: string;
+  status: string;
+  version: number;
+}
+
+export interface OdAdminRowActionsPayload {
+  type_key: string;
+  locale: string;
+  role: "admin" | "editor";
+  entries: OdAdminRowActionEntrySummary[];
+}
+
+export interface OdAdminRowActionDecl {
+  id: string;
+  label: string;
+  kind: OdAdminRowActionKind;
+  action_id?: string;
+  href_template?: string;
+  tone?: OdAdminRowActionTone;
+  confirm_message?: string;
+  applies_to_ids?: number[];
+  when_status?: string[];
+}
+
+export type OdAuthGuardDecision =
+  | { decision: "allow" }
+  | { decision: "reject"; code?: string; message?: string };
+
+export interface OdAuthBeforeLoginPayload {
+  user_id: number;
+  username: string;
+  role: "admin" | "editor";
+  totp_enabled: boolean;
+  ip_address: string | null;
+  user_agent: string | null;
+}
+
+export interface OdAuthAfterLoginPayload {
+  user_id: number;
+  username: string;
+  role: "admin" | "editor";
+  totp_enabled: boolean;
+  totp_setup_required: boolean;
+  method: "password" | "totp";
+  ip_address: string | null;
+  user_agent: string | null;
+}
+
+export interface OdAuthLoginFailedPayload {
+  username_attempted: string | null;
+  reason: "invalid_credentials" | "rejected_by_filter" | "invalid_2fa";
+  ip_address: string | null;
+  user_agent: string | null;
+}
+
+export interface OdAuthAfterLogoutPayload {
+  user_id: number;
+  username: string;
+  role: "admin" | "editor";
+}
+
+export interface OdUserAfterCreatePayload {
+  user_id: number;
+  username: string;
+  role: "admin" | "editor";
+  email: string | null;
+  actor_user_id: number | null;
+}
+
+export interface OdUserAfterUpdatePayload {
+  user_id: number;
+  username: string;
+  role: "admin" | "editor";
+  email: string | null;
+  updated_fields: Array<"username" | "role" | "email" | "password">;
+  actor_user_id: number | null;
+}
+
+export interface OdUserAfterDeletePayload {
+  user_id: number;
+  actor_user_id: number;
+}
+
+export interface OdCustomerBeforeRegisterPayload {
+  email: string;
+  display_name: string;
+  meta: Record<string, unknown> | null;
+  ip_address: string | null;
+}
+
+export interface OdCustomerAfterRegisterPayload {
+  customer_id: number;
+  email: string;
+  display_name: string;
+  status: string;
+  email_verified: boolean;
+  meta: Record<string, unknown>;
+}
+
+export interface OdCustomerAfterLoginPayload {
+  customer_id: number;
+  email: string;
+  display_name: string;
+  ip_address: string | null;
+}
+
+export interface OdCustomerAfterUpdatePayload {
+  customer_id: number;
+  email: string;
+  display_name: string;
+  status: string;
+  email_verified: boolean;
+  password_changed: boolean;
+  actor_kind: "customer" | "admin";
+}
+
+export interface OdCustomerAfterDeletePayload {
+  customer_id: number;
+  actor_user_id: number;
+}
+
+export type OdMailCategory =
+  | "smtp_test"
+  | "auth_password_reset"
+  | "contact_notification"
+  | "commerce_order"
+  | "plugin_mail";
+
+export interface OdMailBeforeSendPayload {
+  category: OdMailCategory;
+  to: string;
+  from: string | null;
+  reply_to: string | null;
+  subject: string;
+  text: string | null;
+  html: string | null;
+  body_redacted: boolean;
+  submission_id: number | null;
+  order_id: number | null;
+  plugin_id: string | null;
+}
+
+export type OdMailBeforeSendDecision =
+  | {
+      decision: "allow";
+      to?: string;
+      reply_to?: string;
+      subject?: string;
+      text?: string;
+      html?: string;
+    }
+  | {
+      decision: "suppress";
+      handled?: boolean;
+      reason?: string;
+    };
+
+export interface OdMailAfterSendPayload {
+  category: OdMailCategory;
+  provider: string;
+  to: string;
+  subject: string;
+  suppressed: boolean;
+  reason: string | null;
+  body_redacted: boolean;
+  text: string | null;
+  html: string | null;
+  submission_id: number | null;
+  order_id: number | null;
+  plugin_id: string | null;
+}
+
+export interface OdMailSendFailedPayload {
+  category: OdMailCategory;
+  provider: string;
+  to: string;
+  subject: string;
+  diagnostic_code: string | null;
+  error: string;
+  submission_id: number | null;
+  order_id: number | null;
+  plugin_id: string | null;
 }
 
 export interface OpenDashHostApi {

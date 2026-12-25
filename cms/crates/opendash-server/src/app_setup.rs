@@ -36,6 +36,8 @@ pub fn build_contact_delivery_services(
         secret_store.clone(),
         state.recovery.clone(),
     );
+    smtp_service.attach_dispatcher(&state.hooks);
+    smtp_service.attach_coordinator(&state.coordinator);
     let sheet_sync_service = crate::contact_sheets::SheetSyncService::with_recovery_state(
         state.db.clone(),
         secret_store.clone(),

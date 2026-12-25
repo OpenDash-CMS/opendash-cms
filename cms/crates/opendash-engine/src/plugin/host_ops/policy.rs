@@ -18,6 +18,7 @@ pub fn check_read_policy(
     {
         return Err("Thao tác đọc dữ liệu bị cấm trong filter:contact/before_submit.");
     }
+    wave1_policy::check_read_policy_mode(execution_mode, req)?;
     match req {
         HostReadRequest::KvGet { .. } => {
             if !manifest.has_sqlite_perm("kv_read") {
@@ -35,6 +36,7 @@ pub fn check_read_policy(
                 HookExecutionMode::Standard
                     | HookExecutionMode::AsyncPostCommit
                     | HookExecutionMode::FilterRender
+                    | HookExecutionMode::FilterAdminUi
                     | HookExecutionMode::RouteGet
                     | HookExecutionMode::RoutePost
             ) {
@@ -124,6 +126,8 @@ pub fn check_read_policy(
                 HookExecutionMode::Standard
                     | HookExecutionMode::AsyncPostCommit
                     | HookExecutionMode::FilterContactBeforeSubmit
+                    | HookExecutionMode::FilterAuthGuard
+                    | HookExecutionMode::FilterMailBeforeSend
                     | HookExecutionMode::RoutePost
             ) {
                 return Err("plugin_secret_get bị cấm trong hook/filter hiện tại.");
@@ -260,14 +264,7 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
         ctx.l10n_calls_count += charge;
     } else {
         ctx.host_calls_count += 1;
-        let max_calls = if matches!(
-            ctx.execution_mode,
-            HookExecutionMode::FilterRender | HookExecutionMode::RouteGet
-        ) {
-            MAX_RENDER_HOST_CALLS
-        } else {
-            MAX_HOST_CALLS
-        };
+        let max_calls = wave1_policy::max_host_calls(ctx.execution_mode);
         if ctx.host_calls_count > max_calls {
             return HostOperationResponse::err(format!(
                 "Maximum number of host calls exceeded ({max_calls})."
@@ -287,23 +284,10 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
             body,
             timeout_ms,
         } => {
-            if ctx.execution_mode == HookExecutionMode::FilterRender {
-                if ctx.manifest.render_cache == opendash_core::plugin::RenderCachePolicy::None {
-                    return HostOperationResponse::err(
-                        "External HTTP calls in filter:render/* require render_cache to be set to a value other than none.",
-                    );
-                }
-            } else if !matches!(
-                ctx.execution_mode,
-                HookExecutionMode::Standard
-                    | HookExecutionMode::AsyncPostCommit
-                    | HookExecutionMode::FilterContactBeforeSubmit
-                    | HookExecutionMode::RouteGet
-                    | HookExecutionMode::RoutePost
-            ) {
-                return HostOperationResponse::err(
-                    "External HTTP calls are forbidden in this execution mode.",
-                );
+            if let Err(msg) =
+                wave1_policy::check_http_request_mode(ctx.execution_mode, ctx.manifest.render_cache)
+            {
+                return HostOperationResponse::err(msg);
             }
             if let Some(ref caps) = ctx.action_capabilities {
                 if caps

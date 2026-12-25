@@ -3,6 +3,7 @@ use super::*;
 impl PluginManager {
     pub fn attach_dispatcher(&self, dispatcher: &Arc<crate::hooks::HookDispatcher>) {
         let _ = self.dispatcher.set(Arc::downgrade(dispatcher));
+        self.runtime.attach_smtp_dispatcher(dispatcher);
     }
 
     pub async fn owner_custom_hook_subscriptions(
@@ -249,10 +250,7 @@ impl PluginManager {
 
         match run_res {
             Ok(out) => {
-                if !matches!(
-                    execution_mode,
-                    HookExecutionMode::FilterRender | HookExecutionMode::RouteGet
-                ) {
+                if !execution_mode.skips_db_execution_logs() {
                     plugin_storage::record_owner_execution_result(
                         &self.db_pool,
                         owner.kind,
@@ -289,10 +287,7 @@ impl PluginManager {
                     PluginError::Internal(_) => "internal_error",
                 };
                 let msg = err.to_string();
-                if !matches!(
-                    execution_mode,
-                    HookExecutionMode::FilterRender | HookExecutionMode::RouteGet
-                ) {
+                if !execution_mode.skips_db_execution_logs() {
                     plugin_storage::record_owner_execution_result(
                         &self.db_pool,
                         owner.kind,

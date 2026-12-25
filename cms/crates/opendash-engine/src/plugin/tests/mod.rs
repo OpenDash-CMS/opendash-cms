@@ -91,3 +91,4 @@ impl Drop for PluginTestTempDir {
 
 mod js_action_dispatch_tests;
 mod suite_01;
+mod wave1_hooks;

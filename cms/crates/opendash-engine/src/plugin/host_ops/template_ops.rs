@@ -7,14 +7,16 @@ const MAX_TEMPLATE_DATA_BYTES: usize = 512 * 1024;
 pub(super) fn check_template_render_policy(
     execution_mode: HookExecutionMode,
 ) -> Result<(), &'static str> {
-    if !matches!(
-        execution_mode,
-        HookExecutionMode::Standard
-            | HookExecutionMode::AsyncPostCommit
-            | HookExecutionMode::FilterRender
-            | HookExecutionMode::RouteGet
-            | HookExecutionMode::RoutePost
-    ) {
+    if wave1_policy::is_wave1_readonly_mode(execution_mode)
+        || !matches!(
+            execution_mode,
+            HookExecutionMode::Standard
+                | HookExecutionMode::AsyncPostCommit
+                | HookExecutionMode::FilterRender
+                | HookExecutionMode::RouteGet
+                | HookExecutionMode::RoutePost
+        )
+    {
         return Err("od.renderTemplate is forbidden in the current execution mode.");
     }
     Ok(())

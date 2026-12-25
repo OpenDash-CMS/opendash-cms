@@ -51,6 +51,7 @@ impl PluginManager {
             execution_mode,
             ExecutionPrincipal::Admin,
             timeout_override,
+            0,
         )
         .await
     }
@@ -69,6 +70,41 @@ impl PluginManager {
         locale: Option<String>,
         principal: ExecutionPrincipal,
         dispatch_depth: u8,
+        payload: Value,
+        execution_mode: HookExecutionMode,
+        timeout_override: Option<std::time::Duration>,
+    ) -> Result<PluginRunResponse, (StatusCode, PluginRunResponse)> {
+        self.run_owner_dispatch_with_mail_depth(
+            owner,
+            kind,
+            legacy_input,
+            event_str,
+            occurred_at_ms,
+            correlation_id,
+            locale,
+            principal,
+            dispatch_depth,
+            0,
+            payload,
+            execution_mode,
+            timeout_override,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub async fn run_owner_dispatch_with_mail_depth(
+        &self,
+        owner: &RuntimeOwner,
+        kind: EnvelopeKind,
+        legacy_input: Value,
+        event_str: &str,
+        occurred_at_ms: u64,
+        correlation_id: String,
+        locale: Option<String>,
+        principal: ExecutionPrincipal,
+        dispatch_depth: u8,
+        mail_hook_depth: u8,
         payload: Value,
         execution_mode: HookExecutionMode,
         timeout_override: Option<std::time::Duration>,
@@ -95,6 +131,7 @@ impl PluginManager {
                     execution_mode,
                     principal,
                     timeout_override,
+                    mail_hook_depth,
                 )
                 .await
             }
@@ -106,6 +143,7 @@ impl PluginManager {
                     execution_mode,
                     principal,
                     timeout_override,
+                    mail_hook_depth,
                 )
                 .await
             }

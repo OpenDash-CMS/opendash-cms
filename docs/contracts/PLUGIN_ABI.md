@@ -217,3 +217,21 @@ Gói plugin cài đặt vào OpenDash (dạng `.zip` qua Admin API hoặc thư m
 Schema 4 accepts an optional top-level `ui_icons` array in the original 64 KiB manifest. Each row requires a unique local `name` (lowercase ASCII kebab-case, up to 37 bytes), inline geometry-only `svg` and optional theme icon `metadata`. Maximum 16 rows, 8192 bytes per SVG and 32768 SVG bytes combined. Duplicate fields, duplicate locales, unknown row fields and unsafe geometry fail installation. The host retains the declaration in the registered package and strips it from the worker manifest. No callback or external asset is loaded.
 
 Use discovery to copy the resolved name. The host prefixes each local name with `p-`, the first 24 lowercase hex digits of SHA-256 of the package ID and a hyphen. Explicit theme artwork wins over Core and plugin contributions. Disabling a package preserves saved names. See [R15 limits and coverage](../designs/theme-plugin-icons-and-discovery.md).
+
+---
+
+## 7. Wave 1 Declarative Admin UI Slots, Auth/Customer Guards & Outbound Mail Hooks (`v0.7.1`)
+
+- **Version Gate:** Mọi plugin đăng ký ít nhất 1 trong 19 hook/filter Wave 1 (`is_wave1_v071()`) phải khai báo `min_host_version >= "0.7.1"` (cùng `manifest_schema: 4`); theme Active `functions.js` chỉ được subscribe khi `theme.json` dùng `manifest_schema: 4` và `min_host_version >= "0.7.1"` (nếu khai báo). Safe Mode (`--safe-mode`) vô hiệu hóa toàn bộ UI slots và auth guards để không khóa quản trị viên.
+- **Declarative Admin & Login Slots (`FilterAdminUi` — `filter:admin/login_slot`, `filter:admin/notices`, `filter:admin/shell_slot`, `filter:admin/row_actions`):**
+  - Thực thi qua semaphore `public_render_semaphore` (tối đa `8` subscriber, `800ms`/call, `1500ms`/phase), **cấm** toàn bộ ghi DB/HTTP/KV/media/job (`skips_db_execution_logs() == true`).
+  - `login_slot` chỉ nhận `position` `"before_form" | "after_form" | "footer"` (cấm `inside_form`) và button `"secondary" | "ghost"` (cấm `"primary"`). URL ngoài chỉ chấp nhận `https://` không userinfo (hiển thị kèm destination host); Quick-Fill chỉ kích hoạt ở `mode === "login"`.
+  - Authenticated slots (`notices`, `shell_slot`, `row_actions`) chỉ nhận đường dẫn tương đối `/` hoặc `#/...` và kiểm tra quyền `action_allowed_for_role` (+ capability `"content_read"` với `row_actions`); `row_actions` chạy theo batch tối đa 100 entry ID mỗi lần tải trang và được xác minh lại tại `POST /api/admin/content-types/{type_key}/entries/{id}/admin-actions/{plugin_id}/{action_id}`.
+- **Auth, Users & Storefront Customers (`FilterAuthGuard` + Async Hooks):**
+  - `filter:auth/before_login` chỉ chạy **sau** kiểm tra Argon2 (`DUMMY_AUTH_TIMING_HASH` nếu user không tồn tại), từ chối qua HTTP `403` và kích hoạt `auth/login_failed`.
+  - `auth/after_login` (`method: "password" | "totp"`) phát bên trong `complete_cookie_session_login` sau khi xác thực 2FA hoàn tất; `auth/login_failed` dùng hàng đợi không giữ `MutationLease` với ngưỡng backpressure riêng (`MAX_PENDING_LOGIN_FAILED = 8`).
+  - `user/after_{create,update,delete}` (bỏ qua `after_update` khi `updated_fields` rỗng) và `filter:customer/before_register` (HTTP `422` pre-hash) + `customer/after_{register,login,update,delete}` không bao giờ phát mật khẩu, hash, TOTP secret hoặc token.
+- **Outbound Mail Pipeline (`FilterMailBeforeSend`, `mail/after_send`, `mail/send_failed`):**
+  - `smtp_test` bỏ qua toàn bộ 3 mail hooks; `auth_password_reset` bật `body_redacted: true` (`text: null`, `html: null`), cấm `{ handled: true }` hoặc chỉnh sửa nội dung/người nhận (fail-open về gửi nguyên bản, không log token).
+  - Các email khác chạy `filter:mail/before_send` trước kiểm tra `settings.enabled` (cho phép `{ decision: "suppress", handled: true }` trên môi trường playground tắt SMTP và cắt preview `<= 4 KiB` text / `<= 8 KiB` html cho `mail/after_send`).
+  - Ngăn đệ quy bằng `mail_hook_depth: u8` truyền qua toàn bộ chuỗi IPC (`AsyncHookJob` -> `PluginManager` -> `RuntimeExecExtras` -> `WorkerExecParams` -> `HostReadExtras` -> `host_read_ext` / `HostContext` -> `SmtpService`); khi `mail_hook_depth >= 1` bỏ qua `filter:mail/before_send` và không phát tiếp `mail/after_send` / `mail/send_failed`.

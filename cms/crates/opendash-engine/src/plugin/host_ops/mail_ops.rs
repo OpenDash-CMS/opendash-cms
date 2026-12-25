@@ -114,11 +114,12 @@ pub(super) fn handle_mail_send(
     let send_timeout = std::cmp::min(Duration::from_secs(11), remaining);
     let smtp = Arc::clone(smtp);
     let plugin_id = ctx.plugin_id.clone();
+    let mail_hook_depth = ctx.mail_hook_depth;
 
     let res = tokio::runtime::Handle::current().block_on(async move {
         tokio::time::timeout(
             send_timeout,
-            execute_plugin_mail_send(&smtp, &plugin_id, req),
+            execute_plugin_mail_send_with_depth(&smtp, &plugin_id, req, mail_hook_depth),
         )
         .await
     });
@@ -133,6 +134,15 @@ pub async fn execute_plugin_mail_send(
     plugin_id: &str,
     req: HostReadRequest,
 ) -> HostOperationResponse {
+    execute_plugin_mail_send_with_depth(smtp, plugin_id, req, 0).await
+}
+
+pub async fn execute_plugin_mail_send_with_depth(
+    smtp: &SmtpService,
+    plugin_id: &str,
+    req: HostReadRequest,
+    mail_hook_depth: u8,
+) -> HostOperationResponse {
     let HostReadRequest::MailSend {
         to,
         subject,
@@ -144,13 +154,14 @@ pub async fn execute_plugin_mail_send(
         return HostOperationResponse::err("Unsupported mail request variant.");
     };
     match smtp
-        .send_plugin_email(
+        .send_plugin_email_with_depth(
             plugin_id,
             &to,
             &subject,
             &text,
             html.as_deref(),
             reply_to.as_deref(),
+            mail_hook_depth,
         )
         .await
     {

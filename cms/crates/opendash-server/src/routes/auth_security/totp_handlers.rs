@@ -88,7 +88,7 @@ async fn verify_actor_current_password(
 }
 
 pub async fn auth_login_2fa(
-    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     runtime_cfg: Option<Extension<crate::config::RuntimeConfigV1>>,
     Extension(rate_limiter): Extension<AuthRateLimiter>,
     Extension(auth_secrets): Extension<AuthSecretStore>,
@@ -98,6 +98,7 @@ pub async fn auth_login_2fa(
     HostJson(input): HostJson<Login2faInput>,
 ) -> ApiResult<Response> {
     let client_ip = extract_client_ip(&headers, connect_info.as_ref());
+    let client_ip_str = client_ip.to_string();
     let ip_bucket = normalize_peer_ip(client_ip);
     if let Err(retry) =
         rate_limiter.check_and_record(&format!("login_2fa:{ip_bucket}"), AUTH_WINDOW, 10)
@@ -105,8 +106,20 @@ pub async fn auth_login_2fa(
         return Ok(rate_limit_response(retry));
     }
 
+    let header_ua = headers
+        .get(header::USER_AGENT)
+        .and_then(|v| v.to_str().ok())
+        .map(|raw| opendash_core::hooks::sanitize_plain_text(raw, 256))
+        .filter(|s| !s.is_empty());
+
     let token = input.challenge_token.trim();
     if token.len() != 64 || !token.bytes().all(|b| b.is_ascii_hexdigit()) {
+        state.hooks.emit_auth_login_failed(
+            None,
+            "invalid_2fa",
+            Some(&client_ip_str),
+            header_ua.as_deref(),
+        );
         return Err(ApiError::unauthorized(
             "invalid_2fa_challenge: Phiên xác thực 2 bước không hợp lệ hoặc đã hết hạn.",
         ));
@@ -114,7 +127,7 @@ pub async fn auth_login_2fa(
     let challenge_hash = auth::hash_token(token);
     let now_secs = auth::current_time_secs();
 
-    let verified = match totp_store::verify_and_consume_login_challenge(
+    let verified = match crate::storage::auth_security::totp_challenges::verify_and_consume_login_challenge_with_context(
         &state.db,
         &auth_secrets,
         &challenge_hash,
@@ -124,17 +137,23 @@ pub async fn auth_login_2fa(
     .await
     {
         Ok(user) => user,
-        Err(err) => {
+        Err(failure) => {
             crate::activity::record_auth_activity(
                 &state.db,
                 None,
-                "2fa_challenge",
+                failure.username.as_deref().unwrap_or("2fa_challenge"),
                 "login_2fa_failed",
                 StatusCode::UNAUTHORIZED,
-                Some(client_ip.to_string()),
+                Some(client_ip_str.clone()),
             )
             .await;
-            return Err(err);
+            state.hooks.emit_auth_login_failed(
+                failure.username.as_deref(),
+                "invalid_2fa",
+                Some(&client_ip_str),
+                header_ua.as_deref(),
+            );
+            return Err(failure.error);
         }
     };
 
@@ -143,17 +162,13 @@ pub async fn auth_login_2fa(
         verified.username.to_ascii_lowercase()
     ));
 
-    let header_ua = headers
-        .get(header::USER_AGENT)
-        .and_then(|v| v.to_str().ok())
-        .map(|raw| opendash_core::hooks::sanitize_plain_text(raw, 256))
-        .filter(|s| !s.is_empty());
-    let ip_str = verified.ip_address.or_else(|| Some(client_ip.to_string()));
+    let ip_str = verified.ip_address.or(Some(client_ip_str));
     let user_agent = verified.user_agent.or(header_ua);
 
     complete_cookie_session_login(
         &state,
         runtime_cfg.as_ref(),
+        lease,
         verified.id,
         verified.username,
         verified.role,
@@ -163,6 +178,7 @@ pub async fn auth_login_2fa(
         ip_str,
         user_agent,
         "login_2fa",
+        "totp",
     )
     .await
 }

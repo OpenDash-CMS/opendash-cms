@@ -17,6 +17,8 @@ pub struct ResetCandidate {
 pub struct ConsumedResetUser {
     pub user_id: i64,
     pub username: String,
+    pub role: String,
+    pub email: Option<String>,
 }
 
 pub async fn find_user_for_password_reset(
@@ -148,11 +150,12 @@ pub async fn consume_reset_token_and_update_password(
         return Ok(None);
     };
 
-    let username: Option<String> = sqlx::query_scalar("SELECT username FROM users WHERE id = ?")
-        .bind(user_id)
-        .fetch_optional(&mut *tx)
-        .await?;
-    let Some(username) = username else {
+    let user_row: Option<(String, String, Option<String>)> =
+        sqlx::query_as("SELECT username, role, email FROM users WHERE id = ?")
+            .bind(user_id)
+            .fetch_optional(&mut *tx)
+            .await?;
+    let Some((username, role, email)) = user_row else {
         tx.rollback().await?;
         return Ok(None);
     };
@@ -166,7 +169,12 @@ pub async fn consume_reset_token_and_update_password(
     revoke_all_user_credentials_in_tx(&mut tx, user_id).await?;
     tx.commit().await?;
 
-    Ok(Some(ConsumedResetUser { user_id, username }))
+    Ok(Some(ConsumedResetUser {
+        user_id,
+        username,
+        role,
+        email,
+    }))
 }
 
 /// Removes an unused reset token so failed email delivery does not burn the per-user quota.

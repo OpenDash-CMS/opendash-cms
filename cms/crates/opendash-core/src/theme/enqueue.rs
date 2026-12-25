@@ -267,6 +267,7 @@ impl ThemeManifest {
                 || func.hooks.iter().chain(func.filters.iter()).any(|s| {
                     matches!(s, crate::hooks::HookSubscriptionDecl::Detailed { .. })
                         || s.is_custom()
+                        || s.core_event().is_some_and(|ev| ev.is_wave1_v071())
                 }) {
                 4
             } else {

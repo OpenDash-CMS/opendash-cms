@@ -16,6 +16,9 @@ pub(super) fn check_job_read_policy(
     action_caps: Option<&[String]>,
     req: &HostReadRequest,
 ) -> Result<(), &'static str> {
+    if wave1_policy::is_wave1_readonly_mode(execution_mode) {
+        return Err("job_forbidden_in_mode: od.jobs is forbidden in this filter execution mode.");
+    }
     if !manifest.permissions.jobs_enqueue {
         return Err("permission_denied: jobs_enqueue");
     }

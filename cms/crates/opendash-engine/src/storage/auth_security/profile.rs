@@ -87,6 +87,28 @@ pub async fn update_own_profile(
     new_password_hash: Option<&str>,
     current_password_verified: bool,
 ) -> ApiResult<UserSummary> {
+    update_own_profile_with_receipt(
+        db,
+        actor,
+        expected_version,
+        new_username,
+        new_email,
+        new_password_hash,
+        current_password_verified,
+    )
+    .await
+    .map(|r| r.summary)
+}
+
+pub async fn update_own_profile_with_receipt(
+    db: &SqlitePool,
+    actor: &SessionContext,
+    expected_version: i64,
+    new_username: Option<&str>,
+    new_email: PatchField<String>,
+    new_password_hash: Option<&str>,
+    current_password_verified: bool,
+) -> ApiResult<super::account_admin::UserMutationReceipt> {
     let normalized_email = normalize_email_patch(new_email)?;
     let mut tx = db.begin().await.map_err(mutation_error)?;
     sqlx::query("UPDATE bootstrap SET initialized = initialized WHERE id = 1")
@@ -117,9 +139,22 @@ pub async fn update_own_profile(
             "invalid_current_password: Phải nhập mật khẩu hiện tại khi thay đổi email hoặc mật khẩu.",
         ));
     }
-    if username == target.username && !email_changed && new_password_hash.is_none() {
+    let mut updated_fields = Vec::new();
+    if username != target.username {
+        updated_fields.push("username");
+    }
+    if email_changed {
+        updated_fields.push("email");
+    }
+    if new_password_hash.is_some() {
+        updated_fields.push("password");
+    }
+    if updated_fields.is_empty() {
         tx.commit().await?;
-        return Ok(target);
+        return Ok(super::account_admin::UserMutationReceipt {
+            summary: target,
+            updated_fields,
+        });
     }
 
     let updated = if let Some(pw_hash) = new_password_hash {
@@ -159,13 +194,16 @@ pub async fn update_own_profile(
             .map_err(mutation_error)?;
     }
     tx.commit().await.map_err(mutation_error)?;
-    Ok(UserSummary {
-        id: target.id,
-        username: username.to_owned(),
-        role: target.role,
-        email: next_email,
-        totp_enabled: target.totp_enabled,
-        created_at: target.created_at,
-        version: expected_version + 1,
+    Ok(super::account_admin::UserMutationReceipt {
+        summary: UserSummary {
+            id: target.id,
+            username: username.to_owned(),
+            role: target.role,
+            email: next_email,
+            totp_enabled: target.totp_enabled,
+            created_at: target.created_at,
+            version: expected_version + 1,
+        },
+        updated_fields,
     })
 }

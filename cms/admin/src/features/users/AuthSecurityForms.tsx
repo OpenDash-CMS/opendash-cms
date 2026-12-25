@@ -6,6 +6,7 @@ import { TextInput } from '../../components/FormPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { AuthPanel } from '../../shell/AuthPanel.tsx';
 import type { ParsedRoute } from '../../shell/router.ts';
+import { LoginExtensionSlots, useAuthLoginSlots } from '../extensions/LoginExtensionSlots.tsx';
 import { ResetPasswordPage } from './ResetPasswordPage.tsx';
 
 const AUTH_INPUT_CLASS =
@@ -64,10 +65,37 @@ export const GuestAuthCard: React.FC<GuestAuthCardProps> = (props) => {
           ? __("Enter the 6-digit verification code from your authenticator app or a recovery code.")
           : __("Manage website content and design in one workspace.");
 
+  const loginSlotMode =
+    route.view === 'forgot-password'
+      ? 'forgot_password'
+      : route.view === 'reset-password'
+        ? 'reset_password'
+        : mfaChallengeToken
+          ? 'mfa'
+          : setupRequired
+            ? 'setup'
+            : 'login';
+  const loginSlots = useAuthLoginSlots(loginSlotMode);
+
   return (
     <>
       <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-zinc-950">{heading}</h1>
       <p className="mb-6 mt-1.5 text-sm text-zinc-600">{subtitle}</p>
+      <LoginExtensionSlots
+        items={loginSlots}
+        position="before_form"
+        mode={loginSlotMode}
+        onQuickFill={
+          loginSlotMode === 'login'
+            ? (username, password) => {
+                props.onUsernameChange(username);
+                if (password !== undefined && password !== null) {
+                  props.onPasswordChange(password);
+                }
+              }
+            : undefined
+        }
+      />
       {route.view === 'forgot-password' ? (
         <ForgotPasswordForm
           passwordResetAvailable={passwordResetAvailable}
@@ -106,6 +134,8 @@ export const GuestAuthCard: React.FC<GuestAuthCardProps> = (props) => {
           onNavigateHash={onNavigateGuestHash}
         />
       )}
+      <LoginExtensionSlots items={loginSlots} position="after_form" mode={loginSlotMode} />
+      <LoginExtensionSlots items={loginSlots} position="footer" mode={loginSlotMode} />
     </>
   );
 };

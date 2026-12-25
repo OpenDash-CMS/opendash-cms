@@ -40,7 +40,7 @@ impl HookDispatcher {
         } else if job.dispatch_depth < 2 && tokio::runtime::Handle::try_current().is_ok() {
             let pm = Arc::clone(&self.plugin_manager);
             tokio::spawn(async move {
-                run_async_hook_job(&pm, job).await;
+                run_async_hook_job(&pm, QueuedAsyncHookJob::from_leased(job)).await;
             });
             true
         } else {

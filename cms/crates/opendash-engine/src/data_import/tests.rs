@@ -72,6 +72,7 @@ pub(super) async fn engine_test_state(label: &str) -> (std::path::PathBuf, AppSt
         full_page_cache: Default::default(),
         site_cache_epoch: Arc::clone(crate::cache::SiteCacheEpoch::global()),
         render_cache: Arc::new(crate::cache::ExtensionRenderCache::new()),
+        admin_ui_slot_cache: Arc::new(crate::cache::AdminSlotCaches::new()),
         catalog_registry: Arc::new(CatalogRegistry::new_empty()),
         recovery,
         runtime_config,

@@ -607,7 +607,7 @@ const AppContent: React.FC = () => {
     {dirtyNavigation.dirtyLeaveDialogNode}
     <AdminShell
       setupRequired={setupRequired} passwordResetAvailable={passwordResetAvailable}
-      totpSetupRequired={totpSetupRequired} mfaChallengeToken={mfaChallengeToken}
+      totpSetupRequired={totpSetupRequired} mfaChallengeToken={mfaChallengeToken} csrfToken={csrfToken} siteInstanceId={siteInstanceId} onApiError={handleApiError}
       setupEmail={setupEmail} user={user} authUsername={authUsername} authPassword={authPassword}
       statusMessage={statusMessage} isError={isError} statusErrorCode={statusErrorCode} onDismissStatus={clearStatus}
       isProcessing={isProcessing} onUsernameChange={setAuthUsername} onPasswordChange={setAuthPassword}

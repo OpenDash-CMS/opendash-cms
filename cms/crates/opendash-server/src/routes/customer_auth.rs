@@ -239,7 +239,6 @@ async fn issue_customer_session_response(
 
 #[allow(clippy::too_many_arguments)]
 pub async fn customer_register(
-    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(state): State<AppState>,
     Extension(rate_limiter): Extension<ExtensionRouteRateLimiter>,
     Extension(ExpectedListenerOrigin(listener_origin)): Extension<ExpectedListenerOrigin>,
@@ -256,34 +255,58 @@ pub async fn customer_register(
     if let Err(resp) = check_customer_rate_limit(&rate_limiter, "register", connect_info.as_ref()) {
         return Ok(*resp);
     }
-    customers::normalize_and_validate_email(&input.email).map_err(ApiError::bad_request)?;
+    let norm_email =
+        customers::normalize_and_validate_email(&input.email).map_err(ApiError::bad_request)?;
     validate_password(&input.password).map_err(ApiError::bad_request)?;
-    if input
-        .meta
-        .as_ref()
-        .is_some_and(|m| m.get("commerce_addresses").is_some())
+    let clean_name = customers::validate_display_name(input.display_name.as_deref().unwrap_or(""))
+        .map_err(ApiError::bad_request)?;
+    if let Some(m) = input.meta.as_ref() {
+        if m.get("commerce_addresses").is_some() {
+            return Err(ApiError::bad_request(
+                "commerce_addresses must be managed via commerce addresses API.",
+            ));
+        }
+        customers::validate_and_serialize_meta(m).map_err(ApiError::bad_request)?;
+    }
+    let ip_str = Some(
+        crate::auth::rate_limit::extract_client_ip(&headers, connect_info.as_ref()).to_string(),
+    );
+    if !state.recovery.is_safe_mode()
+        && let opendash_core::admin_ui_slots::AuthGuardDecision::Reject { code, message } = state
+            .hooks
+            .dispatch_customer_before_register(
+                &norm_email,
+                &clean_name,
+                input.meta.as_ref(),
+                ip_str.as_deref(),
+            )
+            .await
     {
-        return Err(ApiError::bad_request(
-            "commerce_addresses must be managed via commerce addresses API.",
-        ));
+        return Err(ApiError::unprocessable(format!("{code}: {message}")));
     }
     let password_hash = hash_password_blocking(input.password).await?;
-    let display_name = input.display_name.as_deref().unwrap_or("");
+    let lease = state.coordinator.admit_mutation()?;
     let customer = customers::create_customer(
         &state.db,
-        &input.email,
+        &norm_email,
         &password_hash,
-        display_name,
+        &clean_name,
         input.meta.as_ref(),
     )
     .await?;
+    let hook_customer = customer.clone();
     let secure = runtime_cfg.is_some_and(|Extension(cfg)| cfg.trusted_origin_is_https());
-    issue_customer_session_response(&state.db, secure, StatusCode::CREATED, customer).await
+    let resp =
+        issue_customer_session_response(&state.db, secure, StatusCode::CREATED, customer).await?;
+    state
+        .hooks
+        .emit_customer_after_register(lease, &hook_customer);
+    Ok(resp)
 }
 
 #[allow(clippy::too_many_arguments)]
 pub async fn customer_login(
-    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     State(state): State<AppState>,
     Extension(rate_limiter): Extension<ExtensionRouteRateLimiter>,
     Extension(ExpectedListenerOrigin(listener_origin)): Extension<ExpectedListenerOrigin>,
@@ -317,8 +340,16 @@ pub async fn customer_login(
     if !verify_password_blocking(input.password, hash).await? || customer.status != "active" {
         return Err(invalid());
     }
+    let ip_str = Some(
+        crate::auth::rate_limit::extract_client_ip(&headers, connect_info.as_ref()).to_string(),
+    );
+    let hook_customer = customer.clone();
     let secure = runtime_cfg.is_some_and(|Extension(cfg)| cfg.trusted_origin_is_https());
-    issue_customer_session_response(&state.db, secure, StatusCode::OK, customer).await
+    let resp = issue_customer_session_response(&state.db, secure, StatusCode::OK, customer).await?;
+    state
+        .hooks
+        .emit_customer_after_login(lease, &hook_customer, ip_str.as_deref());
+    Ok(resp)
 }
 
 pub async fn customer_me(State(state): State<AppState>, headers: HeaderMap) -> ApiResult<Response> {
@@ -334,7 +365,7 @@ pub async fn customer_me(State(state): State<AppState>, headers: HeaderMap) -> A
 }
 
 pub async fn customer_patch_me(
-    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     State(state): State<AppState>,
     runtime_cfg: Option<Extension<crate::config::RuntimeConfigV1>>,
     headers: HeaderMap,
@@ -380,18 +411,24 @@ pub async fn customer_patch_me(
         },
     )
     .await?;
-    if rotated {
+    let hook_customer = updated.clone();
+    let resp = if rotated {
         let secure = runtime_cfg.is_some_and(|Extension(cfg)| cfg.trusted_origin_is_https());
-        return issue_customer_session_response(&state.db, secure, StatusCode::OK, updated).await;
-    }
-    Ok((
-        [(header::CACHE_CONTROL, "no-store".to_owned())],
-        Json(CustomerAuthResponse {
-            customer: updated,
-            csrf_token: session.csrf_token,
-        }),
-    )
-        .into_response())
+        issue_customer_session_response(&state.db, secure, StatusCode::OK, updated).await?
+    } else {
+        (
+            [(header::CACHE_CONTROL, "no-store".to_owned())],
+            Json(CustomerAuthResponse {
+                customer: updated,
+                csrf_token: session.csrf_token,
+            }),
+        )
+            .into_response()
+    };
+    state
+        .hooks
+        .emit_customer_after_update(lease, &hook_customer, rotated, "customer");
+    Ok(resp)
 }
 
 pub async fn customer_logout(
@@ -463,7 +500,7 @@ pub async fn customer_admin_get(
 }
 
 pub async fn customer_admin_patch(
-    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     State(state): State<AppState>,
     headers: HeaderMap,
     Path(id): Path<i64>,
@@ -476,6 +513,7 @@ pub async fn customer_admin_patch(
     } else {
         None
     };
+    let password_changed = new_password_hash.is_some();
     let customer = customers::update_customer(
         &state.db,
         id,
@@ -489,6 +527,9 @@ pub async fn customer_admin_patch(
         },
     )
     .await?;
+    state
+        .hooks
+        .emit_customer_after_update(lease, &customer, password_changed, "admin");
     Ok((
         [(header::CACHE_CONTROL, "no-store")],
         Json(json!({ "customer": customer })),
@@ -497,14 +538,17 @@ pub async fn customer_admin_patch(
 }
 
 pub async fn customer_admin_delete(
-    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     State(state): State<AppState>,
     headers: HeaderMap,
     Path(id): Path<i64>,
 ) -> ApiResult<StatusCode> {
-    require_admin_with_csrf(&headers, &state.db).await?;
+    let actor = require_admin_with_csrf(&headers, &state.db).await?;
     if !customers::delete_customer(&state.db, id).await? {
         return Err(ApiError::not_found("Customer not found."));
     }
+    state
+        .hooks
+        .emit_customer_after_delete(lease, id, actor.user.id);
     Ok(StatusCode::NO_CONTENT)
 }

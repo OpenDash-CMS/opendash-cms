@@ -22,6 +22,7 @@ pub struct AppState {
     pub full_page_cache: Arc<crate::page_cache::FullPageCache>,
     pub site_cache_epoch: Arc<crate::cache::SiteCacheEpoch>,
     pub render_cache: Arc<crate::cache::ExtensionRenderCache>,
+    pub admin_ui_slot_cache: Arc<crate::cache::AdminSlotCaches>,
     pub catalog_registry: Arc<crate::l10n::CatalogRegistry>,
     pub recovery: crate::config::RecoveryState,
     pub runtime_config: crate::config::RuntimeConfigV1,
@@ -74,6 +75,12 @@ impl axum::extract::FromRef<AppState> for Arc<crate::cache::SiteCacheEpoch> {
 impl axum::extract::FromRef<AppState> for Arc<crate::cache::ExtensionRenderCache> {
     fn from_ref(state: &AppState) -> Self {
         state.render_cache.clone()
+    }
+}
+
+impl axum::extract::FromRef<AppState> for Arc<crate::cache::AdminSlotCaches> {
+    fn from_ref(state: &AppState) -> Self {
+        state.admin_ui_slot_cache.clone()
     }
 }
 

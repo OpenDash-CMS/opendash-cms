@@ -6,8 +6,9 @@ impl AsyncHookQueue {
         maintenance_cancel_rx: tokio::sync::watch::Receiver<bool>,
         shutdown_rx: tokio::sync::watch::Receiver<bool>,
     ) -> Self {
-        let (tx, rx) = tokio::sync::mpsc::channel::<AsyncHookJob>(ASYNC_HOOK_QUEUE_CAPACITY);
+        let (tx, rx) = tokio::sync::mpsc::channel::<QueuedAsyncHookJob>(ASYNC_HOOK_QUEUE_CAPACITY);
         let shared_rx = Arc::new(tokio::sync::Mutex::new(rx));
+        let pending_login_failed = Arc::new(std::sync::atomic::AtomicUsize::new(0));
 
         for worker_idx in 0..ASYNC_HOOK_WORKERS {
             let pm = Arc::clone(&plugin_manager);
@@ -76,10 +77,41 @@ impl AsyncHookQueue {
             shared_rx,
             maint_rx: maintenance_cancel_rx,
             shut_rx: shutdown_rx,
+            pending_login_failed,
         }
     }
 
     pub fn enqueue(&self, job: AsyncHookJob) -> bool {
+        self.enqueue_queued(QueuedAsyncHookJob::from_leased(job))
+    }
+
+    pub(crate) fn enqueue_unleased(
+        &self,
+        event: HookEvent,
+        principal: ExecutionPrincipal,
+        payload: Value,
+    ) -> bool {
+        let guard = if event == HookEvent::AuthLoginFailed {
+            let Some(g) = PendingLoginFailedGuard::try_acquire(&self.pending_login_failed) else {
+                return false;
+            };
+            Some(g)
+        } else {
+            None
+        };
+        self.enqueue_queued(QueuedAsyncHookJob {
+            event,
+            principal,
+            locale: None,
+            type_key: None,
+            payload,
+            dispatch_depth: 0,
+            lease: None,
+            _login_failed_guard: guard,
+        })
+    }
+
+    pub(crate) fn enqueue_queued(&self, job: QueuedAsyncHookJob) -> bool {
         if job.dispatch_depth >= 2 || *self.maint_rx.borrow() || *self.shut_rx.borrow() {
             return false;
         }

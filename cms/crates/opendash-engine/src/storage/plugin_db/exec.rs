@@ -284,6 +284,7 @@ impl PluginDbManager {
         .map_err(|_| ApiError::bad_request("SQL exec exceeded 2s timeout."))?
         .map_err(|e| ApiError::bad_request(format!("SQL exec failed: {e}")))?;
 
+        crate::cache::SiteCacheEpoch::global().bump();
         Ok(DbExecResult {
             rows_affected: done.rows_affected(),
             last_insert_rowid: done.last_insert_rowid(),
@@ -307,8 +308,13 @@ impl PluginDbManager {
             DbSqlAccess::ExecDml
         };
         let mut categories = Vec::with_capacity(statements.len());
+        let mut has_write = false;
         for stmt in statements {
-            categories.push(validate_plugin_sql(&stmt.sql, access).map_err(ApiError::bad_request)?);
+            let cat = validate_plugin_sql(&stmt.sql, access).map_err(ApiError::bad_request)?;
+            if matches!(cat, DbSqlCategory::WriteDml | DbSqlCategory::MigrateDdl) {
+                has_write = true;
+            }
+            categories.push(cat);
             let _ = build_sqlite_args(&stmt.params)?;
         }
 
@@ -372,6 +378,9 @@ impl PluginDbManager {
                 conn.execute("COMMIT")
                     .await
                     .map_err(|e| ApiError::internal(format!("COMMIT failed: {e}")))?;
+                if has_write {
+                    crate::cache::SiteCacheEpoch::global().bump();
+                }
                 Ok(final_outcomes)
             }
             Ok(Err(err)) => {
