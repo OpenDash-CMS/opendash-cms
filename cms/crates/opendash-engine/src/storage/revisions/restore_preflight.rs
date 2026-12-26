@@ -162,7 +162,8 @@ pub(super) async fn prepare_restore_in_tx(
     if !allow_unfiltered {
         if let Some(ref mut doc) = candidate_doc {
             let live_doc = decode_builder_document_for_payload(type_key, &live.payload);
-            entries::sanitize_disallowed_builder_doc(doc, live_doc.as_ref(), false);
+            entries::sanitize_disallowed_builder_doc(doc, live_doc.as_ref(), false, Some(&schemas))
+                .map_err(|e| map_validation_api_err(e, Some("body")))?;
         }
         if type_key != "pattern" {
             entries::sanitize_disallowed_entry_values(
@@ -171,7 +172,8 @@ pub(super) async fn prepare_restore_in_tx(
                 Some(&live.payload.values),
                 false,
                 Some(&schemas),
-            );
+            )
+            .map_err(|e| map_validation_api_err(e, None))?;
         }
     }
 

@@ -17,8 +17,13 @@ impl ExtensionRouteRateLimiter {
                 }
                 !q.is_empty()
             });
-            if guard.len() >= RATE_LIMIT_MAX_BUCKETS {
-                return Err(RATE_LIMIT_WINDOW.as_secs());
+            if guard.len() >= RATE_LIMIT_MAX_BUCKETS
+                && let Some(oldest_key) = guard
+                    .iter()
+                    .min_by_key(|(_, q)| q.back().copied().unwrap_or(now))
+                    .map(|(k, _)| k.clone())
+            {
+                guard.remove(&oldest_key);
             }
         }
         let queue = guard.entry(key.to_owned()).or_default();
@@ -422,4 +427,28 @@ pub async fn extension_public_get(
         uri,
     )
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rate_limiter_evicts_oldest_bucket_when_full() {
+        let limiter = ExtensionRouteRateLimiter::new();
+        for i in 0..RATE_LIMIT_MAX_BUCKETS {
+            assert!(
+                limiter
+                    .check_and_record(&format!("10.0.{}.{}", i / 256, i % 256))
+                    .is_ok()
+            );
+        }
+        assert!(
+            limiter.check_and_record("198.51.100.42").is_ok(),
+            "new caller must evict oldest bucket instead of failing with 429"
+        );
+        let guard = limiter.buckets.lock().unwrap();
+        assert_eq!(guard.len(), RATE_LIMIT_MAX_BUCKETS);
+        assert!(guard.contains_key("198.51.100.42"));
+    }
 }

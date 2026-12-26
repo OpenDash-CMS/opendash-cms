@@ -209,13 +209,18 @@ pub async fn prepare_entry_translation(
         actor_role_enum,
     )
     .await;
+    let catalog = if allow_unfiltered {
+        None
+    } else {
+        Some(crate::storage::page::load_unified_block_catalog_in_conn(&mut conn).await?)
+    };
     sanitize_disallowed_entry_values(
         &effective,
         &mut check_input.values,
         None,
         allow_unfiltered,
-        None,
-    );
+        catalog.as_ref(),
+    )?;
     check_input
         .validate_against_effective_with_html_policy(&effective, &loc_ctx, None, allow_unfiltered)
         .map_err(ApiError::unprocessable)?;

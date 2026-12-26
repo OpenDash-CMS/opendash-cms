@@ -523,10 +523,6 @@ pub(crate) async fn try_dispatch_root_mutation(
         }
     }
 
-    let lease = match state.coordinator.admit_mutation() {
-        Ok(lease) => lease,
-        Err(err) => return Ok(Some(mark_plugin_response(err.into_response()))),
-    };
     let (parsed, _upload_guard) = match read_and_parse_extension_body(
         state.hooks.temp_uploads(),
         &mut resolved,
@@ -537,6 +533,10 @@ pub(crate) async fn try_dispatch_root_mutation(
     {
         Ok(p) => p,
         Err(r) => return Ok(Some(mark_plugin_response(r))),
+    };
+    let lease = match state.coordinator.admit_mutation() {
+        Ok(lease) => lease,
+        Err(err) => return Ok(Some(mark_plugin_response(err.into_response()))),
     };
     resolved.has_active_mutation_lease = true;
     resolved.active_mutation_lease = Some(lease);

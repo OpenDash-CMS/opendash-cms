@@ -65,6 +65,7 @@ pub(crate) fn validate_external_signing_key_file(
     key_path: &Path,
     key_id: &str,
     base_url: &Url,
+    allow_loopback_env: bool,
 ) -> ApiResult<(Vec<u8>, bool, Option<String>)> {
     if !valid_update_key_id(key_id) {
         return Err(ApiError::unprocessable(format!(
@@ -125,10 +126,8 @@ pub(crate) fn validate_external_signing_key_file(
     })?;
     let actual_pub = pair.public_key().as_ref();
 
-    let loopback_allowed = crate::cloud_library::transport::is_loopback_host(base_url)
-        && std::env::var("OPENDASH_UPDATES_ALLOW_LOOPBACK")
-            .ok()
-            .is_some_and(|v| matches!(v.trim(), "1" | "true"));
+    let loopback_allowed =
+        allow_loopback_env && crate::cloud_library::transport::is_loopback_host(base_url);
     let test_pubkey_env = if loopback_allowed {
         std::env::var("OPENDASH_UPDATES_TEST_PUBKEY_HEX")
             .ok()
@@ -214,8 +213,15 @@ pub async fn maybe_auto_sign_updates_feed(
     let base_clone = base_url.clone();
     let key_id_clone = key_id.clone();
 
+    let allow_loopback_env = crate::updates::allow_updates_loopback(&state.runtime_config);
     let (pkcs8_bytes, allow_loopback, test_pubkey_env) = tokio::task::spawn_blocking(move || {
-        validate_external_signing_key_file(&paths, &key_path, &key_id_clone, &base_clone)
+        validate_external_signing_key_file(
+            &paths,
+            &key_path,
+            &key_id_clone,
+            &base_clone,
+            allow_loopback_env,
+        )
     })
     .await
     .map_err(|_| ApiError::internal("Signing key validation task failed."))??;

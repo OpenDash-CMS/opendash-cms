@@ -454,14 +454,20 @@ pub async fn gc_unreferenced_vault_zips(
     super::reconcile_v2::reconcile(state).await?;
     let v2root = super::reconcile_v2::root(state);
     let journal = crate::storage::hub::updates_v2::load(&state.db).await?;
-    super::reconcile_v2::live(&v2root, &journal, &super::reconcile_v2::base(state)?)?;
+    let allow_loopback_env = crate::updates::allow_updates_loopback(&state.runtime_config);
+    super::reconcile_v2::live(
+        &v2root,
+        &journal,
+        &super::reconcile_v2::base(state)?,
+        allow_loopback_env,
+    )?;
     let url = super::updates_feed::updates_base_url(&state.runtime_config)?;
     let mut keep_refs = crate::storage::hub::load_referenced_vault_sha256s(&state.db).await?;
     let site_root = state.coordinator.paths().site_root().to_path_buf();
 
     let report = tokio::task::spawn_blocking(move || {
         let updates_dir = updates_feed_base_dir(&site_root);
-        for p in super::reconcile_v2::retained(&site_root, &url)? {
+        for p in super::reconcile_v2::retained(&site_root, &url, allow_loopback_env)? {
             keep_refs.insert((p.kind, p.zip_sha256));
         }
         let mut report = HubVaultGcReport {

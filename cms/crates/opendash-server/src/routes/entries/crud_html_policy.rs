@@ -23,13 +23,19 @@ pub(super) async fn normalize_and_validate_entry_input(
         actor.user.role,
     )
     .await;
+    let catalog = if allow {
+        None
+    } else {
+        let mut conn = state.db.acquire().await?;
+        Some(crate::storage::page::load_unified_block_catalog_in_conn(&mut conn).await?)
+    };
     entry_storage::sanitize_disallowed_entry_values(
         eff,
         &mut input.values,
         previous_values,
         allow,
-        None,
-    );
+        catalog.as_ref(),
+    )?;
     input
         .validate_against_effective_with_html_policy(eff, loc_ctx, previous_values, allow)
         .map_err(if unprocessable {

@@ -122,6 +122,7 @@ pub fn rendered_layout_with_csp_policy(
     let mut response = (
         [
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_owned()),
+            (header::X_FRAME_OPTIONS, "SAMEORIGIN".to_owned()),
             (header::REFERRER_POLICY, referrer_policy.to_owned()),
             (header::CACHE_CONTROL, "no-store".to_owned()),
             (header::VARY, "Cookie".to_owned()),
@@ -215,7 +216,7 @@ pub fn admin_html_csp_header(headers: &HeaderMap, runtime_cfg: Option<&RuntimeCo
         .unwrap_or_default();
     format!(
         "default-src 'self'{origin_token}; \
-         script-src 'self'{origin_token} 'unsafe-inline' blob:; \
+         script-src 'self'{origin_token}; \
          worker-src 'self'{origin_token} blob:; \
          connect-src 'self'{origin_token}; \
          style-src 'self'{origin_token} 'unsafe-inline' blob: https:; \
@@ -264,12 +265,14 @@ mod tests {
             off_resp.headers()[header::X_CONTENT_TYPE_OPTIONS],
             "nosniff"
         );
+        assert_eq!(off_resp.headers()[header::X_FRAME_OPTIONS], "SAMEORIGIN");
 
         let perm_policy = PublicCspPolicy {
             mode: PublicCspMode::Permissive,
             ..Default::default()
         };
         let perm_resp = rendered_layout_with_csp_policy(html.into(), false, &perm_policy);
+        assert_eq!(perm_resp.headers()[header::X_FRAME_OPTIONS], "SAMEORIGIN");
         let perm_csp = perm_resp.headers()[header::CONTENT_SECURITY_POLICY]
             .to_str()
             .unwrap();
@@ -280,6 +283,7 @@ mod tests {
             ..Default::default()
         };
         let strict_resp = rendered_layout_with_csp_policy(html.into(), false, &strict_policy);
+        assert_eq!(strict_resp.headers()[header::X_FRAME_OPTIONS], "SAMEORIGIN");
         let strict_csp = strict_resp.headers()[header::CONTENT_SECURITY_POLICY]
             .to_str()
             .unwrap();
@@ -293,6 +297,8 @@ mod tests {
         let admin_csp = admin_html_csp_header(&hdrs, None);
         assert!(admin_csp.contains("'self' http://127.0.0.1:8080"));
         assert!(admin_csp.contains("frame-ancestors 'none'"));
+        assert!(admin_csp.contains("script-src 'self' http://127.0.0.1:8080;"));
+        assert!(admin_csp.contains("worker-src 'self' http://127.0.0.1:8080 blob:;"));
         assert!(
             admin_csp
                 .contains("style-src 'self' http://127.0.0.1:8080 'unsafe-inline' blob: https:")

@@ -105,10 +105,6 @@ async fn execute_public_post(
                 .into_response());
         }
     }
-    let lease = match coordinator.admit_mutation() {
-        Ok(lease) => lease,
-        Err(err) => return Ok(err.into_response()),
-    };
     let (parsed, _upload_guard) =
         match read_and_parse_extension_body(hooks.temp_uploads(), &mut resolved, &headers, body)
             .await
@@ -116,6 +112,10 @@ async fn execute_public_post(
             Ok(p) => p,
             Err(resp) => return Ok(resp),
         };
+    let lease = match coordinator.admit_mutation() {
+        Ok(lease) => lease,
+        Err(err) => return Ok(err.into_response()),
+    };
     resolved.has_active_mutation_lease = true;
     resolved.active_mutation_lease = Some(lease);
     let customer = if resolved.route.access == RouteAccess::Public {

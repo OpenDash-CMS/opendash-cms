@@ -44,6 +44,7 @@ pub fn verify(
     allow_loopback: bool,
     test_key: Option<&str>,
     now: Timestamp,
+    min_sequence: u64,
 ) -> Result<(UpdatesIndexV2, String), Error> {
     let id = crypto::verify_payload(
         raw,
@@ -59,10 +60,11 @@ pub fn verify(
     if doc.as_object().is_none_or(|o| o.len() != 4) {
         return Err(Error::InvalidSignature("Unexpected signature field".into()));
     }
-    Ok((
-        decode(raw, base, now).map_err(Error::InvalidFeedPayload)?,
-        id,
-    ))
+    let index = decode(raw, base, now).map_err(Error::InvalidFeedPayload)?;
+    if index.sequence < min_sequence {
+        return Err(Error::RollbackDetected);
+    }
+    Ok((index, id))
 }
 #[cfg(test)]
 mod tests {
@@ -74,8 +76,13 @@ mod tests {
         let raw=br#"{"schema_version":2,"sequence":1,"generated_at":"2020-01-01T00:00:00Z","core":{"latest_version":"0.7.1","release_url":"https://example.org/release"},"packages":[]}"#;
         let (sig, _) = sign(raw, &key, "test", Some(&url)).unwrap();
         let now = Timestamp::now();
-        assert!(verify(raw, &sig, &url, true, Some(&hex), now).is_ok());
-        assert!(verify(raw, &sig, &url, false, Some(&hex), now).is_err());
+        assert!(verify(raw, &sig, &url, true, Some(&hex), now, 0).is_ok());
+        assert!(verify(raw, &sig, &url, true, Some(&hex), now, 1).is_ok());
+        assert!(matches!(
+            verify(raw, &sig, &url, true, Some(&hex), now, 2),
+            Err(Error::RollbackDetected)
+        ));
+        assert!(verify(raw, &sig, &url, false, Some(&hex), now, 0).is_err());
         assert!(
             verify(
                 raw,
@@ -83,7 +90,8 @@ mod tests {
                 &Url::parse(UPDATES_V2_URL).unwrap(),
                 true,
                 Some(&hex),
-                now
+                now,
+                0
             )
             .is_err()
         );

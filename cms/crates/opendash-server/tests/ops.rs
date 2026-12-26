@@ -78,6 +78,8 @@ mod runtime_bind_test;
 mod runtime_config_and_proxy;
 #[path = "ops/security_batch1.rs"]
 mod security_batch1;
+#[path = "ops/security_batch2.rs"]
+mod security_batch2;
 #[path = "ops/site_coordinator.rs"]
 mod site_coordinator;
 #[path = "ops/snapshot_worker.rs"]

@@ -59,7 +59,19 @@ pub(super) async fn read_and_parse_extension_body(
     } else {
         crate::routes::plugin::MAX_PLUGIN_JSON_BYTES
     };
-    let bytes = axum::body::to_bytes(body, limit).await.map_err(|_| {
+    let bytes = tokio::time::timeout(
+        std::time::Duration::from_secs(10),
+        axum::body::to_bytes(body, limit),
+    )
+    .await
+    .map_err(|_| {
+        json_error_response(
+            StatusCode::REQUEST_TIMEOUT,
+            "request_timeout",
+            "Request body read timed out.",
+        )
+    })?
+    .map_err(|_| {
         json_error_response(
             StatusCode::PAYLOAD_TOO_LARGE,
             "payload_too_large",

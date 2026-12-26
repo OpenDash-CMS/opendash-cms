@@ -26,7 +26,9 @@ pub use dto::{
 pub use helpers::{cleanup_stale_rollback_temp_dirs, write_updates_activity_log};
 pub use rollback::rollback_official_update;
 pub use scheduler::{run_scheduler_cycle_once, spawn_updates_scheduler};
-pub use service::{CachedFeedSnapshot, UpdatesService, detect_deployment_channel};
+pub use service::{
+    CachedFeedSnapshot, UpdatesService, allow_updates_loopback, detect_deployment_channel,
+};
 pub use status::{build_updates_status, build_updates_summary};
 
 #[derive(Debug)]

@@ -86,13 +86,26 @@ impl PluginManager {
             actor.user.role,
         )
         .await;
+        let catalog = if allow_unfiltered {
+            None
+        } else {
+            let mut conn = self.db_pool.acquire().await.map_err(|e| {
+                mk_err(StatusCode::INTERNAL_SERVER_ERROR, "db_error", e.to_string())
+            })?;
+            Some(
+                crate::storage::page::load_unified_block_catalog_in_conn(&mut conn)
+                    .await
+                    .map_err(|e| mk_err(e.0, "catalog_load_failed", e.1.to_string()))?,
+            )
+        };
         crate::storage::entries::sanitize_disallowed_entry_values(
             effective_schema,
             &mut entry_input.values,
             prev_values.as_ref(),
             allow_unfiltered,
-            None,
-        );
+            catalog.as_ref(),
+        )
+        .map_err(|e| mk_err(e.0, "invalid_entry_input", e.1.to_string()))?;
         let loc_ctx = opendash_core::content::LocationEvalContext {
             content_type: Some(cmd.type_key.clone()),
             entry_id: cmd.entry_id,

@@ -159,6 +159,22 @@ pub fn detect_deployment_channel(runtime_cfg: &RuntimeConfigV1) -> DeploymentCha
     }
 }
 
+pub(crate) fn allow_updates_loopback_with_flag(
+    env_enabled: bool,
+    runtime_cfg: &crate::config::RuntimeConfigV1,
+) -> bool {
+    env_enabled
+        && runtime_cfg.bind_mode == crate::config::BindMode::Loopback
+        && runtime_cfg.bind_addr.is_loopback()
+}
+
+pub fn allow_updates_loopback(runtime_cfg: &crate::config::RuntimeConfigV1) -> bool {
+    allow_updates_loopback_with_flag(
+        parse_env_flag("OPENDASH_UPDATES_ALLOW_LOOPBACK"),
+        runtime_cfg,
+    )
+}
+
 impl UpdatesService {
     pub fn from_env(recovery: RecoveryState) -> Self {
         let (raw_url, protocol) = select_source(
@@ -171,6 +187,34 @@ impl UpdatesService {
             .ok()
             .map(|v| v.trim().to_owned())
             .filter(|v| !v.is_empty());
+        Self::from_protocol(
+            raw_url,
+            protocol,
+            allow_loopback,
+            disabled,
+            test_pubkey_hex,
+            recovery,
+        )
+    }
+
+    pub fn from_env_with_config(
+        recovery: RecoveryState,
+        runtime_cfg: &crate::config::RuntimeConfigV1,
+    ) -> Self {
+        let (raw_url, protocol) = select_source(
+            std::env::var_os("OPENDASH_UPDATES_URL").map(|v| v.to_string_lossy().into_owned()),
+            std::env::var_os("OPENDASH_UPDATES_PROTOCOL").map(|v| v.to_string_lossy().into_owned()),
+        );
+        let allow_loopback = allow_updates_loopback(runtime_cfg);
+        let disabled = parse_env_flag("OPENDASH_UPDATES_DISABLED");
+        let test_pubkey_hex = if allow_loopback {
+            std::env::var("OPENDASH_UPDATES_TEST_PUBKEY_HEX")
+                .ok()
+                .map(|v| v.trim().to_owned())
+                .filter(|v| !v.is_empty())
+        } else {
+            None
+        };
         Self::from_protocol(
             raw_url,
             protocol,
@@ -321,6 +365,7 @@ impl UpdatesService {
                             self.allow_loopback,
                             key,
                             now,
+                            min,
                         )
                         .map(|(i, k)| {
                             (
@@ -472,5 +517,24 @@ mod protocol_tests {
         );
         assert_eq!(CACHE_TTL.as_secs(), 43200);
         assert_eq!(REFRESH_COOLDOWN.as_secs(), 15);
+    }
+
+    #[test]
+    fn allow_updates_loopback_requires_loopback_bind_mode_and_addr() {
+        let mut cfg = crate::config::RuntimeConfigV1 {
+            portable: opendash_core::backup::PortableRuntimeConfigV1::default(),
+            ready_marker: None,
+            bind_addr: std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST),
+            bind_mode: crate::config::BindMode::Loopback,
+        };
+        assert!(allow_updates_loopback_with_flag(true, &cfg));
+        assert!(!allow_updates_loopback_with_flag(false, &cfg));
+
+        cfg.bind_mode = crate::config::BindMode::ContainerProxy;
+        assert!(!allow_updates_loopback_with_flag(true, &cfg));
+
+        cfg.bind_mode = crate::config::BindMode::Loopback;
+        cfg.bind_addr = std::net::IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED);
+        assert!(!allow_updates_loopback_with_flag(true, &cfg));
     }
 }

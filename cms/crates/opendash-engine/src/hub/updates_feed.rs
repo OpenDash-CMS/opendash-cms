@@ -510,7 +510,8 @@ pub async fn publish_signed_updates_feed(
         .saturating_add(1);
 
     let raw_sig_bytes = serde_json::to_vec_pretty(&input.signature)?;
-    let allow_loopback = crate::cloud_library::transport::is_loopback_host(&base_url);
+    let allow_loopback = crate::updates::allow_updates_loopback(&state.runtime_config)
+        && crate::cloud_library::transport::is_loopback_host(&base_url);
     let test_pubkey_env = if allow_loopback {
         std::env::var("OPENDASH_UPDATES_TEST_PUBKEY_HEX").ok()
     } else {

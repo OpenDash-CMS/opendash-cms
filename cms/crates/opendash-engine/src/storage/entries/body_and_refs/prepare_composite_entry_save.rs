@@ -383,7 +383,7 @@ pub async fn prepare_composite_entry_save_with_policy(
         preflight_prev_values.as_ref(),
         allow_unfiltered,
         Some(&catalog),
-    );
+    )?;
     merged_input
         .validate_against_effective_with_html_policy(
             &effective,

@@ -284,8 +284,8 @@ pub async fn create_for_actor_with_html_policy(
                 entries::resolve_caller_unfiltered_html_in_conn(&mut tx, cfg, safe_mode, role)
                     .await;
             let mut clean_doc = raw_doc.clone();
-            entries::sanitize_disallowed_builder_doc(&mut clean_doc, None, allow);
             let catalog = page::load_unified_block_catalog_in_conn(&mut tx).await?;
+            entries::sanitize_disallowed_builder_doc(&mut clean_doc, None, allow, Some(&catalog))?;
             clean_doc
                 .validate_for_save_with_html_policy(
                     &catalog,

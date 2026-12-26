@@ -43,7 +43,8 @@ async fn sync_single_candidate(
     cache: &mut CycleArchiveCache,
 ) -> Result<(String, Option<String>, String), String> {
     let _subpath_check = validate_subpath(cand.repo_subpath.as_deref())?;
-    let (url, owner) = resolve_download_url(cand)?;
+    let allow_loopback = crate::updates::allow_updates_loopback(&state.runtime_config);
+    let (url, owner) = resolve_download_url(cand, allow_loopback)?;
     let _permit = state
         .coordinator
         .hub_upload_sem()
@@ -60,7 +61,9 @@ async fn sync_single_candidate(
         fs::create_dir_all(&tmp_dir).map_err(|e| format!("Failed creating sync temp dir: {e}"))?;
         let rand = random_hex_id(8).map_err(|e| e.1.to_string())?;
         let path = tmp_dir.join(format!("gh-{}-{rand}.zip", cand.entry_id));
-        if let Err(err) = download_archive_to_temp(url, &owner, is_published, &path).await {
+        if let Err(err) =
+            download_archive_to_temp(url, &owner, is_published, allow_loopback, &path).await
+        {
             let _ = fs::remove_file(&path);
             return Err(err);
         }

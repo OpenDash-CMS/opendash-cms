@@ -21,8 +21,47 @@ use crate::{
 
 const WEBHOOK_RATE_WINDOW: Duration = Duration::from_secs(60);
 const WEBHOOK_RATE_LIMIT: usize = 30;
+const WEBHOOK_DELIVERY_TTL: Duration = Duration::from_secs(24 * 60 * 60);
+const WEBHOOK_DELIVERY_MAX_ENTRIES: usize = 4096;
 static WEBHOOK_RATE_MAP: LazyLock<Mutex<HashMap<String, VecDeque<Instant>>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
+static WEBHOOK_DELIVERY_CACHE: LazyLock<Mutex<HashMap<(String, String), Instant>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+
+fn check_and_record_delivery(site_scope: &str, headers: &HeaderMap) -> bool {
+    let Some(delivery_id) = headers
+        .get("x-github-delivery")
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && s.len() <= 128)
+    else {
+        return false;
+    };
+    let Ok(mut map) = WEBHOOK_DELIVERY_CACHE.lock() else {
+        return false;
+    };
+    let now = Instant::now();
+    let key = (site_scope.to_owned(), delivery_id.to_owned());
+    if let Some(&seen_at) = map.get(&key) {
+        if now.duration_since(seen_at) < WEBHOOK_DELIVERY_TTL {
+            return true;
+        }
+        map.remove(&key);
+    }
+    if map.len() >= WEBHOOK_DELIVERY_MAX_ENTRIES {
+        map.retain(|_, &mut seen_at| now.duration_since(seen_at) < WEBHOOK_DELIVERY_TTL);
+        if map.len() >= WEBHOOK_DELIVERY_MAX_ENTRIES
+            && let Some(oldest_key) = map
+                .iter()
+                .min_by_key(|(_, seen_at)| **seen_at)
+                .map(|(k, _)| k.clone())
+        {
+            map.remove(&oldest_key);
+        }
+    }
+    map.insert(key, now);
+    false
+}
 
 fn check_webhook_rate_limit(peer_ip: IpAddr) -> Result<(), ApiError> {
     let key = opendash_engine::contact::normalize_peer_ip(peer_ip);
@@ -111,6 +150,18 @@ pub async fn hub_github_webhook(
     );
     check_webhook_rate_limit(peer_ip)?;
     verify_github_webhook_signature(&headers, &body)?;
+    let site_scope = state
+        .coordinator
+        .paths()
+        .site_root()
+        .to_string_lossy()
+        .into_owned();
+    if check_and_record_delivery(&site_scope, &headers) {
+        return Ok(
+            Json(json!({ "ok": true, "ignored": true, "reason": "duplicate_delivery" }))
+                .into_response(),
+        );
+    }
 
     let event = headers
         .get("x-github-event")
@@ -204,6 +255,7 @@ pub async fn hub_github_webhook(
 
     let _lease = state.coordinator.admit_mutation()?;
     let peer_str = opendash_engine::contact::normalize_peer_ip(peer_ip);
+    let allow_loopback = opendash_engine::updates::allow_updates_loopback(&state.runtime_config);
     let updated = opendash_engine::storage::hub::apply_github_webhook_event(
         &state.db,
         repo_str,
@@ -212,6 +264,7 @@ pub async fn hub_github_webhook(
         is_branch_push,
         Some(&peer_str),
         event,
+        allow_loopback,
     )
     .await?;
     if updated > 0 {
@@ -225,4 +278,19 @@ pub async fn hub_github_webhook(
         "updated_entries": updated,
     }))
     .into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn delivery_replay_cache_deduplicates_per_site() {
+        let mut h = HeaderMap::new();
+        h.insert("x-github-delivery", "deliv-unit-1".parse().unwrap());
+        assert!(!check_and_record_delivery("site-a", &h));
+        assert!(check_and_record_delivery("site-a", &h));
+        assert!(!check_and_record_delivery("site-b", &h));
+        assert!(!check_and_record_delivery("site-a", &HeaderMap::new()));
+    }
 }
