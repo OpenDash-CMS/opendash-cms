@@ -451,8 +451,9 @@ od.addRoute("evil-cookie", () => ({
 
 #[tokio::test]
 async fn sec07_guest_reservation_cart_binding_and_per_ip_cap() {
-    let site = CommerceSite::boot("sec07-resv").await;
-    site.enable_commerce().await;
+    let site = CommerceSite::start().await;
+    site.toggle_commerce(true).await;
+    site.configure_vietqr_and_shipping().await;
     let prod = site
         .create_simple_product("Cap Widget", "cap-widget", "CW-1", 50_000, 2, vec![])
         .await;
