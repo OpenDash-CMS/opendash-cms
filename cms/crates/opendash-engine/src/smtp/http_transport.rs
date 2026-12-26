@@ -94,7 +94,7 @@ struct PostmarkPayload<'a> {
 }
 
 pub struct HttpMailSender {
-    client: reqwest::Client,
+    client: Option<reqwest::Client>,
     #[cfg(test)]
     base_url_override: Option<String>,
 }
@@ -121,7 +121,7 @@ impl HttpMailSender {
         }
         #[cfg(not(test))]
         let _ = base_url_override;
-        let client = builder.build().unwrap_or_else(|_| reqwest::Client::new());
+        let client = builder.build().ok();
         Self {
             client,
             #[cfg(test)]
@@ -170,10 +170,15 @@ impl HttpMailSender {
         #[cfg(not(test))]
         let override_ref: Option<&str> = None;
 
+        let client = self.client.as_ref().ok_or_else(|| {
+            MailDeliveryError::failed(
+                "http_client_init",
+                "HTTP mail client initialization failed.",
+            )
+        })?;
         let url = Self::endpoint_url(transport, override_ref)?;
         match transport {
-            MailTransport::Resend { api_key } => Ok(self
-                .client
+            MailTransport::Resend { api_key } => Ok(client
                 .post(url)
                 .bearer_auth(api_key)
                 .json(&ResendPayload {
@@ -184,8 +189,7 @@ impl HttpMailSender {
                     text: &msg.body,
                     html: msg.html.as_deref(),
                 })),
-            MailTransport::Brevo { api_key } => Ok(self
-                .client
+            MailTransport::Brevo { api_key } => Ok(client
                 .post(url)
                 .header("api-key", api_key)
                 .header(reqwest::header::ACCEPT, "application/json")
@@ -209,8 +213,7 @@ impl HttpMailSender {
                 if let Some(rt) = &msg.reply_to {
                     serializer.append_pair("h:Reply-To", &mailbox_string(rt));
                 }
-                Ok(self
-                    .client
+                Ok(client
                     .post(url)
                     .basic_auth("api", Some(api_key))
                     .header(
@@ -219,8 +222,7 @@ impl HttpMailSender {
                     )
                     .body(serializer.finish()))
             }
-            MailTransport::Sendgrid { api_key } => Ok(self
-                .client
+            MailTransport::Sendgrid { api_key } => Ok(client
                 .post(url)
                 .bearer_auth(api_key)
                 .json(&SendgridPayload {
@@ -244,8 +246,7 @@ impl HttpMailSender {
                         parts
                     },
                 })),
-            MailTransport::Postmark { api_key } => Ok(self
-                .client
+            MailTransport::Postmark { api_key } => Ok(client
                 .post(url)
                 .header("X-Postmark-Server-Token", api_key)
                 .header(reqwest::header::ACCEPT, "application/json")

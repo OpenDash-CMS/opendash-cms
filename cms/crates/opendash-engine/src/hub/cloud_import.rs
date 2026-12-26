@@ -86,6 +86,9 @@ pub(crate) fn parse_cloud_import_zip_for_slug(
             "Cloud ZIP entry count out of bounds.",
         ));
     }
+    if archive.has_duplicate_names() {
+        return Err(ApiError::bad_request("Duplicate entry path in Cloud ZIP."));
+    }
 
     let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
     let mut total_uncompressed = 0usize;
