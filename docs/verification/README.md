@@ -1,5 +1,7 @@
 # Báo cáo kiểm chứng
 
+- [Đợt Kiểm chứng Tầng 2 (`--release`) & Vá Hậu kiểm: Extensibility Hooks & Standard UI Slots Waves 1–3 (`PR #834` / `10ede7b1`, 2026-12-26)](2026-12-26-tier2-extensibility-hooks-verified.md) · nâng trạng thái `Verified` cho `extensibility-hooks-master-plan` + Waves 1–3 trên nền `fcd4f689` (`19/19` cổng Tầng 1, Admin `555` modules, Rust `--release` `1,368/1,368` + `4` skipped, `compiled_schema_budget` `515/1,024`, binary `opendash 0.7.1` `156,326,520 B` SHA-256 `30da185c63...`, `8/8` Chrome Playwright E2E theo phạm vi gồm baseline `6/8` + vá hậu kiểm `content_registry` trên Commerce toggle/purge & `session_boot_e2e` CSP arrow-function + `run-tests.py --changed` `368/368`).
+
 - [Open Source Foundation V1 — audit kỹ thuật trước khi cấp phép (2026-12-23)](open-source-foundation-v1/README.md) · kiểm kê 422 crate Rust, 155 gói npm và 14 gói ZIP trước phát hành.
 
 - [Official Updates V2 — kiểm chứng trên máy phát triển](updates-feed-v2/README.md)
