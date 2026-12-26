@@ -82,7 +82,7 @@ async fn list_entries(
     Path(type_key): Path<String>,
     Query(q): Query<ListQuery>,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &state.db, ApiScope::ContentRead).await?;
+    let actor = require_api_scope(&headers, &state.db, ApiScope::ContentRead).await?;
     if crate::storage::content::load_content_type_definition(&state.db, &type_key)
         .await?
         .is_none()
@@ -93,7 +93,7 @@ async fn list_entries(
     }
     let limit = q.limit.unwrap_or(50).clamp(1, 100);
     let offset = q.offset.unwrap_or(0).max(0);
-    let items = entry_storage::list_entries(
+    let mut items = entry_storage::list_entries(
         &state.db,
         &type_key,
         limit,
@@ -101,6 +101,7 @@ async fn list_entries(
         entry_storage::EntryFilters::default(),
     )
     .await?;
+    super::entry_access::redact_entries_for_actor(&state.db, &type_key, &actor, &mut items).await?;
     Ok(Json(json!({ "items": items })))
 }
 
@@ -109,10 +110,11 @@ async fn get_entry(
     headers: HeaderMap,
     Path((type_key, id)): Path<(String, i64)>,
 ) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
-    require_api_scope(&headers, &state.db, ApiScope::ContentRead).await?;
-    let entry = entry_storage::get_entry(&state.db, &type_key, id)
+    let actor = require_api_scope(&headers, &state.db, ApiScope::ContentRead).await?;
+    let mut entry = entry_storage::get_entry(&state.db, &type_key, id)
         .await?
         .ok_or_else(|| ApiV1Error::not_found("Entry not found."))?;
+    super::entry_access::redact_entry_for_actor(&state.db, &type_key, &actor, &mut entry).await?;
     let etag = format!("\"v{}\"", entry.version);
     Ok((
         [(header::ETAG, etag)],
@@ -136,37 +138,12 @@ async fn create_entry(
     let schema = load_content_type_definition(&state.db, &type_key)
         .await?
         .ok_or_else(|| ApiV1Error::not_found("Content type not found."))?;
-    if let Some(eff) =
-        crate::storage::content::load_effective_content_schema(&state.db, &type_key).await?
-    {
-        let actor_role = match actor.user.role {
-            crate::auth::Role::Admin => opendash_core::content::FieldRole::Admin,
-            crate::auth::Role::Editor => opendash_core::content::FieldRole::Editor,
-        };
-        entry_storage::check_entry_role_gate_before_lookup(
-            &eff,
-            &type_key,
-            actor_role,
-            &input.values,
-        )?;
-        let allow = entry_storage::resolve_caller_unfiltered_html(
-            &state.db,
-            &state.runtime_config.portable,
-            state.recovery.is_safe_mode(),
-            actor.user.role,
-        )
-        .await;
-        entry_storage::sanitize_disallowed_entry_values(&eff, &mut input.values, None, allow, None);
-        let loc_ctx = opendash_core::content::LocationEvalContext {
-            content_type: Some(type_key.clone()),
-            user_role: actor_role,
-            ..Default::default()
-        };
-        input
-            .validate_against_effective_with_html_policy(&eff, &loc_ctx, None, allow)
-            .map_err(crate::error::ApiError::bad_request)?;
-    }
-    let entry = entry_storage::create_entry(&state.db, &actor, &type_key, &schema, &input).await?;
+    super::entry_access::validate_and_sanitize_entry_input(
+        &state, &actor, &type_key, None, None, &mut input,
+    )
+    .await?;
+    let mut entry = entry_storage::create_entry(&state.db, &actor, &type_key, &schema, &input).await?;
+    super::entry_access::redact_entry_for_actor(&state.db, &type_key, &actor, &mut entry).await?;
     state.hooks.notify_hub_cpt_if_applicable(&type_key);
     crate::routes::public_content::warm::published(&entry);
     record_bearer_audit(
@@ -202,48 +179,16 @@ async fn update_entry(
     let schema = load_content_type_definition(&state.db, &type_key)
         .await?
         .ok_or_else(|| ApiV1Error::not_found("Content type not found."))?;
-    if let Some(eff) =
-        crate::storage::content::load_effective_content_schema(&state.db, &type_key).await?
-    {
-        let actor_role = match actor.user.role {
-            crate::auth::Role::Admin => opendash_core::content::FieldRole::Admin,
-            crate::auth::Role::Editor => opendash_core::content::FieldRole::Editor,
-        };
-        entry_storage::check_entry_role_gate_before_lookup(
-            &eff,
-            &type_key,
-            actor_role,
-            &input.values,
-        )?;
-        let existing = entry_storage::get_entry(&state.db, &type_key, id).await?;
-        let prev_vals = existing.as_ref().map(|r| &r.values);
-        let allow = entry_storage::resolve_caller_unfiltered_html(
-            &state.db,
-            &state.runtime_config.portable,
-            state.recovery.is_safe_mode(),
-            actor.user.role,
-        )
-        .await;
-        entry_storage::sanitize_disallowed_entry_values(
-            &eff,
-            &mut input.values,
-            prev_vals,
-            allow,
-            None,
-        );
-        let loc_ctx = opendash_core::content::LocationEvalContext {
-            content_type: Some(type_key.clone()),
-            entry_id: Some(id),
-            user_role: actor_role,
-            ..Default::default()
-        };
-        input
-            .validate_against_effective_with_html_policy(&eff, &loc_ctx, prev_vals, allow)
-            .map_err(crate::error::ApiError::bad_request)?;
-    }
-    let entry =
+    let existing = entry_storage::get_entry(&state.db, &type_key, id).await?;
+    let prev_vals = existing.as_ref().map(|r| &r.values);
+    super::entry_access::validate_and_sanitize_entry_input(
+        &state, &actor, &type_key, Some(id), prev_vals, &mut input,
+    )
+    .await?;
+    let mut entry =
         entry_storage::update_entry(&state.db, &actor, &type_key, &schema, id, version, &input)
             .await?;
+    super::entry_access::redact_entry_for_actor(&state.db, &type_key, &actor, &mut entry).await?;
     state.hooks.notify_hub_cpt_if_applicable(&type_key);
     crate::routes::public_content::warm::published(&entry);
     record_bearer_audit(

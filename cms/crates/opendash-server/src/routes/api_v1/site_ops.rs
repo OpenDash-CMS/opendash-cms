@@ -10,7 +10,10 @@ use serde_json::{Value, json};
 
 use crate::{
     app::AppState,
-    auth::{require_api_scope, require_api_scope_for_mutation},
+    auth::{
+        require_admin_api_scope, require_admin_api_scope_for_mutation, require_api_scope,
+        require_api_scope_for_mutation,
+    },
     routes::themes::ThemeStoreRoot,
     seo::SeoMetadataInput,
     storage::{
@@ -95,9 +98,13 @@ async fn general_put(
     headers: HeaderMap,
     Json(input): Json<GeneralSettingsInput>,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor =
-        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await?;
+    let actor = require_admin_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await?;
     let _lease = state.coordinator.admit_mutation().map_err(|_| {
         ApiV1Error::new(
             StatusCode::SERVICE_UNAVAILABLE,
@@ -271,9 +278,11 @@ async fn entry_duplicate(
             "Site is draining.",
         )
     })?;
-    let src = entry_storage::get_entry(&state.db, &type_key, id)
+    let mut src = entry_storage::get_entry(&state.db, &type_key, id)
         .await?
         .ok_or_else(|| ApiV1Error::not_found("Entry not found."))?;
+    super::entry_access::prepare_duplicate_values_for_actor(&state.db, &type_key, &actor, &mut src)
+        .await?;
     let schema = load_content_type_definition(&state.db, &type_key)
         .await?
         .ok_or_else(|| ApiV1Error::not_found("Content type not found."))?;
@@ -285,8 +294,9 @@ async fn entry_duplicate(
         values: src.values,
         term_ids: None,
     };
-    let created =
+    let mut created =
         entry_storage::create_entry(&state.db, &actor, &type_key, &schema, &input).await?;
+    super::entry_access::redact_entry_for_actor(&state.db, &type_key, &actor, &mut created).await?;
     record_bearer_audit(
         &state.db,
         &actor,
@@ -343,7 +353,7 @@ async fn template_doc_get(
     headers: HeaderMap,
     Json(target): Json<TemplateCandidate>,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    require_admin_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
     let doc = get_template_document(&state.db, &themes_root.0, &target, None).await?;
     Ok(Json(serde_json::to_value(doc).unwrap_or_default()))
 }
@@ -352,7 +362,7 @@ async fn home_seo_get(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    require_admin_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
     let snap = get_home_seo(&state.db).await?;
     Ok(Json(serde_json::to_value(snap).unwrap_or_default()))
 }
@@ -362,9 +372,13 @@ async fn home_seo_put(
     headers: HeaderMap,
     Json(input): Json<SeoMetadataInput>,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor =
-        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await?;
+    let actor = require_admin_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await?;
     let _lease = state.coordinator.admit_mutation().map_err(|_| {
         ApiV1Error::new(
             StatusCode::SERVICE_UNAVAILABLE,
@@ -382,7 +396,7 @@ async fn redirects_list(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    require_admin_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
     let page = list_manual_redirects(
         &state.db,
         &RedirectListFilter {
@@ -404,9 +418,13 @@ async fn redirects_create(
     headers: HeaderMap,
     Json(input): Json<RedirectCreateInput>,
 ) -> Result<(StatusCode, Json<Value>), ApiV1Error> {
-    let actor =
-        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await?;
+    let actor = require_admin_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await?;
     let _lease = state.coordinator.admit_mutation().map_err(|_| {
         ApiV1Error::new(
             StatusCode::SERVICE_UNAVAILABLE,
@@ -444,7 +462,7 @@ async fn not_found_logs_list(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    require_admin_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
     let logs = list_not_found_logs(
         &state.db,
         1,

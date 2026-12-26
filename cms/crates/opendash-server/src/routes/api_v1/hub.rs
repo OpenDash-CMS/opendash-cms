@@ -13,7 +13,7 @@ use serde::Deserialize;
 
 use crate::{
     app::AppState,
-    auth::{require_api_scope, require_api_scope_for_mutation},
+    auth::{require_admin_api_scope, require_admin_api_scope_for_mutation},
     routes::{cloud_library::no_store_headers, hub::MAX_HUB_ACTION_JSON_BYTES},
 };
 
@@ -38,7 +38,7 @@ async fn get_hub_status(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<(HeaderMap, Json<HubStatusResponse>), ApiV1Error> {
-    let actor = require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    let actor = require_admin_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
     if !opendash_engine::hub::is_hub_mode_enabled(&state).await? {
         return Err(ApiV1Error::from(crate::error::ApiError::not_found(
             "Hub Publisher is not enabled on this site.",
@@ -61,7 +61,7 @@ async fn trigger_hub_sync(
     headers: HeaderMap,
     body: Bytes,
 ) -> Result<(HeaderMap, Json<HubFullSyncReport>), ApiV1Error> {
-    let actor = require_api_scope_for_mutation(
+    let actor = require_admin_api_scope_for_mutation(
         &headers,
         &state.db,
         &state.recovery,

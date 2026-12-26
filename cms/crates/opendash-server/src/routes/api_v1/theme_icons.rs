@@ -2,7 +2,7 @@
 use super::{ApiV1Error, themes::validation_err_v1};
 use crate::{
     app::AppState,
-    auth::require_api_scope,
+    auth::require_admin_api_scope,
     routes::themes::ThemeStoreRoot,
     storage::theme::{PreviewLoadError, load_preview_active_theme_with_diagnostics},
 };
@@ -45,7 +45,7 @@ pub(crate) async fn discover(
     slug: &str,
     q: IconQuery,
 ) -> Result<Value, ApiV1Error> {
-    require_api_scope(headers, &state.db, ApiScope::SiteRead).await?;
+    require_admin_api_scope(headers, &state.db, ApiScope::SiteRead).await?;
     let limit = q.limit.unwrap_or(30);
     let start = q.cursor.unwrap_or_default();
     if !(1..=50).contains(&limit)

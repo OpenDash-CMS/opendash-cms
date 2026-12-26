@@ -10,7 +10,10 @@ use serde_json::{Value, json};
 
 use crate::{
     app::AppState,
-    auth::{SessionContext, require_api_scope, require_api_scope_for_mutation},
+    auth::{
+        SessionContext, require_admin_api_scope_for_mutation, require_api_scope,
+        require_api_scope_for_mutation,
+    },
     routes::api_v1::record_bearer_audit,
     storage::{
         commerce::{
@@ -373,7 +376,7 @@ async fn moderate_commerce_review(
     actor: &SessionContext,
     args: &Value,
 ) -> Value {
-    if let Err(e) = require_api_scope_for_mutation(
+    if let Err(e) = require_admin_api_scope_for_mutation(
         headers,
         &state.db,
         &state.recovery,

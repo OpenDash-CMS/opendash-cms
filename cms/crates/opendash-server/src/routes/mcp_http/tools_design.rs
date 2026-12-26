@@ -62,7 +62,7 @@ pub async fn handle(
         }
         "manage_menu" => manage_menu(state, headers, actor, args).await,
         "update_reading_settings" => update_reading_settings(state, headers, actor, args).await,
-        "list_media" => list_media(state, args).await,
+        "list_media" => list_media(state, headers, args).await,
         "upload_media" => upload_media(state, headers, actor, args).await,
         "blueprint_apply" => blueprint_apply(state, headers, actor, themes_root, args).await,
         "list_cloud_templates" => {
@@ -82,7 +82,7 @@ async fn update_theme_options(
     args: &Value,
 ) -> Value {
     if let Err(e) =
-        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
+        require_admin_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
             .await
     {
         return err_text(e.1.to_string());
@@ -122,7 +122,7 @@ async fn update_design_tokens(
     args: &Value,
 ) -> Value {
     if let Err(e) =
-        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
+        require_admin_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
             .await
     {
         return err_text(e.1.to_string());
@@ -164,7 +164,7 @@ async fn update_template_override(
     args: &Value,
 ) -> Value {
     if let Err(e) =
-        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
+        require_admin_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
             .await
     {
         return err_text(e.1.to_string());
@@ -226,7 +226,7 @@ async fn manage_menu(
     args: &Value,
 ) -> Value {
     if let Err(e) =
-        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
+        require_admin_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
             .await
     {
         return err_text(e.1.to_string());
@@ -294,7 +294,7 @@ async fn update_reading_settings(
     args: &Value,
 ) -> Value {
     if let Err(e) =
-        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
+        require_admin_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
             .await
     {
         return err_text(e.1.to_string());
@@ -339,7 +339,10 @@ async fn update_reading_settings(
     }
 }
 
-async fn list_media(state: &AppState, args: &Value) -> Value {
+async fn list_media(state: &AppState, headers: &HeaderMap, args: &Value) -> Value {
+    if let Err(e) = require_api_scope(headers, &state.db, ApiScope::ContentRead).await {
+        return err_text(e.1.to_string());
+    }
     let limit = args.get("limit").and_then(Value::as_i64).unwrap_or(50);
     match list_media_filtered(&state.db, None, limit.clamp(1, 100), 0).await {
         Ok(items) => ok_json(json!({ "items": items })),

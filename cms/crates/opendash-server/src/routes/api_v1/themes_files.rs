@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::{
     app::AppState,
-    auth::{require_admin_api_scope, require_api_scope, require_api_scope_for_mutation},
+    auth::{require_admin_api_scope, require_admin_api_scope_for_mutation},
     error::ApiError,
     operations::AdmittedMutation,
     package_fs::{AssetReadError, read_unhashed_theme_asset},
@@ -47,7 +47,7 @@ pub(super) async fn list_files(
     RoutePath(slug): RoutePath<String>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    require_admin_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
     let resolved =
         resolve_editable_theme(&state.db, &root.0, &slug, state.recovery.is_safe_mode()).await?;
     let mut files = Vec::new();
@@ -81,7 +81,7 @@ pub(super) async fn read_file(
     Query(query): Query<ReadFileQuery>,
     headers: HeaderMap,
 ) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
-    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    require_admin_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
     let force_base64 = parse_base64_encoding_param(query.encoding.as_deref())?;
     let resolved =
         resolve_editable_theme(&state.db, &root.0, &slug, state.recovery.is_safe_mode()).await?;
@@ -195,7 +195,7 @@ pub(super) async fn put_file(
     headers: HeaderMap,
     Json(input): Json<PutFileBody>,
 ) -> Result<(StatusCode, Json<Value>), ApiV1Error> {
-    let actor = require_api_scope_for_mutation(
+    let actor = require_admin_api_scope_for_mutation(
         &headers,
         &state.db,
         &state.recovery,
@@ -262,7 +262,7 @@ pub(super) async fn batch_write_files(
     headers: HeaderMap,
     Json(input): Json<BatchWriteBody>,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor = require_api_scope_for_mutation(
+    let actor = require_admin_api_scope_for_mutation(
         &headers,
         &state.db,
         &state.recovery,
@@ -303,7 +303,7 @@ pub(super) async fn delete_file(
     RoutePath((slug, raw_path)): RoutePath<(String, String)>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor = require_api_scope_for_mutation(
+    let actor = require_admin_api_scope_for_mutation(
         &headers,
         &state.db,
         &state.recovery,

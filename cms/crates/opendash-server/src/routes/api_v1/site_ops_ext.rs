@@ -12,7 +12,10 @@ use serde_json::{Value, json};
 
 use crate::{
     app::AppState,
-    auth::{require_api_scope, require_api_scope_for_mutation},
+    auth::{
+        require_admin_api_scope, require_admin_api_scope_for_mutation, require_api_scope,
+        require_api_scope_for_mutation,
+    },
     routes::themes::ThemeStoreRoot,
     storage::{
         contact_triage,
@@ -63,7 +66,7 @@ async fn themes_list(
     Extension(themes_root): Extension<ThemeStoreRoot>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    require_admin_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
     let list = list_with_folders(&state.db, Some(&themes_root.0)).await?;
     Ok(Json(serde_json::to_value(list).unwrap_or_default()))
 }
@@ -74,9 +77,13 @@ async fn theme_activate(
     headers: HeaderMap,
     Path(slug): Path<String>,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor =
-        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await?;
+    let actor = require_admin_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await?;
     let _lease = state.coordinator.admit_mutation().map_err(|_| {
         ApiV1Error::new(
             StatusCode::SERVICE_UNAVAILABLE,
@@ -167,7 +174,7 @@ async fn contact_list(
     headers: HeaderMap,
     Query(q): Query<LimitQuery>,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    require_admin_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
     let limit = q.limit.unwrap_or(20).clamp(1, 100);
     let (items, total) = contact_triage::list(&state.db, None, None, None, limit, 0).await?;
     Ok(Json(json!({ "items": items, "total": total })))
@@ -179,7 +186,7 @@ async fn contact_triage_patch(
     Path(id): Path<i64>,
     Json(input): Json<ContactTriagePatch>,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor = require_api_scope_for_mutation(
+    let actor = require_admin_api_scope_for_mutation(
         &headers,
         &state.db,
         &state.recovery,

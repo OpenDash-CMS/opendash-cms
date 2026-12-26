@@ -396,6 +396,11 @@ pub async fn require_api_scope(
     required: ApiScope,
 ) -> ApiResult<SessionContext> {
     let session = authenticate_session_or_bearer(headers, db).await?;
+    if session.mfa_setup_only {
+        return Err(ApiError::forbidden(
+            "mfa_setup_required: Tài khoản phải thiết lập xác thực 2 bước (2FA) trước khi sử dụng API.",
+        ));
+    }
     if session.auth_method == AuthMethod::BearerToken {
         let scopes = session.bearer_scopes.as_deref().unwrap_or(&[]);
         if !scopes_grant(scopes, required) {

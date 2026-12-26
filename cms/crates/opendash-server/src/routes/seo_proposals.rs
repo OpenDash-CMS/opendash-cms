@@ -2,8 +2,8 @@ use crate::l10n::host_extractors::{HostJson, HostPath, HostQuery};
 use crate::{
     app::AppState,
     auth::{
-        require_api_scope, require_api_scope_for_mutation, require_session,
-        require_session_with_csrf,
+        require_admin_api_scope_for_mutation, require_api_scope, require_api_scope_for_mutation,
+        require_session, require_session_with_csrf,
     },
     error::{ApiError, ApiResult},
     operations::AdmittedMutation,
@@ -204,9 +204,13 @@ async fn api_home_patch(
     headers: HeaderMap,
     Json(mut input): Json<Value>,
 ) -> Result<Response, ApiV1Error> {
-    let actor =
-        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await?;
+    let actor = require_admin_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await?;
     let locale = match input.as_object_mut().and_then(|o| o.remove("locale")) {
         None => None,
         Some(Value::String(v)) => Some(v),

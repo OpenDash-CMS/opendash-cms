@@ -3,8 +3,8 @@ use crate::l10n::host_extractors::{HostJson, HostPath, HostQuery};
 use crate::{
     app::AppState,
     auth::{
-        require_admin, require_admin_with_csrf, require_api_scope, require_session,
-        require_session_with_csrf,
+        require_admin, require_admin_api_scope, require_admin_with_csrf, require_api_scope,
+        require_session, require_session_with_csrf,
     },
     error::{ApiError, ApiResult},
     operations::AdmittedMutation,
@@ -268,7 +268,7 @@ async fn api_diagnostics(
     headers: HeaderMap,
     Query(q): Query<seo::SitemapDiagnosticQuery>,
 ) -> Result<Response, crate::routes::api_v1::ApiV1Error> {
-    let actor = require_api_scope(&headers, &db, ApiScope::SiteRead).await?;
+    let actor = require_admin_api_scope(&headers, &db, ApiScope::SiteRead).await?;
     Ok(json_response(
         seo::sitemap_diagnostics(&db, &actor, q).await?,
     ))
@@ -283,7 +283,7 @@ async fn api_explain(
     headers: HeaderMap,
     Json(input): Json<ExplainInput>,
 ) -> Result<Response, crate::routes::api_v1::ApiV1Error> {
-    let actor = require_api_scope(&headers, &db, ApiScope::SiteRead).await?;
+    let actor = require_admin_api_scope(&headers, &db, ApiScope::SiteRead).await?;
     crate::auth::require_csrf(&headers, &actor)?;
     Ok(json_response(
         seo::explain_sitemap_url(&db, &actor, &input.url).await?,

@@ -11,7 +11,9 @@ use serde_json::{Value, json};
 
 use crate::{
     app::AppState,
-    auth::{require_api_scope, require_api_scope_for_mutation},
+    auth::{
+        require_admin_api_scope_for_mutation, require_api_scope, require_api_scope_for_mutation,
+    },
     cloud_library::CloudLibraryService,
     routes::cloud_library::{
         CloudCatalogResponse, CloudImportOutcome, CloudImportRequest, CloudLibraryListQuery,
@@ -63,9 +65,21 @@ async fn import_cloud_template(
         CloudImportMode::SavePattern => ApiScope::DesignWrite,
         CloudImportMode::CreateDraftPage => ApiScope::ContentWrite,
     };
-    let actor =
-        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, required_scope)
-            .await?;
+    let actor = match req.mode {
+        CloudImportMode::SavePattern => {
+            require_admin_api_scope_for_mutation(
+                &headers,
+                &state.db,
+                &state.recovery,
+                required_scope,
+            )
+            .await?
+        }
+        _ => {
+            require_api_scope_for_mutation(&headers, &state.db, &state.recovery, required_scope)
+                .await?
+        }
+    };
     let service = resolve_cloud_service(cloud_lib, &state);
     match execute_cloud_import_for_actor(&state, &service, &actor, &req, true).await? {
         CloudImportOutcome::Veto(veto) => Err(ApiV1Error::new(

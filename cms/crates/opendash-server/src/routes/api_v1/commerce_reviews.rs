@@ -6,7 +6,7 @@ use axum::{
 
 use crate::{
     app::AppState,
-    auth::{require_api_scope, require_api_scope_for_mutation},
+    auth::{require_admin_api_scope, require_admin_api_scope_for_mutation},
     l10n::host_extractors::{HostJson, HostPath, HostQuery},
     operations::AdmittedMutation,
     routes::api_v1::{ApiV1Error, parse_if_match_version, record_bearer_audit},
@@ -24,7 +24,7 @@ pub(super) async fn list_reviews(
     headers: HeaderMap,
     HostQuery(q): HostQuery<AdminReviewQuery>,
 ) -> Result<Json<SafeReviewsListResponse>, ApiV1Error> {
-    let actor = require_api_scope(&headers, &state.db, ApiScope::ContentRead).await?;
+    let actor = require_admin_api_scope(&headers, &state.db, ApiScope::ContentRead).await?;
     let res = commerce_storage::list_admin_reviews(&state.db, &q).await?;
     record_bearer_audit(
         &state.db,
@@ -44,7 +44,7 @@ pub(super) async fn moderate_review(
     HostPath(id): HostPath<i64>,
     HostJson(input): HostJson<ModerateReviewInput>,
 ) -> Result<(ReviewEtagHeaders, Json<SafeProductReviewDto>), ApiV1Error> {
-    let actor = require_api_scope_for_mutation(
+    let actor = require_admin_api_scope_for_mutation(
         &headers,
         &state.db,
         &state.recovery,

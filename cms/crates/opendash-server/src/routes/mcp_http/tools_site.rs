@@ -6,8 +6,11 @@ use serde_json::{Value, json};
 
 use crate::{
     app::AppState,
-    auth::{SessionContext, require_api_scope_for_mutation},
-    routes::api_v1::record_bearer_audit,
+    auth::{
+        SessionContext, require_admin_api_scope, require_admin_api_scope_for_mutation,
+        require_api_scope, require_api_scope_for_mutation,
+    },
+    routes::api_v1::{entry_access, record_bearer_audit},
     storage::{
         contact_triage,
         content::load_content_type_definition,
@@ -26,6 +29,20 @@ use crate::{
 
 use super::dispatch::{err_text, ok_json};
 
+async fn gate_read(
+    state: &AppState,
+    headers: &HeaderMap,
+    admin: bool,
+    scope: ApiScope,
+) -> Result<(), Value> {
+    let res = if admin {
+        require_admin_api_scope(headers, &state.db, scope).await
+    } else {
+        require_api_scope(headers, &state.db, scope).await
+    };
+    res.map(|_| ()).map_err(|e| err_text(e.1.to_string()))
+}
+
 pub async fn handle(
     state: &AppState,
     headers: &HeaderMap,
@@ -36,15 +53,20 @@ pub async fn handle(
 ) -> Option<Value> {
     Some(match name {
         "update_general_settings" => update_general(state, headers, actor, args).await,
-        "list_locales" => match list_locales(&state.db).await {
-            Ok(items) => ok_json(json!({ "items": items })),
-            Err(e) => err_text(e.1.to_string()),
-        },
+        "list_locales" => {
+            if let Err(v) = gate_read(state, headers, false, ApiScope::SiteRead).await {
+                return Some(v);
+            }
+            match list_locales(&state.db).await {
+                Ok(items) => ok_json(json!({ "items": items })),
+                Err(e) => err_text(e.1.to_string()),
+            }
+        }
         "list_terms" => {
-            let kind = args
-                .get("kind")
-                .and_then(Value::as_str)
-                .unwrap_or("category");
+            if let Err(v) = gate_read(state, headers, false, ApiScope::ContentRead).await {
+                return Some(v);
+            }
+            let kind = args.get("kind").and_then(Value::as_str).unwrap_or("category");
             match list_terms(&state.db, Some(kind), 100, 0).await {
                 Ok(items) => ok_json(json!({ "items": items })),
                 Err(e) => err_text(e.1.to_string()),
@@ -52,60 +74,64 @@ pub async fn handle(
         }
         "create_term" => create_term_tool(state, headers, actor, args).await,
         "delete_term" => delete_term_tool(state, headers, actor, args).await,
-        "get_template_document" => get_template_doc_tool(state, themes_root, args).await,
+        "get_template_document" => get_template_doc_tool(state, headers, themes_root, args).await,
         "create_translation" => create_translation_tool(state, headers, actor, args).await,
         "update_media_metadata" => update_media_meta_tool(state, headers, actor, args).await,
         "duplicate_entry" => duplicate_entry_tool(state, headers, actor, args).await,
-        "list_redirects" => match list_manual_redirects(
-            &state.db,
-            &RedirectListFilter {
+        "list_redirects" => {
+            if let Err(v) = gate_read(state, headers, true, ApiScope::SiteRead).await {
+                return Some(v);
+            }
+            let filter = RedirectListFilter {
                 page: 1,
                 per_page: 50,
                 q: None,
                 status: None,
                 enabled: None,
                 shadowed: None,
-            },
-        )
-        .await
-        {
-            Ok(page) => ok_json(serde_json::to_value(page).unwrap_or_default()),
-            Err(e) => err_text(format!("{e:?}")),
-        },
+            };
+            match list_manual_redirects(&state.db, &filter).await {
+                Ok(page) => ok_json(serde_json::to_value(page).unwrap_or_default()),
+                Err(e) => err_text(format!("{e:?}")),
+            }
+        }
         "create_redirect" => create_redirect_tool(state, headers, actor, args).await,
-        "list_404_logs" => match list_not_found_logs(
-            &state.db,
-            1,
-            50,
-            None,
-            crate::storage::redirects::NotFoundSort::parse(None).expect("default sort"),
-        )
-        .await
-        {
-            Ok(logs) => ok_json(serde_json::to_value(logs).unwrap_or_default()),
-            Err(e) => err_text(format!("{e:?}")),
-        },
-        "list_themes" => match list_with_folders(&state.db, Some(themes_root)).await {
-            Ok(list) => ok_json(serde_json::to_value(list).unwrap_or_default()),
-            Err(e) => err_text(e.1.to_string()),
-        },
+        "list_404_logs" => {
+            if let Err(v) = gate_read(state, headers, true, ApiScope::SiteRead).await {
+                return Some(v);
+            }
+            let sort = crate::storage::redirects::NotFoundSort::parse(None).expect("default sort");
+            match list_not_found_logs(&state.db, 1, 50, None, sort).await {
+                Ok(logs) => ok_json(serde_json::to_value(logs).unwrap_or_default()),
+                Err(e) => err_text(format!("{e:?}")),
+            }
+        }
+        "list_themes" => {
+            if let Err(v) = gate_read(state, headers, true, ApiScope::SiteRead).await {
+                return Some(v);
+            }
+            match list_with_folders(&state.db, Some(themes_root)).await {
+                Ok(list) => ok_json(serde_json::to_value(list).unwrap_or_default()),
+                Err(e) => err_text(e.1.to_string()),
+            }
+        }
         "activate_theme" => activate_theme_tool(state, headers, actor, themes_root, args).await,
-        "list_options_pages" => match list_options_pages(&state.db).await {
-            Ok(items) => ok_json(json!({ "items": items })),
-            Err(e) => err_text(e.1.to_string()),
-        },
+        "list_options_pages" => {
+            if let Err(v) = gate_read(state, headers, false, ApiScope::SiteRead).await {
+                return Some(v);
+            }
+            match list_options_pages(&state.db).await {
+                Ok(items) => ok_json(json!({ "items": items })),
+                Err(e) => err_text(e.1.to_string()),
+            }
+        }
         "get_options_page_values" => {
+            if let Err(v) = gate_read(state, headers, false, ApiScope::SiteRead).await {
+                return Some(v);
+            }
             let page_ref = args.get("page_ref").and_then(Value::as_str).unwrap_or("");
-            match get_options_page_values(
-                &state.db,
-                page_ref,
-                None,
-                match actor.user.role {
-                    crate::auth::Role::Admin => opendash_core::content::FieldRole::Admin,
-                    crate::auth::Role::Editor => opendash_core::content::FieldRole::Editor,
-                },
-            )
-            .await
+            match get_options_page_values(&state.db, page_ref, None, entry_access::field_role(actor))
+                .await
             {
                 Ok(snap) => ok_json(serde_json::to_value(snap).unwrap_or_default()),
                 Err(e) => err_text(e.1.to_string()),
@@ -113,11 +139,10 @@ pub async fn handle(
         }
         "update_options_page_values" => update_options_page_tool(state, headers, actor, args).await,
         "list_contact_submissions" => {
-            let limit = args
-                .get("limit")
-                .and_then(Value::as_i64)
-                .unwrap_or(20)
-                .clamp(1, 100);
+            if let Err(v) = gate_read(state, headers, true, ApiScope::SiteRead).await {
+                return Some(v);
+            }
+            let limit = args.get("limit").and_then(Value::as_i64).unwrap_or(20).clamp(1, 100);
             match contact_triage::list(&state.db, None, None, None, limit, 0).await {
                 Ok((items, total)) => ok_json(json!({ "items": items, "total": total })),
                 Err(e) => err_text(e.1.to_string()),
@@ -134,9 +159,13 @@ async fn update_general(
     actor: &SessionContext,
     args: &Value,
 ) -> Value {
-    if let Err(e) =
-        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await
+    if let Err(e) = require_admin_api_scope_for_mutation(
+        headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await
     {
         return err_text(e.1.to_string());
     }
@@ -255,7 +284,15 @@ async fn delete_term_tool(
     }
 }
 
-async fn get_template_doc_tool(state: &AppState, themes_root: &Path, args: &Value) -> Value {
+async fn get_template_doc_tool(
+    state: &AppState,
+    headers: &HeaderMap,
+    themes_root: &Path,
+    args: &Value,
+) -> Value {
+    if let Err(e) = require_admin_api_scope(headers, &state.db, ApiScope::SiteRead).await {
+        return err_text(e.1.to_string());
+    }
     let Ok(target) = serde_json::from_value::<TemplateCandidate>(
         args.get("target").cloned().unwrap_or(Value::Null),
     ) else {
@@ -373,9 +410,12 @@ async fn duplicate_entry_tool(
         .and_then(Value::as_str)
         .unwrap_or("page");
     let id = args.get("id").and_then(Value::as_i64).unwrap_or(0);
-    let Ok(Some(src)) = entry_storage::get_entry(&state.db, ct, id).await else {
+    let Ok(Some(mut src)) = entry_storage::get_entry(&state.db, ct, id).await else {
         return err_text("Source entry not found.".into());
     };
+    if let Err(e) = entry_access::prepare_duplicate_values_for_actor(&state.db, ct, actor, &mut src).await {
+        return err_text(e.message);
+    }
     let Ok(Some(schema)) = load_content_type_definition(&state.db, ct).await else {
         return err_text("Content type not found.".into());
     };
@@ -388,7 +428,10 @@ async fn duplicate_entry_tool(
         term_ids: None,
     };
     match entry_storage::create_entry(&state.db, actor, ct, &schema, &input).await {
-        Ok(created) => {
+        Ok(mut created) => {
+            if let Err(e) = entry_access::redact_entry_for_actor(&state.db, ct, actor, &mut created).await {
+                return err_text(e.message);
+            }
             record_bearer_audit(&state.db, actor, "MCP", "duplicate_entry", StatusCode::OK).await;
             ok_json(serde_json::to_value(created).unwrap_or_default())
         }
@@ -402,9 +445,13 @@ async fn create_redirect_tool(
     actor: &SessionContext,
     args: &Value,
 ) -> Value {
-    if let Err(e) =
-        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await
+    if let Err(e) = require_admin_api_scope_for_mutation(
+        headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await
     {
         return err_text(e.1.to_string());
     }
@@ -437,9 +484,13 @@ async fn activate_theme_tool(
     themes_root: &Path,
     args: &Value,
 ) -> Value {
-    if let Err(e) =
-        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await
+    if let Err(e) = require_admin_api_scope_for_mutation(
+        headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await
     {
         return err_text(e.1.to_string());
     }
@@ -515,9 +566,13 @@ async fn triage_contact_tool(
     actor: &SessionContext,
     args: &Value,
 ) -> Value {
-    if let Err(e) =
-        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::ContentWrite)
-            .await
+    if let Err(e) = require_admin_api_scope_for_mutation(
+        headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::ContentWrite,
+    )
+    .await
     {
         return err_text(e.1.to_string());
     }

@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use crate::{
     app::AppState,
-    auth::{require_api_scope, require_api_scope_for_mutation},
+    auth::{require_admin_api_scope, require_admin_api_scope_for_mutation},
     routes::{
         api_v1::record_bearer_audit,
         themes::{
@@ -40,7 +40,7 @@ pub(super) async fn validate_theme(
     themes_root: &Path,
     args: &Value,
 ) -> Value {
-    if let Err(e) = require_api_scope(headers, &state.db, ApiScope::SiteRead).await {
+    if let Err(e) = require_admin_api_scope(headers, &state.db, ApiScope::SiteRead).await {
         return err_text(e.1.to_string());
     }
     let Some(slug) = args.get("slug").and_then(Value::as_str) else {
@@ -151,7 +151,7 @@ pub(super) async fn preview_theme_route(
     themes_root: &Path,
     args: &Value,
 ) -> Value {
-    if let Err(e) = require_api_scope(headers, &state.db, ApiScope::SiteRead).await {
+    if let Err(e) = require_admin_api_scope(headers, &state.db, ApiScope::SiteRead).await {
         return err_text(e.1.to_string());
     }
     let Some(slug) = args.get("slug").and_then(Value::as_str) else {
@@ -283,7 +283,7 @@ pub(super) async fn reset_theme_studio_overrides_tool(
     themes_root: &Path,
     args: &Value,
 ) -> Value {
-    let authed = match require_api_scope_for_mutation(
+    let authed = match require_admin_api_scope_for_mutation(
         headers,
         &state.db,
         &state.recovery,

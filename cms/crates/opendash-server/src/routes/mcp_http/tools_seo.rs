@@ -1,6 +1,9 @@
 use crate::{
     app::AppState,
-    auth::{SessionContext, require_api_scope, require_api_scope_for_mutation},
+    auth::{
+        SessionContext, require_admin_api_scope, require_admin_api_scope_for_mutation,
+        require_api_scope, require_api_scope_for_mutation,
+    },
     error::{ApiError, ApiResult},
     mcp::seo_tools::{self, SEO_TOOL_NAMES},
     routes::api_v1::record_bearer_audit,
@@ -37,7 +40,7 @@ async fn call(
         if args.get("content_type").is_some() || args.get("id").is_some() {
             return Err(ApiError::bad_request("Choose entry identity or URL."));
         }
-        require_api_scope(headers, &state.db, ApiScope::SiteRead).await?;
+        require_admin_api_scope(headers, &state.db, ApiScope::SiteRead).await?;
         return seo::explain_sitemap_url(
             &state.db,
             actor,
@@ -49,8 +52,13 @@ async fn call(
     }
     let mut patch_args = args.clone();
     if name == "update_home_seo" {
-        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await?;
+        require_admin_api_scope_for_mutation(
+            headers,
+            &state.db,
+            &state.recovery,
+            ApiScope::DesignWrite,
+        )
+        .await?;
         let _lease = state
             .coordinator
             .admit_mutation()
