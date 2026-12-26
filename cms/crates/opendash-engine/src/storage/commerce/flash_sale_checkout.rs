@@ -33,14 +33,16 @@ pub(super) async fn cleanup_caller_checkout_reservations_in_tx(
         .bind(now)
         .execute(&mut *conn)
         .await?;
-    if let Some(tok) = checkout_token {
-        sqlx::query(
-            "DELETE FROM commerce_inventory_reservations WHERE checkout_token = ? AND order_id IS NULL",
-        )
-        .bind(tok)
-        .execute(&mut *conn)
-        .await?;
-    }
+    sqlx::query(
+        "DELETE FROM commerce_inventory_reservations
+          WHERE order_id IS NULL
+            AND (cart_token_hash = ? OR (? IS NOT NULL AND checkout_token = ?))",
+    )
+    .bind(cart_token_hash)
+    .bind(checkout_token)
+    .bind(checkout_token)
+    .execute(&mut *conn)
+    .await?;
     sqlx::query(
         "DELETE FROM commerce_flash_sale_reservations
           WHERE cart_token_hash = ? OR (? IS NOT NULL AND checkout_token = ?)",

@@ -48,6 +48,7 @@ pub(super) async fn load_cart_snapshot_in_conn(
                        AND r.order_id IS NULL
                        AND r.expires_at > ?
                        AND (? = '' OR r.checkout_token != ?)
+                       AND (r.cart_token_hash IS NULL OR r.cart_token_hash != ?)
                 ), 0) AS active_holds
            FROM commerce_cart_items ci
            JOIN commerce_variants v ON v.id = ci.variant_id
@@ -62,6 +63,7 @@ pub(super) async fn load_cart_snapshot_in_conn(
     .bind(now_secs)
     .bind(excl)
     .bind(excl)
+    .bind(token_hash)
     .bind(cart_id)
     .fetch_all(&mut *conn)
     .await?;
