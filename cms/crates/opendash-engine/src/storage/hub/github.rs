@@ -86,15 +86,19 @@ pub fn compute_source_key(
 }
 
 pub fn normalize_github_repo_id(raw: &str) -> Option<(String, String, String)> {
+    normalize_github_repo_id_with_loopback(raw, false)
+}
+
+pub fn normalize_github_repo_id_with_loopback(
+    raw: &str,
+    allow_loopback: bool,
+) -> Option<(String, String, String)> {
     let trimmed = raw.trim().trim_end_matches('/');
     let url = url::Url::parse(trimmed).ok()?;
     let host = url.host_str()?.to_ascii_lowercase();
-    let loopback_env = std::env::var("OPENDASH_UPDATES_ALLOW_LOOPBACK")
-        .ok()
-        .is_some_and(|v| matches!(v.trim(), "1" | "true"));
     let loopback = matches!(host.as_str(), "127.0.0.1" | "localhost");
     let allowed = (url.scheme() == "https" && host == "github.com")
-        || (loopback_env && url.scheme() == "http" && loopback);
+        || (allow_loopback && url.scheme() == "http" && loopback);
     if !allowed {
         return None;
     }

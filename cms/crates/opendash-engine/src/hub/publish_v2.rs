@@ -115,7 +115,10 @@ fn bootstrap(state: &AppState, r: &Request) -> ApiResult<Index> {
         return Err(ApiError::conflict("Bootstrap V1 changed"));
     }
     let url = updates_base_url(&state.runtime_config)?;
-    let (allow, key) = test_config(&url);
+    let (allow, key) = test_config(
+        &url,
+        crate::updates::allow_updates_loopback(&state.runtime_config),
+    );
     let floor = super::read_pointer_file(&v1, "CURRENT")
         .and_then(|s| s.strip_prefix("seq-")?.parse().ok())
         .unwrap_or(1);
@@ -152,7 +155,8 @@ async fn candidate(
     {
         return Err(ApiError::conflict("Expected V2 base changed"));
     }
-    let old = live(&root(state), j, &url)?;
+    let allow_loopback_env = crate::updates::allow_updates_loopback(&state.runtime_config);
+    let old = live(&root(state), j, &url, allow_loopback_env)?;
     let mut doc = match old.as_ref() {
         Some(i) => i.clone(),
         None => bootstrap(state, r)?,
@@ -252,7 +256,8 @@ pub async fn publish(state: &AppState, actor: &SessionContext, input: Publish) -
     let _lock = state.coordinator.lock_hub().await;
     let j = reconcile(state).await?;
     let url = base(state)?;
-    let (allow, key) = test_config(&url);
+    let allow_loopback_env = crate::updates::allow_updates_loopback(&state.runtime_config);
+    let (allow, key) = test_config(&url, allow_loopback_env);
     let raw = input.raw_index_json.into_bytes();
     let mut sig = serde_json::to_vec_pretty(&input.signature)?;
     sig.push(b'\n');
@@ -263,6 +268,7 @@ pub async fn publish(state: &AppState, actor: &SessionContext, input: Publish) -
         allow,
         key.as_deref(),
         jiff::Timestamp::now(),
+        0,
     )
     .map_err(map_verify_err)?;
     let hash = sha256_hex(&raw);
@@ -272,7 +278,7 @@ pub async fn publish(state: &AppState, actor: &SessionContext, input: Publish) -
         if h.hash != hash {
             return Err(ApiError::conflict("Conflicting V2 release"));
         }
-        live(&root(state), &j, &url)?;
+        live(&root(state), &j, &url, allow_loopback_env)?;
         return Ok(json!(h));
     }
     let (mut expected, diff, _) = candidate(state, &j, &input.request).await?;
@@ -311,6 +317,8 @@ pub async fn publish(state: &AppState, actor: &SessionContext, input: Publish) -
 pub async fn status(state: &AppState) -> ApiResult<Value> {
     let _guard = state.coordinator.lock_hub().await;
     let j = updates_v2::load(&state.db).await?;
-    let healthy = j.pending.is_none() && live(&root(state), &j, &base(state)?).is_ok();
+    let allow_loopback_env = crate::updates::allow_updates_loopback(&state.runtime_config);
+    let healthy = j.pending.is_none()
+        && live(&root(state), &j, &base(state)?, allow_loopback_env).is_ok();
     Ok(json!({"committed":j.committed,"reconciled":healthy}))
 }

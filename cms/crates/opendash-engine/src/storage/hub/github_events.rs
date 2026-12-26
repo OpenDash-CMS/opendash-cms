@@ -5,7 +5,7 @@ use sqlx::{Row as _, SqlitePool};
 
 use super::github::{
     HubGitHubCandidateRow, MAX_SYNC_ERROR_CHARS, current_source_key_matches, extract_source_url,
-    normalize_github_repo_id,
+    normalize_github_repo_id_with_loopback,
 };
 use crate::error::{ApiError, ApiResult};
 
@@ -98,6 +98,25 @@ fn matches_package_tag_prefix(entry: &RepoEntry, tag_lower: &str) -> bool {
     })
 }
 
+fn parse_optional_tag_semver(raw: &str) -> Option<opendash_core::updates::SemverVersion> {
+    let stripped = raw
+        .trim()
+        .strip_prefix('v')
+        .or_else(|| raw.trim().strip_prefix('V'))
+        .unwrap_or_else(|| raw.trim());
+    opendash_core::updates::SemverVersion::parse(stripped).ok()
+}
+
+pub(crate) fn is_semver_downgrade(current_ref: &str, incoming_ref: &str) -> bool {
+    match (
+        parse_optional_tag_semver(current_ref),
+        parse_optional_tag_semver(incoming_ref),
+    ) {
+        (Some(cur), Some(inc)) => inc < cur,
+        _ => false,
+    }
+}
+
 pub async fn apply_github_webhook_event(
     db: &SqlitePool,
     repo_full_name_or_url: &str,
@@ -106,9 +125,10 @@ pub async fn apply_github_webhook_event(
     is_branch_push: bool,
     peer_ip: Option<&str>,
     event_name: &str,
+    allow_loopback: bool,
 ) -> ApiResult<usize> {
     let target_repo_lower = if repo_full_name_or_url.contains("://") {
-        normalize_github_repo_id(repo_full_name_or_url)
+        normalize_github_repo_id_with_loopback(repo_full_name_or_url, allow_loopback)
             .map(|(k, _, _)| k)
             .ok_or_else(|| ApiError::bad_request("Invalid repository URL in webhook payload."))?
     } else {
@@ -140,7 +160,9 @@ pub async fn apply_github_webhook_event(
         let Some(repo_url) = extract_source_url(values.get("source_repo_url")) else {
             continue;
         };
-        let Some((entry_repo_lower, _, _)) = normalize_github_repo_id(&repo_url) else {
+        let Some((entry_repo_lower, _, _)) =
+            normalize_github_repo_id_with_loopback(&repo_url, allow_loopback)
+        else {
             continue;
         };
         if entry_repo_lower != target_repo_lower {
@@ -177,6 +199,11 @@ pub async fn apply_github_webhook_event(
                 .insert("synced_source_key".to_owned(), Value::String(String::new()));
         } else {
             if scoped_prefix_hit && !matches_package_tag_prefix(&entry, &tag_lower) {
+                continue;
+            }
+            if let Some(cur_ref) = entry.values.get("git_ref").and_then(Value::as_str)
+                && is_semver_downgrade(cur_ref, ref_trimmed)
+            {
                 continue;
             }
             entry

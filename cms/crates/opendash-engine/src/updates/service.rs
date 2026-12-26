@@ -159,6 +159,12 @@ pub fn detect_deployment_channel(runtime_cfg: &RuntimeConfigV1) -> DeploymentCha
     }
 }
 
+pub fn allow_updates_loopback(runtime_cfg: &crate::config::RuntimeConfigV1) -> bool {
+    parse_env_flag("OPENDASH_UPDATES_ALLOW_LOOPBACK")
+        && runtime_cfg.bind_mode == crate::config::BindMode::Loopback
+        && runtime_cfg.bind_addr.is_loopback()
+}
+
 impl UpdatesService {
     pub fn from_env(recovery: RecoveryState) -> Self {
         let (raw_url, protocol) = select_source(
@@ -171,6 +177,34 @@ impl UpdatesService {
             .ok()
             .map(|v| v.trim().to_owned())
             .filter(|v| !v.is_empty());
+        Self::from_protocol(
+            raw_url,
+            protocol,
+            allow_loopback,
+            disabled,
+            test_pubkey_hex,
+            recovery,
+        )
+    }
+
+    pub fn from_env_with_config(
+        recovery: RecoveryState,
+        runtime_cfg: &crate::config::RuntimeConfigV1,
+    ) -> Self {
+        let (raw_url, protocol) = select_source(
+            std::env::var_os("OPENDASH_UPDATES_URL").map(|v| v.to_string_lossy().into_owned()),
+            std::env::var_os("OPENDASH_UPDATES_PROTOCOL").map(|v| v.to_string_lossy().into_owned()),
+        );
+        let allow_loopback = allow_updates_loopback(runtime_cfg);
+        let disabled = parse_env_flag("OPENDASH_UPDATES_DISABLED");
+        let test_pubkey_hex = if allow_loopback {
+            std::env::var("OPENDASH_UPDATES_TEST_PUBKEY_HEX")
+                .ok()
+                .map(|v| v.trim().to_owned())
+                .filter(|v| !v.is_empty())
+        } else {
+            None
+        };
         Self::from_protocol(
             raw_url,
             protocol,
@@ -321,6 +355,7 @@ impl UpdatesService {
                             self.allow_loopback,
                             key,
                             now,
+                            min,
                         )
                         .map(|(i, k)| {
                             (

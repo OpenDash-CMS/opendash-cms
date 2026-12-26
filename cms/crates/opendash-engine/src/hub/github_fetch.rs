@@ -20,7 +20,7 @@ use crate::{
     config::{env_hub_github_allowed_owners, env_hub_github_token},
     package::V2_MAX_EXPANSION_RATIO,
     plugin::egress::{PinnedDnsResolver, resolve_and_pin_addrs_async},
-    storage::hub::{HubGitHubCandidateRow, normalize_github_repo_id},
+    storage::hub::{HubGitHubCandidateRow, normalize_github_repo_id_with_loopback},
 };
 
 const MAX_GITHUB_REDIRECTS: usize = 3;
@@ -31,12 +31,6 @@ const MAX_DOWNLOAD_ZIP_BYTES: usize = 96 * 1024 * 1024;
 const MAX_OUTER_ZIP_ENTRIES: usize = 4096;
 const MAX_OUTER_UNCOMPRESSED_BYTES: u64 = 128 * 1024 * 1024;
 const MAX_RELEASE_ZIP_URL_LEN: usize = 512;
-
-fn allow_loopback_github_test() -> bool {
-    std::env::var("OPENDASH_UPDATES_ALLOW_LOOPBACK")
-        .ok()
-        .is_some_and(|v| matches!(v.trim(), "1" | "true"))
-}
 
 fn validate_git_ref(raw: &str) -> Result<String, String> {
     let trimmed = raw.trim();
@@ -110,10 +104,13 @@ fn host_allows_github_token(host: &str, scheme: &str, allow_loopback: bool) -> b
 
 pub(super) fn resolve_download_url(
     candidate: &HubGitHubCandidateRow,
+    allow_loopback: bool,
 ) -> Result<(Url, String), String> {
-    let (_, owner, repo) = normalize_github_repo_id(&candidate.source_repo_url)
-        .ok_or_else(|| "source_repo_url must be https://github.com/<owner>/<repo>.".to_owned())?;
-    let allow_loopback = allow_loopback_github_test();
+    let (_, owner, repo) =
+        normalize_github_repo_id_with_loopback(&candidate.source_repo_url, allow_loopback)
+            .ok_or_else(|| {
+                "source_repo_url must be https://github.com/<owner>/<repo>.".to_owned()
+            })?;
     if let Some(ref rel_zip) = candidate.release_zip_url {
         if rel_zip.len() > MAX_RELEASE_ZIP_URL_LEN {
             return Err("release_zip_url exceeds 512 chars.".to_owned());
@@ -154,9 +151,9 @@ pub(super) async fn download_archive_to_temp(
     initial_url: Url,
     owner: &str,
     is_published: bool,
+    allow_loopback: bool,
     temp_path: &Path,
 ) -> Result<(), String> {
-    let allow_loopback = allow_loopback_github_test();
     let token_opt = if is_published {
         let allowed_owners = env_hub_github_allowed_owners();
         if allowed_owners.iter().any(|o| o.eq_ignore_ascii_case(owner)) {

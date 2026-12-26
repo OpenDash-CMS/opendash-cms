@@ -28,10 +28,8 @@ pub(super) fn base(state: &AppState) -> ApiResult<Url> {
         .join("../v2/")
         .map_err(|_| unavailable())
 }
-pub(super) fn test_config(url: &Url) -> (bool, Option<String>) {
-    let allowed = crate::cloud_library::transport::is_loopback_host(url)
-        && std::env::var("OPENDASH_UPDATES_ALLOW_LOOPBACK")
-            .is_ok_and(|s| matches!(s.trim(), "true" | "1"));
+pub(super) fn test_config(url: &Url, allow_loopback_env: bool) -> (bool, Option<String>) {
+    let allowed = allow_loopback_env && crate::cloud_library::transport::is_loopback_host(url);
     (
         allowed,
         if allowed {
@@ -70,9 +68,13 @@ pub(super) fn pair(dir: &Path) -> ApiResult<(Vec<u8>, Vec<u8>)> {
         bounded(&dir.join("index.json.sig"), MAX_UPDATE_SIG_BYTES)?,
     ))
 }
-pub(super) fn verified(dir: &Path, url: &Url) -> ApiResult<(UpdatesIndexV2, String)> {
+pub(super) fn verified(
+    dir: &Path,
+    url: &Url,
+    allow_loopback_env: bool,
+) -> ApiResult<(UpdatesIndexV2, String)> {
     let (raw, sig) = pair(dir)?;
-    let (allow, key) = test_config(url);
+    let (allow, key) = test_config(url, allow_loopback_env);
     verify_pair(raw, sig, url, allow, key.as_deref())
 }
 fn verify_pair(
@@ -82,7 +84,7 @@ fn verify_pair(
     allow: bool,
     key: Option<&str>,
 ) -> ApiResult<(UpdatesIndexV2, String)> {
-    let (doc, _) = crypto_v2::verify(&raw, &sig, url, allow, key, jiff::Timestamp::now())
+    let (doc, _) = crypto_v2::verify(&raw, &sig, url, allow, key, jiff::Timestamp::now(), 0)
         .map_err(updates_feed::map_verify_err)?;
     Ok((doc, sha256_hex(&raw)))
 }
@@ -99,7 +101,12 @@ fn check_zips(dir: &Path, doc: &UpdatesIndexV2) -> ApiResult<()> {
     }
     Ok(())
 }
-pub(super) fn live(dir: &Path, j: &Journal, url: &Url) -> ApiResult<Option<UpdatesIndexV2>> {
+pub(super) fn live(
+    dir: &Path,
+    j: &Journal,
+    url: &Url,
+    allow_loopback_env: bool,
+) -> ApiResult<Option<UpdatesIndexV2>> {
     ensure_no_reparse_or_symlink(dir.parent().ok_or_else(unavailable)?)?;
     let ptr = pointer(dir, "CURRENT")?;
     let Some(head) = &j.committed else {
@@ -130,7 +137,7 @@ pub(super) fn live(dir: &Path, j: &Journal, url: &Url) -> ApiResult<Option<Updat
         return Err(unavailable());
     }
     let path = super::resolve_public_feed_root(dir).ok_or_else(unavailable)?;
-    let (index, hash) = verified(&path, url)?;
+    let (index, hash) = verified(&path, url, allow_loopback_env)?;
     if hash != head.hash || index.sequence != head.sequence {
         return Err(unavailable());
     }
@@ -167,8 +174,20 @@ pub(super) fn stage(
     sync_directory_chain(&dest, site)?;
     Ok(name)
 }
-fn finish(dir: &Path, url: &Url, previous: Option<&Head>, p: &Pending) -> ApiResult<()> {
-    finish_with(dir, previous, p, |path| verified(path, url), |_| Ok(()))
+fn finish(
+    dir: &Path,
+    url: &Url,
+    allow_loopback_env: bool,
+    previous: Option<&Head>,
+    p: &Pending,
+) -> ApiResult<()> {
+    finish_with(
+        dir,
+        previous,
+        p,
+        |path| verified(path, url, allow_loopback_env),
+        |_| Ok(()),
+    )
 }
 fn finish_with(
     dir: &Path,
@@ -235,8 +254,11 @@ pub(super) async fn reconcile(state: &AppState) -> ApiResult<Journal> {
         }
         let dir = root(state);
         let url = base(state)?;
+        let allow_loopback_env = crate::updates::allow_updates_loopback(&state.runtime_config);
         let previous = journal.committed.clone();
-        tokio::task::spawn_blocking(move || finish(&dir, &url, previous.as_ref(), &p))
+        tokio::task::spawn_blocking(move || {
+            finish(&dir, &url, allow_loopback_env, previous.as_ref(), &p)
+        })
             .await
             .map_err(|_| unavailable())??;
         return updates_v2::transition(&state.db, &journal, None).await;
@@ -282,8 +304,9 @@ pub async fn recover(state: &AppState) -> ApiResult<()> {
     let j = reconcile(state).await?;
     let dir = root(state);
     let url = base(state)?;
+    let allow_loopback_env = crate::updates::allow_updates_loopback(&state.runtime_config);
     tokio::task::spawn_blocking(move || -> ApiResult<()> {
-        if let Some(doc) = live(&dir, &j, &url)? {
+        if let Some(doc) = live(&dir, &j, &url, allow_loopback_env)? {
             check_zips(&dir.join("releases").join(generation(doc.sequence)), &doc)?;
         }
         Ok(())
@@ -295,7 +318,11 @@ pub async fn recover(state: &AppState) -> ApiResult<()> {
 
 // GC accepts an expired V1 index only as evidence to retain archives. It can
 // never use an expired document as the bootstrap authority.
-pub(super) fn retained(site: &Path, url: &Url) -> ApiResult<Vec<OfficialPackageReleaseV1>> {
+pub(super) fn retained(
+    site: &Path,
+    url: &Url,
+    allow_loopback_env: bool,
+) -> ApiResult<Vec<OfficialPackageReleaseV1>> {
     let mut out = vec![];
     for v2 in [false, true] {
         let dir = site.join(if v2 { "updates/v2" } else { "updates/v1" });
@@ -328,10 +355,10 @@ pub(super) fn retained(site: &Path, url: &Url) -> ApiResult<Vec<OfficialPackageR
         }
         for path in paths {
             if v2 {
-                out.extend(verified(&path, url)?.0.packages)
+                out.extend(verified(&path, url, allow_loopback_env)?.0.packages)
             } else {
                 let (raw, sig) = pair(&path)?;
-                let (allow, key) = test_config(url);
+                let (allow, key) = test_config(url, allow_loopback_env);
                 let generation =
                     serde_json::from_slice::<opendash_core::updates::UpdatesIndexV1>(&raw)?
                         .generated_at
@@ -368,8 +395,9 @@ pub async fn public_asset(state: &AppState, rel: String) -> ApiResult<Option<(Pa
     }
     let dir = root(state);
     let url = base(state)?;
+    let allow_loopback_env = crate::updates::allow_updates_loopback(&state.runtime_config);
     tokio::task::spawn_blocking(move || {
-        let doc = live(&dir, &j, &url)?.ok_or_else(unavailable)?;
+        let doc = live(&dir, &j, &url, allow_loopback_env)?.ok_or_else(unavailable)?;
         let path = dir.join("releases").join(generation(doc.sequence));
         let hash = match rel.as_str() {
             "index.json" => j.committed.ok_or_else(unavailable)?.hash,
