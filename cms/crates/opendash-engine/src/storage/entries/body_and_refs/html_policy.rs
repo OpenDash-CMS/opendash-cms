@@ -96,7 +96,9 @@ fn sanitize_builder_nodes_rec(
                     MAX_RICHTEXT_INPUT_BYTES,
                     MAX_RICHTEXT_OUTPUT_BYTES,
                 )
-                .map_err(|_| ApiError::bad_request("HTML content could not be safely sanitized."))?;
+                .map_err(|_| {
+                    ApiError::bad_request("HTML content could not be safely sanitized.")
+                })?;
                 *raw = clean;
             }
         }
@@ -166,8 +168,9 @@ fn sanitize_nested_field_value(
                 && !s.is_empty()
                 && !prev_val.and_then(Value::as_str).is_some_and(|p| p == s)
             {
-                let clean = sanitize_richtext(s)
-                    .map_err(|_| ApiError::bad_request("HTML content could not be safely sanitized."))?;
+                let clean = sanitize_richtext(s).map_err(|_| {
+                    ApiError::bad_request("HTML content could not be safely sanitized.")
+                })?;
                 *val = Value::String(clean);
             }
         }
@@ -232,8 +235,8 @@ pub fn sanitize_disallowed_entry_values(
                         false,
                         Some(cat),
                     )?;
-                    let rebuilt = serialize_builder_document_to_blocks(&parsed.document)
-                        .map_err(|_| {
+                    let rebuilt =
+                        serialize_builder_document_to_blocks(&parsed.document).map_err(|_| {
                             ApiError::bad_request("HTML content could not be safely sanitized.")
                         })?;
                     *val = Value::String(rebuilt);
@@ -254,4 +257,104 @@ pub fn sanitize_disallowed_entry_values(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use opendash_core::{
+        block_schema::{BlockSchema, RegisteredBlockSchema},
+        builder::{BlockNode, BuilderDocument},
+        registry::{RegistryCatalog, ResourceOwner},
+    };
+
+    fn custom_block_catalog() -> RegistryCatalog<RegisteredBlockSchema> {
+        let mut catalog = RegistryCatalog::new();
+        let schema: BlockSchema = serde_json::from_value(serde_json::json!({
+            "schema_version": 1,
+            "id": "acme/callout",
+            "title": "Callout",
+            "category": "content",
+            "render": "template.html",
+            "fields": [
+                { "key": "body_html", "label": "Body", "type": "richtext" },
+                {
+                    "key": "meta",
+                    "label": "Meta",
+                    "type": "group",
+                    "fields": [
+                        { "key": "note", "label": "Note", "type": "richtext" }
+                    ]
+                }
+            ]
+        }))
+        .expect("valid block schema JSON");
+        catalog
+            .register(
+                "acme/callout",
+                ResourceOwner::Core,
+                RegisteredBlockSchema { schema },
+            )
+            .expect("register custom block schema");
+        catalog
+    }
+
+    #[test]
+    fn custom_block_richtext_and_group_are_sanitized_for_disallowed_roles() {
+        let catalog = custom_block_catalog();
+        let mut props = BTreeMap::new();
+        props.insert(
+            "body_html".to_owned(),
+            Value::String("<p>Hi</p><script>alert(1)</script>".to_owned()),
+        );
+        props.insert(
+            "meta".to_owned(),
+            serde_json::json!({ "note": "<img src=x onerror=alert(2)>ok" }),
+        );
+        let mut doc = BuilderDocument {
+            schema_version: 1,
+            blocks: vec![BlockNode {
+                id: "b1".to_owned(),
+                block_id: "acme/callout".to_owned(),
+                props,
+                meta: None,
+                children: vec![],
+            }],
+        };
+
+        let mut admin_doc = doc.clone();
+        sanitize_disallowed_builder_doc(&mut admin_doc, None, true, Some(&catalog)).unwrap();
+        assert!(
+            admin_doc.blocks[0].props["body_html"]
+                .as_str()
+                .unwrap()
+                .contains("<script>")
+        );
+
+        sanitize_disallowed_builder_doc(&mut doc, None, false, Some(&catalog)).unwrap();
+        let body = doc.blocks[0].props["body_html"].as_str().unwrap();
+        assert!(!body.contains("<script>"), "{body}");
+        let note = doc.blocks[0].props["meta"]["note"].as_str().unwrap();
+        assert!(!note.contains("onerror"), "{note}");
+    }
+
+    #[test]
+    fn oversized_richtext_fails_closed() {
+        let mut props = BTreeMap::new();
+        props.insert(
+            "content".to_owned(),
+            Value::String("a".repeat(MAX_RICHTEXT_INPUT_BYTES + 16)),
+        );
+        let mut doc = BuilderDocument {
+            schema_version: 1,
+            blocks: vec![BlockNode {
+                id: "t1".to_owned(),
+                block_id: "core/text".to_owned(),
+                props,
+                meta: None,
+                children: vec![],
+            }],
+        };
+        assert!(sanitize_disallowed_builder_doc(&mut doc, None, false, None).is_err());
+    }
 }

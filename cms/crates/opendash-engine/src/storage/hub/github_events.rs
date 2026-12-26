@@ -268,3 +268,19 @@ pub async fn apply_github_webhook_event(
 
     Ok(matched.len())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn semver_downgrade_blocks_older_tags_only() {
+        assert!(is_semver_downgrade("v1.3.0", "v1.2.0"));
+        assert!(is_semver_downgrade("1.3.0", "v1.2.9"));
+        assert!(is_semver_downgrade("v1.0.0", "v1.0.0-alpha.1"));
+        assert!(!is_semver_downgrade("v1.3.0", "v1.4.0"));
+        assert!(!is_semver_downgrade("v1.3.0", "v1.3.0"));
+        assert!(!is_semver_downgrade("main", "v1.0.0"));
+        assert!(!is_semver_downgrade("v1.3.0", "main"));
+    }
+}

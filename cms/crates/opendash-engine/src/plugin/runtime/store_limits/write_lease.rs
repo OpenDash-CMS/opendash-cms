@@ -76,12 +76,54 @@ pub(super) async fn execute_leased_db_or_customer_write(
     };
     if is_db {
         let Some(mgr) = plugin_db else {
-            return HostOperationResponse::err(
-                "Plugin isolated SQLite manager is not available.",
-            );
+            return HostOperationResponse::err("Plugin isolated SQLite manager is not available.");
         };
         host_ops::execute_plugin_db_request(mgr, plugin_id, manifest, req).await
     } else {
         host_ops::execute_plugin_customer_request(db, req).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn write_lease_blocks_unleased_writes_in_safe_mode_and_isolates_public_post_sem() {
+        let safe = crate::config::RecoveryState::new(true);
+        let mut extras = HostReadExtras::default();
+        extras.recovery = Some(safe.clone());
+        extras.has_active_mutation_lease = false;
+        assert!(admit_host_write_lease(&extras).is_err());
+        assert!(admit_staged_commit_lease(Some(&safe), None, false, None).is_err());
+        assert!(admit_staged_commit_lease(Some(&safe), None, true, None).is_ok());
+
+        let rt = PluginRuntime::with_secrets_root(std::env::temp_dir().join("od_sec12_sem_test"));
+        let p1 = rt
+            .public_route_post_semaphore()
+            .clone()
+            .try_acquire_owned()
+            .unwrap();
+        let p2 = rt
+            .public_route_post_semaphore()
+            .clone()
+            .try_acquire_owned()
+            .unwrap();
+        let p3 = rt
+            .public_route_post_semaphore()
+            .clone()
+            .try_acquire_owned()
+            .unwrap();
+        let p4 = rt
+            .public_route_post_semaphore()
+            .clone()
+            .try_acquire_owned()
+            .unwrap();
+        assert!(rt.public_route_post_semaphore().try_acquire().is_err());
+        assert!(
+            rt.background_public_semaphore().try_acquire().is_ok(),
+            "exhausting public_route_post_semaphore must not starve background_public_semaphore"
+        );
+        drop((p1, p2, p3, p4));
     }
 }

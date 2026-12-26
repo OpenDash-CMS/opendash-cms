@@ -278,7 +278,13 @@ async fn p3_admin_pages_csp_boundary_rbac_and_metabox_lifecycle() {
         .await
         .unwrap();
     assert_eq!(pub_resp_default.status(), StatusCode::OK);
-    assert!(!pub_resp_default.headers().contains_key("x-frame-options"));
+    assert_eq!(
+        pub_resp_default
+            .headers()
+            .get("x-frame-options")
+            .and_then(|v| v.to_str().ok()),
+        Some("SAMEORIGIN")
+    );
     let pub_html_default = pub_resp_default.text().await.unwrap();
     assert!(
         !pub_html_default.contains("__OD_ADMIN__"),

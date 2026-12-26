@@ -335,3 +335,79 @@ async fn test_wave1_mail_hook_depth_prevents_recursive_loops() {
         "inner mail triggered at mail_hook_depth=1 must not emit another mail/after_send"
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn test_sec09_mail_hook_depth_survives_custom_hook_emit() {
+    let _serial = PLUGIN_TEST_SERIAL.acquire_many(4).await.unwrap();
+    let h = Wave1TestHarness::new("od_sec09_mail_emit", false, true).await;
+    h.seed_smtp(true).await;
+
+    let js = r#"
+        od.addFilter("filter:mail/before_send", (env) => {
+            return { decision: "allow", subject: env.payload.subject + " [filtered]" };
+        });
+        od.on("mail/after_send", (env) => {
+            const seen = (od.kv.get("after_calls") || 0) + 1;
+            od.kv.set("after_calls", seen);
+            od.emit("mail_guard/audit", { original_to: env.payload.to, seen });
+        });
+        od.on("mail_guard/audit", (env) => {
+            od.mail.send({
+                to: "audit@example.com",
+                subject: "Custom Emit Audit #" + env.payload.seen,
+                text: "Original sent to " + env.payload.original_to
+            });
+        });
+    "#;
+    h.install_and_enable(
+        "mail-guard",
+        json!({
+            "manifest_schema": 4,
+            "filters": ["filter:mail/before_send"],
+            "hooks": ["mail/after_send", "mail_guard/audit"],
+            "permissions": {
+                "mail_send": true,
+                "custom_hooks_emit": ["mail_guard/*"],
+                "sqlite": ["kv_read", "kv_write"]
+            }
+        }),
+        js,
+    )
+    .await;
+
+    h.smtp
+        .send_transactional_email(
+            "outer@example.com",
+            "Outer Notice",
+            "Hello outer",
+            None,
+            None,
+        )
+        .await
+        .expect("outer mail send");
+
+    h.wait_for_kv_json("mail-guard", "after_calls", "1").await;
+    for _ in 0..80 {
+        if h.mail_sender.sent_count() >= 2 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+    }
+    tokio::time::sleep(std::time::Duration::from_millis(120)).await;
+
+    let sent = h.mail_sender.take_sent();
+    assert_eq!(
+        sent.len(),
+        2,
+        "mail emitted across od.emit() must not re-enter mail hooks recursively"
+    );
+    assert_eq!(sent[0].message.subject, "Outer Notice [filtered]");
+    assert_eq!(
+        sent[1].message.subject, "Custom Emit Audit #1",
+        "inner mail triggered via od.emit() must retain mail_hook_depth >= 1"
+    );
+    assert_eq!(
+        h.read_kv_json("mail-guard", "after_calls").await.as_deref(),
+        Some("1")
+    );
+}

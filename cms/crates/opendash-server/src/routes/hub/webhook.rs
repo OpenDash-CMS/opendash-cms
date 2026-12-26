@@ -279,3 +279,18 @@ pub async fn hub_github_webhook(
     }))
     .into_response())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn delivery_replay_cache_deduplicates_per_site() {
+        let mut h = HeaderMap::new();
+        h.insert("x-github-delivery", "deliv-unit-1".parse().unwrap());
+        assert!(!check_and_record_delivery("site-a", &h));
+        assert!(check_and_record_delivery("site-a", &h));
+        assert!(!check_and_record_delivery("site-b", &h));
+        assert!(!check_and_record_delivery("site-a", &HeaderMap::new()));
+    }
+}

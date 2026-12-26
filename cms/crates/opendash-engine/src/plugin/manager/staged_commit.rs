@@ -89,11 +89,9 @@ impl PluginManager {
         let catalog = if allow_unfiltered {
             None
         } else {
-            let mut conn = self
-                .db_pool
-                .acquire()
-                .await
-                .map_err(|e| mk_err(StatusCode::INTERNAL_SERVER_ERROR, "db_error", e.to_string()))?;
+            let mut conn = self.db_pool.acquire().await.map_err(|e| {
+                mk_err(StatusCode::INTERNAL_SERVER_ERROR, "db_error", e.to_string())
+            })?;
             Some(
                 crate::storage::page::load_unified_block_catalog_in_conn(&mut conn)
                     .await

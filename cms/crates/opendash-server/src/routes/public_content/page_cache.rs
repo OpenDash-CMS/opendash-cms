@@ -378,6 +378,7 @@ fn shareable(response: &Response) -> bool {
                     | "vary"
                     | "content-security-policy"
                     | "x-content-type-options"
+                    | "x-frame-options"
                     | "referrer-policy"
                     | "content-length"
             ) && h.get_all(k).iter().count() == 1

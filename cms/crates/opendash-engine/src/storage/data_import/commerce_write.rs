@@ -186,7 +186,9 @@ async fn write_single_product_in_savepoint(
     actor_label: &str,
     allow_unfiltered: bool,
     block_catalog: Option<
-        &opendash_core::registry::RegistryCatalog<opendash_core::block_schema::RegisteredBlockSchema>,
+        &opendash_core::registry::RegistryCatalog<
+            opendash_core::block_schema::RegisteredBlockSchema,
+        >,
     >,
     schema: &EffectiveContentSchema,
     options: &CommerceRunOptions,

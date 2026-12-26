@@ -318,7 +318,7 @@ pub async fn status(state: &AppState) -> ApiResult<Value> {
     let _guard = state.coordinator.lock_hub().await;
     let j = updates_v2::load(&state.db).await?;
     let allow_loopback_env = crate::updates::allow_updates_loopback(&state.runtime_config);
-    let healthy = j.pending.is_none()
-        && live(&root(state), &j, &base(state)?, allow_loopback_env).is_ok();
+    let healthy =
+        j.pending.is_none() && live(&root(state), &j, &base(state)?, allow_loopback_env).is_ok();
     Ok(json!({"committed":j.committed,"reconciled":healthy}))
 }

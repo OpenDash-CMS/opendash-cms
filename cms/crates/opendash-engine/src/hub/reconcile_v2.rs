@@ -259,8 +259,8 @@ pub(super) async fn reconcile(state: &AppState) -> ApiResult<Journal> {
         tokio::task::spawn_blocking(move || {
             finish(&dir, &url, allow_loopback_env, previous.as_ref(), &p)
         })
-            .await
-            .map_err(|_| unavailable())??;
+        .await
+        .map_err(|_| unavailable())??;
         return updates_v2::transition(&state.db, &journal, None).await;
     }
     if !state.recovery.is_safe_mode() {

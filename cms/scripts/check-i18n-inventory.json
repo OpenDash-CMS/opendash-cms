@@ -8747,6 +8747,46 @@
       "consumer": "cms/crates/opendash-engine/src/hub/github_fetch.rs:1",
       "disposition": "technical",
       "reason": "Hub GitHub sync / auto-sign / REST v1 / webhook operator or API diagnostic message gated by hub_mode."
+    },
+    {
+      "id": "b91a4fa30850c1d9bba0993b",
+      "file": "cms/crates/opendash-engine/src/storage/entries/body_and_refs/html_policy.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"HTML content could not be safely sanitized.\"",
+      "message": "HTML content could not be safely sanitized.",
+      "consumer": "cms/crates/opendash-engine/src/storage/entries/body_and_refs/html_policy.rs:1",
+      "disposition": "technical",
+      "reason": "Fail-closed HTML sanitization error diagnostic."
+    },
+    {
+      "id": "87547b93b72be55994afc8ae",
+      "file": "cms/crates/opendash-engine/src/storage/entries/body_and_refs/html_policy.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"HTML content could not be safely sanitized.\"",
+      "message": "HTML content could not be safely sanitized.",
+      "consumer": "cms/crates/opendash-engine/src/storage/entries/body_and_refs/html_policy.rs:1",
+      "disposition": "technical",
+      "reason": "Fail-closed HTML sanitization error diagnostic."
+    },
+    {
+      "id": "d07282465f94ecc0d0df627e",
+      "file": "cms/crates/opendash-engine/src/storage/entries/body_and_refs/html_policy.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"HTML content could not be safely sanitized.\"",
+      "message": "HTML content could not be safely sanitized.",
+      "consumer": "cms/crates/opendash-engine/src/storage/entries/body_and_refs/html_policy.rs:1",
+      "disposition": "technical",
+      "reason": "Fail-closed HTML sanitization error diagnostic."
+    },
+    {
+      "id": "61f5d657a6b8f14d4022cd7c",
+      "file": "cms/crates/opendash-engine/src/storage/entries/body_and_refs/html_policy.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"HTML content could not be safely sanitized.\"",
+      "message": "HTML content could not be safely sanitized.",
+      "consumer": "cms/crates/opendash-engine/src/storage/entries/body_and_refs/html_policy.rs:1",
+      "disposition": "technical",
+      "reason": "Fail-closed HTML sanitization error diagnostic."
     }
   ]
 }

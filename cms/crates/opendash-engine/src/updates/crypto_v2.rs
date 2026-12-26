@@ -77,6 +77,11 @@ mod tests {
         let (sig, _) = sign(raw, &key, "test", Some(&url)).unwrap();
         let now = Timestamp::now();
         assert!(verify(raw, &sig, &url, true, Some(&hex), now, 0).is_ok());
+        assert!(verify(raw, &sig, &url, true, Some(&hex), now, 1).is_ok());
+        assert!(matches!(
+            verify(raw, &sig, &url, true, Some(&hex), now, 2),
+            Err(Error::RollbackDetected)
+        ));
         assert!(verify(raw, &sig, &url, false, Some(&hex), now, 0).is_err());
         assert!(
             verify(
