@@ -22,6 +22,9 @@ impl PluginRuntime {
             background_public_semaphore: Arc::new(Semaphore::new(
                 MAX_BACKGROUND_PUBLIC_INVOCATIONS,
             )),
+            public_route_post_semaphore: Arc::new(Semaphore::new(
+                MAX_PUBLIC_ROUTE_POST_INVOCATIONS,
+            )),
             public_render_semaphore: Arc::new(Semaphore::new(MAX_PUBLIC_RENDER_INVOCATIONS)),
             cart_validation_semaphore: Arc::new(Semaphore::new(MAX_CART_VALIDATION_INVOCATIONS)),
             nested_custom_hook_semaphore: Arc::new(Semaphore::new(
@@ -60,6 +63,10 @@ impl PluginRuntime {
 
     pub fn background_public_semaphore(&self) -> &Arc<Semaphore> {
         &self.background_public_semaphore
+    }
+
+    pub fn public_route_post_semaphore(&self) -> &Arc<Semaphore> {
+        &self.public_route_post_semaphore
     }
 
     pub fn public_render_semaphore(&self) -> &Arc<Semaphore> {
@@ -308,6 +315,8 @@ impl PluginRuntime {
         let (tx, rx) = tokio::sync::oneshot::channel();
         let correlation_for_log = correlation_id.clone();
         let job_enqueued_flag = Arc::new(AtomicBool::new(false));
+        let has_active_mutation_lease = extras.has_active_mutation_lease;
+        let active_mutation_lease_keep = extras.active_mutation_lease.clone();
         let exec_params = crate::plugin::runtime::worker_pool::WorkerExecParams {
             owner_kind,
             runtime_kind,
@@ -443,6 +452,18 @@ impl PluginRuntime {
             && (!staged_kv.is_empty() || !staged_logs.is_empty())
         {
             let had_kv_writes = !staged_kv.is_empty();
+            let _commit_lease = match admit_staged_commit_lease(
+                self.recovery.as_ref(),
+                self.coordinator.as_ref(),
+                has_active_mutation_lease,
+                active_mutation_lease_keep.as_ref(),
+            ) {
+                Ok(l) => l,
+                Err(e) => {
+                    guard.cleanup();
+                    return Err(e);
+                }
+            };
             if cancellation_token.load(Ordering::Relaxed) || Instant::now() >= deadline {
                 guard.cleanup();
                 return Err(PluginError::Timeout);

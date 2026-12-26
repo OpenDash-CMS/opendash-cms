@@ -17,8 +17,13 @@ impl ExtensionRouteRateLimiter {
                 }
                 !q.is_empty()
             });
-            if guard.len() >= RATE_LIMIT_MAX_BUCKETS {
-                return Err(RATE_LIMIT_WINDOW.as_secs());
+            if guard.len() >= RATE_LIMIT_MAX_BUCKETS
+                && let Some(oldest_key) = guard
+                    .iter()
+                    .min_by_key(|(_, q)| q.back().copied().unwrap_or(now))
+                    .map(|(k, _)| k.clone())
+            {
+                guard.remove(&oldest_key);
             }
         }
         let queue = guard.entry(key.to_owned()).or_default();

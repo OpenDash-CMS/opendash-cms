@@ -108,6 +108,7 @@ impl PluginManager {
         locale: Option<String>,
         principal: ExecutionPrincipal,
         dispatch_depth: u8,
+        mail_hook_depth: u8,
         payload: Value,
         execution_mode: HookExecutionMode,
         timeout_override: Option<std::time::Duration>,
@@ -278,6 +279,7 @@ impl PluginManager {
                 None,
                 crate::plugin::runtime::RuntimeExecExtras {
                     dispatch_depth,
+                    mail_hook_depth,
                     ..Default::default()
                 },
             )

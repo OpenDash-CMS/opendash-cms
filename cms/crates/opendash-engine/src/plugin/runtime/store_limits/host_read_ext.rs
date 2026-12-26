@@ -33,6 +33,10 @@ pub async fn execute_host_read_request_for_owner_with_extras(
             | HostReadRequest::CommerceMarkOrderPaid(_)
             | HostReadRequest::CommerceUpdateFulfillment(_)
             | HostReadRequest::CommerceAddOrderNote(_)
+            | HostReadRequest::DbExec { .. }
+            | HostReadRequest::DbBatch { .. }
+            | HostReadRequest::CustomerCreate { .. }
+            | HostReadRequest::CustomerUpdate { .. }
     ) {
         return execute_host_read_request_for_owner_with_roots(
             db,
@@ -96,6 +100,7 @@ pub async fn execute_host_read_request_for_owner_with_extras(
                     principal,
                     execution_mode,
                     extras.dispatch_depth,
+                    extras.mail_hook_depth,
                     extras.remaining_budget,
                 )
                 .await
@@ -126,6 +131,7 @@ pub async fn execute_host_read_request_for_owner_with_extras(
                     principal,
                     execution_mode,
                     extras.dispatch_depth,
+                    extras.mail_hook_depth,
                     extras.remaining_budget,
                 )
                 .await
@@ -351,6 +357,15 @@ pub async fn execute_host_read_request_for_owner_with_extras(
         }
         HostReadRequest::JobEnqueue(_) | HostReadRequest::JobStatus(_) => {
             crate::plugin::jobs::execute_job_host_read(db, plugin_id, principal, extras, req).await
+        }
+        req @ (HostReadRequest::DbExec { .. }
+        | HostReadRequest::DbBatch { .. }
+        | HostReadRequest::CustomerCreate { .. }
+        | HostReadRequest::CustomerUpdate { .. }) => {
+            execute_leased_db_or_customer_write(
+                db, owner_kind, plugin_id, manifest, plugin_db, extras, req,
+            )
+            .await
         }
         HostReadRequest::CommerceGetOrder(_)
         | HostReadRequest::CommerceMarkOrderPaid(_)

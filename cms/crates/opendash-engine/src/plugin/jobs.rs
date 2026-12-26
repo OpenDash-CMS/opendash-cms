@@ -39,6 +39,10 @@ pub(crate) async fn execute_job_host_read(
 ) -> HostOperationResponse {
     match req {
         HostReadRequest::JobEnqueue(enqueue_req) => {
+            let _lease = match crate::plugin::runtime::admit_host_write_lease(extras) {
+                Ok(l) => l,
+                Err(resp) => return resp,
+            };
             let payload_json = match serde_json::to_string(&enqueue_req.payload) {
                 Ok(s) => s,
                 Err(_) => return HostOperationResponse::err("Invalid job payload."),

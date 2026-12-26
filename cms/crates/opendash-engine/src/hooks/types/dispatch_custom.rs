@@ -50,6 +50,7 @@ impl HookDispatcher {
         principal: ExecutionPrincipal,
         caller_mode: HookExecutionMode,
         caller_depth: u8,
+        mail_hook_depth: u8,
         caller_remaining: Option<Duration>,
     ) -> Result<Value, String> {
         if !opendash_core::hooks::valid_custom_hook_name(event) {
@@ -112,6 +113,7 @@ impl HookDispatcher {
                     None,
                     principal,
                     next_depth,
+                    mail_hook_depth,
                     enriched_payload.clone(),
                     child_mode,
                     Some(rem),
@@ -157,6 +159,7 @@ impl HookDispatcher {
         principal: ExecutionPrincipal,
         caller_mode: HookExecutionMode,
         caller_depth: u8,
+        mail_hook_depth: u8,
         caller_remaining: Option<Duration>,
     ) -> Result<Value, String> {
         if !opendash_core::hooks::valid_custom_filter_name(filter_name) {
@@ -208,6 +211,7 @@ impl HookDispatcher {
                     None,
                     principal,
                     next_depth,
+                    mail_hook_depth,
                     payload,
                     child_mode,
                     Some(rem),
@@ -267,6 +271,7 @@ impl HookDispatcher {
                     ExecutionPrincipal::System,
                     HookExecutionMode::AsyncPostCommit,
                     caller_depth,
+                    0,
                     Some(Duration::from_secs(10)),
                 )
                 .await;
@@ -306,6 +311,7 @@ impl HookDispatcher {
             Some(context),
             ExecutionPrincipal::Public,
             HookExecutionMode::RoutePost,
+            0,
             0,
             Some(timeout),
         )
@@ -372,6 +378,7 @@ impl HookDispatcher {
                     corr_id,
                     Some(locale.to_owned()),
                     ExecutionPrincipal::Public,
+                    0,
                     0,
                     payload,
                     HookExecutionMode::FilterCommerceCartValidation,

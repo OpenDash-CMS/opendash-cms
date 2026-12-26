@@ -15,6 +15,8 @@ pub const MAX_CONCURRENT_INVOCATIONS: usize = 4;
 
 pub const MAX_BACKGROUND_PUBLIC_INVOCATIONS: usize = 2;
 
+pub const MAX_PUBLIC_ROUTE_POST_INVOCATIONS: usize = 4;
+
 #[allow(dead_code)]
 pub const MAX_TOTAL_CONCURRENT_WORKERS: usize =
     MAX_CONCURRENT_INVOCATIONS + MAX_BACKGROUND_PUBLIC_INVOCATIONS;
@@ -162,6 +164,7 @@ pub struct PluginRuntime {
     pub(crate) engine: Engine,
     pub(crate) admin_semaphore: Arc<Semaphore>,
     pub(crate) background_public_semaphore: Arc<Semaphore>,
+    pub(crate) public_route_post_semaphore: Arc<Semaphore>,
     pub(crate) public_render_semaphore: Arc<Semaphore>,
     pub(crate) cart_validation_semaphore: Arc<Semaphore>,
     pub(crate) nested_custom_hook_semaphore: Arc<Semaphore>,

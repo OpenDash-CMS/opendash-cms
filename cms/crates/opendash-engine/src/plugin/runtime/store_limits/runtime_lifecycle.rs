@@ -217,9 +217,10 @@ impl PluginRuntime {
                 {
                     &self.background_public_semaphore
                 }
-                HookExecutionMode::RoutePost | HookExecutionMode::Standard
-                    if principal == ExecutionPrincipal::Public =>
-                {
+                HookExecutionMode::RoutePost if principal == ExecutionPrincipal::Public => {
+                    &self.public_route_post_semaphore
+                }
+                HookExecutionMode::Standard if principal == ExecutionPrincipal::Public => {
                     &self.background_public_semaphore
                 }
                 _ => &self.admin_semaphore,
