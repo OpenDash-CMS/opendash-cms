@@ -494,3 +494,55 @@ pub(super) async fn format_route_output(
         ),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn xml_and_pdf_extension_responses_emit_restrictive_csp() {
+        let pool = sqlx::sqlite::SqlitePoolOptions::new()
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+        let policy = crate::routes::public::PublicCspPolicy::default();
+        let opts = || RouteOutputOptions {
+            allow_html_document: false,
+            theme_layout: None,
+            plugin_template_owner: None,
+            plugins_root: None,
+            csp_policy: &policy,
+            customer: None,
+            admin_frame: None,
+        };
+        for ct in ["application/xml", "text/xml"] {
+            let resp = format_route_output(
+                &pool,
+                None,
+                json!({ "content_type": ct, "body": "<root/>" }),
+                opts(),
+            )
+            .await;
+            assert_eq!(
+                resp.headers()
+                    .get(header::CONTENT_SECURITY_POLICY)
+                    .and_then(|v| v.to_str().ok()),
+                Some("default-src 'none'; sandbox"),
+                "{ct}"
+            );
+        }
+        let pdf_resp = format_route_output(
+            &pool,
+            None,
+            json!({ "content_type": "application/pdf", "body_base64": "JVBERi0xLjQK" }),
+            opts(),
+        )
+        .await;
+        let pdf_csp = pdf_resp
+            .headers()
+            .get(header::CONTENT_SECURITY_POLICY)
+            .and_then(|v| v.to_str().ok())
+            .unwrap();
+        assert!(pdf_csp.contains("script-src 'none'"), "{pdf_csp}");
+    }
+}

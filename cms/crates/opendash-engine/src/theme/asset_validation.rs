@@ -119,3 +119,24 @@ pub fn validate_theme_text_asset_source(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn svg_inline_event_handlers_with_non_whitespace_delimiters_rejected() {
+        for bad in [
+            r#"<svg/onload=alert(1)></svg>"#,
+            r#"<svg	onload=alert(1)></svg>"#,
+            r#"<svg><a"onclick=alert(1)>x</a></svg>"#,
+            r#"<svg><a'onmouseover=alert(1)>x</a></svg>"#,
+        ] {
+            assert!(validate_svg_asset_source(bad).is_err(), "{bad}");
+        }
+        assert!(
+            validate_svg_asset_source(r#"<svg viewBox="0 0 10 10" data-action="ok"></svg>"#)
+                .is_ok()
+        );
+    }
+}

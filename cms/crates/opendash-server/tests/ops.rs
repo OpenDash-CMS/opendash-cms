@@ -80,6 +80,8 @@ mod runtime_config_and_proxy;
 mod security_batch1;
 #[path = "ops/security_batch2.rs"]
 mod security_batch2;
+#[path = "ops/security_batch4.rs"]
+mod security_batch4;
 #[path = "ops/site_coordinator.rs"]
 mod site_coordinator;
 #[path = "ops/snapshot_worker.rs"]

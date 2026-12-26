@@ -454,7 +454,8 @@ pub async fn lookup_public_order_handler(
         "lookup_ord_global:{}",
         input.order_number.trim().to_ascii_uppercase()
     );
-    if let Err(_retry) = rate_limiter.check_and_record(&global_ord_key, 30, Duration::from_secs(300))
+    if let Err(_retry) =
+        rate_limiter.check_and_record(&global_ord_key, 30, Duration::from_secs(300))
     {
         return Err(ApiError::too_many_requests(
             "rate_limited: Đã vượt quá số lần tra cứu mã đơn hàng này.",
