@@ -430,6 +430,15 @@ pub(super) async fn format_route_output(
             );
         };
         base_headers.insert(header::CONTENT_TYPE, ct_val);
+        if content_type.eq_ignore_ascii_case("application/pdf") {
+            base_headers
+                .entry(header::CONTENT_SECURITY_POLICY)
+                .or_insert_with(|| {
+                    HeaderValue::from_static(
+                        "default-src 'none'; script-src 'none'; object-src 'none'; base-uri 'none'",
+                    )
+                });
+        }
         return (status, base_headers, raw_bytes).into_response();
     }
 
@@ -467,6 +476,11 @@ pub(super) async fn format_route_output(
             }
             if let Ok(ct_val) = HeaderValue::from_str(&format!("{content_type}; charset=utf-8")) {
                 base_headers.insert(header::CONTENT_TYPE, ct_val);
+            }
+            if matches!(content_type, "application/xml" | "text/xml") {
+                base_headers
+                    .entry(header::CONTENT_SECURITY_POLICY)
+                    .or_insert_with(|| HeaderValue::from_static("default-src 'none'; sandbox"));
             }
             (status, base_headers, body).into_response()
         }
