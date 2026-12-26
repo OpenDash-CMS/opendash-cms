@@ -398,7 +398,7 @@ pub async fn require_api_scope(
     let session = authenticate_session_or_bearer(headers, db).await?;
     if session.mfa_setup_only {
         return Err(ApiError::forbidden(
-            "mfa_setup_required: Tài khoản phải thiết lập xác thực 2 bước (2FA) trước khi sử dụng API.",
+            "mfa_setup_required: Tài khoản phải thiết lập xác thực 2 bước (2FA) trước khi sử dụng hệ thống.",
         ));
     }
     if session.auth_method == AuthMethod::BearerToken {

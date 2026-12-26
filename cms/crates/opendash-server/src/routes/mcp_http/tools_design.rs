@@ -75,12 +75,10 @@ pub async fn handle(
     })
 }
 
-async fn update_theme_options(
+async fn admin_design_write(
     state: &AppState,
     headers: &HeaderMap,
-    actor: &SessionContext,
-    args: &Value,
-) -> Value {
+) -> Result<crate::operations::MutationLease, Value> {
     if let Err(e) = require_admin_api_scope_for_mutation(
         headers,
         &state.db,
@@ -89,10 +87,23 @@ async fn update_theme_options(
     )
     .await
     {
-        return err_text(e.1.to_string());
+        return Err(err_text(e.1.to_string()));
     }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is currently draining for maintenance.".into());
+    state
+        .coordinator
+        .admit_mutation()
+        .map_err(|_| err_text("Site is currently draining for maintenance.".into()))
+}
+
+async fn update_theme_options(
+    state: &AppState,
+    headers: &HeaderMap,
+    actor: &SessionContext,
+    args: &Value,
+) -> Value {
+    let _lease = match admin_design_write(state, headers).await {
+        Ok(l) => l,
+        Err(v) => return v,
     };
     let theme_id = args.get("theme_id").and_then(Value::as_str).unwrap_or("");
     let version = args.get("version").and_then(Value::as_i64).unwrap_or(1);
@@ -125,18 +136,9 @@ async fn update_design_tokens(
     actor: &SessionContext,
     args: &Value,
 ) -> Value {
-    if let Err(e) = require_admin_api_scope_for_mutation(
-        headers,
-        &state.db,
-        &state.recovery,
-        ApiScope::DesignWrite,
-    )
-    .await
-    {
-        return err_text(e.1.to_string());
-    }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is currently draining for maintenance.".into());
+    let _lease = match admin_design_write(state, headers).await {
+        Ok(l) => l,
+        Err(v) => return v,
     };
     let tokens = args.get("tokens").cloned().unwrap_or_else(|| json!({}));
     let (cur_ver, _) = match get_design_tokens_override(&state.db).await {
@@ -171,18 +173,9 @@ async fn update_template_override(
     themes_root: &Path,
     args: &Value,
 ) -> Value {
-    if let Err(e) = require_admin_api_scope_for_mutation(
-        headers,
-        &state.db,
-        &state.recovery,
-        ApiScope::DesignWrite,
-    )
-    .await
-    {
-        return err_text(e.1.to_string());
-    }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is currently draining for maintenance.".into());
+    let _lease = match admin_design_write(state, headers).await {
+        Ok(l) => l,
+        Err(v) => return v,
     };
     let Ok(target) = serde_json::from_value::<TemplateCandidate>(
         args.get("target").cloned().unwrap_or(Value::Null),
@@ -237,18 +230,9 @@ async fn manage_menu(
     actor: &SessionContext,
     args: &Value,
 ) -> Value {
-    if let Err(e) = require_admin_api_scope_for_mutation(
-        headers,
-        &state.db,
-        &state.recovery,
-        ApiScope::DesignWrite,
-    )
-    .await
-    {
-        return err_text(e.1.to_string());
-    }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is currently draining for maintenance.".into());
+    let _lease = match admin_design_write(state, headers).await {
+        Ok(l) => l,
+        Err(v) => return v,
     };
     let action = args
         .get("action")
@@ -309,18 +293,9 @@ async fn update_reading_settings(
     actor: &SessionContext,
     args: &Value,
 ) -> Value {
-    if let Err(e) = require_admin_api_scope_for_mutation(
-        headers,
-        &state.db,
-        &state.recovery,
-        ApiScope::DesignWrite,
-    )
-    .await
-    {
-        return err_text(e.1.to_string());
-    }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is currently draining for maintenance.".into());
+    let _lease = match admin_design_write(state, headers).await {
+        Ok(l) => l,
+        Err(v) => return v,
     };
     let version = args.get("version").and_then(Value::as_i64).unwrap_or(1);
     let posts_per_page = match args.get("posts_per_page") {

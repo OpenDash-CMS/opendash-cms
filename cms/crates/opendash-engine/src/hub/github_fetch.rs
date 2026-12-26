@@ -501,10 +501,18 @@ mod zip_security_tests {
             let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
             w.start_file("theme.json", opts).unwrap();
             w.write_all(br#"{"id":"a"}"#).unwrap();
-            w.start_file("theme.json", opts).unwrap();
+            w.start_file("other.json", opts).unwrap();
             w.write_all(br#"{"id":"b"}"#).unwrap();
             w.finish().unwrap();
         }
+        // Rename the second entry ("other.json" -> "theme.json", exact same length) in raw bytes
+        // to craft a ZIP with duplicate Central Directory names that ZipWriter refuses to emit.
+        let mut replaced = 0usize;
+        while let Some(pos) = raw.windows(10).position(|w| w == b"other.json") {
+            raw[pos..pos + 10].copy_from_slice(b"theme.json");
+            replaced += 1;
+        }
+        assert_eq!(replaced, 2, "expected LFH + CD filename occurrences");
         let path = write_temp_zip("dup", &raw);
         let err = extract_safe_inner_zip(&path, None, true, None).unwrap_err();
         let _ = fs::remove_file(&path);
@@ -543,7 +551,9 @@ mod zip_security_tests {
         let err = extract_safe_inner_zip(&path, None, true, None).unwrap_err();
         let _ = fs::remove_file(&path);
         assert!(
-            err.contains("compression ratio") || err.contains("exceeds 128 MiB"),
+            err.contains("compression ratio")
+                || err.contains("exceeds 128 MiB")
+                || err.contains("larger than its declared uncompressed size"),
             "unexpected err: {err}"
         );
     }

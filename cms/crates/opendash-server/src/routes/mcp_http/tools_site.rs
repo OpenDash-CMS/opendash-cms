@@ -43,6 +43,22 @@ async fn gate_read(
     res.map(|_| ()).map_err(|e| err_text(e.1.to_string()))
 }
 
+async fn gate_admin_write(
+    state: &AppState,
+    headers: &HeaderMap,
+    scope: ApiScope,
+) -> Result<crate::operations::MutationLease, Value> {
+    if let Err(e) =
+        require_admin_api_scope_for_mutation(headers, &state.db, &state.recovery, scope).await
+    {
+        return Err(err_text(e.1.to_string()));
+    }
+    state
+        .coordinator
+        .admit_mutation()
+        .map_err(|_| err_text("Site is draining.".into()))
+}
+
 pub async fn handle(
     state: &AppState,
     headers: &HeaderMap,
@@ -171,18 +187,9 @@ async fn update_general(
     actor: &SessionContext,
     args: &Value,
 ) -> Value {
-    if let Err(e) = require_admin_api_scope_for_mutation(
-        headers,
-        &state.db,
-        &state.recovery,
-        ApiScope::DesignWrite,
-    )
-    .await
-    {
-        return err_text(e.1.to_string());
-    }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is draining.".into());
+    let _lease = match gate_admin_write(state, headers, ApiScope::DesignWrite).await {
+        Ok(l) => l,
+        Err(v) => return v,
     };
     let version = args.get("version").and_then(Value::as_i64).unwrap_or(1);
     let input = GeneralSettingsInput {
@@ -461,18 +468,9 @@ async fn create_redirect_tool(
     actor: &SessionContext,
     args: &Value,
 ) -> Value {
-    if let Err(e) = require_admin_api_scope_for_mutation(
-        headers,
-        &state.db,
-        &state.recovery,
-        ApiScope::DesignWrite,
-    )
-    .await
-    {
-        return err_text(e.1.to_string());
-    }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is draining.".into());
+    let _lease = match gate_admin_write(state, headers, ApiScope::DesignWrite).await {
+        Ok(l) => l,
+        Err(v) => return v,
     };
     let source = args
         .get("source_path")
@@ -500,18 +498,9 @@ async fn activate_theme_tool(
     themes_root: &Path,
     args: &Value,
 ) -> Value {
-    if let Err(e) = require_admin_api_scope_for_mutation(
-        headers,
-        &state.db,
-        &state.recovery,
-        ApiScope::DesignWrite,
-    )
-    .await
-    {
-        return err_text(e.1.to_string());
-    }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is draining.".into());
+    let _lease = match gate_admin_write(state, headers, ApiScope::DesignWrite).await {
+        Ok(l) => l,
+        Err(v) => return v,
     };
     let slug = args.get("slug").and_then(Value::as_str).unwrap_or("");
     let version = args.get("version").and_then(Value::as_i64).unwrap_or(1);
@@ -582,18 +571,9 @@ async fn triage_contact_tool(
     actor: &SessionContext,
     args: &Value,
 ) -> Value {
-    if let Err(e) = require_admin_api_scope_for_mutation(
-        headers,
-        &state.db,
-        &state.recovery,
-        ApiScope::ContentWrite,
-    )
-    .await
-    {
-        return err_text(e.1.to_string());
-    }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is draining.".into());
+    let _lease = match gate_admin_write(state, headers, ApiScope::ContentWrite).await {
+        Ok(l) => l,
+        Err(v) => return v,
     };
     let id = args.get("id").and_then(Value::as_i64).unwrap_or(0);
     let status = args
