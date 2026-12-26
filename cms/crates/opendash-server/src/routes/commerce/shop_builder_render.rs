@@ -125,7 +125,15 @@ pub(crate) async fn try_render_builder_shop(
             .cart_used
             .store(true, std::sync::atomic::Ordering::Relaxed);
     }
-    let canonical_query = crate::cache::canonicalize_commerce_catalog_query(raw_query);
+    let canonical_query = match crate::cache::canonicalize_commerce_catalog_query(raw_query) {
+        Some(q) => q,
+        None => {
+            services
+                .cart_used
+                .store(true, std::sync::atomic::Ordering::Relaxed);
+            String::new()
+        }
+    };
     let doc = crate::routes::public_content::apply_public_render_hooks(
         doc,
         Some(services),

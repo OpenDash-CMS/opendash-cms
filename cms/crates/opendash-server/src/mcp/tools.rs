@@ -410,7 +410,10 @@ fn run_live_http_tool(name: &str, args: &Value) -> Value {
 
     let base = base_url.trim_end_matches('/').to_string();
     rt.block_on(async move {
-        let client = reqwest::Client::new();
+        let client = match crate::cli::hardened_local_http_client() {
+            Ok(c) => c,
+            Err(err) => return text_err(format!("Failed to build HTTP client: {err}")),
+        };
         let resp = match name {
             "site_info" => {
                 client

@@ -951,6 +951,40 @@ def check(root):
         errors.extend(mutation_handlers(router_src, imports, functions, constructors, rel_router))
     errors.extend(check_loc_limits(root))
     errors.extend(check_admin_style_a(root))
+    errors.extend(check_security_invariants(root))
+    return errors
+
+
+def check_security_invariants(root):
+    errors = []
+    crates_dir = root / 'cms/crates'
+    if not crates_dir.is_dir():
+        return errors
+    reqwest_new_re = re.compile(r'\breqwest\s*::\s*Client\s*::\s*new\s*\(')
+    for src_dir in sorted(crates_dir.glob('*/src')):
+        for path in src_dir.rglob('*.rs'):
+            rel = path.relative_to(root).as_posix()
+            if (
+                '/tests/' in rel
+                or rel.endswith('/tests.rs')
+                or rel.endswith('_tests.rs')
+                or rel.endswith('/test_support.rs')
+            ):
+                continue
+            text = path.read_text(encoding='utf-8')
+            code = production_source(text)
+            if reqwest_new_re.search(code):
+                errors.append(
+                    f'production code must not call reqwest::Client::new() '
+                    f'(use hardened Client::builder()): {rel}'
+                )
+            if rel != 'cms/crates/opendash-engine/src/updates/service.rs':
+                no_comments = re.sub(r'//[^\n]*|/\*.*?\*/', '', text, flags=re.DOTALL)
+                if '"OPENDASH_UPDATES_ALLOW_LOOPBACK"' in no_comments:
+                    errors.append(
+                        f'OPENDASH_UPDATES_ALLOW_LOOPBACK must only be read via '
+                        f'updates::allow_updates_loopback() in updates/service.rs: {rel}'
+                    )
     return errors
 
 
@@ -1633,6 +1667,19 @@ pub async fn upload_restore_archive_with_timeout() -> ApiResult<Response> {
         run(1, 'exceeds 600 LOC limit')
         new_big.unlink()
         baseline_file.unlink()
+        run(0)
+
+        sec_reqwest = root / 'cms/crates/opendash-server/src/rogue_http.rs'
+        sec_reqwest.write_text('pub fn bad() { let _ = reqwest::Client::new(); }\n', encoding='utf-8')
+        run(1, 'must not call reqwest::Client::new()')
+        sec_reqwest.unlink()
+        sec_loopback = root / 'cms/crates/opendash-engine/src/rogue_loopback.rs'
+        sec_loopback.write_text(
+            'pub fn bad() -> bool { std::env::var("OPENDASH_UPDATES_ALLOW_LOOPBACK").is_ok() }\n',
+            encoding='utf-8',
+        )
+        run(1, 'OPENDASH_UPDATES_ALLOW_LOOPBACK must only be read')
+        sec_loopback.unlink()
         run(0)
     print(
         f'PASS: standards check rejects SQL, I/O, dependency, fetch and '

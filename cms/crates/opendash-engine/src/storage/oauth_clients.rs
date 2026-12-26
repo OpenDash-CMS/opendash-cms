@@ -21,10 +21,33 @@ pub async fn register_oauth_client(
         .await
         .ok();
 
-    let active_count: i64 =
+    let mut active_count: i64 =
         sqlx::query_scalar("SELECT COUNT(*) FROM oauth_clients WHERE revoked_at IS NULL")
             .fetch_one(&mut *tx)
             .await?;
+    if active_count >= MAX_ACTIVE_OAUTH_CLIENTS {
+        let now_iso = jiff::Timestamp::now().to_string();
+        sqlx::query(
+            "UPDATE oauth_clients
+             SET revoked_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+             WHERE revoked_at IS NULL
+               AND created_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-24 hours')
+               AND NOT EXISTS (
+                   SELECT 1 FROM oauth_tokens t WHERE t.client_id = oauth_clients.client_id
+               )
+               AND NOT EXISTS (
+                   SELECT 1 FROM oauth_auth_codes c
+                   WHERE c.client_id = oauth_clients.client_id AND c.expires_at > ?
+               )",
+        )
+        .bind(&now_iso)
+        .execute(&mut *tx)
+        .await?;
+        active_count =
+            sqlx::query_scalar("SELECT COUNT(*) FROM oauth_clients WHERE revoked_at IS NULL")
+                .fetch_one(&mut *tx)
+                .await?;
+    }
     if active_count >= MAX_ACTIVE_OAUTH_CLIENTS {
         return Err(ApiError::too_many_requests(
             "Active OAuth client limit (64) reached; revoke an older application first.",

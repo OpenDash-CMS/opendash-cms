@@ -154,13 +154,22 @@ pub(crate) async fn wrap_commerce_fragment_to_response(
         svc.cart_used
             .store(true, std::sync::atomic::Ordering::Relaxed);
     }
-    let canonical_query = crate::cache::canonicalize_commerce_catalog_query(
+    let canonical_query = match crate::cache::canonicalize_commerce_catalog_query(
         if services.is_some_and(|s| s.preview_theme.is_some()) {
             None
         } else {
             raw_query
         },
-    );
+    ) {
+        Some(q) => q,
+        None => {
+            if let Some(svc) = services {
+                svc.cart_used
+                    .store(true, std::sync::atomic::Ordering::Relaxed);
+            }
+            String::new()
+        }
+    };
     let doc = crate::routes::public_content::apply_public_render_hooks(
         doc,
         services,

@@ -8787,6 +8787,16 @@
       "consumer": "cms/crates/opendash-engine/src/storage/entries/body_and_refs/html_policy.rs:1",
       "disposition": "technical",
       "reason": "Fail-closed HTML sanitization error diagnostic."
+    },
+    {
+      "id": "ad64e7565c0576050d1c0cbc",
+      "file": "cms/crates/opendash-engine/src/hub/cloud_import.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Duplicate entry path in Cloud ZIP.\"",
+      "message": "Duplicate entry path in Cloud ZIP.",
+      "consumer": "cms/crates/opendash-engine/src/hub/cloud_import.rs:1",
+      "disposition": "technical",
+      "reason": "Duplicate ZIP entry diagnostic during cloud archive import."
     }
   ]
 }
