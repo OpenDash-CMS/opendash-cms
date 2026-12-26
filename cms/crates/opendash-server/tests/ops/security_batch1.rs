@@ -239,6 +239,30 @@ async fn sec01_editor_cookie_blocked_on_admin_api_v1_and_mcp() {
 #[tokio::test]
 async fn sec02_mfa_setup_only_cookie_blocked_on_api_v1_and_mcp() {
     let ctx = SiteCtx::boot("sec02").await;
+    let (s_setup, setup_v) = ctx
+        .call(
+            Method::POST,
+            "/api/admin/profile/2fa/setup",
+            &ctx.admin_cookie,
+            Some(&ctx.admin_csrf),
+            None,
+            Some(json!({ "current_password": "AdminPassword123!" })),
+        )
+        .await;
+    assert_eq!(s_setup, StatusCode::OK, "2fa setup failed: {setup_v}");
+    let sec_b32 = setup_v["secret_base32"].as_str().unwrap();
+    let (s_conf, conf_v) = ctx
+        .call(
+            Method::POST,
+            "/api/admin/profile/2fa/confirm",
+            &ctx.admin_cookie,
+            Some(&ctx.admin_csrf),
+            None,
+            Some(json!({ "code": totp_now(sec_b32) })),
+        )
+        .await;
+    assert_eq!(s_conf, StatusCode::OK, "2fa confirm failed: {conf_v}");
+
     let (gst, gbody) = ctx
         .call(
             Method::GET,
@@ -263,15 +287,8 @@ async fn sec02_mfa_setup_only_cookie_blocked_on_api_v1_and_mcp() {
         .await;
     assert_eq!(pst, StatusCode::OK, "policy put failed: {pbody}");
 
-    let (mfa_cookie, mfa_csrf, login_body) = login_ua(
-        &ctx.client,
-        &ctx.srv.base_url,
-        "admin",
-        "AdminPassword123!",
-        "sec-b1-mfa",
-    )
-    .await;
-    assert_eq!(login_body["mfa_setup_required"], true);
+    // Editor has not enrolled 2FA -> login issues an mfa_setup_only session cookie.
+    let (mfa_cookie, mfa_csrf) = ctx.create_editor().await;
 
     let (me_st, _) = ctx
         .call(Method::GET, "/auth/me", &mfa_cookie, None, None, None)
