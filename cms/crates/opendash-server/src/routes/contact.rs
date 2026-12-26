@@ -414,6 +414,8 @@ pub async fn public_submit(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 [
                     (header::CONTENT_TYPE, "text/html; charset=utf-8"),
+                    (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+                    (header::X_FRAME_OPTIONS, "SAMEORIGIN"),
                     (header::CACHE_CONTROL, "no-store"),
                     (header::HeaderName::from_static("x-robots-tag"), "noindex"),
                 ],
@@ -454,6 +456,8 @@ pub async fn public_submit(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 [
                     (header::CONTENT_TYPE, "text/html; charset=utf-8"),
+                    (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+                    (header::X_FRAME_OPTIONS, "SAMEORIGIN"),
                     (header::CACHE_CONTROL, "no-store"),
                     (header::HeaderName::from_static("x-robots-tag"), "noindex"),
                 ],
@@ -481,6 +485,8 @@ pub async fn public_received(State(db): State<SqlitePool>) -> Response {
         StatusCode::OK,
         [
             (header::CONTENT_TYPE, "text/html; charset=utf-8"),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+            (header::X_FRAME_OPTIONS, "SAMEORIGIN"),
             (header::CACHE_CONTROL, "no-store"),
             (header::HeaderName::from_static("x-robots-tag"), "noindex"),
         ],

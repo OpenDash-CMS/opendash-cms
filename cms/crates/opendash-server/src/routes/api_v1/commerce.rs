@@ -123,13 +123,19 @@ async fn validate_product_entry_input(
             actor.user.role,
         )
         .await;
+        let catalog = if allow {
+            None
+        } else {
+            let mut conn = state.db.acquire().await.map_err(ApiError::from)?;
+            Some(crate::storage::page::load_unified_block_catalog_in_conn(&mut conn).await?)
+        };
         entry_storage::sanitize_disallowed_entry_values(
             &eff,
             &mut input.values,
             prev_vals,
             allow,
-            None,
-        );
+            catalog.as_ref(),
+        )?;
         let loc_ctx = opendash_core::content::LocationEvalContext {
             content_type: Some("product".to_owned()),
             entry_id,

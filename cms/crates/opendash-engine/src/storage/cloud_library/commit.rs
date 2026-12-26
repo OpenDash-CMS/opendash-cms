@@ -108,7 +108,12 @@ pub(crate) async fn finalize_validated_document_in_conn(
 ) -> ApiResult<BuilderDocument> {
     let mut clean_doc =
         rewrite_document_media_placeholders(doc, media_map).map_err(map_cloud_library_error)?;
-    entries::sanitize_disallowed_builder_doc(&mut clean_doc, None, allow_unfiltered_html);
+    entries::sanitize_disallowed_builder_doc(
+        &mut clean_doc,
+        None,
+        allow_unfiltered_html,
+        Some(block_catalog),
+    )?;
     if clean_doc
         .validate_for_save_with_html_policy(block_catalog, ctx_target, None, allow_unfiltered_html)
         .is_err()

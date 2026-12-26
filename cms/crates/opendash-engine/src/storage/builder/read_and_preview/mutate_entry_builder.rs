@@ -51,11 +51,17 @@ pub(in crate::storage) async fn mutate_entry_builder(
         )
         .await;
         let mut clean_doc = (*document).clone();
+        let catalog = if allow {
+            None
+        } else {
+            Some(crate::storage::page::load_unified_block_catalog_in_conn(&mut read_tx).await?)
+        };
         entries::sanitize_disallowed_builder_doc(
             &mut clean_doc,
             before.opened.document.as_ref(),
             allow,
-        );
+            catalog.as_ref(),
+        )?;
         let state =
             validate_entry_builder_document(&mut read_tx, &before, role, &clean_doc).await?;
         let schemas = state.unified_block_schemas()?;
@@ -155,11 +161,17 @@ pub(in crate::storage) async fn mutate_entry_builder(
                 )
                 .await;
                 let mut clean_doc = (*document).clone();
+                let catalog = if allow {
+                    None
+                } else {
+                    Some(crate::storage::page::load_unified_block_catalog_in_conn(&mut tx).await?)
+                };
                 entries::sanitize_disallowed_builder_doc(
                     &mut clean_doc,
                     current.opened.document.as_ref(),
                     allow,
-                );
+                    catalog.as_ref(),
+                )?;
                 let state =
                     validate_entry_builder_document(&mut tx, &current, role, &clean_doc).await?;
                 normalized_doc = Some(clean_doc);
@@ -234,11 +246,17 @@ pub(in crate::storage) async fn mutate_entry_builder(
                 )
                 .await;
                 let mut clean_doc = (*document).clone();
+                let catalog = if allow {
+                    None
+                } else {
+                    Some(crate::storage::page::load_unified_block_catalog_in_conn(&mut tx).await?)
+                };
                 entries::sanitize_disallowed_builder_doc(
                     &mut clean_doc,
                     current.opened.document.as_ref(),
                     allow,
-                );
+                    catalog.as_ref(),
+                )?;
                 let state =
                     validate_entry_builder_document(&mut tx, &current, role, &clean_doc).await?;
                 let schemas = state.unified_block_schemas()?;

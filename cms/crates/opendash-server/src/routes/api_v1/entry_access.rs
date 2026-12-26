@@ -94,13 +94,19 @@ pub(crate) async fn validate_and_sanitize_entry_input(
             actor.user.role,
         )
         .await;
+        let catalog = if allow {
+            None
+        } else {
+            let mut conn = state.db.acquire().await.map_err(ApiError::from)?;
+            Some(crate::storage::page::load_unified_block_catalog_in_conn(&mut conn).await?)
+        };
         entry_storage::sanitize_disallowed_entry_values(
             &eff,
             &mut input.values,
             prev_vals,
             allow,
-            None,
-        );
+            catalog.as_ref(),
+        )?;
         let loc_ctx = LocationEvalContext {
             content_type: Some(type_key.to_owned()),
             entry_id,

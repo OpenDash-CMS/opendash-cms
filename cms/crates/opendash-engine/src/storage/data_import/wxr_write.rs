@@ -85,6 +85,11 @@ pub async fn upsert_wxr_entry_chunk_in_tx(
         crate::auth::Role::Admin,
     )
     .await;
+    let block_catalog = if allow_unfiltered_html {
+        None
+    } else {
+        Some(crate::storage::page::load_unified_block_catalog_in_conn(&mut *tx).await?)
+    };
 
     let eligible_post_tax =
         crate::storage::content::load_effective_taxonomies_in_tx(&mut *tx, "post").await?;
@@ -251,8 +256,8 @@ pub async fn upsert_wxr_entry_chunk_in_tx(
                 &mut next_values,
                 Some(&prev_values),
                 allow_unfiltered_html,
-                None,
-            );
+                block_catalog.as_ref(),
+            )?;
             let values_json = serde_json::to_string(&next_values)?;
             let pub_date = options
                 .preserve_publish_dates
@@ -377,8 +382,8 @@ pub async fn upsert_wxr_entry_chunk_in_tx(
                 &mut next_values,
                 None,
                 allow_unfiltered_html,
-                None,
-            );
+                block_catalog.as_ref(),
+            )?;
             let values_json = serde_json::to_string(&next_values)?;
             let group_id = crate::storage::settings::generate_translation_group_id("eg");
             let custom_date = options

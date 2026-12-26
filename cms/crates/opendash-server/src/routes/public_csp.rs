@@ -122,6 +122,7 @@ pub fn rendered_layout_with_csp_policy(
     let mut response = (
         [
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_owned()),
+            (header::X_FRAME_OPTIONS, "SAMEORIGIN".to_owned()),
             (header::REFERRER_POLICY, referrer_policy.to_owned()),
             (header::CACHE_CONTROL, "no-store".to_owned()),
             (header::VARY, "Cookie".to_owned()),
@@ -215,7 +216,7 @@ pub fn admin_html_csp_header(headers: &HeaderMap, runtime_cfg: Option<&RuntimeCo
         .unwrap_or_default();
     format!(
         "default-src 'self'{origin_token}; \
-         script-src 'self'{origin_token} 'unsafe-inline' blob:; \
+         script-src 'self'{origin_token}; \
          worker-src 'self'{origin_token} blob:; \
          connect-src 'self'{origin_token}; \
          style-src 'self'{origin_token} 'unsafe-inline' blob: https:; \

@@ -90,6 +90,11 @@ pub async fn upsert_commerce_product_chunk_in_tx(
         crate::auth::Role::Admin,
     )
     .await;
+    let block_catalog = if allow_unfiltered {
+        None
+    } else {
+        Some(crate::storage::page::load_unified_block_catalog_in_conn(&mut **tx).await?)
+    };
 
     let mut any_committed = false;
     for (idx, item) in prepared.iter().enumerate() {
@@ -106,6 +111,7 @@ pub async fn upsert_commerce_product_chunk_in_tx(
             actor_user_id,
             &actor_label,
             allow_unfiltered,
+            block_catalog.as_ref(),
             &schema,
             options,
             item,
@@ -179,6 +185,9 @@ async fn write_single_product_in_savepoint(
     actor_user_id: Option<i64>,
     actor_label: &str,
     allow_unfiltered: bool,
+    block_catalog: Option<
+        &opendash_core::registry::RegistryCatalog<opendash_core::block_schema::RegisteredBlockSchema>,
+    >,
     schema: &EffectiveContentSchema,
     options: &CommerceRunOptions,
     item: &PreparedCommerceProduct<'_>,
@@ -243,8 +252,8 @@ async fn write_single_product_in_savepoint(
                 &mut next_values,
                 Some(&prev_values),
                 allow_unfiltered,
-                None,
-            );
+                block_catalog,
+            )?;
             let values_json = serde_json::to_string(&next_values)?;
             sqlx::query(
                 "UPDATE content_entries
@@ -297,8 +306,8 @@ async fn write_single_product_in_savepoint(
             &mut next_values,
             None,
             allow_unfiltered,
-            None,
-        );
+            block_catalog,
+        )?;
         let values_json = serde_json::to_string(&next_values)?;
         let group_id = crate::storage::settings::generate_translation_group_id("eg");
         let new_id = sqlx::query(

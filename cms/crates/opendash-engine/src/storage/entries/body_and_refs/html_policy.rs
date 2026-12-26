@@ -70,8 +70,13 @@ fn index_nodes_by_id<'a>(nodes: &'a [BlockNode], out: &mut HashMap<&'a str, &'a 
     }
 }
 
-fn sanitize_builder_nodes_rec(nodes: &mut [BlockNode], prev_map: &HashMap<&str, &BlockNode>) {
+fn sanitize_builder_nodes_rec(
+    nodes: &mut [BlockNode],
+    prev_map: &HashMap<&str, &BlockNode>,
+    catalog: Option<&RegistryCatalog<RegisteredBlockSchema>>,
+) -> ApiResult<()> {
     for node in nodes {
+        let prev_node = prev_map.get(node.id.as_str()).copied();
         let prop_key = match node.block_id.as_str() {
             "core/text" => Some("content"),
             "core/html" => Some("html"),
@@ -81,61 +86,88 @@ fn sanitize_builder_nodes_rec(nodes: &mut [BlockNode], prev_map: &HashMap<&str, 
             && let Some(Value::String(raw)) = node.props.get_mut(key)
             && !raw.is_empty()
         {
-            let prev_same = prev_map.get(node.id.as_str()).is_some_and(|prev| {
+            let prev_same = prev_node.is_some_and(|prev| {
                 prev.block_id == node.block_id
                     && prev.props.get(key).and_then(Value::as_str) == Some(raw.as_str())
             });
-            if !prev_same
-                && let Ok(clean) = sanitize_richtext_with_limits(
+            if !prev_same {
+                let clean = sanitize_richtext_with_limits(
                     raw,
                     MAX_RICHTEXT_INPUT_BYTES,
                     MAX_RICHTEXT_OUTPUT_BYTES,
                 )
-            {
+                .map_err(|_| ApiError::bad_request("HTML content could not be safely sanitized."))?;
                 *raw = clean;
             }
         }
-        sanitize_builder_nodes_rec(&mut node.children, prev_map);
+        if let Some(cat) = catalog
+            && let Some(entry) = cat.get(&node.block_id)
+            && entry.status == opendash_core::registry::ProviderStatus::Active
+            && entry.declaration_state == opendash_core::registry::DeclarationState::Declared
+        {
+            let prev_props = prev_node
+                .filter(|prev| prev.block_id == node.block_id)
+                .map(|prev| &prev.props);
+            for spec in &entry.descriptor.schema.fields {
+                if prop_key == Some(spec.key.as_str()) {
+                    continue;
+                }
+                let Some(val) = node.props.get_mut(&spec.key) else {
+                    continue;
+                };
+                let prev_val = prev_props.and_then(|p| p.get(&spec.key));
+                sanitize_nested_field_value(spec, val, prev_val)?;
+            }
+        }
+        sanitize_builder_nodes_rec(&mut node.children, prev_map, catalog)?;
     }
+    Ok(())
 }
 
 pub fn sanitize_disallowed_builder_doc(
     doc: &mut BuilderDocument,
     previous: Option<&BuilderDocument>,
     allow_unfiltered_html: bool,
-) {
+    catalog: Option<&RegistryCatalog<RegisteredBlockSchema>>,
+) -> ApiResult<()> {
     if allow_unfiltered_html {
-        return;
+        return Ok(());
     }
     let mut prev_map = HashMap::new();
     if let Some(prev) = previous {
         index_nodes_by_id(&prev.blocks, &mut prev_map);
     }
-    sanitize_builder_nodes_rec(&mut doc.blocks, &prev_map);
+    sanitize_builder_nodes_rec(&mut doc.blocks, &prev_map, catalog)
 }
 
 fn sanitize_nested_specs_in_map(
     specs: &[FieldSpec],
     map: &mut serde_json::Map<String, Value>,
     prev_map: Option<&serde_json::Map<String, Value>>,
-) {
+) -> ApiResult<()> {
     for spec in specs {
         let Some(val) = map.get_mut(&spec.key) else {
             continue;
         };
         let prev_val = prev_map.and_then(|p| p.get(&spec.key));
-        sanitize_nested_field_value(spec, val, prev_val);
+        sanitize_nested_field_value(spec, val, prev_val)?;
     }
+    Ok(())
 }
 
-fn sanitize_nested_field_value(spec: &FieldSpec, val: &mut Value, prev_val: Option<&Value>) {
+fn sanitize_nested_field_value(
+    spec: &FieldSpec,
+    val: &mut Value,
+    prev_val: Option<&Value>,
+) -> ApiResult<()> {
     match spec.field_type {
         FieldType::Richtext => {
             if let Some(s) = val.as_str()
                 && !s.is_empty()
                 && !prev_val.and_then(Value::as_str).is_some_and(|p| p == s)
-                && let Ok(clean) = sanitize_richtext(s)
             {
+                let clean = sanitize_richtext(s)
+                    .map_err(|_| ApiError::bad_request("HTML content could not be safely sanitized."))?;
                 *val = Value::String(clean);
             }
         }
@@ -145,7 +177,7 @@ fn sanitize_nested_field_value(spec: &FieldSpec, val: &mut Value, prev_val: Opti
                     &spec.fields,
                     obj,
                     prev_val.and_then(Value::as_object),
-                );
+                )?;
             }
         }
         FieldType::Repeater => {
@@ -156,13 +188,14 @@ fn sanitize_nested_field_value(spec: &FieldSpec, val: &mut Value, prev_val: Opti
                         let prev_item = prev_arr
                             .and_then(|items| items.get(idx))
                             .and_then(Value::as_object);
-                        sanitize_nested_specs_in_map(&spec.fields, obj, prev_item);
+                        sanitize_nested_specs_in_map(&spec.fields, obj, prev_item)?;
                     }
                 }
             }
         }
         _ => {}
     }
+    Ok(())
 }
 
 pub fn sanitize_disallowed_entry_values(
@@ -171,9 +204,9 @@ pub fn sanitize_disallowed_entry_values(
     previous_values: Option<&BTreeMap<String, Value>>,
     allow_unfiltered_html: bool,
     catalog: Option<&RegistryCatalog<RegisteredBlockSchema>>,
-) {
+) -> ApiResult<()> {
     if allow_unfiltered_html {
-        return;
+        return Ok(());
     }
     let empty_catalog = RegistryCatalog::new();
     let cat = catalog.unwrap_or(&empty_catalog);
@@ -193,20 +226,32 @@ pub fn sanitize_disallowed_entry_values(
                         .and_then(Value::as_str)
                         .filter(|p| contains_blocks(p))
                         .map(|p| parse_blocks_lenient_with_schemas(p, cat).document);
-                    sanitize_disallowed_builder_doc(&mut parsed.document, prev_doc.as_ref(), false);
-                    if let Ok(rebuilt) = serialize_builder_document_to_blocks(&parsed.document) {
-                        *val = Value::String(rebuilt);
-                    }
-                } else if let Ok(clean) = sanitize_richtext_with_limits(
-                    s,
-                    MAX_RICHTEXT_INPUT_BYTES,
-                    MAX_RICHTEXT_OUTPUT_BYTES,
-                ) {
+                    sanitize_disallowed_builder_doc(
+                        &mut parsed.document,
+                        prev_doc.as_ref(),
+                        false,
+                        Some(cat),
+                    )?;
+                    let rebuilt = serialize_builder_document_to_blocks(&parsed.document)
+                        .map_err(|_| {
+                            ApiError::bad_request("HTML content could not be safely sanitized.")
+                        })?;
+                    *val = Value::String(rebuilt);
+                } else {
+                    let clean = sanitize_richtext_with_limits(
+                        s,
+                        MAX_RICHTEXT_INPUT_BYTES,
+                        MAX_RICHTEXT_OUTPUT_BYTES,
+                    )
+                    .map_err(|_| {
+                        ApiError::bad_request("HTML content could not be safely sanitized.")
+                    })?;
                     *val = Value::String(clean);
                 }
             }
         } else {
-            sanitize_nested_field_value(&fe.definition, val, prev_val);
+            sanitize_nested_field_value(&fe.definition, val, prev_val)?;
         }
     }
+    Ok(())
 }
