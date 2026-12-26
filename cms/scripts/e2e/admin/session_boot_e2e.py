@@ -143,7 +143,7 @@ def check_update_session(browser, base, password, width, height):
         return page.evaluate("notices.map(signal => signal?.aborted)")
 
     login()
-    page.wait_for_function("notices.length > 0")
+    page.wait_for_function("() => notices.length > 0")
     assert signals() == [False], signals()
     held = []
     page.route("**/auth/logout", lambda route: held.append(route), times=1)
@@ -152,7 +152,7 @@ def check_update_session(browser, base, password, width, height):
     page.evaluate("dispatchEvent(new Event('focus')); dispatchEvent(new Event('od:inventory'))")
     assert signals() == [True], signals()
     held[0].fulfill(status=503, json={})
-    page.wait_for_function("notices.length >= 2")
+    page.wait_for_function("() => notices.length >= 2")
     assert signals() == [True, False], signals()
     page.evaluate("dispatchEvent(new Event('od:inventory'))")
     assert signals() == [True, True, False], signals()
@@ -161,7 +161,7 @@ def check_update_session(browser, base, password, width, height):
     page.evaluate("dispatchEvent(new Event('focus'))")
     assert signals() == [True, True, True], signals()
     login()
-    page.wait_for_function("notices.length >= 4")
+    page.wait_for_function("() => notices.length >= 4")
     assert signals() == [True, True, True, False], signals()
     ctx.close()
     print(f"PASS Chrome {width}x{height} shared Summary, logout cancellation, retry, inventory, re-login")

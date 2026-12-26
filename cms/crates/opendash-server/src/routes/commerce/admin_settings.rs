@@ -14,7 +14,9 @@ use crate::{
     error::{ApiError, ApiResult},
     l10n::host_extractors::HostJson,
     routes::settings::{no_store_headers, parse_if_match},
-    storage::{commerce as commerce_storage, settings as settings_storage},
+    storage::{
+        commerce as commerce_storage, content as content_storage, settings as settings_storage,
+    },
 };
 
 #[derive(Debug, Deserialize)]
@@ -95,6 +97,8 @@ pub async fn toggle_commerce_handler(
         ));
     }
     let outcome = commerce_storage::toggle_commerce(&state.db, &actor, input.enabled).await?;
+    *state.content_registry.write().await =
+        content_storage::load_content_type_catalog(&state.db).await?;
     Ok((StatusCode::OK, no_store_headers(None), Json(outcome)).into_response())
 }
 
@@ -117,6 +121,8 @@ pub async fn purge_commerce_handler(
         ));
     }
     commerce_storage::purge_commerce_data(&state.db, &actor).await?;
+    *state.content_registry.write().await =
+        content_storage::load_content_type_catalog(&state.db).await?;
     Ok((
         StatusCode::OK,
         no_store_headers(None),
