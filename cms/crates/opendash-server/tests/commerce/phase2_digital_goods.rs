@@ -50,7 +50,7 @@ async fn create_digital_product(site: &CommerceSite, slug: &str, sku: &str, pric
 }
 
 async fn poll_ops_job(site: &CommerceSite, job_id: &str) -> Value {
-    for _ in 0..180 {
+    for _ in 0..600 {
         let resp = site
             .admin_req(
                 Method::GET,

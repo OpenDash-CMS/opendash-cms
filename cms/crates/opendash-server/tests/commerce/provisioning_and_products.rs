@@ -7,9 +7,36 @@ use crate::mod_helpers::CommerceSite;
 async fn provisioning_rbac_duplicate_sku_media_pins_revision_stock_and_purge() {
     let site = CommerceSite::start().await;
 
+    let before_slots = site
+        .admin_req(
+            Method::GET,
+            "/api/admin/ui-slots?view=cpt&type_key=product",
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        before_slots.status(),
+        StatusCode::BAD_REQUEST,
+        "product CPT must not exist in content_registry before commerce toggle"
+    );
+
     // 1. Toggle ON provisions `product` CPT and taxonomies; core owns `product`.
     let on = site.toggle_commerce(true).await;
     assert_eq!(on["enabled"], true);
+    let after_enable_slots = site
+        .admin_req(
+            Method::GET,
+            "/api/admin/ui-slots?view=cpt&type_key=product",
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        after_enable_slots.status(),
+        StatusCode::OK,
+        "content_registry must refresh immediately after toggle_commerce(true) without server restart"
+    );
     let del_ct = site
         .admin_req(
             Method::DELETE,
@@ -311,5 +338,18 @@ async fn provisioning_rbac_duplicate_sku_media_pins_revision_stock_and_purge() {
             .await
             .unwrap()["total"],
         0
+    );
+    let after_purge_slots = site
+        .admin_req(
+            Method::GET,
+            "/api/admin/ui-slots?view=cpt&type_key=product",
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        after_purge_slots.status(),
+        StatusCode::BAD_REQUEST,
+        "content_registry must drop product CPT immediately after commerce purge"
     );
 }
