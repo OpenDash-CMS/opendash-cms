@@ -12,7 +12,10 @@ use serde_json::{Value, json};
 
 use crate::{
     app::AppState,
-    auth::{require_api_scope, require_api_scope_for_mutation},
+    auth::{
+        require_admin_api_scope, require_admin_api_scope_for_mutation,
+        require_api_scope_for_mutation,
+    },
     routes::themes::ThemeStoreRoot,
     seo::SeoMetadataInput,
     storage::{
@@ -99,7 +102,7 @@ async fn theme_options_get(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    require_admin_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
     let options = get_active_public_theme_options(&state.db).await?;
     Ok(Json(
         serde_json::to_value(options).unwrap_or_else(|_| json!({})),
@@ -111,9 +114,13 @@ async fn theme_options_put(
     headers: HeaderMap,
     Json(input): Json<ThemeOptionsPut>,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor =
-        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await?;
+    let actor = require_admin_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await?;
     let version = parse_if_match_version(&headers)?;
     match put_theme_options_for_locale(
         &state.db,
@@ -150,7 +157,7 @@ async fn design_tokens_get(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    require_admin_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
     let (version, tokens) = get_design_tokens_override(&state.db).await?;
     Ok(Json(json!({ "version": version, "tokens": tokens })))
 }
@@ -160,9 +167,13 @@ async fn design_tokens_put(
     headers: HeaderMap,
     Json(input): Json<DesignTokensPut>,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor =
-        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await?;
+    let actor = require_admin_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await?;
     let version = parse_if_match_version(&headers)?;
     match put_design_tokens_override(&state.db, version, input.tokens).await? {
         DesignTokensOverrideOutcome::Saved { version, tokens } => {
@@ -193,9 +204,13 @@ async fn template_overrides_put(
     headers: HeaderMap,
     Json(input): Json<TemplateOverridePut>,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor =
-        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await?;
+    let actor = require_admin_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await?;
     let expected = if headers.contains_key(axum::http::header::IF_MATCH) {
         Some(parse_if_match_version(&headers)?)
     } else {
@@ -229,7 +244,7 @@ async fn menus_get(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    require_admin_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
     let items = list_menus(&state.db, 50, 0).await?;
     Ok(Json(json!({ "items": items })))
 }
@@ -239,9 +254,13 @@ async fn menus_create(
     headers: HeaderMap,
     Json(input): Json<MenuCreateInput>,
 ) -> Result<(StatusCode, Json<Value>), ApiV1Error> {
-    let actor =
-        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await?;
+    let actor = require_admin_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await?;
     let menu = create_menu_admin(&state.db, &input.menu_key, &input.title).await?;
     record_bearer_audit(
         &state.db,
@@ -263,9 +282,13 @@ async fn menus_update(
     Path(id): Path<i64>,
     Json(input): Json<MenuUpdateInput>,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor =
-        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await?;
+    let actor = require_admin_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await?;
     let version = parse_if_match_version(&headers)?;
     let menu = update_menu_with_title(&state.db, id, version, &input.title, &input.items).await?;
     record_bearer_audit(
@@ -286,9 +309,13 @@ async fn menus_slots_put(
     headers: HeaderMap,
     Json(input): Json<MenuSlotsPut>,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor =
-        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await?;
+    let actor = require_admin_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await?;
     let version = parse_if_match_version(&headers)?;
     let snap = put_menu_slots_for_locale(
         &state.db,
@@ -315,7 +342,7 @@ async fn reading_get(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    require_admin_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
     let reading = get_reading(&state.db).await?;
     Ok(Json(
         serde_json::to_value(reading).unwrap_or_else(|_| json!({})),
@@ -327,9 +354,13 @@ async fn reading_put(
     headers: HeaderMap,
     Json(input): Json<ReadingSettingsInput>,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor =
-        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await?;
+    let actor = require_admin_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await?;
     let version = parse_if_match_version(&headers)?;
     let refresh_registry = input.posts_per_page.is_some();
     let saved = save_reading_for_locale(&state.db, None, input, version).await?;

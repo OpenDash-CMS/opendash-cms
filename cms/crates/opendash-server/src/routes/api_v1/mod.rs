@@ -19,6 +19,7 @@ pub mod commerce_reviews;
 pub mod contact_forms;
 pub mod design;
 pub mod entries;
+pub(crate) mod entry_access;
 mod field_discovery;
 pub mod media;
 pub mod openapi;

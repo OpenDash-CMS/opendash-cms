@@ -26,11 +26,13 @@ use crate::{
     },
 };
 
-use super::rate_limit::{CommerceRateLimiter, admit_public_commerce_mutation};
+use super::rate_limit::{CommerceRateLimiter, admit_public_commerce_mutation, peer_ip_key};
 
 const CHECKOUT_RATE_WINDOW: Duration = Duration::from_secs(60);
 const CHECKOUT_RATE_MAX: usize = 20;
 const LOOKUP_RATE_MAX: usize = 15;
+const MAX_GUEST_RESERVATION_CARTS_PER_IP: usize = 4;
+const GUEST_RESERVATION_CART_WINDOW: Duration = Duration::from_secs(300);
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -93,12 +95,27 @@ pub async fn reserve_checkout_handler(
     let raw_cart = extract_cookie_value(&headers, CART_COOKIE_NAME).ok_or_else(|| {
         ApiError::bad_request("empty_cart: Giỏ hàng trống hoặc chưa được khởi tạo.")
     })?;
+    let cart_token_hash = hash_token(&raw_cart);
     let customer_id = resolve_customer_session_from_headers(&state.db, &headers)
         .await
         .map(|s| s.customer.id);
+    if customer_id.is_none()
+        && rate_limiter
+            .check_and_track_guest_reservation_cart(
+                &peer_ip_key(connect_info.as_ref()),
+                &cart_token_hash,
+                MAX_GUEST_RESERVATION_CARTS_PER_IP,
+                GUEST_RESERVATION_CART_WINDOW,
+            )
+            .is_err()
+    {
+        return Err(ApiError::too_many_requests(
+            "rate_limited: Đã vượt giới hạn số giỏ hàng giữ chỗ tạm thời từ cùng địa chỉ mạng.",
+        ));
+    }
     let dto = commerce_storage::reserve_checkout_stock(
         &state.db,
-        &hash_token(&raw_cart),
+        &cart_token_hash,
         customer_id,
         input.checkout_token.as_deref(),
     )
@@ -294,6 +311,10 @@ pub async fn submit_checkout_handler(
                 HeaderValue::from_str(&receipt_cookie_header(&order_number, &lookup_token, secure))
             {
                 resp_headers.append(header::SET_COOKIE, v);
+            }
+            if let Some(ref hash) = cart_token_hash {
+                rate_limiter
+                    .release_guest_reservation_cart(&peer_ip_key(connect_info.as_ref()), hash);
             }
             if let Ok(v) = HeaderValue::from_str(&clear_cart_cookie_header(secure)) {
                 resp_headers.append(header::SET_COOKIE, v);

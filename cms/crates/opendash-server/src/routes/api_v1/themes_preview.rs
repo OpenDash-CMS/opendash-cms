@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 use crate::{
     app::AppState,
-    auth::require_api_scope,
+    auth::require_admin_api_scope,
     error::ApiError,
     routes::themes::ThemeStoreRoot,
     storage::theme::{PreviewLoadError, load_preview_active_theme_with_diagnostics},
@@ -40,7 +40,7 @@ async fn preview_theme_route(
     headers: HeaderMap,
     Json(input): Json<PreviewRouteBody>,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    require_admin_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
     let route = input.route.trim();
     if !route.starts_with('/') {
         return Err(ApiV1Error::bad_request("`route` phải bắt đầu bằng `/`."));

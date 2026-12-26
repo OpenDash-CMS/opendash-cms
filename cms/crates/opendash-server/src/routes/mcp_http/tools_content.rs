@@ -7,19 +7,17 @@ use opendash_core::{
         BlockPatchOp, BuilderDocument, PatternSlotOverride, apply_block_patches, build_outline,
         compose_from_patterns,
     },
-    content::{ContentEntryInput, valid_content_type_key},
+    content::valid_content_type_key,
 };
 use serde_json::{Value, json};
 
 use crate::{
     app::AppState,
-    auth::{SessionContext, require_api_scope_for_mutation},
+    auth::{SessionContext, require_api_scope, require_api_scope_for_mutation},
     cloud_library::CloudLibraryService,
     routes::{api_v1::record_bearer_audit, cloud_library::resolve_compose_pattern_documents},
     storage::{
-        builder as builder_storage,
-        content::load_content_type_definition,
-        entries as entry_storage,
+        builder as builder_storage, entries as entry_storage,
         entry_lifecycle::{
             LifecycleAuthority, LifecycleCommand, LifecycleConfirmationEvidence,
             LifecycleOperation, LifecycleScope, execute_lifecycle_transition,
@@ -40,10 +38,14 @@ pub async fn handle(
     args: &Value,
 ) -> Option<Value> {
     Some(match name {
-        "list_entries" => list_entries(state, args).await,
-        "get_entry" => get_entry(state, args).await,
-        "create_entry" => create_entry(state, headers, actor, args).await,
-        "update_entry" => update_entry(state, headers, actor, args).await,
+        "list_entries" => super::tools_content_entries::list_entries(state, headers, args).await,
+        "get_entry" => super::tools_content_entries::get_entry(state, headers, args).await,
+        "create_entry" => {
+            super::tools_content_entries::create_entry(state, headers, actor, args).await
+        }
+        "update_entry" => {
+            super::tools_content_entries::update_entry(state, headers, actor, args).await
+        }
         "publish_entry" => publish_entry(state, headers, actor, args).await,
         "trash_entry" => {
             lifecycle_entry(
@@ -67,145 +69,16 @@ pub async fn handle(
             )
             .await
         }
-        "list_revisions" => list_revisions(state, actor, args).await,
+        "list_revisions" => list_revisions(state, headers, actor, args).await,
         "restore_revision" => restore_revision(state, headers, actor, args).await,
-        "get_page_outline" => get_page_outline(state, actor, args).await,
+        "get_page_outline" => get_page_outline(state, headers, actor, args).await,
         "compose_page_from_patterns" => {
             compose_page(state, headers, actor, themes_root, cloud_service, args).await
         }
         "patch_page_blocks" => patch_page_blocks(state, headers, actor, args).await,
-        "preview_page" => preview_page(state, actor, themes_root, args).await,
+        "preview_page" => preview_page(state, headers, actor, themes_root, args).await,
         _ => return None,
     })
-}
-
-async fn list_entries(state: &AppState, args: &Value) -> Value {
-    let ct = args
-        .get("content_type")
-        .and_then(Value::as_str)
-        .unwrap_or("post");
-    let limit = args.get("limit").and_then(Value::as_i64).unwrap_or(20);
-    match entry_storage::list_entries(
-        &state.db,
-        ct,
-        limit.clamp(1, 100),
-        0,
-        entry_storage::EntryFilters::default(),
-    )
-    .await
-    {
-        Ok(items) => ok_json(json!({ "items": items })),
-        Err(e) => err_text(e.1.to_string()),
-    }
-}
-
-async fn get_entry(state: &AppState, args: &Value) -> Value {
-    let ct = args
-        .get("content_type")
-        .and_then(Value::as_str)
-        .unwrap_or("post");
-    let id = args.get("id").and_then(Value::as_i64).unwrap_or(0);
-    match entry_storage::get_entry(&state.db, ct, id).await {
-        Ok(Some(e)) => ok_json(serde_json::to_value(e).unwrap_or_default()),
-        Ok(None) => err_text("Entry not found.".into()),
-        Err(e) => err_text(e.1.to_string()),
-    }
-}
-
-async fn create_entry(
-    state: &AppState,
-    headers: &HeaderMap,
-    actor: &SessionContext,
-    args: &Value,
-) -> Value {
-    if let Err(e) =
-        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::ContentWrite)
-            .await
-    {
-        return err_text(e.1.to_string());
-    }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is currently draining for maintenance.".into());
-    };
-    let ct = args
-        .get("content_type")
-        .and_then(Value::as_str)
-        .unwrap_or("page");
-    let input: ContentEntryInput = match serde_json::from_value(json!({
-        "title": args.get("title").and_then(Value::as_str).unwrap_or("Untitled"),
-        "slug": args.get("slug").and_then(Value::as_str).unwrap_or("untitled"),
-        "locale": args.get("locale"),
-        "values": args.get("values").cloned().unwrap_or_else(|| json!({})),
-        "term_ids": args.get("term_ids"),
-    })) {
-        Ok(i) => i,
-        Err(e) => return err_text(format!("Invalid entry input: {e}")),
-    };
-    let schema = match load_content_type_definition(&state.db, ct).await {
-        Ok(Some(s)) => s,
-        Ok(None) => return err_text("Content type not found.".into()),
-        Err(e) => return err_text(e.1.to_string()),
-    };
-    match entry_storage::create_entry(&state.db, actor, ct, &schema, &input).await {
-        Ok(entry) => {
-            if entry.publication_status == "published" {
-                crate::routes::public_content::warm::entry(entry.id)
-            }
-            state.hooks.notify_hub_cpt_if_applicable(ct);
-            record_bearer_audit(&state.db, actor, "MCP", "create_entry", StatusCode::OK).await;
-            ok_json(serde_json::to_value(entry).unwrap_or_default())
-        }
-        Err(e) => err_text(e.1.to_string()),
-    }
-}
-
-async fn update_entry(
-    state: &AppState,
-    headers: &HeaderMap,
-    actor: &SessionContext,
-    args: &Value,
-) -> Value {
-    if let Err(e) =
-        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::ContentWrite)
-            .await
-    {
-        return err_text(e.1.to_string());
-    }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is currently draining for maintenance.".into());
-    };
-    let ct = args
-        .get("content_type")
-        .and_then(Value::as_str)
-        .unwrap_or("page");
-    let id = args.get("id").and_then(Value::as_i64).unwrap_or(0);
-    let version = args.get("version").and_then(Value::as_i64).unwrap_or(1);
-    let input: ContentEntryInput = match serde_json::from_value(json!({
-        "title": args.get("title").and_then(Value::as_str).unwrap_or("Untitled"),
-        "slug": args.get("slug").and_then(Value::as_str).unwrap_or("untitled"),
-        "locale": args.get("locale"),
-        "values": args.get("values").cloned().unwrap_or_else(|| json!({})),
-        "term_ids": args.get("term_ids"),
-    })) {
-        Ok(i) => i,
-        Err(e) => return err_text(format!("Invalid entry input: {e}")),
-    };
-    let schema = match load_content_type_definition(&state.db, ct).await {
-        Ok(Some(s)) => s,
-        Ok(None) => return err_text("Content type not found.".into()),
-        Err(e) => return err_text(e.1.to_string()),
-    };
-    match entry_storage::update_entry(&state.db, actor, ct, &schema, id, version, &input).await {
-        Ok(entry) => {
-            if entry.publication_status == "published" {
-                crate::routes::public_content::warm::entry(entry.id)
-            }
-            state.hooks.notify_hub_cpt_if_applicable(ct);
-            record_bearer_audit(&state.db, actor, "MCP", "update_entry", StatusCode::OK).await;
-            ok_json(serde_json::to_value(entry).unwrap_or_default())
-        }
-        Err(e) => err_text(e.1.to_string()),
-    }
 }
 
 async fn publish_entry(
@@ -325,7 +198,15 @@ async fn lifecycle_entry(
     }
 }
 
-async fn list_revisions(state: &AppState, actor: &SessionContext, args: &Value) -> Value {
+async fn list_revisions(
+    state: &AppState,
+    headers: &HeaderMap,
+    actor: &SessionContext,
+    args: &Value,
+) -> Value {
+    if let Err(e) = require_api_scope(headers, &state.db, ApiScope::ContentRead).await {
+        return err_text(e.1.to_string());
+    }
     let ct = args
         .get("content_type")
         .and_then(Value::as_str)
@@ -387,7 +268,15 @@ async fn restore_revision(
     }
 }
 
-async fn get_page_outline(state: &AppState, actor: &SessionContext, args: &Value) -> Value {
+async fn get_page_outline(
+    state: &AppState,
+    headers: &HeaderMap,
+    actor: &SessionContext,
+    args: &Value,
+) -> Value {
+    if let Err(e) = require_api_scope(headers, &state.db, ApiScope::ContentRead).await {
+        return err_text(e.1.to_string());
+    }
     let ct = args
         .get("content_type")
         .and_then(Value::as_str)
@@ -540,10 +429,14 @@ async fn patch_page_blocks(
 
 async fn preview_page(
     state: &AppState,
+    headers: &HeaderMap,
     actor: &SessionContext,
     themes_root: &Path,
     args: &Value,
 ) -> Value {
+    if let Err(e) = require_api_scope(headers, &state.db, ApiScope::ContentRead).await {
+        return err_text(e.1.to_string());
+    }
     let ct = args
         .get("content_type")
         .and_then(Value::as_str)

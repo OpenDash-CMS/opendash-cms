@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use crate::{
     app::AppState,
-    auth::{SessionContext, require_api_scope, require_api_scope_for_mutation},
+    auth::{SessionContext, require_admin_api_scope, require_admin_api_scope_for_mutation},
     error::ApiError,
     operations::AdmittedMutation,
     package::MAX_THEME_FILE_HTTP_BODY_BYTES,
@@ -103,7 +103,7 @@ async fn create_theme(
     headers: HeaderMap,
     Json(input): Json<CreateThemeBody>,
 ) -> Result<(StatusCode, Json<Value>), ApiV1Error> {
-    let actor = require_api_scope_for_mutation(
+    let actor = require_admin_api_scope_for_mutation(
         &headers,
         &state.db,
         &state.recovery,
@@ -146,7 +146,7 @@ async fn fork_theme(
     headers: HeaderMap,
     Json(input): Json<ForkThemeBody>,
 ) -> Result<(StatusCode, Json<Value>), ApiV1Error> {
-    let actor = require_api_scope_for_mutation(
+    let actor = require_admin_api_scope_for_mutation(
         &headers,
         &state.db,
         &state.recovery,
@@ -184,7 +184,7 @@ async fn validate_theme(
     RoutePath(slug): RoutePath<String>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    require_admin_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
     let resolved =
         resolve_editable_theme(&state.db, &root.0, &slug, state.recovery.is_safe_mode()).await?;
     let dir = resolved
@@ -220,7 +220,7 @@ async fn reload_theme(
     RoutePath(slug): RoutePath<String>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor = require_api_scope_for_mutation(
+    let actor = require_admin_api_scope_for_mutation(
         &headers,
         &state.db,
         &state.recovery,
@@ -260,7 +260,7 @@ async fn delete_theme(
     RoutePath(slug): RoutePath<String>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor = require_api_scope_for_mutation(
+    let actor = require_admin_api_scope_for_mutation(
         &headers,
         &state.db,
         &state.recovery,

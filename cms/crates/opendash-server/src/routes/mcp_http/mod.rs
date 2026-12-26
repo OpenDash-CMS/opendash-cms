@@ -27,6 +27,7 @@ mod tool_catalog;
 mod tools_commerce;
 mod tools_contact;
 mod tools_content;
+mod tools_content_entries;
 mod tools_design;
 mod tools_plugin;
 mod tools_plugin_ops;
@@ -371,7 +372,7 @@ async fn mcp_post(
         }),
         "resources/read" => {
             let uri = params.get("uri").and_then(|v| v.as_str()).unwrap_or("");
-            match dispatch::read_http_resource(&state, uri).await {
+            match dispatch::read_http_resource(&state, &headers, uri).await {
                 Ok(res) => json!({ "jsonrpc": "2.0", "id": req_id, "result": res }),
                 Err(msg) => json!({
                     "jsonrpc": "2.0",

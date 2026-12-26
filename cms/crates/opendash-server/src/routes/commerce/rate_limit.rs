@@ -21,11 +21,66 @@ const MAX_BUCKETS: usize = 4096;
 #[derive(Clone, Default)]
 pub struct CommerceRateLimiter {
     buckets: Arc<Mutex<HashMap<String, VecDeque<Instant>>>>,
+    guest_resv_carts: Arc<Mutex<HashMap<String, HashMap<String, Instant>>>>,
 }
 
 impl CommerceRateLimiter {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    pub fn check_and_track_guest_reservation_cart(
+        &self,
+        peer_ip: &str,
+        cart_token_hash: &str,
+        max_distinct_carts: usize,
+        ttl: Duration,
+    ) -> Result<(), u64> {
+        let now = Instant::now();
+        let mut guard = self
+            .guest_resv_carts
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if guard.len() >= MAX_BUCKETS && !guard.contains_key(peer_ip) {
+            guard.retain(|_, carts| {
+                carts.retain(|_, ts| now.duration_since(*ts) < ttl);
+                !carts.is_empty()
+            });
+            if guard.len() >= MAX_BUCKETS
+                && let Some(evict_key) = guard.keys().next().cloned()
+            {
+                guard.remove(&evict_key);
+            }
+        }
+        let carts = guard.entry(peer_ip.to_owned()).or_default();
+        carts.retain(|_, ts| now.duration_since(*ts) < ttl);
+        if let Some(ts) = carts.get_mut(cart_token_hash) {
+            *ts = now;
+            return Ok(());
+        }
+        if carts.len() >= max_distinct_carts {
+            let oldest = carts.values().copied().min().unwrap_or(now);
+            let retry_after = ttl
+                .saturating_sub(now.duration_since(oldest))
+                .as_secs()
+                .max(1);
+            return Err(retry_after);
+        }
+        carts.insert(cart_token_hash.to_owned(), now);
+        Ok(())
+    }
+
+    pub fn release_guest_reservation_cart(&self, peer_ip: &str, cart_token_hash: &str) {
+        let mut guard = self
+            .guest_resv_carts
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if let Some(carts) = guard.get_mut(peer_ip) {
+            carts.remove(cart_token_hash);
+            if carts.is_empty() {
+                guard.remove(peer_ip);
+            }
+        }
     }
 
     pub fn check_and_record(

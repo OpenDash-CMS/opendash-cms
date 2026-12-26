@@ -62,7 +62,7 @@ pub async fn handle(
         }
         "manage_menu" => manage_menu(state, headers, actor, args).await,
         "update_reading_settings" => update_reading_settings(state, headers, actor, args).await,
-        "list_media" => list_media(state, args).await,
+        "list_media" => list_media(state, headers, args).await,
         "upload_media" => upload_media(state, headers, actor, args).await,
         "blueprint_apply" => blueprint_apply(state, headers, actor, themes_root, args).await,
         "list_cloud_templates" => {
@@ -75,20 +75,35 @@ pub async fn handle(
     })
 }
 
+async fn admin_design_write(
+    state: &AppState,
+    headers: &HeaderMap,
+) -> Result<crate::operations::MutationLease, Value> {
+    if let Err(e) = require_admin_api_scope_for_mutation(
+        headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await
+    {
+        return Err(err_text(e.1.to_string()));
+    }
+    state
+        .coordinator
+        .admit_mutation()
+        .map_err(|_| err_text("Site is currently draining for maintenance.".into()))
+}
+
 async fn update_theme_options(
     state: &AppState,
     headers: &HeaderMap,
     actor: &SessionContext,
     args: &Value,
 ) -> Value {
-    if let Err(e) =
-        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await
-    {
-        return err_text(e.1.to_string());
-    }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is currently draining for maintenance.".into());
+    let _lease = match admin_design_write(state, headers).await {
+        Ok(l) => l,
+        Err(v) => return v,
     };
     let theme_id = args.get("theme_id").and_then(Value::as_str).unwrap_or("");
     let version = args.get("version").and_then(Value::as_i64).unwrap_or(1);
@@ -121,14 +136,9 @@ async fn update_design_tokens(
     actor: &SessionContext,
     args: &Value,
 ) -> Value {
-    if let Err(e) =
-        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await
-    {
-        return err_text(e.1.to_string());
-    }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is currently draining for maintenance.".into());
+    let _lease = match admin_design_write(state, headers).await {
+        Ok(l) => l,
+        Err(v) => return v,
     };
     let tokens = args.get("tokens").cloned().unwrap_or_else(|| json!({}));
     let (cur_ver, _) = match get_design_tokens_override(&state.db).await {
@@ -163,14 +173,9 @@ async fn update_template_override(
     themes_root: &Path,
     args: &Value,
 ) -> Value {
-    if let Err(e) =
-        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await
-    {
-        return err_text(e.1.to_string());
-    }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is currently draining for maintenance.".into());
+    let _lease = match admin_design_write(state, headers).await {
+        Ok(l) => l,
+        Err(v) => return v,
     };
     let Ok(target) = serde_json::from_value::<TemplateCandidate>(
         args.get("target").cloned().unwrap_or(Value::Null),
@@ -225,14 +230,9 @@ async fn manage_menu(
     actor: &SessionContext,
     args: &Value,
 ) -> Value {
-    if let Err(e) =
-        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await
-    {
-        return err_text(e.1.to_string());
-    }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is currently draining for maintenance.".into());
+    let _lease = match admin_design_write(state, headers).await {
+        Ok(l) => l,
+        Err(v) => return v,
     };
     let action = args
         .get("action")
@@ -293,14 +293,9 @@ async fn update_reading_settings(
     actor: &SessionContext,
     args: &Value,
 ) -> Value {
-    if let Err(e) =
-        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await
-    {
-        return err_text(e.1.to_string());
-    }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is currently draining for maintenance.".into());
+    let _lease = match admin_design_write(state, headers).await {
+        Ok(l) => l,
+        Err(v) => return v,
     };
     let version = args.get("version").and_then(Value::as_i64).unwrap_or(1);
     let posts_per_page = match args.get("posts_per_page") {
@@ -339,7 +334,10 @@ async fn update_reading_settings(
     }
 }
 
-async fn list_media(state: &AppState, args: &Value) -> Value {
+async fn list_media(state: &AppState, headers: &HeaderMap, args: &Value) -> Value {
+    if let Err(e) = require_api_scope(headers, &state.db, ApiScope::ContentRead).await {
+        return err_text(e.1.to_string());
+    }
     let limit = args.get("limit").and_then(Value::as_i64).unwrap_or(50);
     match list_media_filtered(&state.db, None, limit.clamp(1, 100), 0).await {
         Ok(items) => ok_json(json!({ "items": items })),

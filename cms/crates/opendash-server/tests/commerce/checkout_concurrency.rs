@@ -448,3 +448,143 @@ od.addRoute("evil-cookie", () => ({
         "88 Nguyen Hue"
     );
 }
+
+#[tokio::test]
+async fn sec07_guest_reservation_cart_binding_and_per_ip_cap() {
+    let site = CommerceSite::start().await;
+    site.toggle_commerce(true).await;
+    site.configure_vietqr_and_shipping().await;
+    let prod = site
+        .create_simple_product("Cap Widget", "cap-widget", "CW-1", 50_000, 2, vec![])
+        .await;
+    let vid = prod["commerce"]["variants"][0]["id"].as_i64().unwrap();
+
+    // 1. Single guest cart repeating reserve with checkout_token: null must replace its hold, not stack.
+    let c1_resp = site
+        .public_post(
+            "/api/public/commerce/cart/items",
+            None,
+            json!({ "variant_id": vid, "qty": 1 }),
+        )
+        .await;
+    let c1 = extract_cookies(c1_resp.headers());
+    for _ in 0..5 {
+        let r = site
+            .public_post(
+                "/api/public/commerce/checkout/reserve",
+                Some(&c1),
+                json!({ "checkout_token": null }),
+            )
+            .await;
+        assert_eq!(r.status(), StatusCode::OK);
+    }
+
+    // Second buyer can still purchase the remaining unit because cart 1 holds only qty=1.
+    let c2_resp = site
+        .public_post(
+            "/api/public/commerce/cart/items",
+            None,
+            json!({ "variant_id": vid, "qty": 1 }),
+        )
+        .await;
+    let c2 = extract_cookies(c2_resp.headers());
+    let c2_buy = site
+        .public_post(
+            "/api/public/commerce/checkout",
+            Some(&c2),
+            json!({
+                "idempotency_key": "sec07-c2-buy-01",
+                "customer_name": "Buyer Two",
+                "customer_phone": "0907778888",
+                "shipping_address": { "address_line1": "10 A", "city_or_province": "HN", "country_code": "VN" },
+                "payment_method": "cod"
+            }),
+        )
+        .await;
+    assert_eq!(c2_buy.status(), StatusCode::CREATED);
+
+    // 2. Per-IP cap: max 4 distinct guest carts may hold active reservations at once.
+    let prod2 = site
+        .create_simple_product("Pool Item", "pool-item", "PI-1", 40_000, 10, vec![])
+        .await;
+    let vid2 = prod2["commerce"]["variants"][0]["id"].as_i64().unwrap();
+    let mut carts = Vec::new();
+    for _ in 0..4 {
+        let resp = site
+            .public_post(
+                "/api/public/commerce/cart/items",
+                None,
+                json!({ "variant_id": vid2, "qty": 1 }),
+            )
+            .await;
+        carts.push(extract_cookies(resp.headers()));
+    }
+    // carts[0] already holds slot 1 from c1 (wait: c1 is separate from carts[0..4]).
+    // Reserve carts[0..3] (slots 2, 3, 4) -> carts[3] should hit 429!
+    assert_eq!(
+        site.public_post(
+            "/api/public/commerce/checkout/reserve",
+            Some(&carts[0]),
+            json!({})
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        site.public_post(
+            "/api/public/commerce/checkout/reserve",
+            Some(&carts[1]),
+            json!({})
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        site.public_post(
+            "/api/public/commerce/checkout/reserve",
+            Some(&carts[2]),
+            json!({})
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        site.public_post(
+            "/api/public/commerce/checkout/reserve",
+            Some(&carts[3]),
+            json!({})
+        )
+        .await
+        .status(),
+        StatusCode::TOO_MANY_REQUESTS
+    );
+
+    // Checking out cart 1 releases its slot so carts[3] can now reserve.
+    let c1_buy = site
+        .public_post(
+            "/api/public/commerce/checkout",
+            Some(&c1),
+            json!({
+                "idempotency_key": "sec07-c1-buy-01",
+                "customer_name": "Buyer One",
+                "customer_phone": "0906667777",
+                "shipping_address": { "address_line1": "1 B", "city_or_province": "HN", "country_code": "VN" },
+                "payment_method": "cod"
+            }),
+        )
+        .await;
+    assert_eq!(c1_buy.status(), StatusCode::CREATED);
+    assert_eq!(
+        site.public_post(
+            "/api/public/commerce/checkout/reserve",
+            Some(&carts[3]),
+            json!({})
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+}

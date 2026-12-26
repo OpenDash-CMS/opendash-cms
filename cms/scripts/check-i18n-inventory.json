@@ -8717,6 +8717,36 @@
       "consumer": "cms/crates/opendash-engine/src/hooks/types/dispatch_custom.rs",
       "disposition": "typed-boundary",
       "reason": "Sanitized plugin cart_validation rejection code and localized or sanitized reason formatted at the cart boundary."
+    },
+    {
+      "id": "d23d22e2e536c5eccddc324f",
+      "file": "cms/crates/opendash-engine/src/hub/github_fetch.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Duplicate entry path in downloaded ZIP archive.\"",
+      "message": "Duplicate entry path in downloaded ZIP archive.",
+      "consumer": "cms/crates/opendash-engine/src/hub/github_fetch.rs:1",
+      "disposition": "technical",
+      "reason": "Hub GitHub sync / auto-sign / REST v1 / webhook operator or API diagnostic message gated by hub_mode."
+    },
+    {
+      "id": "eef76748ada3ad71e21b3b56",
+      "file": "cms/crates/opendash-engine/src/hub/github_fetch.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Total uncompressed archive size exceeds 128 MiB limit.\"",
+      "message": "Total uncompressed archive size exceeds 128 MiB limit.",
+      "consumer": "cms/crates/opendash-engine/src/hub/github_fetch.rs:1",
+      "disposition": "technical",
+      "reason": "Hub GitHub sync / auto-sign / REST v1 / webhook operator or API diagnostic message gated by hub_mode."
+    },
+    {
+      "id": "5dd7157f7e16e4eb452922b0",
+      "file": "cms/crates/opendash-engine/src/hub/github_fetch.rs",
+      "kind": "rust-error",
+      "source": "Err(format!(\n                \"ZIP bomb compression ratio limit exceeded: {clean}\"",
+      "message": "ZIP bomb compression ratio limit exceeded: {clean}",
+      "consumer": "cms/crates/opendash-engine/src/hub/github_fetch.rs:1",
+      "disposition": "technical",
+      "reason": "Hub GitHub sync / auto-sign / REST v1 / webhook operator or API diagnostic message gated by hub_mode."
     }
   ]
 }

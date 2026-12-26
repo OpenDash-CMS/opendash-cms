@@ -1,12 +1,15 @@
 use std::sync::Arc;
 
 use axum::http::HeaderMap;
-use opendash_core::schemas::{ai_docs_markdown, schema_json_for_kind};
+use opendash_core::{
+    api_auth::ApiScope,
+    schemas::{ai_docs_markdown, schema_json_for_kind},
+};
 use serde_json::{Value, json};
 
 use crate::{
     app::AppState,
-    auth::SessionContext,
+    auth::{SessionContext, require_admin_api_scope, require_api_scope},
     cloud_library::CloudLibraryService,
     paths::SitePaths,
     storage::{
@@ -67,7 +70,35 @@ pub fn list_http_resources_json() -> Value {
     })
 }
 
-pub async fn read_http_resource(state: &AppState, uri: &str) -> Result<Value, String> {
+pub async fn read_http_resource(
+    state: &AppState,
+    headers: &HeaderMap,
+    uri: &str,
+) -> Result<Value, String> {
+    match uri {
+        "opendash://menus" | "opendash://theme/active" => {
+            require_admin_api_scope(headers, &state.db, ApiScope::SiteRead)
+                .await
+                .map_err(|e| e.1.to_string())?;
+        }
+        "opendash://site/overview"
+        | "opendash://blocks/digest"
+        | "opendash://blocks/catalog"
+        | "opendash://patterns/library"
+        | "opendash://content-types"
+        | "opendash://commerce/overview"
+        | "opendash://docs/ai" => {
+            require_api_scope(headers, &state.db, ApiScope::SiteRead)
+                .await
+                .map_err(|e| e.1.to_string())?;
+        }
+        _ if uri.starts_with("opendash://schemas/") => {
+            require_api_scope(headers, &state.db, ApiScope::SiteRead)
+                .await
+                .map_err(|e| e.1.to_string())?;
+        }
+        _ => {}
+    }
     let themes_root = SitePaths::from_env()
         .map(|p| p.themes_dir())
         .unwrap_or_else(|_| std::path::PathBuf::from("themes"));
@@ -229,6 +260,22 @@ pub async fn call_http_tool(
     }
     if let Some(res) = tools_theme::handle(state, headers, actor, &themes_root, name, args).await {
         return res;
+    }
+    if matches!(
+        name,
+        "list_field_types"
+            | "list_field_sets"
+            | "get_field_set_schema"
+            | "get_field_type_schema"
+            | "schema_get"
+            | "site_overview"
+            | "list_blocks"
+            | "get_block_schema"
+            | "list_patterns"
+            | "diagnostics_get"
+    ) && let Err(e) = require_api_scope(headers, &state.db, ApiScope::SiteRead).await
+    {
+        return err_text(e.1.to_string());
     }
     match name {
         "list_plugins" | "create_plugin" | "list_plugin_files" | "read_plugin_file"

@@ -76,6 +76,8 @@ mod restored_startup;
 mod runtime_bind_test;
 #[path = "ops/runtime_config_and_proxy.rs"]
 mod runtime_config_and_proxy;
+#[path = "ops/security_batch1.rs"]
+mod security_batch1;
 #[path = "ops/site_coordinator.rs"]
 mod site_coordinator;
 #[path = "ops/snapshot_worker.rs"]

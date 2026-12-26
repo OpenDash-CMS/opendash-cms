@@ -291,12 +291,18 @@ pub(super) fn extract_safe_inner_zip(
         fs::read(temp_path).map_err(|e| format!("Failed reading downloaded archive: {e}"))?;
     let mut archive = ZipArchive::new(Cursor::new(&raw_bytes))
         .map_err(|e| format!("Invalid downloaded ZIP archive: {e}"))?;
+    // zip 9.3.0 deduplicates identical raw Central Directory names in its IndexMap
+    // before by_index() runs; reject duplicate names immediately.
+    if archive.has_duplicate_names() {
+        return Err("Duplicate entry path in downloaded ZIP archive.".to_owned());
+    }
     if archive.is_empty() || archive.len() > MAX_OUTER_ZIP_ENTRIES {
         return Err("Outer ZIP entry count out of allowed range (1..=4096).".to_owned());
     }
 
     let mut raw_entries: Vec<(String, Vec<u8>)> = Vec::new();
     let mut total_uncompressed = 0u64;
+    let mut total_actual_uncompressed = 0u64;
     let mut seen_lower = BTreeSet::new();
     for i in 0..archive.len() {
         let mut entry = archive
@@ -335,7 +341,8 @@ pub(super) fn extract_safe_inner_zip(
                 "Case-colliding duplicate entry in archive: {clean}"
             ));
         }
-        let comp = entry.compressed_size().max(1);
+        let comp_raw = entry.compressed_size();
+        let comp = comp_raw.max(1);
         let uncomp = entry.size();
         if uncomp > MAX_OUTER_UNCOMPRESSED_BYTES
             || (comp > 0 && uncomp / comp > V2_MAX_EXPANSION_RATIO)
@@ -349,11 +356,24 @@ pub(super) fn extract_safe_inner_zip(
             .filter(|&sum| sum <= MAX_OUTER_UNCOMPRESSED_BYTES)
             .ok_or_else(|| "Total uncompressed archive size exceeds 128 MiB limit.".to_owned())?;
 
-        let mut limited = (&mut entry).take(MAX_OUTER_UNCOMPRESSED_BYTES + 1);
+        // Enforce the remaining archive budget against actual decompressed bytes,
+        // never trusting the header-declared uncompressed size alone.
+        let remaining = MAX_OUTER_UNCOMPRESSED_BYTES.saturating_sub(total_actual_uncompressed);
+        let mut limited = (&mut entry).take(remaining + 1);
         let mut buf = Vec::new();
         limited
             .read_to_end(&mut buf)
             .map_err(|e| format!("Failed reading ZIP entry: {e}"))?;
+        let actual_len = buf.len() as u64;
+        if actual_len > remaining {
+            return Err("Total uncompressed archive size exceeds 128 MiB limit.".to_owned());
+        }
+        if (comp_raw == 0 && actual_len > 0) || actual_len / comp > V2_MAX_EXPANSION_RATIO {
+            return Err(format!(
+                "ZIP bomb compression ratio limit exceeded: {clean}"
+            ));
+        }
+        total_actual_uncompressed = total_actual_uncompressed.saturating_add(actual_len);
         raw_entries.push((clean.to_owned(), buf));
     }
 
@@ -454,4 +474,87 @@ pub(super) fn extract_safe_inner_zip(
             .map_err(|e| format!("ZIP repack finish error: {e}"))?;
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod zip_security_tests {
+    use super::*;
+
+    fn write_temp_zip(name: &str, bytes: &[u8]) -> std::path::PathBuf {
+        let path = std::env::temp_dir().join(format!(
+            "od-hub-zip-sec-{name}-{}-{}.zip",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+        ));
+        fs::write(&path, bytes).expect("write temp zip");
+        path
+    }
+
+    #[test]
+    fn rejects_duplicate_central_directory_names() {
+        let mut raw = Vec::new();
+        {
+            let mut w = ZipWriter::new(Cursor::new(&mut raw));
+            let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+            w.start_file("theme.json", opts).unwrap();
+            w.write_all(br#"{"id":"a"}"#).unwrap();
+            w.start_file("other.json", opts).unwrap();
+            w.write_all(br#"{"id":"b"}"#).unwrap();
+            w.finish().unwrap();
+        }
+        // Rename the second entry ("other.json" -> "theme.json", exact same length) in raw bytes
+        // to craft a ZIP with duplicate Central Directory names that ZipWriter refuses to emit.
+        let mut replaced = 0usize;
+        while let Some(pos) = raw.windows(10).position(|w| w == b"other.json") {
+            raw[pos..pos + 10].copy_from_slice(b"theme.json");
+            replaced += 1;
+        }
+        assert_eq!(replaced, 2, "expected LFH + CD filename occurrences");
+        let path = write_temp_zip("dup", &raw);
+        let err = extract_safe_inner_zip(&path, None, true, None).unwrap_err();
+        let _ = fs::remove_file(&path);
+        assert!(
+            err.contains("Duplicate entry path"),
+            "unexpected err: {err}"
+        );
+    }
+
+    #[test]
+    fn rejects_spoofed_size_header_zip_bomb() {
+        // Build a valid deflated ZIP holding 256 KiB of zeros (compression ratio >> 100x),
+        // then patch both the LFH and CD uncompressed_size fields to 0 to spoof the header.
+        let payload = vec![0u8; 256 * 1024];
+        let mut raw = Vec::new();
+        {
+            let mut w = ZipWriter::new(Cursor::new(&mut raw));
+            let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+            w.start_file("theme.json", opts).unwrap();
+            w.write_all(&payload).unwrap();
+            w.finish().unwrap();
+        }
+        let real_len = (payload.len() as u32).to_le_bytes();
+        // Zero uncompressed_size at LFH offset 22..26 and CD offset (sig 0x02014b50 + 24..28).
+        assert_eq!(&raw[0..4], b"PK\x03\x04");
+        assert_eq!(&raw[22..26], &real_len);
+        raw[22..26].copy_from_slice(&0u32.to_le_bytes());
+        let cd_pos = raw
+            .windows(4)
+            .position(|w| w == b"PK\x01\x02")
+            .expect("central directory header");
+        assert_eq!(&raw[cd_pos + 24..cd_pos + 28], &real_len);
+        raw[cd_pos + 24..cd_pos + 28].copy_from_slice(&0u32.to_le_bytes());
+
+        let path = write_temp_zip("bomb", &raw);
+        let err = extract_safe_inner_zip(&path, None, true, None).unwrap_err();
+        let _ = fs::remove_file(&path);
+        assert!(
+            err.contains("compression ratio")
+                || err.contains("exceeds 128 MiB")
+                || err.contains("larger than its declared uncompressed size"),
+            "unexpected err: {err}"
+        );
+    }
 }

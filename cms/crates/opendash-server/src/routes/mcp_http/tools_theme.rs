@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::{
     app::AppState,
-    auth::{SessionContext, require_api_scope, require_api_scope_for_mutation},
+    auth::{SessionContext, require_admin_api_scope, require_admin_api_scope_for_mutation},
     routes::{
         api_v1::record_bearer_audit,
         themes::{
@@ -99,7 +99,7 @@ pub(super) async fn require_theme_write(
     state: &AppState,
     headers: &HeaderMap,
 ) -> Result<(SessionContext, crate::operations::MutationLease), Value> {
-    let authed = require_api_scope_for_mutation(
+    let authed = require_admin_api_scope_for_mutation(
         headers,
         &state.db,
         &state.recovery,
@@ -195,7 +195,7 @@ async fn list_theme_files(
     themes_root: &Path,
     args: &Value,
 ) -> Value {
-    if let Err(e) = require_api_scope(headers, &state.db, ApiScope::SiteRead).await {
+    if let Err(e) = require_admin_api_scope(headers, &state.db, ApiScope::SiteRead).await {
         return err_text(e.1.to_string());
     }
     let Some(slug) = args.get("slug").and_then(Value::as_str) else {
@@ -247,7 +247,7 @@ async fn read_theme_file(
     themes_root: &Path,
     args: &Value,
 ) -> Value {
-    if let Err(e) = require_api_scope(headers, &state.db, ApiScope::SiteRead).await {
+    if let Err(e) = require_admin_api_scope(headers, &state.db, ApiScope::SiteRead).await {
         return err_text(e.1.to_string());
     }
     let (Some(slug), Some(raw_path)) = (

@@ -309,10 +309,15 @@ pub async fn reserve_checkout_stock(
             return Err(ApiError::bad_request("empty_cart: Giỏ hàng hiện không có sản phẩm nào."));
         }
 
-        sqlx::query("DELETE FROM commerce_inventory_reservations WHERE checkout_token = ? AND order_id IS NULL")
-            .bind(&token)
-            .execute(&mut *conn)
-            .await?;
+        sqlx::query(
+            "DELETE FROM commerce_inventory_reservations
+              WHERE order_id IS NULL
+                AND (checkout_token = ? OR cart_token_hash = ?)",
+        )
+        .bind(&token)
+        .bind(cart_token_hash)
+        .execute(&mut *conn)
+        .await?;
 
         for row in &state.rows {
             if row.track_inventory && (row.stock_qty - row.active_holds) < row.qty {
@@ -339,10 +344,11 @@ pub async fn reserve_checkout_stock(
         for row in &state.rows {
             if row.track_inventory {
                 sqlx::query(
-                    "INSERT INTO commerce_inventory_reservations (checkout_token, variant_id, qty, expires_at, order_id)
-                     VALUES (?, ?, ?, ?, NULL)",
+                    "INSERT INTO commerce_inventory_reservations (checkout_token, cart_token_hash, variant_id, qty, expires_at, order_id)
+                     VALUES (?, ?, ?, ?, ?, NULL)",
                 )
                 .bind(&token)
+                .bind(cart_token_hash)
                 .bind(row.variant_id)
                 .bind(row.qty)
                 .bind(expires_at)
