@@ -81,9 +81,13 @@ async fn update_theme_options(
     actor: &SessionContext,
     args: &Value,
 ) -> Value {
-    if let Err(e) =
-        require_admin_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await
+    if let Err(e) = require_admin_api_scope_for_mutation(
+        headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await
     {
         return err_text(e.1.to_string());
     }
@@ -121,9 +125,13 @@ async fn update_design_tokens(
     actor: &SessionContext,
     args: &Value,
 ) -> Value {
-    if let Err(e) =
-        require_admin_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await
+    if let Err(e) = require_admin_api_scope_for_mutation(
+        headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await
     {
         return err_text(e.1.to_string());
     }
@@ -163,9 +171,13 @@ async fn update_template_override(
     themes_root: &Path,
     args: &Value,
 ) -> Value {
-    if let Err(e) =
-        require_admin_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await
+    if let Err(e) = require_admin_api_scope_for_mutation(
+        headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await
     {
         return err_text(e.1.to_string());
     }
@@ -225,9 +237,13 @@ async fn manage_menu(
     actor: &SessionContext,
     args: &Value,
 ) -> Value {
-    if let Err(e) =
-        require_admin_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await
+    if let Err(e) = require_admin_api_scope_for_mutation(
+        headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await
     {
         return err_text(e.1.to_string());
     }
@@ -293,9 +309,13 @@ async fn update_reading_settings(
     actor: &SessionContext,
     args: &Value,
 ) -> Value {
-    if let Err(e) =
-        require_admin_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await
+    if let Err(e) = require_admin_api_scope_for_mutation(
+        headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await
     {
         return err_text(e.1.to_string());
     }

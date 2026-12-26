@@ -34,7 +34,7 @@ pub(super) async fn reset_overrides(
         &state.recovery,
         ApiScope::DesignWrite,
     )
-            .await?;
+    .await?;
     if state.recovery.is_safe_mode() {
         return Err(ApiError(
             StatusCode::LOCKED,

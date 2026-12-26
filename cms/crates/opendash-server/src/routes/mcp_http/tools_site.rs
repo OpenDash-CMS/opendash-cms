@@ -66,7 +66,10 @@ pub async fn handle(
             if let Err(v) = gate_read(state, headers, false, ApiScope::ContentRead).await {
                 return Some(v);
             }
-            let kind = args.get("kind").and_then(Value::as_str).unwrap_or("category");
+            let kind = args
+                .get("kind")
+                .and_then(Value::as_str)
+                .unwrap_or("category");
             match list_terms(&state.db, Some(kind), 100, 0).await {
                 Ok(items) => ok_json(json!({ "items": items })),
                 Err(e) => err_text(e.1.to_string()),
@@ -130,8 +133,13 @@ pub async fn handle(
                 return Some(v);
             }
             let page_ref = args.get("page_ref").and_then(Value::as_str).unwrap_or("");
-            match get_options_page_values(&state.db, page_ref, None, entry_access::field_role(actor))
-                .await
+            match get_options_page_values(
+                &state.db,
+                page_ref,
+                None,
+                entry_access::field_role(actor),
+            )
+            .await
             {
                 Ok(snap) => ok_json(serde_json::to_value(snap).unwrap_or_default()),
                 Err(e) => err_text(e.1.to_string()),
@@ -142,7 +150,11 @@ pub async fn handle(
             if let Err(v) = gate_read(state, headers, true, ApiScope::SiteRead).await {
                 return Some(v);
             }
-            let limit = args.get("limit").and_then(Value::as_i64).unwrap_or(20).clamp(1, 100);
+            let limit = args
+                .get("limit")
+                .and_then(Value::as_i64)
+                .unwrap_or(20)
+                .clamp(1, 100);
             match contact_triage::list(&state.db, None, None, None, limit, 0).await {
                 Ok((items, total)) => ok_json(json!({ "items": items, "total": total })),
                 Err(e) => err_text(e.1.to_string()),
@@ -413,7 +425,9 @@ async fn duplicate_entry_tool(
     let Ok(Some(mut src)) = entry_storage::get_entry(&state.db, ct, id).await else {
         return err_text("Source entry not found.".into());
     };
-    if let Err(e) = entry_access::prepare_duplicate_values_for_actor(&state.db, ct, actor, &mut src).await {
+    if let Err(e) =
+        entry_access::prepare_duplicate_values_for_actor(&state.db, ct, actor, &mut src).await
+    {
         return err_text(e.message);
     }
     let Ok(Some(schema)) = load_content_type_definition(&state.db, ct).await else {
@@ -429,7 +443,9 @@ async fn duplicate_entry_tool(
     };
     match entry_storage::create_entry(&state.db, actor, ct, &schema, &input).await {
         Ok(mut created) => {
-            if let Err(e) = entry_access::redact_entry_for_actor(&state.db, ct, actor, &mut created).await {
+            if let Err(e) =
+                entry_access::redact_entry_for_actor(&state.db, ct, actor, &mut created).await
+            {
                 return err_text(e.message);
             }
             record_bearer_audit(&state.db, actor, "MCP", "duplicate_entry", StatusCode::OK).await;

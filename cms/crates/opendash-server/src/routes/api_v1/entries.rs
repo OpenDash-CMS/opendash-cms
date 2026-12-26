@@ -142,7 +142,8 @@ async fn create_entry(
         &state, &actor, &type_key, None, None, &mut input,
     )
     .await?;
-    let mut entry = entry_storage::create_entry(&state.db, &actor, &type_key, &schema, &input).await?;
+    let mut entry =
+        entry_storage::create_entry(&state.db, &actor, &type_key, &schema, &input).await?;
     super::entry_access::redact_entry_for_actor(&state.db, &type_key, &actor, &mut entry).await?;
     state.hooks.notify_hub_cpt_if_applicable(&type_key);
     crate::routes::public_content::warm::published(&entry);
@@ -182,7 +183,12 @@ async fn update_entry(
     let existing = entry_storage::get_entry(&state.db, &type_key, id).await?;
     let prev_vals = existing.as_ref().map(|r| &r.values);
     super::entry_access::validate_and_sanitize_entry_input(
-        &state, &actor, &type_key, Some(id), prev_vals, &mut input,
+        &state,
+        &actor,
+        &type_key,
+        Some(id),
+        prev_vals,
+        &mut input,
     )
     .await?;
     let mut entry =

@@ -313,7 +313,8 @@ pub async fn submit_checkout_handler(
                 resp_headers.append(header::SET_COOKIE, v);
             }
             if let Some(ref hash) = cart_token_hash {
-                rate_limiter.release_guest_reservation_cart(&peer_ip_key(connect_info.as_ref()), hash);
+                rate_limiter
+                    .release_guest_reservation_cart(&peer_ip_key(connect_info.as_ref()), hash);
             }
             if let Ok(v) = HeaderValue::from_str(&clear_cart_cookie_header(secure)) {
                 resp_headers.append(header::SET_COOKIE, v);

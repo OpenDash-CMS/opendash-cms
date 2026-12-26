@@ -508,7 +508,10 @@ mod zip_security_tests {
         let path = write_temp_zip("dup", &raw);
         let err = extract_safe_inner_zip(&path, None, true, None).unwrap_err();
         let _ = fs::remove_file(&path);
-        assert!(err.contains("Duplicate entry path"), "unexpected err: {err}");
+        assert!(
+            err.contains("Duplicate entry path"),
+            "unexpected err: {err}"
+        );
     }
 
     #[test]

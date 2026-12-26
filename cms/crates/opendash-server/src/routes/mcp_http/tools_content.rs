@@ -17,8 +17,7 @@ use crate::{
     cloud_library::CloudLibraryService,
     routes::{api_v1::record_bearer_audit, cloud_library::resolve_compose_pattern_documents},
     storage::{
-        builder as builder_storage,
-        entries as entry_storage,
+        builder as builder_storage, entries as entry_storage,
         entry_lifecycle::{
             LifecycleAuthority, LifecycleCommand, LifecycleConfirmationEvidence,
             LifecycleOperation, LifecycleScope, execute_lifecycle_transition,

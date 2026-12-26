@@ -56,7 +56,8 @@ pub(super) async fn handle(
 
     Some(match name {
         "hub_get_status" => {
-            if let Err(err) = require_admin_api_scope(headers, &state.db, ApiScope::SiteRead).await {
+            if let Err(err) = require_admin_api_scope(headers, &state.db, ApiScope::SiteRead).await
+            {
                 return Some(err_text(err.1.into_owned()));
             }
             match opendash_engine::hub::get_hub_status(state).await {
