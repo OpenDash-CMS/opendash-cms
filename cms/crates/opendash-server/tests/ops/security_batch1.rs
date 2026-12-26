@@ -552,6 +552,8 @@ async fn sec04_mcp_and_api_v1_enforce_entry_role_gate_sanitization_and_redaction
         .await;
     assert!(!admin_dup.to_string().contains("TOP_SECRET_42"));
 
+    // Wait >1s so duplicate_entry's second-granularity slug suffix does not collide with REST duplicate.
+    tokio::time::sleep(std::time::Duration::from_millis(1100)).await;
     let (_, mcp_dup) = ctx
         .mcp_cookie(
             &ed_cookie,
@@ -560,6 +562,7 @@ async fn sec04_mcp_and_api_v1_enforce_entry_role_gate_sanitization_and_redaction
             json!({ "name": "duplicate_entry", "arguments": { "content_type": "brief", "id": entry_id } }),
         )
         .await;
+    assert_eq!(mcp_dup["result"]["isError"], false, "{mcp_dup}");
     assert!(!mcp_dup.to_string().contains("TOP_SECRET_42"));
     let mcp_dup_val: Value =
         serde_json::from_str(mcp_dup["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
