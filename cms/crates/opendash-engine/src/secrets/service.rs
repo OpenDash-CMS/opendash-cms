@@ -127,14 +127,36 @@ impl SecretStore {
         }
         platform::verify_file_acl(&path)?;
 
-        let mut file =
-            File::open(&path).map_err(|_| ApiError::internal("Không thể đọc tệp bí mật."))?;
+        let mut options = OpenOptions::new();
+        options.read(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            use windows_sys::Win32::Storage::FileSystem::FILE_FLAG_OPEN_REPARSE_POINT;
+            options.custom_flags(FILE_FLAG_OPEN_REPARSE_POINT);
+        }
+        let mut file = options
+            .open(&path)
+            .map_err(|_| ApiError::internal("Không thể đọc tệp bí mật."))?;
+        if !file
+            .metadata()
+            .map_err(|_| ApiError::internal("Tệp bí mật không hợp lệ."))?
+            .is_file()
+        {
+            return Err(ApiError::internal("Tệp bí mật không hợp lệ."));
+        }
         let mut buf = Vec::with_capacity(meta.len() as usize);
         std::io::Read::by_ref(&mut file)
             .take((max_file_bytes + 1) as u64)
             .read_to_end(&mut buf)
             .map_err(|_| ApiError::internal("Không thể đọc dữ liệu bí mật."))?;
         if buf.len() > max_file_bytes {
+            wipe_bytes(&mut buf);
             return Err(ApiError::internal("Tệp bí mật vượt quá giới hạn."));
         }
         Ok(buf)
@@ -150,15 +172,18 @@ impl SecretStore {
             v: 1,
             password: password.to_string(),
         };
-        let bytes = serde_json::to_vec(&payload)
+        let mut bytes = serde_json::to_vec(&payload)
             .map_err(|_| ApiError::internal("Không thể mã hóa bí mật SMTP."))?;
-        self.write_secret_bytes(&bytes, MAX_SMTP_SECRET_FILE_BYTES)
+        let res = self.write_secret_bytes(&bytes, MAX_SMTP_SECRET_FILE_BYTES);
+        wipe_bytes(&mut bytes);
+        res
     }
 
     pub fn read_smtp_secret(&self, raw_ref: &str) -> ApiResult<String> {
-        let buf = self.read_secret_bytes(raw_ref, MAX_SMTP_SECRET_FILE_BYTES)?;
-        let payload: SmtpSecretPayload = serde_json::from_slice(&buf)
-            .map_err(|_| ApiError::internal("Dữ liệu bí mật SMTP bị hỏng."))?;
+        let mut buf = self.read_secret_bytes(raw_ref, MAX_SMTP_SECRET_FILE_BYTES)?;
+        let parsed = serde_json::from_slice::<SmtpSecretPayload>(&buf);
+        wipe_bytes(&mut buf);
+        let payload = parsed.map_err(|_| ApiError::internal("Dữ liệu bí mật SMTP bị hỏng."))?;
         if payload.v != 1 || payload.password.len() > MAX_SMTP_PASSWORD_BYTES {
             return Err(ApiError::internal("Phiên bản bí mật SMTP không hợp lệ."));
         }
@@ -175,15 +200,18 @@ impl SecretStore {
             v: 1,
             secret: plaintext.to_string(),
         };
-        let bytes = serde_json::to_vec(&payload)
+        let mut bytes = serde_json::to_vec(&payload)
             .map_err(|_| ApiError::internal("Không thể mã hóa bí mật plugin."))?;
-        self.write_secret_bytes(&bytes, MAX_PLUGIN_SECRET_FILE_BYTES)
+        let res = self.write_secret_bytes(&bytes, MAX_PLUGIN_SECRET_FILE_BYTES);
+        wipe_bytes(&mut bytes);
+        res
     }
 
     pub fn read_plugin_secret(&self, raw_ref: &str) -> ApiResult<String> {
-        let buf = self.read_secret_bytes(raw_ref, MAX_PLUGIN_SECRET_FILE_BYTES)?;
-        let payload: PluginSecretPayload = serde_json::from_slice(&buf)
-            .map_err(|_| ApiError::internal("Dữ liệu bí mật plugin bị hỏng."))?;
+        let mut buf = self.read_secret_bytes(raw_ref, MAX_PLUGIN_SECRET_FILE_BYTES)?;
+        let parsed = serde_json::from_slice::<PluginSecretPayload>(&buf);
+        wipe_bytes(&mut buf);
+        let payload = parsed.map_err(|_| ApiError::internal("Dữ liệu bí mật plugin bị hỏng."))?;
         if payload.v != 1 || payload.secret.len() > MAX_PLUGIN_SECRET_BYTES {
             return Err(ApiError::internal("Phiên bản bí mật plugin không hợp lệ."));
         }
@@ -210,30 +238,36 @@ impl AuthSecretStore {
     }
 
     pub fn write_totp_secret(&self, secret_b32: &str) -> ApiResult<SecretRef> {
-        let decoded = opendash_core::totp::decode_base32(secret_b32)
+        let mut decoded = opendash_core::totp::decode_base32(secret_b32)
             .map_err(|_| ApiError::bad_request("TOTP Base32 secret is invalid."))?;
         if decoded.len() < 10 {
+            wipe_bytes(&mut decoded);
             return Err(ApiError::bad_request(
                 "TOTP secret is shorter than 80 bits.",
             ));
         }
         let norm_b32 = opendash_core::totp::encode_base32(&decoded);
+        wipe_bytes(&mut decoded);
         let payload = AuthTotpSecretPayload {
             v: 1,
             secret_b32: norm_b32,
         };
-        let bytes = serde_json::to_vec(&payload)
+        let mut bytes = serde_json::to_vec(&payload)
             .map_err(|_| ApiError::internal("Could not serialize 2FA secret."))?;
-        self.0
-            .write_secret_bytes(&bytes, MAX_AUTH_SECRET_FILE_BYTES)
+        let res = self
+            .0
+            .write_secret_bytes(&bytes, MAX_AUTH_SECRET_FILE_BYTES);
+        wipe_bytes(&mut bytes);
+        res
     }
 
     pub fn read_totp_secret(&self, raw_ref: &str) -> ApiResult<Vec<u8>> {
-        let buf = self
+        let mut buf = self
             .0
             .read_secret_bytes(raw_ref, MAX_AUTH_SECRET_FILE_BYTES)?;
-        let payload: AuthTotpSecretPayload = serde_json::from_slice(&buf)
-            .map_err(|_| ApiError::internal("Corrupt 2FA secret file."))?;
+        let parsed = serde_json::from_slice::<AuthTotpSecretPayload>(&buf);
+        wipe_bytes(&mut buf);
+        let payload = parsed.map_err(|_| ApiError::internal("Corrupt 2FA secret file."))?;
         if payload.v != 1 {
             return Err(ApiError::internal("Unsupported 2FA secret version."));
         }

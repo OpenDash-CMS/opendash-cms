@@ -278,9 +278,53 @@ pub fn read_bounded_chunks<R: Read>(mut reader: R, max_bytes: usize) -> Result<V
     Ok(out)
 }
 
+fn percent_decode_once(raw: &str) -> String {
+    let bytes = raw.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%'
+            && i + 2 < bytes.len()
+            && let (Some(h), Some(l)) = (
+                (bytes[i + 1] as char).to_digit(16),
+                (bytes[i + 2] as char).to_digit(16),
+            )
+        {
+            out.push(((h << 4) | l) as u8);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn normalize_ssrf_path(path: &str) -> Option<String> {
+    let mut decoded = percent_decode_once(path);
+    decoded = percent_decode_once(&decoded);
+    if decoded.contains('\0') {
+        return None;
+    }
+    let replaced = decoded.replace('\\', "/");
+    let mut segs: Vec<&str> = Vec::new();
+    for seg in replaced.split('/') {
+        if seg.is_empty() || seg == "." {
+            continue;
+        }
+        if seg == ".." {
+            segs.pop();
+        } else {
+            segs.push(seg);
+        }
+    }
+    Some(format!("/{}", segs.join("/")).to_ascii_lowercase())
+}
+
 pub fn is_forbidden_internal_path(path: &str) -> bool {
-    let norm = format!("/{}", path.trim_start_matches('/'));
-    let lower = norm.to_ascii_lowercase();
+    let Some(lower) = normalize_ssrf_path(path) else {
+        return true;
+    };
     let matches_prefix = |p: &str| lower == p || lower.starts_with(&format!("{p}/"));
     lower.starts_with("/api/admin")
         || matches_prefix("/save")

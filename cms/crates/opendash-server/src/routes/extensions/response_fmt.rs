@@ -430,6 +430,15 @@ pub(super) async fn format_route_output(
             );
         };
         base_headers.insert(header::CONTENT_TYPE, ct_val);
+        if content_type.eq_ignore_ascii_case("application/pdf") {
+            base_headers
+                .entry(header::CONTENT_SECURITY_POLICY)
+                .or_insert_with(|| {
+                    HeaderValue::from_static(
+                        "default-src 'none'; script-src 'none'; object-src 'none'; base-uri 'none'",
+                    )
+                });
+        }
         return (status, base_headers, raw_bytes).into_response();
     }
 
@@ -468,6 +477,11 @@ pub(super) async fn format_route_output(
             if let Ok(ct_val) = HeaderValue::from_str(&format!("{content_type}; charset=utf-8")) {
                 base_headers.insert(header::CONTENT_TYPE, ct_val);
             }
+            if matches!(content_type, "application/xml" | "text/xml") {
+                base_headers
+                    .entry(header::CONTENT_SECURITY_POLICY)
+                    .or_insert_with(|| HeaderValue::from_static("default-src 'none'; sandbox"));
+            }
             (status, base_headers, body).into_response()
         }
         "text/html" if opts.allow_html_document => {
@@ -478,5 +492,57 @@ pub(super) async fn format_route_output(
             "unsupported_content_type",
             "Unsupported content_type for extension route.",
         ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn xml_and_pdf_extension_responses_emit_restrictive_csp() {
+        let pool = sqlx::sqlite::SqlitePoolOptions::new()
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+        let policy = crate::routes::public::PublicCspPolicy::default();
+        let opts = || RouteOutputOptions {
+            allow_html_document: false,
+            theme_layout: None,
+            plugin_template_owner: None,
+            plugins_root: None,
+            csp_policy: &policy,
+            customer: None,
+            admin_frame: None,
+        };
+        for ct in ["application/xml", "text/xml"] {
+            let resp = format_route_output(
+                &pool,
+                None,
+                json!({ "content_type": ct, "body": "<root/>" }),
+                opts(),
+            )
+            .await;
+            assert_eq!(
+                resp.headers()
+                    .get(header::CONTENT_SECURITY_POLICY)
+                    .and_then(|v| v.to_str().ok()),
+                Some("default-src 'none'; sandbox"),
+                "{ct}"
+            );
+        }
+        let pdf_resp = format_route_output(
+            &pool,
+            None,
+            json!({ "content_type": "application/pdf", "body_base64": "JVBERi0xLjQK" }),
+            opts(),
+        )
+        .await;
+        let pdf_csp = pdf_resp
+            .headers()
+            .get(header::CONTENT_SECURITY_POLICY)
+            .and_then(|v| v.to_str().ok())
+            .unwrap();
+        assert!(pdf_csp.contains("script-src 'none'"), "{pdf_csp}");
     }
 }

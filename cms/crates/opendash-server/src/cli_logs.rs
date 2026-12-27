@@ -164,7 +164,8 @@ async fn fetch_remote_logs(
     } else {
         format!("{base}/api/v1/plugins/{id}/logs?limit={limit}")
     };
-    let client = reqwest::Client::new();
+    let client = crate::cli::hardened_local_http_client()
+        .map_err(|e| format!("Failed to build HTTP client: {e}"))?;
     let mut req = client.get(&endpoint);
     if let Some(tok) = token {
         req = req.bearer_auth(tok);

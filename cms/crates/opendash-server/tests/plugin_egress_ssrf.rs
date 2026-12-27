@@ -437,6 +437,11 @@ fn p4_wildcard_http_ports_ipv6_transition_and_internal_paths() {
         "/auth/login",
         "/api/customer/me",
         "/api/public/p/shop/checkout",
+        "/%61pi/admin/settings",
+        "/%2561pi/admin/settings",
+        "/foo/../api/admin",
+        "/api\\admin/settings",
+        "/api/admin%00/x",
     ] {
         assert!(
             is_forbidden_internal_path(p),

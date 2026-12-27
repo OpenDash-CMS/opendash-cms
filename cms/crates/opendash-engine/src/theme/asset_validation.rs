@@ -60,7 +60,7 @@ pub(crate) fn validate_svg_asset_source(src: &str) -> Result<(), &'static str> {
 fn contains_svg_inline_event_handler(bytes: &[u8]) -> bool {
     let mut i = 0usize;
     while i < bytes.len() {
-        if bytes[i].is_ascii_whitespace()
+        if (bytes[i].is_ascii_whitespace() || matches!(bytes[i], b'/' | b'<' | b'"' | b'\''))
             && bytes.get(i + 1) == Some(&b'o')
             && bytes.get(i + 2) == Some(&b'n')
         {
@@ -118,4 +118,25 @@ pub fn validate_theme_text_asset_source(
         })?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn svg_inline_event_handlers_with_non_whitespace_delimiters_rejected() {
+        for bad in [
+            r#"<svg/onload=alert(1)></svg>"#,
+            r#"<svg	onload=alert(1)></svg>"#,
+            r#"<svg><a"onclick=alert(1)>x</a></svg>"#,
+            r#"<svg><a'onmouseover=alert(1)>x</a></svg>"#,
+        ] {
+            assert!(validate_svg_asset_source(bad).is_err(), "{bad}");
+        }
+        assert!(
+            validate_svg_asset_source(r#"<svg viewBox="0 0 10 10" data-action="ok"></svg>"#)
+                .is_ok()
+        );
+    }
 }

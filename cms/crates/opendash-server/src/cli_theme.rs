@@ -90,7 +90,14 @@ pub fn run(args: &[OsString]) -> i32 {
                 "{}/api/v1/themes/{theme_id}/reload",
                 base_url.trim_end_matches('/')
             );
-            return match reqwest::Client::new()
+            let client = match crate::cli::hardened_local_http_client() {
+                Ok(c) => c,
+                Err(err) => {
+                    eprintln!("Error: Failed to build HTTP client: {err}");
+                    return 1;
+                }
+            };
+            return match client
                 .post(&endpoint)
                 .bearer_auth(&pat)
                 .send()

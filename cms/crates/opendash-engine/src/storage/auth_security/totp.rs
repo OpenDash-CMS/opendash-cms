@@ -170,13 +170,11 @@ pub async fn confirm_totp_setup(
         .bind(&actor.token_hash)
         .execute(&mut *tx)
         .await?;
-    sqlx::query(
-        "DELETE FROM sessions WHERE user_id = ? AND token_hash != ? AND mfa_setup_only = 1",
-    )
-    .bind(actor.user.id)
-    .bind(&actor.token_hash)
-    .execute(&mut *tx)
-    .await?;
+    sqlx::query("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?")
+        .bind(actor.user.id)
+        .bind(&actor.token_hash)
+        .execute(&mut *tx)
+        .await?;
     insert_recovery_codes_in_tx(&mut tx, actor.user.id, &db_rows, now_secs).await?;
     tx.commit().await?;
 

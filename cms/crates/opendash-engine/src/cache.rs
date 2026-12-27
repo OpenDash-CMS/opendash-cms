@@ -215,9 +215,10 @@ pub fn canonicalize_public_query(raw_query: Option<&str>, scope: QueryScope) -> 
 }
 
 /// Canonicalizes Commerce `/shop` and taxonomy catalog query params for cache keys.
-pub fn canonicalize_commerce_catalog_query(raw_query: Option<&str>) -> String {
+/// Returns `None` when the canonicalized query exceeds 512 bytes so callers bypass caching.
+pub fn canonicalize_commerce_catalog_query(raw_query: Option<&str>) -> Option<String> {
     let Some(raw) = raw_query.map(str::trim).filter(|s| !s.is_empty()) else {
-        return String::new();
+        return Some(String::new());
     };
     let mut page: Option<i64> = None;
     let mut singles = std::collections::BTreeMap::new();
@@ -284,7 +285,7 @@ pub fn canonicalize_commerce_catalog_query(raw_query: Option<&str>) -> String {
         }
     }
     let out = pairs.finish();
-    if out.len() > 512 { String::new() } else { out }
+    if out.len() > 512 { None } else { Some(out) }
 }
 
 /// Computes the canonical route cache key segment according to `RenderCachePolicy`.

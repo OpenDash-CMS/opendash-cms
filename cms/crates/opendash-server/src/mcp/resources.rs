@@ -101,7 +101,8 @@ fn read_live_digest_resource(uri: &str) -> Option<Value> {
             "method": "resources/read",
             "params": { "uri": uri }
         });
-        let resp = reqwest::Client::new()
+        let client = crate::cli::hardened_local_http_client().ok()?;
+        let resp = client
             .post(format!("{base}/mcp"))
             .bearer_auth(&token)
             .json(&rpc)

@@ -86,6 +86,9 @@ pub(crate) fn parse_cloud_import_zip_for_slug(
             "Cloud ZIP entry count out of bounds.",
         ));
     }
+    if archive.has_duplicate_names() {
+        return Err(ApiError::bad_request("Duplicate entry path in Cloud ZIP."));
+    }
 
     let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
     let mut total_uncompressed = 0usize;
@@ -429,4 +432,34 @@ pub async fn import_cloud_template_zip(
         imported_assets,
         reused_assets,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    #[test]
+    fn duplicate_zip_entry_names_are_rejected() {
+        let mut buf = Vec::new();
+        {
+            let mut zip = zip::ZipWriter::new(std::io::Cursor::new(&mut buf));
+            let opts = zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Stored);
+            zip.start_file("a.txt", opts).unwrap();
+            zip.write_all(b"first").unwrap();
+            zip.start_file("b.txt", opts).unwrap();
+            zip.write_all(b"second").unwrap();
+            zip.finish().unwrap();
+        }
+        for i in 0..=buf.len().saturating_sub(5) {
+            if &buf[i..i + 5] == b"b.txt" {
+                buf[i] = b'a';
+            }
+        }
+        let err = parse_cloud_import_zip(&buf)
+            .err()
+            .expect("duplicate ZIP entry names must be rejected");
+        assert_eq!(err.1, "Duplicate entry path in Cloud ZIP.");
+    }
 }

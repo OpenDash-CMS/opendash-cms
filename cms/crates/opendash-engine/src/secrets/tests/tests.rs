@@ -113,3 +113,10 @@ fn ensure_private_directory_tree_and_file_work_on_long_and_mixed_slash_paths() {
 
     let _ = fs::remove_dir_all(&root);
 }
+
+#[test]
+fn wipe_bytes_zeroes_plaintext_buffer() {
+    let mut secret = b"super-secret-material".to_vec();
+    wipe_bytes(&mut secret);
+    assert!(secret.iter().all(|&b| b == 0));
+}

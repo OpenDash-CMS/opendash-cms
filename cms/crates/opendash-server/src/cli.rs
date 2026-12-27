@@ -24,6 +24,14 @@ fn has_flag(args: &[OsString], flag: &str) -> bool {
     args.iter().any(|a| a == flag)
 }
 
+pub(crate) fn hardened_local_http_client() -> Result<reqwest::Client, reqwest::Error> {
+    reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(30))
+        .redirect(reqwest::redirect::Policy::none())
+        .no_proxy()
+        .build()
+}
+
 pub mod auth;
 pub(crate) mod migrate_v1;
 
@@ -213,7 +221,14 @@ fn execute_blueprint_cli(
                 "{}/api/v1/blueprint/apply?dry_run={dry_run}&mode={mode_str}",
                 base_url.trim_end_matches('/')
             );
-            let resp = reqwest::Client::new()
+            let client = match hardened_local_http_client() {
+                Ok(c) => c,
+                Err(err) => {
+                    eprintln!("Error: Failed to build HTTP client: {err}");
+                    return 1;
+                }
+            };
+            let resp = client
                 .post(&endpoint)
                 .bearer_auth(&pat)
                 .json(&blueprint)
