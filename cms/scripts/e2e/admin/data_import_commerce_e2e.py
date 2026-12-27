@@ -217,7 +217,9 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> None:
                             page.locator("[data-testid^='data-import-rollback-btn-']").first.click()
                             expect(page.get_by_test_id("data-import-rollback-modal")).to_be_visible()
                             page.get_by_test_id("data-import-rollback-confirm-btn").click()
-                            expect(page.get_by_test_id("data-import-history-table")).to_contain_text("Rolled back", timeout=15000)
+                            expect(page.get_by_test_id("data-import-rollback-modal")).to_be_hidden(timeout=15000)
+                            expect(page.locator("[data-testid^='data-import-rollback-btn-']")).to_have_count(0, timeout=15000)
+                            expect(page.get_by_test_id("data-import-history-table").locator("tbody tr").first).to_contain_text("Rolled back", timeout=15000)
                             after_woo, _ = raw_http_status(base, "/product/woo-e2e-tee")
                             assert after_woo == 404, after_woo
                             checks["woo_rollback_404"] = "PASS"
@@ -242,7 +244,9 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> None:
                             page.locator("[data-testid^='data-import-rollback-btn-']").first.click()
                             expect(page.get_by_test_id("data-import-rollback-modal")).to_be_visible()
                             page.get_by_test_id("data-import-rollback-confirm-btn").click()
-                            expect(page.get_by_test_id("data-import-history-table")).to_contain_text("Rolled back", timeout=15000)
+                            expect(page.get_by_test_id("data-import-rollback-modal")).to_be_hidden(timeout=15000)
+                            expect(page.locator("[data-testid^='data-import-rollback-btn-']")).to_have_count(0, timeout=15000)
+                            expect(page.get_by_test_id("data-import-history-table").locator("tbody tr").first).to_contain_text("Rolled back", timeout=15000)
                             after_shp, _ = raw_http_status(base, "/product/shopee-e2e-bag")
                             assert after_shp == 404, after_shp
                             checks["shopee_rollback_404"] = "PASS"
@@ -269,7 +273,9 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> None:
                             page.locator("[data-testid^='data-import-rollback-btn-']").first.click()
                             expect(page.get_by_test_id("data-import-rollback-modal")).to_be_visible()
                             page.get_by_test_id("data-import-rollback-confirm-btn").click()
-                            expect(page.get_by_test_id("data-import-history-table")).to_contain_text("Rolled back", timeout=15000)
+                            expect(page.get_by_test_id("data-import-rollback-modal")).to_be_hidden(timeout=15000)
+                            expect(page.locator("[data-testid^='data-import-rollback-btn-']")).to_have_count(0, timeout=15000)
+                            expect(page.get_by_test_id("data-import-history-table").locator("tbody tr").first).to_contain_text("Rolled back", timeout=15000)
                             after_sf, _ = raw_http_status(base, "/product/shopify-e2e-hoodie")
                             assert after_sf == 404, after_sf
                             checks["shopify_rollback_404"] = "PASS"
