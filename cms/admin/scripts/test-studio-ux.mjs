@@ -104,6 +104,7 @@ const catalog = [
 
 const frameSource = await readFile(new URL('../src/builder/BuilderPreviewFrame.tsx', import.meta.url), 'utf8');
 const bridgeSource = await readFile(new URL('../src/builder/previewFrameBridge.ts', import.meta.url), 'utf8');
+const publicCspSource = await readFile(new URL('../../crates/opendash-server/src/routes/public_csp.rs', import.meta.url), 'utf8');
 const bridgeLiteral = bridgeSource.match(/const BRIDGE_SCRIPT = (\[[\s\S]*?\])\.join\('\\n'\);/);
 assert.ok(bridgeLiteral, 'BRIDGE_SCRIPT array must remain statically extractable');
 const { code: bridgeEvaluator } = await transform(
@@ -128,6 +129,9 @@ test('iframe script SHA-256 matches CSP and its DOM creation never uses innerHTM
   const shaLiteral = bridgeSource.match(/const BRIDGE_SCRIPT_SHA256 = '([^']+)'/);
   assert.ok(shaLiteral, 'CSP hash must be present');
   assert.equal(createHash('sha256').update(bridgeScript, 'utf8').digest('base64'), shaLiteral[1]);
+  const serverShaMatch = publicCspSource.match(/pub const STUDIO_PREVIEW_BRIDGE_SCRIPT_SHA256: &str =\s*"([^"]+)";/);
+  assert.ok(serverShaMatch, 'public_csp.rs must declare STUDIO_PREVIEW_BRIDGE_SCRIPT_SHA256');
+  assert.equal(serverShaMatch[1], shaLiteral[1], 'parent Admin CSP bridge SHA-256 must match previewFrameBridge.ts');
   assert.doesNotMatch(bridgeScript, /\binnerHTML\b|\binsertAdjacentHTML\b/);
   assert.match(frameSource, /sandbox=\{interactive \? 'allow-scripts' : ''\}/);
 });

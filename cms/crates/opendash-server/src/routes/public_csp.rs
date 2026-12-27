@@ -207,6 +207,12 @@ fn safe_host_origin(headers: &HeaderMap, runtime_cfg: Option<&RuntimeConfigV1>) 
         .and_then(|o| opendash_core::backup::canonicalize_trusted_origin(o).ok())
 }
 
+/// SHA-256 digest of `BRIDGE_SCRIPT` in `cms/admin/src/builder/previewFrameBridge.ts`.
+/// Required in parent Admin CSP because `about:srcdoc` sandbox iframes intersect the
+/// parent document's `script-src` with their own `<meta>` CSP; keeps `'unsafe-inline'` forbidden.
+pub const STUDIO_PREVIEW_BRIDGE_SCRIPT_SHA256: &str =
+    "eIRJEQaCNTJOcw3sZCuMtYcVilsoC/fvF0Swlm5kWA0=";
+
 /// Builds the Admin SPA CSP header, resolving the current validated origin so
 /// `BuilderPreviewFrame`'s opaque `sandbox="allow-scripts" srcDoc` iframe can still
 /// load same-site static assets and preview styles/media safely.
@@ -216,7 +222,7 @@ pub fn admin_html_csp_header(headers: &HeaderMap, runtime_cfg: Option<&RuntimeCo
         .unwrap_or_default();
     format!(
         "default-src 'self'{origin_token}; \
-         script-src 'self'{origin_token}; \
+         script-src 'self'{origin_token} 'sha256-{STUDIO_PREVIEW_BRIDGE_SCRIPT_SHA256}'; \
          worker-src 'self'{origin_token} blob:; \
          connect-src 'self'{origin_token}; \
          style-src 'self'{origin_token} 'unsafe-inline' blob: https:; \
@@ -297,7 +303,10 @@ mod tests {
         let admin_csp = admin_html_csp_header(&hdrs, None);
         assert!(admin_csp.contains("'self' http://127.0.0.1:8080"));
         assert!(admin_csp.contains("frame-ancestors 'none'"));
-        assert!(admin_csp.contains("script-src 'self' http://127.0.0.1:8080;"));
+        assert!(admin_csp.contains(&format!(
+            "script-src 'self' http://127.0.0.1:8080 'sha256-{STUDIO_PREVIEW_BRIDGE_SCRIPT_SHA256}';"
+        )));
+        assert!(!admin_csp.contains("script-src 'self' http://127.0.0.1:8080 'unsafe-inline'"));
         assert!(admin_csp.contains("worker-src 'self' http://127.0.0.1:8080 blob:;"));
         assert!(
             admin_csp
