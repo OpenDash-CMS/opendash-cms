@@ -238,7 +238,11 @@ pub async fn submit_checkout_handler(
             filtered_rates.into_iter().next()
         } else {
             None
-        };
+        }
+        .map(|rate| commerce_storage::CheckoutShippingOverride {
+            rate,
+            context_digest: ctx.shipping_context_digest,
+        });
 
         let filtered_pm_val = state
             .hooks

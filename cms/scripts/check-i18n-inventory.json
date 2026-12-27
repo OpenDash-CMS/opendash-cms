@@ -8797,6 +8797,16 @@
       "consumer": "cms/crates/opendash-engine/src/hub/cloud_import.rs:1",
       "disposition": "technical",
       "reason": "Duplicate ZIP entry diagnostic during cloud archive import."
+    },
+    {
+      "id": "d2fda99f501c38ea76ca12b3",
+      "file": "cms/crates/opendash-engine/src/storage/commerce/checkout_prep.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\n            \"cart_changed: Giỏ hàng vừa thay đổi trong lúc thanh toán; vui lòng kiểm tra lại phí vận chuyển và thử lại.\"",
+      "message": "cart_changed: Giỏ hàng vừa thay đổi trong lúc thanh toán; vui lòng kiểm tra lại phí vận chuyển và thử lại.",
+      "consumer": "cms/crates/opendash-engine/src/storage/commerce/checkout_prep.rs:1",
+      "disposition": "technical",
+      "reason": "Public checkout conflict error when cart state changes between shipping quote preview and commit."
     }
   ]
 }

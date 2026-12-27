@@ -194,7 +194,7 @@ fn validates_p4_custom_hooks_filters_priority_and_schema_gate() {
         "name": "Shop Core",
         "entrypoint": "plugin.js",
         "permissions": {
-            "custom_hooks_emit": ["commerce/*", "filter:commerce/payment_gateways"]
+            "custom_hooks_emit": ["shop/*", "filter:shop/payment_gateways"]
         },
         "hooks": [
             "commerce/order_paid",
@@ -218,9 +218,20 @@ fn validates_p4_custom_hooks_filters_priority_and_schema_gate() {
         parsed.custom_filter_priority("filter:commerce/payment_gateways"),
         Some(-10)
     );
-    assert!(parsed.can_emit_custom_hook("commerce/order_paid"));
-    assert!(parsed.can_emit_custom_hook("filter:commerce/payment_gateways"));
+    assert!(parsed.can_emit_custom_hook("shop/order_note"));
+    assert!(parsed.can_emit_custom_hook("filter:shop/payment_gateways"));
+    assert!(!parsed.can_emit_custom_hook("commerce/order_paid"));
+    assert!(!parsed.can_emit_custom_hook("filter:commerce/payment_gateways"));
     assert!(!parsed.can_emit_custom_hook("other/event"));
+
+    // Wildcard "*" still allows plugin namespaces but never reserved commerce/* events.
+    let mut wildcard = valid_v4.clone();
+    wildcard["permissions"]["custom_hooks_emit"] = serde_json::json!(["*"]);
+    let wildcard_parsed =
+        PluginManifest::from_json_str(&wildcard.to_string()).expect("wildcard manifest valid");
+    assert!(wildcard_parsed.can_emit_custom_hook("shop/custom_event"));
+    assert!(!wildcard_parsed.can_emit_custom_hook("commerce/order_paid"));
+    assert!(!wildcard_parsed.can_emit_custom_hook("filter:commerce/shipping_rates"));
 
     // Rejects v4 features on manifest_schema 3
     let mut v3 = valid_v4.clone();
@@ -241,7 +252,18 @@ fn validates_p4_custom_hooks_filters_priority_and_schema_gate() {
             "expected reject {bad}"
         );
     }
-    let mut bad_emit = valid_v4.clone();
-    bad_emit["permissions"]["custom_hooks_emit"] = serde_json::json!(["core/*"]);
-    assert!(PluginManifest::from_json_str(&bad_emit.to_string()).is_err());
+    for bad_pat in [
+        "core/*",
+        "commerce/*",
+        "commerce/order_paid",
+        "filter:commerce/*",
+        "filter:commerce/shipping_rates",
+    ] {
+        let mut bad_emit = valid_v4.clone();
+        bad_emit["permissions"]["custom_hooks_emit"] = serde_json::json!([bad_pat]);
+        assert!(
+            PluginManifest::from_json_str(&bad_emit.to_string()).is_err(),
+            "expected reject emit pattern {bad_pat}"
+        );
+    }
 }
