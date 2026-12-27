@@ -514,11 +514,26 @@ fn valid_custom_hook_emit_segment(seg: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'_')
 }
 
+/// Namespaces reserved for Core-originated custom hooks/filters that plugins may
+/// subscribe to but must never emit directly.
+pub fn is_reserved_core_emit_namespace(event: &str) -> bool {
+    let trimmed = event.trim();
+    let body = trimmed.strip_prefix("filter:").unwrap_or(trimmed);
+    let ns = body.split('/').next().unwrap_or("");
+    matches!(
+        ns,
+        "core" | "action" | "route" | "cron" | "job" | "commerce"
+    )
+}
+
 /// Validate one entry in `permissions.custom_hooks_emit` (`*`, `<ns>/*`, `filter:<ns>/*`, or valid custom name).
 pub fn valid_custom_hook_emit_pattern(raw: &str) -> bool {
     let trimmed = raw.trim();
     if trimmed == "*" {
         return true;
+    }
+    if is_reserved_core_emit_namespace(trimmed) {
+        return false;
     }
     if crate::hooks::valid_custom_hook_name(trimmed)
         || crate::hooks::valid_custom_filter_name(trimmed)
@@ -529,12 +544,17 @@ pub fn valid_custom_hook_emit_pattern(raw: &str) -> bool {
     let Some(ns) = body.strip_suffix("/*") else {
         return false;
     };
-    !matches!(ns, "core" | "action" | "route" | "cron" | "job")
-        && valid_custom_hook_emit_segment(ns)
+    !matches!(
+        ns,
+        "core" | "action" | "route" | "cron" | "job" | "commerce"
+    ) && valid_custom_hook_emit_segment(ns)
 }
 
 /// Check whether `pattern` authorizes emitting `event`.
 pub fn custom_hook_pattern_matches(pattern: &str, event: &str) -> bool {
+    if is_reserved_core_emit_namespace(event) {
+        return false;
+    }
     let pat = pattern.trim();
     if pat == "*" {
         return true;

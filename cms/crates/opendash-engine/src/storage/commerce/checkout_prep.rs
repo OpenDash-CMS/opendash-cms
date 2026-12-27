@@ -43,6 +43,12 @@ pub struct CheckoutInput {
     pub expected_total_minor: Option<i64>,
 }
 
+#[derive(Debug, Clone)]
+pub struct CheckoutShippingOverride {
+    pub rate: QuotedShippingRate,
+    pub context_digest: String,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct CheckoutFilterContext {
     pub subtotal_after_discount_minor: i64,
@@ -52,6 +58,88 @@ pub struct CheckoutFilterContext {
     pub country_code: String,
     pub quoted_rates: Vec<QuotedShippingRate>,
     pub base_payment_methods: Vec<String>,
+    #[serde(skip)]
+    pub shipping_context_digest: String,
+}
+
+pub(crate) fn compute_shipping_context_digest(
+    lines: &[opendash_core::commerce::CartLineInput],
+    subtotal_after_discount_minor: i64,
+    total_weight_grams: i64,
+    free_shipping_coupon: bool,
+    coupon_code: Option<&str>,
+    country_code: &str,
+) -> String {
+    use sha2::{Digest, Sha256};
+
+    let mut normalized: Vec<(i64, i64, i64, i64, bool)> = lines
+        .iter()
+        .map(|l| {
+            (
+                l.variant_id,
+                l.qty,
+                l.unit_price_minor,
+                l.weight_grams,
+                l.requires_shipping,
+            )
+        })
+        .collect();
+    normalized.sort_unstable();
+
+    let mut hasher = Sha256::new();
+    for (variant_id, qty, unit_price, weight, req_ship) in normalized {
+        hasher.update(variant_id.to_le_bytes());
+        hasher.update(qty.to_le_bytes());
+        hasher.update(unit_price.to_le_bytes());
+        hasher.update(weight.to_le_bytes());
+        hasher.update([u8::from(req_ship)]);
+    }
+    hasher.update(b"|");
+    hasher.update(subtotal_after_discount_minor.to_le_bytes());
+    hasher.update(total_weight_grams.to_le_bytes());
+    hasher.update([u8::from(free_shipping_coupon)]);
+    let coupon_norm = coupon_code
+        .map(|c| c.trim().to_ascii_uppercase())
+        .unwrap_or_default();
+    hasher.update((coupon_norm.len() as u64).to_le_bytes());
+    hasher.update(coupon_norm.as_bytes());
+    let cc_norm = country_code.trim().to_ascii_uppercase();
+    hasher.update((cc_norm.len() as u64).to_le_bytes());
+    hasher.update(cc_norm.as_bytes());
+
+    let digest = hasher.finalize();
+    let mut hex = String::with_capacity(64);
+    for byte in digest {
+        use std::fmt::Write;
+        let _ = write!(&mut hex, "{byte:02x}");
+    }
+    hex
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn verify_shipping_override_digest(
+    ov: &CheckoutShippingOverride,
+    lines: &[opendash_core::commerce::CartLineInput],
+    subtotal_after_discount_minor: i64,
+    total_weight_grams: i64,
+    free_shipping_coupon: bool,
+    coupon_code: Option<&str>,
+    country_code: &str,
+) -> ApiResult<()> {
+    let actual = compute_shipping_context_digest(
+        lines,
+        subtotal_after_discount_minor,
+        total_weight_grams,
+        free_shipping_coupon,
+        coupon_code,
+        country_code,
+    );
+    if actual != ov.context_digest {
+        return Err(ApiError::conflict(
+            "cart_changed: Giỏ hàng vừa thay đổi trong lúc thanh toán; vui lòng kiểm tra lại phí vận chuyển và thử lại.",
+        ));
+    }
+    Ok(())
 }
 
 #[derive(Debug, Clone)]
@@ -270,6 +358,15 @@ pub async fn preview_checkout_filter_context(
     )
     .await?;
 
+    let shipping_context_digest = compute_shipping_context_digest(
+        &line_inputs,
+        after_disc,
+        calc.total_weight_grams,
+        free_shipping_coupon,
+        state.coupon_code.as_deref(),
+        &cc,
+    );
+
     Ok(Some(CheckoutFilterContext {
         subtotal_after_discount_minor: after_disc,
         total_weight_grams: calc.total_weight_grams,
@@ -278,6 +375,7 @@ pub async fn preview_checkout_filter_context(
         country_code: cc,
         quoted_rates,
         base_payment_methods,
+        shipping_context_digest,
     }))
 }
 
@@ -370,5 +468,82 @@ pub async fn reserve_checkout_stock(
             let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
             Err(err)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use opendash_core::commerce::CartLineInput;
+
+    #[test]
+    fn shipping_context_digest_is_order_independent_and_tracks_cart_changes() {
+        let l1 = CartLineInput {
+            variant_id: 1,
+            qty: 2,
+            unit_price_minor: 100_000,
+            weight_grams: 500,
+            taxable: true,
+            requires_shipping: true,
+        };
+        let l2 = CartLineInput {
+            variant_id: 2,
+            qty: 1,
+            unit_price_minor: 50_000,
+            weight_grams: 200,
+            taxable: true,
+            requires_shipping: true,
+        };
+        let base = compute_shipping_context_digest(
+            &[l1.clone(), l2.clone()],
+            250_000,
+            1_200,
+            false,
+            Some("save10"),
+            "vn",
+        );
+        let reordered = compute_shipping_context_digest(
+            &[l2.clone(), l1.clone()],
+            250_000,
+            1_200,
+            false,
+            Some("SAVE10"),
+            "VN",
+        );
+        assert_eq!(base, reordered);
+
+        let ov = CheckoutShippingOverride {
+            rate: QuotedShippingRate {
+                rate_id: 1,
+                label: "Standard".into(),
+                kind: opendash_core::commerce::ShippingRateKind::Flat,
+                amount_minor: 0,
+            },
+            context_digest: base.clone(),
+        };
+        assert!(
+            verify_shipping_override_digest(
+                &ov,
+                &[l1.clone(), l2.clone()],
+                250_000,
+                1_200,
+                false,
+                Some("SAVE10"),
+                "VN"
+            )
+            .is_ok()
+        );
+        let err = verify_shipping_override_digest(
+            &ov,
+            &[l1, l2],
+            250_000,
+            2_500,
+            false,
+            Some("SAVE10"),
+            "VN",
+        )
+        .unwrap_err();
+        assert_eq!(err.0, axum::http::StatusCode::CONFLICT);
+        assert!(err.1.starts_with("cart_changed:"));
     }
 }

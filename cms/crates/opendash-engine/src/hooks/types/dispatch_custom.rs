@@ -10,9 +10,12 @@ fn now_millis() -> u64 {
 
 fn child_exec_mode(caller_mode: HookExecutionMode) -> HookExecutionMode {
     match caller_mode {
-        HookExecutionMode::RouteGet => HookExecutionMode::RouteGet,
+        HookExecutionMode::Standard => HookExecutionMode::Standard,
+        HookExecutionMode::RoutePost => HookExecutionMode::RoutePost,
         HookExecutionMode::AsyncPostCommit => HookExecutionMode::AsyncPostCommit,
-        _ => HookExecutionMode::Standard,
+        HookExecutionMode::ContentAfterSave => HookExecutionMode::ContentAfterSave,
+        HookExecutionMode::RouteGet => HookExecutionMode::RouteGet,
+        other => other,
     }
 }
 
@@ -438,5 +441,38 @@ impl HookDispatcher {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn child_exec_mode_preserves_restricted_modes_without_escalation() {
+        assert_eq!(
+            child_exec_mode(HookExecutionMode::ContentAfterSave),
+            HookExecutionMode::ContentAfterSave
+        );
+        assert_eq!(
+            child_exec_mode(HookExecutionMode::RouteGet),
+            HookExecutionMode::RouteGet
+        );
+        assert_eq!(
+            child_exec_mode(HookExecutionMode::RoutePost),
+            HookExecutionMode::RoutePost
+        );
+        assert_eq!(
+            child_exec_mode(HookExecutionMode::AsyncPostCommit),
+            HookExecutionMode::AsyncPostCommit
+        );
+        assert_eq!(
+            child_exec_mode(HookExecutionMode::Standard),
+            HookExecutionMode::Standard
+        );
+        assert_eq!(
+            child_exec_mode(HookExecutionMode::FilterRender),
+            HookExecutionMode::FilterRender
+        );
     }
 }

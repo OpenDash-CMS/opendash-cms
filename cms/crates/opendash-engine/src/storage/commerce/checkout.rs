@@ -13,7 +13,7 @@ use crate::{
 };
 
 use super::{
-    CheckoutExecutionOutcome, CheckoutInput, QuotedShippingRate, build_checkout_email_job,
+    CheckoutExecutionOutcome, CheckoutInput, CheckoutShippingOverride, build_checkout_email_job,
     load_cart_snapshot_in_conn, recompute_product_meta_stock_in_conn, try_render_order_vietqr_svg,
     valid_client_token,
 };
@@ -148,7 +148,7 @@ pub async fn execute_checkout(
     customer_id: Option<i64>,
     locale: Option<&str>,
     input: CheckoutInput,
-    shipping_override: Option<QuotedShippingRate>,
+    shipping_override: Option<CheckoutShippingOverride>,
     allowed_payment_methods: Option<&[String]>,
     public_origin: &str,
 ) -> ApiResult<CheckoutExecutionOutcome> {
@@ -284,6 +284,18 @@ pub async fn execute_checkout(
         }
         let vi = opendash_core::commerce::is_vi_locale(&effective_locale);
         let free_ship = coupon_resolved.as_ref().is_some_and(|(_, d)| d.kind == DiscountKind::FreeShipping);
+        let after_disc = (pre_calc.subtotal_minor - pre_calc.discount_minor).max(0);
+        let valid_override = match shipping_override {
+            Some(ov) => match super::checkout_prep::verify_shipping_override_digest(
+                &ov, &line_inputs, after_disc, pre_calc.total_weight_grams,
+                free_ship, state.coupon_code.as_deref(), &args.country_code,
+            ) {
+                Ok(()) => Some(ov),
+                Err(_) if args.expected_total_minor.is_some() => None,
+                Err(err) => return Err(err),
+            },
+            None => None,
+        };
         let (selected_rate_spec, shipping_label) = if !pre_calc.requires_shipping {
             (
                 None,
@@ -292,14 +304,14 @@ pub async fn execute_checkout(
                     vi,
                 ),
             )
-        } else if let Some(ov) = shipping_override {
-            let lbl = opendash_core::commerce::localize_default_shipping_label(&ov.label, vi);
+        } else if let Some(ov) = valid_override {
+            let lbl = opendash_core::commerce::localize_default_shipping_label(&ov.rate.label, vi);
             (
                 Some(ShippingRateSpec {
-                    id: ov.rate_id,
+                    id: ov.rate.rate_id,
                     label: lbl.clone(),
                     kind: ShippingRateKind::Flat,
-                    amount_minor: ov.amount_minor.max(0),
+                    amount_minor: ov.rate.amount_minor.max(0),
                     min_subtotal_minor: 0,
                     min_weight_grams: 0,
                     max_weight_grams: None,
