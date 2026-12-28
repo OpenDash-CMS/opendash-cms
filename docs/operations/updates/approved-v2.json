@@ -3,7 +3,7 @@
     "latest_version": "0.8.0",
     "released_at": "2026-12-28T00:25:44Z",
     "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v0.8.0",
-    "security_advisory": true,
+    "security_advisory": false,
     "changelog_highlights": [
       "Import content and products from WordPress WXR 1.2, WooCommerce CSV, Shopee XLSX/CSV, and Shopify CSV with safe media sideloading and batch rollback.",
       "Expand extensibility to 62 hooks/filters across 7 domains, 16 standard od_hook storefront/theme slots, and declarative Admin/Login UI slots.",
